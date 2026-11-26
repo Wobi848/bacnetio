@@ -546,6 +546,11 @@ Open:
      device is opened.
    - **Say why:** the request log shows how long each request waited, and a device that answers
      Who-Is but not ReadProperty gets a hint: longer timeout, smaller requests.
+   - **Send one request by hand:** a single ReadProperty (one property of one object, such as the
+     object name) to a device from its details, with the answer or the error and the time it took,
+     to tell a device that does not answer from one that does not take ReadPropertyMultiple. Asked
+     for in `docs/field/2026-11-26-mstp-net36-devices-18-19.md` (devices 18 and 19 behind a DDC in
+     network 36: I-Am arrives, every directed request fails).
    - Then a line in `field-test.md`: the two devices read completely with a longer timeout.
 
 ## 14. Current proposals
