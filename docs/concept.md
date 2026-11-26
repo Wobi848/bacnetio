@@ -524,6 +524,24 @@ Open:
 1. A Wireshark capture of YABE finding nothing (and one of a working discovery) as first test cases.
 2. Android: which phone, is there an Ethernet adapter? Is Wi-Fi in the building network realistic?
 3. ~~Recording values: needed in version 1, or right after?~~ In version 1 (built).
+4. **Slow devices: better search, object list scan, timeouts (to do, the maintainer, 2026-11-26).**
+   Found in the field: two devices answer the search, but reading their object list times out. Most
+   likely a slow bus (MS/TP behind a router) whose answer comes after the fixed 2 s (`APDU_TIMEOUT_MS`;
+   3 s for MS/TP; rusty-bacnet has one timeout per client). To do, in this order:
+   - **Timeouts and retries settable:** APDU timeout and retries in the settings, and per device
+     (kept with it), defaults as today. Later adaptive: from the time the device took for its first
+     answers, e.g. three times that, never below the default. Needs a timeout per request in
+     rusty-bacnet, or a way around it; check first.
+   - **Object list scan of its own:** a command per device, with progress, a pause between requests
+     for slow buses, cancel, and resume at the last index after a timeout instead of starting again.
+     Start small on routed MS/TP devices (index 0, then entry by entry, small APDU), as the fallback
+     already does, but without first waiting for the large request to fail.
+   - **Narrow the search:** a range of device instances (Who-Is with limits), one network number
+     (DNET) only, one IP or router; and the search without reading object lists, which are read when a
+     device is opened.
+   - **Say why:** the request log shows how long each request waited, and a device that answers
+     Who-Is but not ReadProperty gets a hint: longer timeout, smaller requests.
+   - Then a line in `field-test.md`: the two devices read completely with a longer timeout.
 
 ## 14. Current proposals
 
