@@ -525,9 +525,14 @@ Open:
 2. Android: which phone, is there an Ethernet adapter? Is Wi-Fi in the building network realistic?
 3. ~~Recording values: needed in version 1, or right after?~~ In version 1 (built).
 4. **Slow devices: better search, object list scan, timeouts (to do, the maintainer, 2026-11-26).**
-   Found in the field: two devices answer the search, but reading their object list times out. Most
-   likely a slow bus (MS/TP behind a router) whose answer comes after the fixed 2 s (`APDU_TIMEOUT_MS`;
-   3 s for MS/TP; rusty-bacnet has one timeout per client). To do, in this order:
+   Found in the field: devices answer the search, but reading their object list times out. Most
+   likely a slow bus whose answer comes after the fixed timeout (`APDU_TIMEOUT_MS` 2 s; 3 s for
+   MS/TP; rusty-bacnet has one timeout per client). The screenshot
+   (`docs/field/2026-11-26-mstp-9600-object-lists.png`): bacnetio as station 0 directly on an MS/TP
+   trunk at 9600 baud (COM6), 20 WRF06/07 room controllers found; 4 read completely (118 objects),
+   2 stopped part way (97 and 93 of 118), 14 "not read" and marked offline although they answered
+   the search. So a device that answered must not be shown offline after a timeout, and a read
+   that stopped must go on where it stopped. To do, in this order:
    - **Timeouts and retries settable:** APDU timeout and retries in the settings, and per device
      (kept with it), defaults as today. Later adaptive: from the time the device took for its first
      answers, e.g. three times that, never below the default. Needs a timeout per request in
