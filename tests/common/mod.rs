@@ -101,8 +101,31 @@ pub fn at(port: u16) -> SocketAddrV4 {
 /// A slow link in front of the device on `device_port`, such as a busy MS/TP trunk behind a
 /// router: requests to `port` reach the device at once, its answers come back after `delay`.
 pub async fn slow_link(port: u16, device_port: u16, delay: std::time::Duration) {
-    let socket = std::sync::Arc::new(tokio::net::UdpSocket::bind(at(port)).await.unwrap());
+    relay(port, device_port, delay, 0).await;
+}
+
+/// A link in front of the device on `device_port` that loses the first `lost` requests sent to
+/// `port`; how many requests came, lost or passed on.
+pub async fn lossy_link(
+    port: u16,
+    device_port: u16,
+    lost: usize,
+) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
+    relay(port, device_port, std::time::Duration::ZERO, lost).await
+}
+
+async fn relay(
+    port: u16,
+    device_port: u16,
+    delay: std::time::Duration,
+    lost: usize,
+) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let socket = Arc::new(tokio::net::UdpSocket::bind(at(port)).await.unwrap());
     let device = std::net::SocketAddr::V4(at(device_port));
+    let requests = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&requests);
     tokio::spawn(async move {
         let mut asking = None;
         let mut buffer = [0u8; 2048];
@@ -113,15 +136,18 @@ pub async fn slow_link(port: u16, device_port: u16, delay: std::time::Duration) 
             let packet = buffer[..length].to_vec();
             if from != device {
                 asking = Some(from);
-                let _ = socket.send_to(&packet, device).await;
+                if counted.fetch_add(1, Ordering::SeqCst) >= lost {
+                    let _ = socket.send_to(&packet, device).await;
+                }
                 continue;
             }
             let Some(client) = asking else { continue };
-            let socket = std::sync::Arc::clone(&socket);
+            let socket = Arc::clone(&socket);
             tokio::spawn(async move {
                 tokio::time::sleep(delay).await;
                 let _ = socket.send_to(&packet, client).await;
             });
         }
     });
+    requests
 }

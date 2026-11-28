@@ -25,9 +25,10 @@ All notable changes for users of bacnetio.
   in the search settings.
 
 - Slow devices: a *Timeout* and *Retries* in the *Search settings*, sent with every search on IP, MS/TP and SC and with
-  *Device by IP …*; empty waits as before (2 s on IP and SC, 3 s on MS/TP, 1 retry). A device can keep its own in its
-  details under *Waiting for answers*, with the site and its file, for every request to it. A value set counts for the
-  whole answer, also when it comes in several segments.
+  *Device by IP address*; empty waits as before (2 s on IP and SC, 3 s on MS/TP, 1 retry). A device can keep its own in
+  its details under *Waiting for answers*, with the site and its file, for every request to it. A timeout set counts for
+  the whole answer, also when it comes in several segments; retries alone keep the wait per answer part and ask the
+  whole request again.
 
 ### Fixed
 

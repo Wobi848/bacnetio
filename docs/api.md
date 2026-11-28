@@ -186,8 +186,9 @@ it as `sc:22:00:00:00:00:01`.
   drops broadcast answers); default `true`
 - `timeout_ms`, `retries`: how long to wait for an answer (500 to 60000 ms) and how often to ask
   again (0 to 5), for every device without values of its own; missing is the client's own wait as
-  before (2000 ms over IP and SC, 3000 ms on MS/TP, 1 retry, per answer part). A value set counts
-  for the whole answer, not per segment (`docs/concept-mstp.md`, "Waiting for answers"). `400` out
+  before (2000 ms over IP and SC, 3000 ms on MS/TP, 1 retry, per answer part). A timeout set counts
+  for the whole answer, not per segment; retries alone keep the wait per answer part and ask the
+  whole request again (`docs/concept-mstp.md`, "Waiting for answers"). `400` out
   of these limits. The same two fields go with `POST /api/mstp/search`, `POST /api/sc/search` and
   `POST /api/devices/locate`.
 

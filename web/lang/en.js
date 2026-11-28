@@ -248,8 +248,8 @@ export default {
     "read.limits": "Asking the device for its limits", "read.list": "Object list {read} of {total}", "read.values": "Values {read} of {total}", "req.show": "Show request log", "req.hide": "Hide request log", "req.title": "Requests of the last reading", "req.empty": "No requests yet: they show while the device is read.", "req.failed": "failed",
     // waiting for answers: timeout and retries (docs/concept-mstp.md)
     "wait.title": "Waiting for answers", "wait.timeout": "Timeout (s)", "wait.retries": "Retries",
-    "wait.hint": "Empty: as before, {seconds} s and 1 retry for each part of an answer. A value set here counts for the whole answer, also when it comes in several segments.",
-    "wait.deviceHint": "For every request to this device, kept with the site. A value counts for the whole answer, also when it comes in several segments. Empty: as in the search settings.",
+    "wait.hint": "Empty: as before, {seconds} s and 1 retry for each part of an answer. A timeout set here counts for the whole answer, also when it comes in several segments. Retries alone keep that wait per part and ask the whole request again.",
+    "wait.deviceHint": "For every request to this device, kept with the site. A timeout counts for the whole answer, also when it comes in several segments; retries alone keep the wait per part and ask the whole request again. Empty: as in the search settings.",
     "wait.fromSearch": "as in the search settings", "wait.seconds": "{seconds} s",
     "wait.edit": "Set timeout and retries", "wait.save": "Keep for this device", "wait.clear": "Use the search settings",
     "wait.invalid": "The timeout goes from 0.5 to 60 s, the retries from 0 to 5.",

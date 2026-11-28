@@ -248,8 +248,8 @@ export default {
     "read.limits": "Das Gerät wird nach seinen Grenzen gefragt", "read.list": "Objektliste {read} von {total}", "read.values": "Werte {read} von {total}", "req.show": "Anfragen zeigen", "req.hide": "Anfragen ausblenden", "req.title": "Anfragen der letzten Lesung", "req.empty": "Noch keine Anfragen: Sie erscheinen, während das Gerät gelesen wird.", "req.failed": "fehlgeschlagen",
     // Warten auf Antworten: Timeout und Wiederholungen (docs/concept-mstp.md)
     "wait.title": "Warten auf Antworten", "wait.timeout": "Timeout (s)", "wait.retries": "Wiederholungen",
-    "wait.hint": "Leer: wie bisher, {seconds} s und 1 Wiederholung für jeden Teil einer Antwort. Ein Wert hier gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt.",
-    "wait.deviceHint": "Für jede Anfrage an dieses Gerät, mit der Anlage gespeichert. Ein Wert gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt. Leer: wie in den Sucheinstellungen.",
+    "wait.hint": "Leer: wie bisher, {seconds} s und 1 Wiederholung für jeden Teil einer Antwort. Ein Timeout hier gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt. Nur Wiederholungen behalten diese Wartezeit pro Teil und stellen die ganze Anfrage erneut.",
+    "wait.deviceHint": "Für jede Anfrage an dieses Gerät, mit der Anlage gespeichert. Ein Timeout gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt; nur Wiederholungen behalten die Wartezeit pro Teil und stellen die ganze Anfrage erneut. Leer: wie in den Sucheinstellungen.",
     "wait.fromSearch": "wie in den Sucheinstellungen", "wait.seconds": "{seconds} s",
     "wait.edit": "Timeout und Wiederholungen setzen", "wait.save": "Für dieses Gerät behalten", "wait.clear": "Sucheinstellungen verwenden",
     "wait.invalid": "Das Timeout geht von 0,5 bis 60 s, die Wiederholungen von 0 bis 5.",
