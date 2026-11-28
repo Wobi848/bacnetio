@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode};
-use bacnet_types::enums::Segmentation;
+use bacnet_types::enums::{ObjectType, PropertyIdentifier, Segmentation};
+use bacnet_types::primitives::ObjectIdentifier;
 use bacnetio::address::Address;
 use bacnetio::scan::{self, Reach, Search};
 use bacnetio::server::{self, AppState};
@@ -91,6 +92,44 @@ async fn one_network_number_reaches_only_the_devices_on_it() {
     assert_eq!(network.routers.len(), 1);
     assert_eq!(network.routers[0].networks, vec![36, 37]);
     assert_eq!(instances(&everywhere), vec![3618, 3619, 3705]);
+}
+
+/// The devices a narrowed search did not ask stay in the site; requests must reach them right
+/// after it, not only once they are asked again a minute later.
+#[tokio::test]
+async fn devices_outside_a_narrowed_search_stay_reachable() {
+    let _router = simulated_router(48629, trunks()).await;
+    let connection = connect_via(48630, Some(at(48629))).await.unwrap();
+    for reach in [Reach::Everywhere, Reach::Network(36)] {
+        scan::run_search(
+            &connection.client,
+            WHO_IS_WAIT,
+            Vec::new(),
+            &narrowed(reach),
+            &|_| {},
+        )
+        .await
+        .unwrap();
+    }
+
+    let kept = connection.client.get_device(3705).await;
+    let read = connection
+        .client
+        .read_property_from_device(
+            3705,
+            ObjectIdentifier::new(ObjectType::DEVICE, 3705).unwrap(),
+            PropertyIdentifier::OBJECT_NAME,
+            None,
+        )
+        .await;
+
+    connection.close().await.unwrap();
+    let kept = kept.expect("device 3705 is still known");
+    assert_eq!(kept.source_network, Some(37));
+    assert_eq!(kept.source_address.as_deref(), Some([5u8].as_slice()));
+    // the simulated router refuses every request: a Reject means the request reached the device
+    let refused = read.expect_err("the simulated device refuses");
+    assert!(refused.reject_reason().is_some(), "{refused}");
 }
 
 #[tokio::test]

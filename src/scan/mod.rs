@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use anyhow::Context;
 use bacnet_client::client::DiscoveredRouter;
+use bacnet_client::discovery::{DiscoveredDevice, RoutedDeviceConfig};
 use bacnet_services::who_is::DeviceInstanceRange;
 use std::future::Future;
 use tokio::sync::{Semaphore, mpsc};
@@ -182,6 +183,7 @@ pub async fn run_search(
     progress(live.progress(Phase::WhoIs, wanted));
     // the client keeps the first address it heard for an ID and refuses others: a device that took
     // a new ID, or several sharing one, would stay where the last search found them
+    let before = client.discovered_devices().await;
     client.clear_devices().await;
     let routers = reach::ask(client, search.reach, range, who_is_wait).await?;
     let found_routers = listen(
@@ -193,8 +195,42 @@ pub async fn run_search(
         &wanted,
         progress,
     )
-    .await?;
-    Ok(report(live, found_routers, wanted))
+    .await;
+    // a narrowed search adds to the site: the devices it did not ask stay listed, and stay
+    // reachable too
+    if search.reach != Reach::Everywhere {
+        keep_known(client, before).await;
+    }
+    Ok(report(live, found_routers?, wanted))
+}
+
+/// Makes the devices known before a search known again where the search did not hear them.
+async fn keep_known(client: &Client, before: Vec<DiscoveredDevice>) {
+    for device in before {
+        let instance = device.object_identifier.instance_number();
+        if client.get_device(instance).await.is_some() {
+            continue;
+        }
+        let kept = match (device.source_network, device.source_address) {
+            (Some(network), Some(station)) => {
+                client
+                    .add_routed_device(RoutedDeviceConfig {
+                        instance,
+                        router_mac: device.mac_address.to_vec(),
+                        remote_network: network,
+                        remote_mac: station.to_vec(),
+                        max_apdu_length: device.max_apdu_length,
+                        segmentation_supported: device.segmentation_supported,
+                        max_segments_accepted: device.max_segments_accepted,
+                    })
+                    .await
+            }
+            _ => client.add_device(instance, &device.mac_address).await,
+        };
+        if let Err(reason) = kept {
+            eprintln!("Warning: device {instance} is not known after the search: {reason}");
+        }
+    }
 }
 
 /// Takes in answers to Who-Is, the sweep and the details read for each device until all three
