@@ -128,6 +128,8 @@ pub struct SearchRequest {
     /// Keep a key that came with a password; one without is kept anyway.
     #[serde(default)]
     remember_key: bool,
+    #[serde(flatten)]
+    timing: crate::waiting::Timing,
 }
 
 /// Connects to the hub with the certificates chosen and searches the SC network.
@@ -145,6 +147,7 @@ pub async fn search(
             .transpose()?,
     };
     let hub = hubs.primary.clone();
+    let timing = request.timing.checked().map_err(ApiError::bad_request)?;
     let tls = crate::locked(&state.sc)
         .tls_config()
         .map_err(ApiError::conflict)?;
@@ -154,8 +157,11 @@ pub async fn search(
     }
     .map_err(|error| ApiError::internal(format!("bacnetio's SC identity: {error}")))?;
     let joined = state.sc_network().await.map(|(on, _)| on).as_ref() == Some(&hubs);
+    // the site found is named after its hub, as one on IP after its network
+    let scope = hub_host(&hub).to_string();
     begin_scan(&state)?;
-    let client = match state.join_sc(&hubs, tls, identity).await {
+    let timings = state.timings(Some(&scope), timing);
+    let client = match state.join_sc(&hubs, tls, identity, timings).await {
         Ok(client) => client,
         Err(error) => {
             let reason = format!("{error:#}");
@@ -167,8 +173,7 @@ pub async fn search(
         log_hub(&state, &hub, "Connected to");
     }
     keep_files(&state, &hubs, request.remember_key);
-    // the site found is named after its hub, as one on IP after its network
-    spawn_scan(state, hub_host(&hub).to_string(), |state| async move {
+    spawn_scan(state, scope, |state| async move {
         let report = scan::run_in_range(
             &client,
             SC_WHO_IS_WAIT,

@@ -25,7 +25,8 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
   device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
   time. Each device's object count shows from the search on. A device the search does not reach
-  opens by its IP address.
+  opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
+  take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as

@@ -1,5 +1,6 @@
 mod common;
 
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use bacnet_objects::analog::AnalogInputObject;
@@ -279,4 +280,114 @@ async fn reading_a_list_gives_way_to_a_user_request() {
         read.load(std::sync::atomic::Ordering::SeqCst),
         reading.points.len()
     );
+}
+
+/// A device that answers after 5 s gets no answer through with the client's 2 s and one retry, and
+/// is read with a longer timeout of its own (field report 2026-11-26: devices on a slow MS/TP trunk
+/// marked offline although they answered).
+#[tokio::test]
+async fn a_slow_device_is_read_with_a_longer_timeout_of_its_own() {
+    use bacnetio::address::Address;
+    use bacnetio::connection::{ReadError, is_timeout, read_value};
+    use bacnetio::waiting::{Timing, Timings};
+    const SLOW: u32 = 2601;
+    let _device = simulated_device(SLOW, "Slow", 48_020, Segmentation::NONE, Vec::new()).await;
+    common::slow_link(48_021, 48_020, Duration::from_secs(5)).await;
+    let name = ObjectIdentifier::new(ObjectType::DEVICE, SLOW).unwrap();
+    let read = |client: std::sync::Arc<bacnetio::connection::Client>| async move {
+        client
+            .add_device(SLOW, &Address::Ip(at(48_021)).mac())
+            .await
+            .unwrap();
+        read_value(&client, SLOW, name, PropertyIdentifier::OBJECT_NAME, None).await
+    };
+
+    let plain = connect(48_022).await;
+    let error = read(std::sync::Arc::clone(&plain.client))
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&error, ReadError::Request(error) if is_timeout(error)),
+        "{error}"
+    );
+
+    let mut timings = Timings::default();
+    timings.devices.insert(
+        SLOW,
+        Timing {
+            timeout_ms: Some(8000),
+            retries: Some(0),
+        },
+    );
+    let patient = common::connect_waiting(48_023, timings).await;
+    let value = read(std::sync::Arc::clone(&patient.client)).await.unwrap();
+    assert_eq!(value, PropertyValue::CharacterString("Slow".into()));
+}
+
+/// bacnetio's retries send the request anew, and an attempt cut short by its timer sends nothing
+/// more: the client frees its transaction when the attempt is dropped. The device's own values.
+#[tokio::test]
+async fn a_retry_sends_once_more_and_the_attempt_cut_short_stays_quiet() {
+    use bacnetio::waiting::{Timing, Timings};
+    const LOSSY: u32 = 2602;
+    let _device = simulated_device(LOSSY, "Lossy", 48_030, Segmentation::NONE, Vec::new()).await;
+    let requests = common::lossy_link(48_031, 48_030, 1).await;
+    let mut timings = Timings::default();
+    timings.devices.insert(
+        LOSSY,
+        Timing {
+            timeout_ms: Some(1000),
+            retries: Some(1),
+        },
+    );
+    let connection = common::connect_waiting(48_032, timings).await;
+    let value = read_name_through(&connection.client, LOSSY, 48_031).await;
+    assert_eq!(
+        value.unwrap(),
+        PropertyValue::CharacterString("Lossy".into())
+    );
+    assert_eq!(requests.load(Ordering::SeqCst), 2);
+    // the client waits 2 s and retries once by itself: the lost first attempt must not
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(requests.load(Ordering::SeqCst), 2);
+}
+
+/// Retries alone from the search settings, for a device without values of its own: the client
+/// keeps its wait and retry, and bacnetio asks the whole request again after it found no answer.
+#[tokio::test]
+async fn retries_of_the_search_ask_again_after_the_client_gave_up() {
+    use bacnetio::waiting::{Timing, Timings};
+    const LOSSY: u32 = 2603;
+    let _device = simulated_device(LOSSY, "Lossy", 48_040, Segmentation::NONE, Vec::new()).await;
+    let requests = common::lossy_link(48_041, 48_040, 2).await;
+    let timings = Timings {
+        search: Timing {
+            timeout_ms: None,
+            retries: Some(1),
+        },
+        ..Timings::default()
+    };
+    let connection = common::connect_waiting(48_042, timings).await;
+    let value = read_name_through(&connection.client, LOSSY, 48_041).await;
+    assert_eq!(
+        value.unwrap(),
+        PropertyValue::CharacterString("Lossy".into())
+    );
+    assert_eq!(requests.load(Ordering::SeqCst), 3);
+}
+
+/// The name of `device`, reached through the link on `port`.
+async fn read_name_through(
+    client: &bacnetio::connection::Client,
+    device: u32,
+    port: u16,
+) -> Result<PropertyValue, bacnetio::connection::ReadError> {
+    use bacnetio::address::Address;
+    client
+        .add_device(device, &Address::Ip(at(port)).mac())
+        .await
+        .unwrap();
+    let name = ObjectIdentifier::new(ObjectType::DEVICE, device).unwrap();
+    bacnetio::connection::read_value(client, device, name, PropertyIdentifier::OBJECT_NAME, None)
+        .await
 }

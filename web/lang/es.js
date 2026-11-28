@@ -234,6 +234,14 @@ export default {
     "ede.states": "Textos de estado EDE", "ede.statesHint": "Los textos de estado a los que se refiere el archivo EDE.",
     "ede.hint": "Archivo EDE (Engineering Data Exchange) para sistemas de gestión y otras herramientas",
     "read.limits": "Se pregunta al dispositivo por sus límites", "read.list": "Lista de objetos {read} de {total}", "read.values": "Valores {read} de {total}", "req.show": "Mostrar las peticiones", "req.hide": "Ocultar las peticiones", "req.title": "Peticiones de la última lectura", "req.empty": "Aún no hay peticiones: aparecen mientras se lee el dispositivo.", "req.failed": "fallida",
+    // espera de respuestas: timeout y reintentos (docs/concept-mstp.md)
+    "wait.title": "Espera de respuestas", "wait.timeout": "Timeout (s)", "wait.retries": "Reintentos",
+    "wait.hint": "Vacío: como antes, {seconds} s y 1 reintento para cada parte de una respuesta. Un timeout puesto aquí vale para la respuesta entera, también cuando llega en varios segmentos. Solo reintentos mantienen esa espera por parte y repiten la petición entera.",
+    "wait.deviceHint": "Para cada petición a este dispositivo, guardado con la instalación. Un timeout vale para la respuesta entera, también cuando llega en varios segmentos; solo reintentos mantienen la espera por parte y repiten la petición entera. Vacío: como en los ajustes de búsqueda.",
+    "wait.fromSearch": "como en los ajustes de búsqueda", "wait.seconds": "{seconds} s",
+    "wait.edit": "Poner timeout y reintentos", "wait.save": "Guardar para este dispositivo", "wait.clear": "Usar los ajustes de búsqueda",
+    "wait.invalid": "El timeout va de 0,5 a 60 s, los reintentos de 0 a 5.",
+    "wait.nextSearch": "Guardado. La conexión abierta espera menos: busca de nuevo para que el timeout valga por completo.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

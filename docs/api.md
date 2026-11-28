@@ -184,9 +184,16 @@ it as `sc:22:00:00:00:00:01`.
   this keeps the answers from flooding the network)
 - `sweep`: also ask every address of the subnet directly (finds devices behind a firewall that
   drops broadcast answers); default `true`
+- `timeout_ms`, `retries`: how long to wait for an answer (500 to 60000 ms) and how often to ask
+  again (0 to 5), for every device without values of its own; missing is the client's own wait as
+  before (2000 ms over IP and SC, 3000 ms on MS/TP, 1 retry, per answer part). A timeout set counts
+  for the whole answer, not per segment; retries alone keep the wait per answer part and ask the
+  whole request again (`docs/concept-mstp.md`, "Waiting for answers"). `400` out
+  of these limits. The same two fields go with `POST /api/mstp/search`, `POST /api/sc/search` and
+  `POST /api/devices/locate`.
 
 The first search opens the BACnet connection. Later searches reuse it, or replace it when
-interface, port or BBMD change. A BBMD that refuses or does not answer gives `502` with the reason.
+interface, port or BBMD change, or when the timeouts set need the client to wait longer or shorter. A BBMD that refuses or does not answer gives `502` with the reason.
 
 `GET /api/scan`: poll this (e.g. every 500 ms) while `state` is `running`.
 
@@ -434,7 +441,7 @@ the day is typed wrong, `409` when the kind cannot be told, `502` when the devic
 "instance", "name" }]`.
 
 `GET /api/sites` lists the sites kept (`{ name, title, saved_ms, devices, read, open, sc_hub,
-sc_failover_hub }`), one per subnet, BBMD, adapter or SC hub searched; `name` is that network, `title`
+sc_failover_hub, timings }`), one per subnet, BBMD, adapter or SC hub searched; `name` is that network, `title`
 the name the technician gave it or `null`, `open` whether it is the site shown, `sc_hub` and
 `sc_failover_hub` the hubs a site on BACnet/SC was found through (else `null`), which the page puts
 back into the search settings when the site is opened. `POST /api/sites/open` `{ "name": "…" }` shows one as
@@ -493,6 +500,17 @@ UTF-8 with BOM). `409` if the points were not read yet.
 `kind` is `value`, `status` (both with `was`), `added` or `removed`. `drift` marks analog values,
 which change by themselves; a UI shows them but does not count them as changes. `time_ms` is
 `null` when the device has no reference. Both need the points read first (`409` otherwise).
+
+## Waiting for one device
+
+`POST /api/devices/{instance}/timing` `{ "timeout_ms": 8000, "retries": 0 }` gives a device of the
+site shown its own timeout and retries, for every request to it; either may be left out or `null`
+for the value of the search, both empty go back to it. They are kept with the site, carried over a
+new search of the same network, and listed by `GET /api/sites` as `timings`
+(`{ "1001": { "timeout_ms": 8000, "retries": 0 } }`). Answers `{ "next_search": false }`, or `true`
+when the open connection waits less than this timeout, which then applies in full from the next
+search. `400` out of the limits of `POST /api/scan`, `404` for a device not in the site, `409`
+before a search.
 
 ## Device clock
 

@@ -23,6 +23,7 @@ mod serial;
 mod session;
 mod site;
 mod site_file;
+mod waiting;
 mod workbooks;
 mod writing;
 
@@ -186,6 +187,7 @@ pub fn router(state: Shared) -> Router {
             post(writing::change_instance),
         )
         .route("/api/devices/{device}/clock", post(writing::set_clock))
+        .route("/api/devices/{device}/timing", post(waiting::set))
         .route(
             "/api/devices/{device}/reference",
             get(references::compare).post(references::save),

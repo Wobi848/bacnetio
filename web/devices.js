@@ -10,7 +10,9 @@ import { pluginMarksHtml } from "./plugins.js";
 import { currentLocale, errorText, eventStateText, objectText, t } from "./i18n.js";
 import { listBorders } from "./panels.js";
 import { headToolHtml, searchScope } from "./shell.js";
+import { openSiteOf } from "./sites.js";
 import { sortHead, sortRows } from "./sorting.js";
+import { deviceTimingHtml } from "./waiting.js";
 
 const DEVICE_COLUMNS = {
   name: deviceName,
@@ -210,6 +212,7 @@ export function deviceDetailHtml(state) {
         <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${device.objects?.error ? `<dt>${t("col.objects")}</dt><dd>${h(errorText(device.objects.error))}</dd>` : ""}${facts}</dl>
     ${state.deviceFacts === null ? `<p class="hint">${t("properties.reading")}</p>` : ""}
     ${alarmsHtml(state)}
+    ${deviceTimingHtml(state, openSiteOf(state)?.timings?.[device.instance])}
     <div class="actions"><button type="button" class="quiet" data-act="requests">${t(state.requestLog ? "req.hide" : "req.show")}</button></div>
     <button type="button" class="section-toggle" data-act="toggle-commands" aria-expanded="${commandsOpen}">${t("cmd.title")} <span aria-hidden="true">${commandsOpen ? "▾" : "▸"}</span></button>
     ${commandsOpen ? `<div class="actions">${clockHtml(state)}${nameHtml(state, device)}${instanceHtml(state, device)}</div>${commandsHtml(state)}` : ""}

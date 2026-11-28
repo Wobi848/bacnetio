@@ -3,7 +3,7 @@
 import { api } from "./api.js";
 import { readBbmdTables } from "./bbmd-actions.js";
 import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, readWinners, renameDevice, runCommand } from "./device-commands.js";
-import { find, locate, saveReference, toggleRequests } from "./device-actions.js";
+import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
 import { toggleLiveList } from "./live-list.js";
@@ -105,6 +105,10 @@ export const actions = {
   "grouping-save": () => groupSite(openSiteOf(state).name, state.groupingEdit.trim() ? state.groupingEdit : null),
   "grouping-auto": () => groupSite(openSiteOf(state).name, null),
   "grouping-cancel": () => { state.groupingEdit = null; render(); },
+  "timing-edit": () => editDeviceTiming(),
+  "timing-save": () => saveDeviceTiming(),
+  "timing-clear": () => saveDeviceTiming(true),
+  "timing-cancel": () => { state.timingEdit = null; render(); },
   "compare-start": () => startCompare(),
   "compare-choose": (element) => chooseCompare(Number(element.dataset.device)),
   "compare-view": (element) => { state.compare.view = element.dataset.view; render(); },

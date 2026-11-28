@@ -123,7 +123,9 @@ async fn joining_a_trunk_finds_its_device_and_reads_it() {
         station: 6,
         max_master: 127,
     };
-    let connection = open_mstp_on(ours, &trunk).await.unwrap();
+    let connection = open_mstp_on(ours, &trunk, Default::default())
+        .await
+        .unwrap();
     let report = bacnetio::scan::run(
         &connection.client,
         Duration::from_secs(3),
@@ -171,7 +173,9 @@ async fn on_trunk() -> (
         station: 6,
         max_master: 127,
     };
-    let connection = open_mstp_on(ours, &trunk).await.unwrap();
+    let connection = open_mstp_on(ours, &trunk, Default::default())
+        .await
+        .unwrap();
     let station = bacnetio::address::Address::Mstp(5);
     bacnetio::scan::locate(
         &connection.client,

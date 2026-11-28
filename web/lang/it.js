@@ -234,6 +234,14 @@ export default {
     "ede.states": "Testi di stato EDE", "ede.statesHint": "I testi di stato a cui si riferisce il file EDE.",
     "ede.hint": "File EDE (Engineering Data Exchange) per sistemi di supervisione e altri strumenti",
     "read.limits": "Il dispositivo viene interrogato sui suoi limiti", "read.list": "Lista oggetti {read} di {total}", "read.values": "Valori {read} di {total}", "req.show": "Mostrare le richieste", "req.hide": "Nascondere le richieste", "req.title": "Richieste dell’ultima lettura", "req.empty": "Ancora nessuna richiesta: appaiono mentre il dispositivo viene letto.", "req.failed": "fallita",
+    // attesa delle risposte: timeout e ripetizioni (docs/concept-mstp.md)
+    "wait.title": "Attesa delle risposte", "wait.timeout": "Timeout (s)", "wait.retries": "Ripetizioni",
+    "wait.hint": "Vuoto: come prima, {seconds} s e 1 ripetizione per ogni parte di una risposta. Un timeout inserito qui vale per tutta la risposta, anche se arriva in più segmenti. Le sole ripetizioni mantengono questa attesa per parte e rinviano l’intera richiesta.",
+    "wait.deviceHint": "Per ogni richiesta a questo dispositivo, conservato con l’impianto. Un timeout vale per tutta la risposta, anche se arriva in più segmenti; le sole ripetizioni mantengono l’attesa per parte e rinviano l’intera richiesta. Vuoto: come nelle impostazioni di ricerca.",
+    "wait.fromSearch": "come nelle impostazioni di ricerca", "wait.seconds": "{seconds} s",
+    "wait.edit": "Impostare timeout e ripetizioni", "wait.save": "Tenere per questo dispositivo", "wait.clear": "Usare le impostazioni di ricerca",
+    "wait.invalid": "Il timeout va da 0,5 a 60 s, le ripetizioni da 0 a 5.",
+    "wait.nextSearch": "Conservato. La connessione aperta attende meno: cerca di nuovo perché il timeout valga per intero.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

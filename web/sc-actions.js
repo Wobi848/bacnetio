@@ -2,7 +2,7 @@
 // one with its password, connecting to the hub and leaving its network.
 
 import { api } from "./api.js";
-import { runSearch } from "./device-actions.js";
+import { searchTimingToSend, runSearch } from "./device-actions.js";
 import { t } from "./i18n.js";
 import { render, state, toast } from "./store.js";
 
@@ -76,8 +76,10 @@ export async function openScFile(line) {
 /** Connects to the hub with the files chosen and searches the SC network. */
 export async function searchOnSc() {
   const { hub, failoverHub, rememberKey } = state.sc;
+  const timing = searchTimingToSend();
+  if (!timing) return false;
   state.menu = null;
-  const joined = await runSearch(() => api.scSearch(hub.trim(), failoverHub.trim(), rememberKey));
+  const joined = await runSearch(() => api.scSearch(hub.trim(), failoverHub.trim(), rememberKey, timing));
   await loadSc();
   return joined;
 }

@@ -185,6 +185,38 @@ listening, never by itself; on the trunk it is released as on IP. *Held by you* 
 value on a trunk. The simulator clears the exclusive mark a killed bacnetio leaves on its pseudo-terminal,
 as the system does for a real adapter (`ui/39-mstp-held`).
 
+## Waiting for answers
+
+Built on 28 November 2026 after the field report of 26 November (`docs/field/`): on a trunk at
+9600 baud 20 devices answered Who-Is; 4 were read completely, 2 stopped part way, and 14 were
+"not read" and marked offline although they answered the search. The client waited as before:
+2 s over IP and SC, 3 s on MS/TP, and one retry, each for every part of an answer
+(`src/waiting.rs`).
+
+The *search settings* now take a timeout and a number of retries, sent with every search (IP,
+MS/TP, SC and *Device by IP address*); empty is the wait of the connection as before. A device keeps its
+own in its details, with the site (`timings` in the site file), for every request to it; empty
+fields take the search settings.
+
+rusty-bacnet (bacnet-client 0.15) takes one timeout for all requests, fixed when the client is
+built, and has no timeout per request. So without a value set nothing changes: the client waits,
+per answer part, as before. With a timeout set, globally or for the device, bacnetio runs its own
+timer and retries around each request, and builds the client with the longest timeout that applies,
+so that its own timer is the one that ends a request. That timer counts for the **whole answer**,
+not per segment: a long object list in many segments needs a longer value; the settings say so in
+their hint. With only retries set, no timer cuts the answer: the client keeps its wait and its own
+retry per answer part, and bacnetio asks the whole request again that many times after the client
+found no answer, so a long answer that comes through today still does. An attempt cut short is
+dropped, and bacnet-client frees its transaction with it, so it sends nothing more (`tests/read.rs`). While another device of the site has a longer timeout of its own, the client of that
+connection waits that long per answer part for every device without a value. A timeout longer than
+the open connection's applies in full from the next search, which opens the connection again; the
+page says so. The client's own retry of an answer part is left as it was; bacnetio's retries send
+the request anew. The one request to a device outside bacnetio's timer is TimeSynchronization
+(setting the clock): it is unconfirmed, nothing answers it. A connection opened without a search
+(a device opened before any search, or after leaving a trunk) takes the values of the last search.
+Adaptive timeouts are not part of this. A request by address while searching (the
+sweep) keeps its own short wait.
+
 ## Decided (7 November 2026)
 
 1. **Android:** left out for now. Windows and Linux first.

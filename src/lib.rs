@@ -49,6 +49,7 @@ pub mod trend;
 pub mod typed;
 pub mod unix_time;
 pub mod update;
+pub mod waiting;
 pub mod watch;
 pub mod workbook;
 pub mod write;
