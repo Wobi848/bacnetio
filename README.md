@@ -23,10 +23,10 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
 - **Workspace**: the tree of the site beside the table of what is chosen in it, and its details. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
   device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. Large or
-  slow sites are searched in parts: *Only network number* (one network behind a router), *Only this IP or router*, and
-  *Read the object lists during the search* switched off, which leaves each list for when its device is opened. A search
-  of one network, IP or router adds to the site's devices: those it finds are updated, the others stay. Device IDs,
-  network number and object lists work the same on MS/TP and BACnet/SC. The chosen
+  slow sites are searched in parts: *Only network number* (one network behind a router), *Only this IP or router* (on
+  BACnet/IP only), and *Read the object lists during the search* switched off, which leaves each list for when its
+  device is opened. A search of one network, IP or router adds to the site's devices: those it finds are updated, the
+  others stay. Device IDs, network number and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
   time. Each device's object count shows from the search on. A device the search does not reach
   opens by its IP address.

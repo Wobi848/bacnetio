@@ -121,8 +121,13 @@ impl AppState {
     }
 }
 
+/// The earlier search as a narrowed one keeps it; one that cannot be read is left out, with a
+/// warning, and the narrowed search then lists only what it finds.
 fn view_of(scan: Value) -> EarlierView {
-    EarlierView::deserialize(scan).unwrap_or_default()
+    EarlierView::deserialize(scan).unwrap_or_else(|reason| {
+        eprintln!("Warning: the earlier search cannot be read and is not kept: {reason}");
+        EarlierView::default()
+    })
 }
 
 impl Earlier {
