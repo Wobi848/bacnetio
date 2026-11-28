@@ -67,6 +67,8 @@ pub struct AppState {
     pub(super) sc: Mutex<crate::sc_certificates::Certificates>,
     /// bacnetio's own traffic, while a capture runs (docs/concept-toolbox.md part 3).
     pub(super) capture: Arc<crate::capture::Capture>,
+    /// The timeout and retries of the last search, for a connection opened without one.
+    search_timing: Mutex<Timing>,
 }
 
 pub type Shared = Arc<AppState>;
@@ -192,7 +194,8 @@ impl AppState {
             Ok(client) => Ok(client),
             Err(_) => {
                 let (_, endpoint) = NetworkRequest::default().endpoint(self.loopback)?;
-                let timings = self.timings(None, Timing::default());
+                let search = *crate::locked(&self.search_timing);
+                let timings = self.timings(None, search);
                 Ok(self
                     .connect(&endpoint, timings)
                     .await
@@ -335,6 +338,7 @@ impl AppState {
     where
         F: std::future::Future<Output = anyhow::Result<Connection>>,
     {
+        *crate::locked(&self.search_timing) = timings.search;
         let mut current = self.connection.lock().await;
         if let Some(open) = current.as_ref().filter(|open| open.key == key) {
             let client = &open.connection.client;
