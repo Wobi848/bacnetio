@@ -1,7 +1,7 @@
 # Concept: design, second round (UX first, desktop first)
 
-Status: **approved** on 28 November 2026 with every recommendation of section 8, branch
-`design-round-2`. Clickable mockup: [mockup/design-2.html](mockup/design-2.html). Follows
+Status: **approved** on 28 November 2026 with every recommendation of section 8, and the same day
+the refinements after the mockup (sections 3.0 and 8), branch `design-round-2`. Clickable mockup: [mockup/design-2.html](mockup/design-2.html). Follows
 [concept-design.md](concept-design.md), whose parts 1 to 5 are built.
 
 ## 1. Why
@@ -269,7 +269,7 @@ dark, then 390:
 Steps 1, 5 and 6 touch different files and can run in one wave; 2, 3 and 4 one after the other,
 since they share the list and layout files.
 
-## 8. Decisions (28 November 2026: each as recommended; 1 to 3 refined after the mockup)
+## 8. Decisions (28 November 2026: each as recommended; 1 to 3 refined after the mockup, approved)
 
 1. **Object types:** filter by clicking types in the tree, the menu kept in *More …*? Recommended:
    yes; the tree already shows the types with counts. *Changed after the mockup:* the tree
