@@ -245,6 +245,7 @@ export default {
     no_answer_sweep_disabled: "Ningún dispositivo ha respondido al broadcast Who-Is. Preguntar directamente a cada dirección encuentra también dispositivos detrás de un cortafuegos.",
     no_answer_subnet_too_large: "Ningún dispositivo ha respondido al broadcast Who-Is. Comprobar el adaptador, el cable y la VLAN.",
     no_answer_on_network: "Ningún dispositivo de la red {network} ha respondido. Comprobar el número de red, y que un router de esta subred llegue a esa red.",
+    no_answer_at_address: "Nada ha respondido en {address}, ni al Who-Is ni a las preguntas directas. Comprobar la dirección y el puerto, y que el dispositivo o el router de esa dirección esté encendido.",
     none_identified: "No se pudo reconocer ningún dispositivo, pero algunas direcciones respondieron (ver abajo).",
     broadcast_blocked: "Ningún dispositivo respondió al broadcast Who-Is, pero {direct} a preguntas directas. Muy probablemente el cortafuegos bloquea las respuestas a los broadcasts, a menudo sin derechos de administrador. bacnetio lo sortea.",
     broadcast_not_passed: "Ningún dispositivo respondió al broadcast Who-Is, pero {direct} a preguntas directas. Una VPN rara vez transmite los broadcasts, por eso bacnetio pregunta a cada dirección.",

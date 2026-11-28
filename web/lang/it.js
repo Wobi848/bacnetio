@@ -245,6 +245,7 @@ export default {
     no_answer_sweep_disabled: "Nessun dispositivo ha risposto al broadcast Who-Is. Interrogare direttamente ogni indirizzo trova i dispositivi anche dietro un firewall.",
     no_answer_subnet_too_large: "Nessun dispositivo ha risposto al broadcast Who-Is. Controllare scheda di rete, cavo e VLAN.",
     no_answer_on_network: "Nessun dispositivo della rete {network} ha risposto. Controllare il numero di rete, e che un router di questa sottorete raggiunga quella rete.",
+    no_answer_at_address: "Nulla ha risposto a {address}, né al Who-Is né alle domande dirette. Controllare indirizzo e porta, e che il dispositivo o il router a quell’indirizzo sia acceso.",
     none_identified: "Nessun dispositivo è stato riconosciuto, ma alcuni indirizzi hanno risposto (vedi sotto).",
     broadcast_blocked: "Nessun dispositivo ha risposto al broadcast Who-Is, ma {direct} alle domande dirette. Molto probabilmente il firewall blocca le risposte ai broadcast, spesso senza diritti di amministratore. bacnetio lo aggira.",
     broadcast_not_passed: "Nessun dispositivo ha risposto al broadcast Who-Is, ma {direct} alle domande dirette. Una VPN trasmette raramente i broadcast, perciò bacnetio interroga ogni indirizzo.",

@@ -224,7 +224,10 @@ async fn scan_with(
     let (sweep, targets) = match plan.search.reach {
         Reach::Everywhere => diagnosis::plan_sweep(adapter, plan.subnet, plan.sweep, plan.port),
         Reach::Network(network) => (diagnosis::Sweep::OneNetwork(network), Vec::new()),
-        Reach::Address(address) => (diagnosis::Sweep::Done, address.ip().into_iter().collect()),
+        Reach::Address(address) => (
+            diagnosis::Sweep::OneAddress(address),
+            address.ip().into_iter().collect(),
+        ),
     };
     let report = scan::run_search(
         client,

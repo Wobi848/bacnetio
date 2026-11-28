@@ -251,7 +251,9 @@ is also kept as a site of its own (see below); searching the same site again rep
   language translates by `code` and falls back to `text`. Codes: `link_local`, `port_in_use`
   (`reason`), `subnet_too_large` (`prefix_len`, `max_prefix_len`), `no_answer`,
   `no_answer_sweep_disabled`, `no_answer_subnet_too_large`, `no_answer_on_network` (`network`: a
-  search of one network found nothing), `none_identified`, `broadcast_blocked`
+  search of one network found nothing), `no_answer_at_address` (`address`: a search of one
+  address found nothing; that search sends no broadcast, so it gives no `broadcast_blocked`,
+  `broadcast_not_passed` or `some_only_direct`), `none_identified`, `broadcast_blocked`
   (`direct`), `broadcast_not_passed` (`direct`; the same on a VPN or other virtual adapter),
   `some_only_direct` (`direct`, `total`), `duplicate_id` (`instance`, `addresses`),
   `refused` (`addresses`), `silent_networks` (`networks`: a router reaches them, but no device

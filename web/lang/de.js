@@ -257,6 +257,7 @@ export default {
     no_answer_sweep_disabled: "Kein Gerät hat auf den Who-Is-Broadcast geantwortet. Jede Adresse direkt fragen findet Geräte auch hinter einer Firewall.",
     no_answer_subnet_too_large: "Kein Gerät hat auf den Who-Is-Broadcast geantwortet. Adapter, Kabel und VLAN prüfen.",
     no_answer_on_network: "Kein Gerät im Netz {network} hat geantwortet. Die Netznummer prüfen, und ob ein Router in diesem Subnetz dieses Netz erreicht.",
+    no_answer_at_address: "Bei {address} hat nichts geantwortet, weder auf Who-Is noch auf direkte Fragen. Adresse und Port prüfen, und ob das Gerät oder der Router dort eingeschaltet ist.",
     none_identified: "Kein Gerät liess sich erkennen, aber einige Adressen haben geantwortet (siehe unten).",
     broadcast_blocked: "Kein Gerät hat auf den Who-Is-Broadcast geantwortet, aber {direct} auf direkte Fragen. Broadcast-Antworten blockiert sehr wahrscheinlich die Firewall, häufig ohne Administratorrechte. bacnetio umgeht das.",
     broadcast_not_passed: "Kein Gerät hat auf den Who-Is-Broadcast geantwortet, aber {direct} auf direkte Fragen. Ein VPN gibt Broadcasts selten weiter, darum fragt bacnetio jede Adresse einzeln.",

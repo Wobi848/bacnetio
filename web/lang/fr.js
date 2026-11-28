@@ -245,6 +245,7 @@ export default {
     no_answer_sweep_disabled: "Aucun appareil n’a répondu au broadcast Who-Is. Interroger chaque adresse directement trouve aussi les appareils derrière un pare-feu.",
     no_answer_subnet_too_large: "Aucun appareil n’a répondu au broadcast Who-Is. Vérifier l’adaptateur, le câble et le VLAN.",
     no_answer_on_network: "Aucun appareil du réseau {network} n’a répondu. Vérifier le numéro de réseau, et qu’un routeur de ce sous-réseau atteint ce réseau.",
+    no_answer_at_address: "Rien n’a répondu à {address}, ni au Who-Is ni aux questions directes. Vérifier l’adresse et le port, et que l’appareil ou le routeur à cette adresse est allumé.",
     none_identified: "Aucun appareil n’a pu être identifié, mais quelques adresses ont répondu (voir ci-dessous).",
     broadcast_blocked: "Aucun appareil n’a répondu au broadcast Who-Is, mais {direct} aux questions directes. Le pare-feu bloque très probablement les réponses aux broadcasts, souvent sans droits d’administrateur. bacnetio contourne cela.",
     broadcast_not_passed: "Aucun appareil n’a répondu au broadcast Who-Is, mais {direct} aux questions directes. Un VPN transmet rarement les broadcasts, c’est pourquoi bacnetio interroge chaque adresse.",
