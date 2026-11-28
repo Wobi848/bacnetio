@@ -15,6 +15,7 @@ use crate::diagnosis::{self, Note};
 use crate::interfaces::{self, Adapter, Subnet};
 use crate::present;
 use crate::scan::{self, Phase, Progress, ScanReport};
+use crate::waiting::Timing;
 
 pub async fn adapters(State(state): State<Shared>) -> Result<Json<Vec<AdapterView>>, ApiError> {
     let adapters =
@@ -40,6 +41,9 @@ pub struct ScanRequest {
     /// Only devices with an ID from `id_from` to `id_to`.
     id_from: Option<u32>,
     id_to: Option<u32>,
+    /// How long to wait for an answer and how often to ask again; the client's own without.
+    #[serde(flatten)]
+    timing: Timing,
 }
 
 /// What one scan asks, besides the connection.
@@ -66,15 +70,7 @@ pub async fn start_scan(
         None | Some("") => None,
         Some(text) => Some(Subnet::parse(text).map_err(ApiError::bad_request)?),
     };
-    begin_scan(&state)?;
-    let (client, port_unavailable) = match state.connect(&endpoint).await {
-        Ok(opened) => opened,
-        Err(error) => {
-            let reason = format!("{error:#}");
-            state.set_scan(ScanStatus::Failed(reason.clone()));
-            return Err(ApiError::device(reason));
-        }
-    };
+    let timing = request.timing.checked().map_err(ApiError::bad_request)?;
     let scope = request
         .subnet
         .as_deref()
@@ -83,6 +79,16 @@ pub async fn start_scan(
         .map(ToString::to_string)
         .or_else(|| endpoint.bbmd.map(|bbmd| format!("BBMD {bbmd}")))
         .unwrap_or_else(|| adapter.ip.to_string());
+    begin_scan(&state)?;
+    let timings = state.timings(Some(&scope), timing);
+    let (client, port_unavailable) = match state.connect(&endpoint, timings).await {
+        Ok(opened) => opened,
+        Err(error) => {
+            let reason = format!("{error:#}");
+            state.set_scan(ScanStatus::Failed(reason.clone()));
+            return Err(ApiError::device(reason));
+        }
+    };
     let plan = ScanPlan {
         subnet,
         sweep: request.sweep.unwrap_or(true),
@@ -193,6 +199,8 @@ pub struct LocateRequest {
     #[serde(rename = "network")]
     remote_network: Option<u16>,
     mac: Option<String>,
+    #[serde(flatten)]
+    timing: Timing,
 }
 
 /// Finds one device by its address, for when a scan does not reach it.
@@ -206,8 +214,9 @@ pub async fn locate(
         return Err(ApiError::conflict("a search is already running"));
     }
     let (_, endpoint) = request.network.endpoint(state.loopback)?;
+    let timing = request.timing.checked().map_err(ApiError::bad_request)?;
     let (client, _) = state
-        .connect(&endpoint)
+        .connect(&endpoint, state.timings(None, timing))
         .await
         .map_err(|error| ApiError::device(format!("{error:#}")))?;
     let found = match (

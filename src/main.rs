@@ -9,6 +9,7 @@ use bacnetio::diagnosis;
 use bacnetio::interfaces::{self, Adapter, Subnet};
 use bacnetio::points::{self, DeviceReading};
 use bacnetio::scan::{self, Device, ScanReport};
+use bacnetio::waiting::Timings;
 use bacnetio::{export, present, server, storage, table};
 use clap::{Args, Parser, Subcommand};
 
@@ -307,13 +308,13 @@ async fn connect(network: &NetworkArgs) -> anyhow::Result<(Adapter, Connection)>
         "Network: {} {}/{}",
         adapter.name, adapter.ip, adapter.prefix_len
     );
-    let connection = connection::open(&Endpoint {
+    let endpoint = Endpoint {
         interface: adapter.ip,
         broadcast: adapter.broadcast(),
         port: network.port,
         bbmd: network.bbmd,
-    })
-    .await?;
+    };
+    let connection = connection::open(&endpoint, Timings::default()).await?;
     if let Some(bbmd) = network.bbmd {
         println!("Registered as foreign device at BBMD {bbmd}");
     }

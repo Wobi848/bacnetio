@@ -2,6 +2,7 @@
 //! as the interface saw them. After a restart they show at once; a new search brings them live
 //! again (concept-explorer step D).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -17,6 +18,7 @@ use axum::http::StatusCode;
 use super::ApiError;
 use super::json::PointView;
 use super::session::{AppState, ScanStatus, Shared};
+use crate::waiting::Timing;
 
 const FILE: &str = "site.json";
 const SITES: &str = "sites";
@@ -57,6 +59,10 @@ pub struct Site {
     pub sc_hub: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sc_failover_hub: Option<String>,
+    /// The timeout and retries set for a device, by device ID (docs/concept-mstp.md, "Waiting for
+    /// answers"); a device without them is not in it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub timings: BTreeMap<u32, Timing>,
 }
 
 /// What the technician chose for a site: kept when the same network is searched again.
@@ -64,6 +70,7 @@ pub struct Site {
 pub struct Choices {
     title: Option<String>,
     grouping: Option<String>,
+    timings: BTreeMap<u32, Timing>,
 }
 
 impl Choices {
@@ -71,12 +78,18 @@ impl Choices {
         Choices {
             title: site.title.clone(),
             grouping: site.grouping.clone(),
+            timings: site.timings.clone(),
         }
+    }
+
+    pub(super) fn timings(&self) -> &BTreeMap<u32, Timing> {
+        &self.timings
     }
 
     pub fn apply(self, site: &mut Site) {
         site.title = self.title;
         site.grouping = self.grouping;
+        site.timings = self.timings;
     }
 }
 
@@ -199,6 +212,8 @@ pub struct SiteView {
     /// The hubs of a site found on BACnet/SC.
     sc_hub: Option<String>,
     sc_failover_hub: Option<String>,
+    /// The timeout and retries set for its devices, by device ID.
+    timings: BTreeMap<u32, Timing>,
 }
 
 /// The sites kept, to go back to one without searching.
@@ -226,6 +241,7 @@ pub async fn list(State(state): State<Shared>) -> Json<Vec<SiteView>> {
                 grouping: site.grouping,
                 sc_hub: site.sc_hub,
                 sc_failover_hub: site.sc_failover_hub,
+                timings: site.timings,
                 name: site.name,
                 saved_ms: site.saved_ms,
             })
@@ -261,6 +277,7 @@ pub async fn open(
         .find(|site| site.name == request.name)
         .ok_or_else(|| ApiError::bad_request(format!("no site named {}", request.name)))?;
     show(&state, site);
+    state.share_timings().await;
     Ok(StatusCode::NO_CONTENT)
 }
 

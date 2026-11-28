@@ -115,6 +115,8 @@ pub struct SearchRequest {
     port: String,
     baud: u32,
     station: u8,
+    #[serde(flatten)]
+    timing: crate::waiting::Timing,
 }
 
 /// Joins the trunk as `station` and searches it, once listening has heard it at that speed and
@@ -124,6 +126,7 @@ pub async fn search(
     Json(request): Json<SearchRequest>,
 ) -> Result<StatusCode, ApiError> {
     check_port(&state, &request.port)?;
+    let timing = request.timing.checked().map_err(ApiError::bad_request)?;
     let trunk = Trunk {
         port: request.port,
         baud: request.baud,
@@ -140,8 +143,12 @@ pub async fn search(
             .ok_or_else(|| ApiError::conflict("listen to the trunk first"))?;
         mstp::may_join(&heard, trunk.baud, trunk.station).map_err(ApiError::conflict)?;
     }
+    let scope = format!("{} · {}", trunk.port, trunk.baud);
     begin_scan(&state)?;
-    let client = match state.join(&trunk).await {
+    let client = match state
+        .join(&trunk, state.timings(Some(&scope), timing))
+        .await
+    {
         Ok(client) => client,
         Err(error) => {
             let reason = in_words(&error);
@@ -152,7 +159,6 @@ pub async fn search(
     if !joined {
         log_trunk(&state, &trunk, "Joined");
     }
-    let scope = format!("{} · {}", trunk.port, trunk.baud);
     spawn_scan(state, scope, |state| async move {
         let report = scan::run_in_range(
             &client,

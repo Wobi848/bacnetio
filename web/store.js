@@ -37,7 +37,7 @@ export const state = {
   adapters: [],
   adapter: null,
   /** Search settings from the "Change" form in the sidebar. */
-  settings: { bbmd: "", port: "47808", locate: "", locateNetwork: "", locateMac: "", locateId: "", idFrom: "", idTo: "", subnet: "" },
+  settings: { bbmd: "", port: "47808", locate: "", locateNetwork: "", locateMac: "", locateId: "", idFrom: "", idTo: "", subnet: "", timeout: "", retries: "" },
   /** How the search reaches devices: "ip", "mstp" over a serial port (docs/concept-mstp.md), or "sc" through a hub (docs/concept-sc.md). */
   link: "ip",
   /** Whether this bacnetio can use MS/TP at all (not on Android), from /api/info. */
@@ -111,6 +111,8 @@ export const state = {
   compare: null,
   /** The grouping pattern being typed above the point list, or null (grouping-panel.js). */
   groupingEdit: null,
+  /** The timeout and retries of a device being typed in its details, `{ device, timeout, retries }`, or null (waiting.js). */
+  timingEdit: null,
   /** The priority that wins on each object of the open device, once asked for. */
   winners: {},
   /** Whether the priorities of the open device were read: a point without an entry then has none held. */

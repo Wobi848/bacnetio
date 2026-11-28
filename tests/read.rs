@@ -280,3 +280,45 @@ async fn reading_a_list_gives_way_to_a_user_request() {
         reading.points.len()
     );
 }
+
+/// A device that answers after 5 s gets no answer through with the client's 2 s and one retry, and
+/// is read with a longer timeout of its own (field report 2026-11-26: devices on a slow MS/TP trunk
+/// marked offline although they answered).
+#[tokio::test]
+async fn a_slow_device_is_read_with_a_longer_timeout_of_its_own() {
+    use bacnetio::address::Address;
+    use bacnetio::connection::{ReadError, is_timeout, read_value};
+    use bacnetio::waiting::{Timing, Timings};
+    const SLOW: u32 = 2601;
+    let _device = simulated_device(SLOW, "Slow", 48_020, Segmentation::NONE, Vec::new()).await;
+    common::slow_link(48_021, 48_020, Duration::from_secs(5)).await;
+    let name = ObjectIdentifier::new(ObjectType::DEVICE, SLOW).unwrap();
+    let read = |client: std::sync::Arc<bacnetio::connection::Client>| async move {
+        client
+            .add_device(SLOW, &Address::Ip(at(48_021)).mac())
+            .await
+            .unwrap();
+        read_value(&client, SLOW, name, PropertyIdentifier::OBJECT_NAME, None).await
+    };
+
+    let plain = connect(48_022).await;
+    let error = read(std::sync::Arc::clone(&plain.client))
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&error, ReadError::Request(error) if is_timeout(error)),
+        "{error}"
+    );
+
+    let mut timings = Timings::default();
+    timings.devices.insert(
+        SLOW,
+        Timing {
+            timeout_ms: Some(8000),
+            retries: Some(0),
+        },
+    );
+    let patient = common::connect_waiting(48_023, timings).await;
+    let value = read(std::sync::Arc::clone(&patient.client)).await.unwrap();
+    assert_eq!(value, PropertyValue::CharacterString("Slow".into()));
+}

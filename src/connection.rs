@@ -10,23 +10,19 @@ use bacnet_client::client::BACnetClient;
 use bacnet_encoding::primitives::decode_application_value;
 use bacnet_transport::any::AnyTransport;
 use bacnet_transport::bip::{BipMode, ForeignDeviceConfig, ForeignRegistrationOutcome};
-use bacnet_types::enums::{AbortReason, PropertyIdentifier};
-use bacnet_types::error::{Error, RemoteError};
+use bacnet_types::enums::PropertyIdentifier;
+use bacnet_types::error::Error;
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
 use crate::address::Link;
+pub use crate::waiting::{Client, is_timeout};
+use crate::waiting::{IP_TIMEOUT_MS, MSTP_TIMEOUT_MS, RETRIES, Timings};
 
 pub const BACNET_PORT: u16 = 47808;
-pub(crate) const APDU_TIMEOUT_MS: u64 = 2000;
-pub(crate) const APDU_RETRIES: u8 = 1;
 /// Lifetime of the registration at a BBMD; renewed automatically at half of it.
 const FOREIGN_DEVICE_TTL_S: u16 = 300;
 const REGISTRATION_WAIT: Duration = Duration::from_secs(5);
 const REGISTRATION_POLL: Duration = Duration::from_millis(100);
-
-/// Over any transport, so that a connection to an MS/TP trunk can take BACnet/IP's place
-/// (`docs/concept-mstp.md`).
-pub type Client = BACnetClient<AnyTransport>;
 
 /// The kind of link the client is on, to read the MACs it reports.
 pub fn link(client: &Client) -> Link {
@@ -54,26 +50,31 @@ pub struct Connection {
     pub port_unavailable: Option<String>,
 }
 
-/// Opens the client on the requested port, or on a port the system picks if that one is taken.
-pub async fn open(endpoint: &Endpoint) -> anyhow::Result<Connection> {
+/// Opens the client on the requested port, or on a port the system picks if that one is taken,
+/// waiting for answers as `timings` say.
+pub async fn open(endpoint: &Endpoint, timings: Timings) -> anyhow::Result<Connection> {
+    let timeout_ms = timings.client_timeout_ms(IP_TIMEOUT_MS);
     if endpoint.port != 0
         && let Some(reason) = taken_on_interface(endpoint.interface, endpoint.port)
     {
-        let client = start(endpoint, 0)
+        let client = start(endpoint, 0, timeout_ms)
             .await
             .context("cannot open a UDP socket")?;
+        let client = Client::new(client, IP_TIMEOUT_MS, timings);
         return finish(endpoint, client, 0, Some(reason)).await;
     }
-    let (client, local_port, port_unavailable) = match start(endpoint, endpoint.port).await {
-        Ok(client) => (client, endpoint.port, None),
-        Err(error) if endpoint.port != 0 => {
-            let client = start(endpoint, 0)
-                .await
-                .context("cannot open a UDP socket")?;
-            (client, 0, Some(error.to_string()))
-        }
-        Err(error) => return Err(error).context("cannot open a UDP socket"),
-    };
+    let (client, local_port, port_unavailable) =
+        match start(endpoint, endpoint.port, timeout_ms).await {
+            Ok(client) => (client, endpoint.port, None),
+            Err(error) if endpoint.port != 0 => {
+                let client = start(endpoint, 0, timeout_ms)
+                    .await
+                    .context("cannot open a UDP socket")?;
+                (client, 0, Some(error.to_string()))
+            }
+            Err(error) => return Err(error).context("cannot open a UDP socket"),
+        };
+    let client = Client::new(client, IP_TIMEOUT_MS, timings);
     finish(endpoint, client, local_port, port_unavailable).await
 }
 
@@ -99,8 +100,6 @@ pub struct Trunk {
     pub max_master: u8,
 }
 
-/// On MS/TP an answer waits for the token: a ring of many stations takes a while to come round.
-const MSTP_APDU_TIMEOUT_MS: u64 = 3000;
 /// The largest APDU an MS/TP frame carries (Clause 9.3).
 const MSTP_MAX_APDU: u16 = 480;
 /// How long a master may take to poll for bacnetio's address and pass it the token.
@@ -110,20 +109,21 @@ const CLOSE_POLL: Duration = Duration::from_millis(50);
 
 /// Opens the serial port and joins the trunk as a master station.
 #[cfg(not(target_os = "android"))]
-pub async fn open_mstp(trunk: &Trunk) -> anyhow::Result<Connection> {
+pub async fn open_mstp(trunk: &Trunk, timings: Timings) -> anyhow::Result<Connection> {
     use bacnet_transport::mstp_serial::{SerialConfig, TokioSerialPort};
     let serial = TokioSerialPort::open(&SerialConfig {
         port_name: trunk.port.clone(),
         baud_rate: trunk.baud,
     })
     .with_context(|| format!("cannot open {}", trunk.port))?;
-    open_mstp_on(serial, trunk).await
+    open_mstp_on(serial, trunk, timings).await
 }
 
 /// Joins the trunk on an open serial line; [`open_mstp`] with a real port.
 pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
     serial: S,
     trunk: &Trunk,
+    timings: Timings,
 ) -> anyhow::Result<Connection> {
     use bacnet_transport::mstp::{MstpConfig, MstpTransport};
     let config = MstpConfig {
@@ -135,12 +135,13 @@ pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
     let transport: AnyTransport = MstpTransport::new(serial, config).into();
     let client = BACnetClient::generic_builder()
         .transport(transport)
-        .apdu_timeout_ms(MSTP_APDU_TIMEOUT_MS)
-        .apdu_retries(APDU_RETRIES)
+        .apdu_timeout_ms(timings.client_timeout_ms(MSTP_TIMEOUT_MS))
+        .apdu_retries(RETRIES)
         .max_apdu_length(MSTP_MAX_APDU)
         .build()
         .await
         .with_context(|| format!("cannot join the MS/TP trunk on {}", trunk.port))?;
+    let client = Client::new(client, MSTP_TIMEOUT_MS, timings);
     // a Who-Is sent before bacnetio holds the token would wait in its queue, and the search
     // would end before the answers come
     if let Err(error) = wait_in_ring(&client, trunk).await {
@@ -228,13 +229,17 @@ impl Connection {
     }
 }
 
-async fn start(endpoint: &Endpoint, port: u16) -> Result<Client, Error> {
+async fn start(
+    endpoint: &Endpoint,
+    port: u16,
+    timeout_ms: u64,
+) -> Result<BACnetClient<AnyTransport>, Error> {
     let builder = BACnetClient::bip_builder()
         .interface(endpoint.interface)
         .port(port)
         .broadcast_address(endpoint.broadcast)
-        .apdu_timeout_ms(APDU_TIMEOUT_MS)
-        .apdu_retries(APDU_RETRIES);
+        .apdu_timeout_ms(timeout_ms)
+        .apdu_retries(RETRIES);
     let builder = match endpoint.bbmd {
         Some(bbmd) => builder.mode(BipMode::Foreign(ForeignDeviceConfig {
             bbmd_ip: *bbmd.ip(),
@@ -321,16 +326,6 @@ pub fn parse_address(text: &str) -> Result<SocketAddrV4, String> {
         .map_err(|_| format!("{text} is not an IP address or IP:PORT"))
 }
 
-/// No answer at all, as opposed to an answer that refuses.
-pub fn is_timeout(error: &Error) -> bool {
-    matches!(
-        error,
-        Error::Remote(RemoteError::Abort {
-            reason: AbortReason::TSM_TIMEOUT
-        })
-    )
-}
-
 pub fn decode_value(bytes: &[u8]) -> Result<PropertyValue, String> {
     decode_application_value(bytes, 0)
         .map(|(value, _)| value)
@@ -348,20 +343,4 @@ pub fn decode_values(bytes: &[u8]) -> Result<Vec<PropertyValue>, String> {
         offset = next;
     }
     Ok(values)
-}
-
-/// BACnet/IP MAC: four address bytes and the port, big-endian.
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_a_local_tsm_timeout_counts_as_no_answer() {
-        assert!(is_timeout(&Error::Remote(RemoteError::Abort {
-            reason: AbortReason::TSM_TIMEOUT
-        })));
-        assert!(!is_timeout(&Error::Remote(RemoteError::Abort {
-            reason: AbortReason::SEGMENTATION_NOT_SUPPORTED
-        })));
-    }
 }

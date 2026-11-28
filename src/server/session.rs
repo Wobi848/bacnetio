@@ -21,6 +21,7 @@ use crate::points::Point;
 use crate::record::Recording;
 use crate::scan::{self, Device, Progress};
 use crate::storage;
+use crate::waiting::{Timing, Timings};
 use crate::watch::Watch;
 use crate::write::Journal;
 use bacnet_client::client::{ReceivedCOVNotification, ReceivedEventNotification};
@@ -191,8 +192,9 @@ impl AppState {
             Ok(client) => Ok(client),
             Err(_) => {
                 let (_, endpoint) = NetworkRequest::default().endpoint(self.loopback)?;
+                let timings = self.timings(None, Timing::default());
                 Ok(self
-                    .connect(&endpoint)
+                    .connect(&endpoint, timings)
                     .await
                     .map_err(|error| ApiError::device(format!("{error:#}")))?
                     .0)
@@ -204,17 +206,25 @@ impl AppState {
     pub(super) async fn connect(
         self: &Arc<Self>,
         endpoint: &Endpoint,
+        timings: Timings,
     ) -> anyhow::Result<(Arc<Client>, Option<String>)> {
         let key = Key::Ip(endpoint.interface, endpoint.port, endpoint.bbmd);
-        self.connect_with(key, || connection::open(endpoint)).await
+        self.connect_with(key, timings, |timings| connection::open(endpoint, timings))
+            .await
     }
 
     /// Joins the MS/TP trunk, or stays on it when already there with the same settings.
     #[cfg(not(target_os = "android"))]
-    pub(super) async fn join(self: &Arc<Self>, trunk: &Trunk) -> anyhow::Result<Arc<Client>> {
+    pub(super) async fn join(
+        self: &Arc<Self>,
+        trunk: &Trunk,
+        timings: Timings,
+    ) -> anyhow::Result<Arc<Client>> {
         let key = Key::Mstp(trunk.clone());
         let (client, _) = self
-            .connect_with(key, || connection::open_mstp(trunk))
+            .connect_with(key, timings, |timings| {
+                connection::open_mstp(trunk, timings)
+            })
             .await?;
         Ok(client)
     }
@@ -235,10 +245,13 @@ impl AppState {
         hubs: &crate::sc_connection::Hubs,
         tls: bacnet_transport::sc_tls::ScNodeTlsConfig,
         identity: crate::sc_identity::Identity,
+        timings: Timings,
     ) -> anyhow::Result<Arc<Client>> {
         let key = Key::Sc(hubs.clone());
         let (client, _) = self
-            .connect_with(key, || crate::sc_connection::open_sc(hubs, tls, identity))
+            .connect_with(key, timings, |timings| {
+                crate::sc_connection::open_sc(hubs, tls, identity, timings)
+            })
             .await?;
         Ok(client)
     }
@@ -311,35 +324,43 @@ impl AppState {
         }
     }
 
+    /// Reuses the open connection with `key` when its client waits as long as `timings` need,
+    /// else opens a new one: the client's timeout is fixed when it is built.
     async fn connect_with<F>(
         self: &Arc<Self>,
         key: Key,
-        open: impl FnOnce() -> F,
+        timings: Timings,
+        open: impl FnOnce(Timings) -> F,
     ) -> anyhow::Result<(Arc<Client>, Option<String>)>
     where
         F: std::future::Future<Output = anyhow::Result<Connection>>,
     {
         let mut current = self.connection.lock().await;
         if let Some(open) = current.as_ref().filter(|open| open.key == key) {
-            let connection = &open.connection;
-            return Ok((
-                Arc::clone(&connection.client),
-                connection.port_unavailable.clone(),
-            ));
+            let client = &open.connection.client;
+            if client.timeout_ms() == timings.client_timeout_ms(client.default_timeout_ms()) {
+                client.set_timings(timings);
+                return Ok((Arc::clone(client), open.connection.port_unavailable.clone()));
+            }
         }
         if let Some(old) = current.take() {
             old.connection.close_when_idle(REQUESTS_END_WAIT).await?;
-            // a search over IP leaves the trunk as the button does, and the log says so
+            // a search over IP leaves the trunk as the button does, and the log says so; on the
+            // same trunk or hub with another timeout bacnetio stays
             #[cfg(not(target_os = "android"))]
-            if let Key::Mstp(trunk) = &old.key {
+            if let Key::Mstp(trunk) = &old.key
+                && old.key != key
+            {
                 super::serial::log_trunk(self, trunk, "Left");
             }
             #[cfg(feature = "sc")]
-            if let Key::Sc(hubs) = &old.key {
+            if let Key::Sc(hubs) = &old.key
+                && old.key != key
+            {
                 super::sc::log_hub(self, &hubs.primary, "Left");
             }
         }
-        let connection = open().await?;
+        let connection = open(timings).await?;
         self.capture.follow(&connection.client);
         tokio::spawn(follow_notifications(
             Arc::clone(self),
@@ -369,6 +390,33 @@ impl AppState {
             .await
             .as_ref()
             .map(|open| Arc::clone(&open.connection.client))
+    }
+
+    /// What a search waits with: `search` from its settings, and the values of the devices of the
+    /// site kept for `scope`, the network it searches; the site shown without one.
+    pub(super) fn timings(&self, scope: Option<&str>, search: Timing) -> Timings {
+        let devices = match scope {
+            Some(scope) => self.kept_choices(scope).timings().clone(),
+            None => crate::locked(&self.site)
+                .as_ref()
+                .map(|site| site.timings.clone())
+                .unwrap_or_default(),
+        };
+        Timings { search, devices }
+    }
+
+    /// Gives the open client the values of the devices of the site shown, after they changed or
+    /// another site was opened. Whether a timeout is longer than the open client waits, so that it
+    /// applies in full only from the next search.
+    pub(super) async fn share_timings(&self) -> bool {
+        let Some(client) = self.open_client().await else {
+            return false;
+        };
+        let mut timings = client.timings();
+        timings.devices = self.timings(None, Timing::default()).devices;
+        let needed = timings.client_timeout_ms(client.default_timeout_ms());
+        client.set_timings(timings);
+        client.timeout_ms() < needed
     }
 
     pub(super) fn set_scan(&self, status: ScanStatus) {
@@ -604,8 +652,43 @@ mod tests {
     #[tokio::test]
     async fn a_search_elsewhere_replaces_the_connection() {
         let state = Arc::new(AppState::default());
-        state.connect(&endpoint(47_891)).await.unwrap();
+        state
+            .connect(&endpoint(47_891), Timings::default())
+            .await
+            .unwrap();
         tokio::task::yield_now().await;
-        state.connect(&endpoint(47_892)).await.unwrap();
+        state
+            .connect(&endpoint(47_892), Timings::default())
+            .await
+            .unwrap();
+    }
+
+    /// The client's timeout is fixed when it is built: a search that needs a longer one opens the
+    /// connection again, one with the same values or only other retries keeps it.
+    #[tokio::test]
+    async fn a_search_that_waits_longer_opens_the_connection_again() {
+        let state = Arc::new(AppState::default());
+        let longer = |timeout_ms, retries| Timings {
+            search: Timing {
+                timeout_ms,
+                retries,
+            },
+            ..Timings::default()
+        };
+        let (first, _) = state
+            .connect(&endpoint(47_893), Timings::default())
+            .await
+            .unwrap();
+        let (same, _) = state
+            .connect(&endpoint(47_893), longer(None, Some(3)))
+            .await
+            .unwrap();
+        assert!(Arc::ptr_eq(&first, &same), "only the retries changed");
+        drop((first, same));
+        let (again, _) = state
+            .connect(&endpoint(47_893), longer(Some(5000), None))
+            .await
+            .unwrap();
+        assert_eq!(again.timeout_ms(), 5000);
     }
 }

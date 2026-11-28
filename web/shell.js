@@ -9,6 +9,7 @@ import { pluginTabsHtml } from "./plugins.js";
 import { hubHost, linkState, scActsHtml, scFieldsHtml, scNetworkHtml } from "./sc.js";
 import { siteProblems } from "./problems.js";
 import { openSiteOf, siteName } from "./sites.js";
+import { searchTimingFields } from "./waiting.js";
 
 const ICON = (path) => `<svg class="nav-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 export const AREA_ICONS = {
@@ -85,6 +86,7 @@ export function searchDialog(state) {
     <dl class="facts">
       ${linkChoiceHtml(state)}
       ${fields}
+      ${searchTimingFields(state)}
     </dl>
     ${mstp ? heardHtml(state) : ""}
     <div class="acts"><button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button>${next}</div>
