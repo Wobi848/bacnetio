@@ -56,7 +56,7 @@ export function deviceTimingHtml(state, timing) {
   }
   const timeout = own.timeout_ms !== undefined ? t("wait.seconds", { seconds: seconds(own.timeout_ms) }) : t("wait.fromSearch");
   const retries = own.retries !== undefined ? String(own.retries) : t("wait.fromSearch");
-  return `<h3>${t("wait.title")}</h3><dl class="facts"><dt>${t("wait.timeout")}</dt><dd>${h(timeout)}</dd><dt>${t("wait.retries")}</dt><dd>${h(retries)}</dd></dl>
+  return `<h3>${t("wait.title")}</h3><dl class="facts device-timing" data-timeout-ms="${own.timeout_ms ?? ""}" data-retries="${own.retries ?? ""}"><dt>${t("wait.timeout")}</dt><dd>${h(timeout)}</dd><dt>${t("wait.retries")}</dt><dd>${h(retries)}</dd></dl>
     <div class="actions"><button type="button" class="quiet" data-act="timing-edit">${t("wait.edit")}</button></div>`;
 }
 

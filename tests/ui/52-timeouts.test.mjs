@@ -12,7 +12,7 @@ export default {
     // out of the limits: said in words, and no search
     await page.fill("#search-timeout", "99");
     await page.click(".search-settings button[data-act=find]");
-    await page.waitForFunction(() => /from 0.5 to 60 s/.test(document.getElementById("toast").textContent));
+    await page.waitForSelector("#toast:has-text('from 0.5 to 60 s')");
     await page.fill("#search-timeout", "4");
     await page.fill("#search-retries", "2");
     const [request] = await Promise.all([
@@ -31,20 +31,20 @@ export default {
     await page.fill("#device-retries", "0");
     await page.click("button[data-act=timing-save]");
     // the connection was opened with 4 s: the 8 s apply in full from the next search
-    await page.waitForFunction(() => /search again so the timeout applies in full/.test(document.getElementById("toast").textContent));
-    await page.waitForFunction(() => /8 s/.test(document.querySelector(".detail .facts:last-of-type")?.textContent ?? ""));
+    await page.waitForSelector("#toast:has-text('search again so the timeout applies in full')");
+    await page.waitForSelector(".device-timing[data-timeout-ms='8000'][data-retries='0']");
 
     await restart();
     await page.reload();
     await page.waitForSelector(".side-card", { state: "attached" });
     await showSite(page);
     await page.click(".row[data-device]:has-text('AHU-01')");
-    await page.waitForFunction(() => /8 s/.test(document.querySelector(".detail")?.textContent ?? ""));
+    await page.waitForSelector(".device-timing[data-timeout-ms='8000']");
     assert.equal(await page.inputValue("#search-timeout").catch(() => null), null, "the search settings are closed");
     await page.click("button[data-act=timing-edit]");
     assert.equal(await page.inputValue("#device-timeout"), "8");
     await page.click("button[data-act=timing-clear]");
-    await page.waitForFunction(() => !/8 s/.test(document.querySelector(".detail")?.textContent ?? ""));
+    await page.waitForSelector(".device-timing[data-timeout-ms=''][data-retries='']");
     assert.match(await page.textContent(".detail"), /as in the search settings/);
     // the search settings stay in this browser
     await page.click("#search-settings");
