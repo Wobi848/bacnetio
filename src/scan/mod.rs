@@ -9,6 +9,7 @@ use std::time::Duration;
 use anyhow::Context;
 use bacnet_client::client::DiscoveredRouter;
 use bacnet_services::who_is::DeviceInstanceRange;
+use std::future::Future;
 use tokio::sync::{Semaphore, mpsc};
 use tokio::task::JoinSet;
 
@@ -32,7 +33,9 @@ mod details;
 mod live;
 mod locate;
 mod objects;
+mod reach;
 mod sweep;
+pub use reach::{Reach, Search};
 pub use sweep::WILDCARD_INSTANCE;
 
 use live::Live;
@@ -150,25 +153,43 @@ pub async fn run_in_range(
     read_lists: bool,
     progress: &(dyn Fn(Progress) + Sync),
 ) -> anyhow::Result<ScanReport> {
-    let range = instances
+    let search = Search {
+        reach: Reach::Everywhere,
+        instances,
+        read_lists,
+    };
+    run_search(client, who_is_wait, sweep, &search, progress).await
+}
+
+/// Like [`run_in_range`], but the Who-Is goes only where `search.reach` says, and only the devices
+/// that answer from there are listed.
+pub async fn run_search(
+    client: &Arc<Client>,
+    who_is_wait: Duration,
+    sweep: Vec<SocketAddrV4>,
+    search: &Search,
+    progress: &(dyn Fn(Progress) + Sync),
+) -> anyhow::Result<ScanReport> {
+    let range = search
+        .instances
         .map(|(from, to)| {
             DeviceInstanceRange::new(from, to)
                 .with_context(|| format!("{from}–{to} is not a valid device ID range"))
         })
         .transpose()?;
-    let wanted = |instance: u32| instances.is_none_or(|(from, to)| (from..=to).contains(&instance));
+    let wanted = |device: &Device| search.wants(device);
     let mut live = Live::new(sweep.len(), crate::connection::link(client));
     progress(live.progress(Phase::WhoIs, wanted));
     // the client keeps the first address it heard for an ID and refuses others: a device that took
     // a new ID, or several sharing one, would stay where the last search found them
     client.clear_devices().await;
-    client.who_is(range).await.context("cannot send Who-Is")?;
+    let routers = reach::ask(client, search.reach, range, who_is_wait).await?;
     let found_routers = listen(
         client,
-        who_is_wait,
+        routers,
         sweep,
         &mut live,
-        read_lists,
+        search.read_lists,
         &wanted,
         progress,
     )
@@ -180,17 +201,15 @@ pub async fn run_in_range(
 /// are done, and shows the devices found so far after each answer.
 async fn listen(
     client: &Arc<Client>,
-    who_is_wait: Duration,
+    routers: impl Future<Output = anyhow::Result<Vec<DiscoveredRouter>>>,
     sweep: Vec<SocketAddrV4>,
     live: &mut Live,
     read_lists: bool,
-    wanted: &impl Fn(u32) -> bool,
+    wanted: &impl Fn(&Device) -> bool,
     progress: &(dyn Fn(Progress) + Sync),
 ) -> anyhow::Result<Vec<DiscoveredRouter>> {
     let (answers_sender, mut answers) = mpsc::unbounded_channel();
     tokio::spawn(sweep::ask_all(Arc::clone(client), sweep, answers_sender));
-    // the routers answer while the devices do, so asking them costs no extra time
-    let routers = client.discover_routers(None, who_is_wait);
     tokio::pin!(routers);
     let permits = Arc::new(Semaphore::new(DETAILS_PARALLEL));
     let mut details: JoinSet<(u32, Details)> = JoinSet::new();
@@ -203,7 +222,7 @@ async fn listen(
     loop {
         tokio::select! {
             found = &mut routers, if found_routers.is_none() => {
-                found_routers = Some(found.context("cannot send Who-Is-Router-To-Network")?);
+                found_routers = Some(found?);
                 live.merge(client.discovered_devices().await);
             }
             answer = answers.recv(), if sweeping => match answer {
@@ -260,9 +279,13 @@ async fn listen(
 }
 
 /// The devices in the wanted range, sorted, with duplicates and routers.
-fn report(live: Live, routers: Vec<DiscoveredRouter>, wanted: impl Fn(u32) -> bool) -> ScanReport {
+fn report(
+    live: Live,
+    routers: Vec<DiscoveredRouter>,
+    wanted: impl Fn(&Device) -> bool,
+) -> ScanReport {
     let mut devices = live.devices;
-    devices.retain(|device| wanted(device.instance));
+    devices.retain(|device| wanted(device));
     devices.sort_by_key(|device| (device.instance, device.address));
     ScanReport {
         swept: live.total,

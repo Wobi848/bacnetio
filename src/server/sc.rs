@@ -13,14 +13,15 @@ use bacnet_types::primitives::ObjectIdentifier;
 use serde::{Deserialize, Serialize};
 
 use super::ApiError;
-use super::scanning::{ScanView, begin_scan, spawn_scan};
+use super::narrowing::NarrowRequest;
+use super::scanning::{begin_scan, search_link, spawn_scan};
 use super::session::{AppState, ScanStatus, Shared};
 use super::writing::record_command;
 use crate::sc_certificates::{Line, View};
 use crate::sc_connection::{HubStatus, Hubs};
 use crate::sc_identity::Identity;
 use crate::sc_store;
-use crate::scan::{self, WILDCARD_INSTANCE};
+use crate::scan::WILDCARD_INSTANCE;
 
 /// Answers to Who-Is come through the hub, from every device on the network.
 const SC_WHO_IS_WAIT: Duration = Duration::from_secs(3);
@@ -128,6 +129,8 @@ pub struct SearchRequest {
     /// Keep a key that came with a password; one without is kept anyway.
     #[serde(default)]
     remember_key: bool,
+    #[serde(flatten)]
+    narrow: NarrowRequest,
 }
 
 /// Connects to the hub with the certificates chosen and searches the SC network.
@@ -144,6 +147,7 @@ pub async fn search(
             .map(hub_address)
             .transpose()?,
     };
+    let search = request.narrow.search(None)?;
     let hub = hubs.primary.clone();
     let tls = crate::locked(&state.sc)
         .tls_config()
@@ -168,20 +172,12 @@ pub async fn search(
     }
     keep_files(&state, &hubs, request.remember_key);
     // the site found is named after its hub, as one on IP after its network
-    spawn_scan(state, hub_host(&hub).to_string(), |state| async move {
-        let report = scan::run_in_range(
-            &client,
-            SC_WHO_IS_WAIT,
-            Vec::new(),
-            None,
-            true,
-            &|progress| state.set_scan(ScanStatus::Running(progress)),
-        )
-        .await?;
-        let view = ScanView::new(&report, Vec::new());
-        *crate::locked(&state.devices) = report.devices;
-        Ok(view)
-    });
+    spawn_scan(
+        state,
+        hub_host(&hub).to_string(),
+        search.reach,
+        move |state| async move { search_link(&state, &client, SC_WHO_IS_WAIT, search).await },
+    );
     Ok(StatusCode::ACCEPTED)
 }
 

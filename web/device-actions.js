@@ -3,6 +3,7 @@
 import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { saveMemory } from "./memory.js";
+import { narrowRequest } from "./narrowing.js";
 import { loadSitePoints, loadSites } from "./site-actions.js";
 import { selectPoint } from "./object-actions.js";
 import { go, render, state, toast } from "./store.js";
@@ -51,12 +52,20 @@ async function checkTrunk() {
   render();
 }
 
+/** The narrowing of the search settings, or null after saying which entry is no whole number. */
+export function narrowing(withAddress) {
+  const request = narrowRequest(state.settings, withAddress);
+  if (request.invalid === undefined) return request;
+  toast(t("narrow.notNumber", { value: request.invalid }), true);
+  return null;
+}
+
 export async function find() {
   if (!state.adapter || !mayLeaveTrunk()) return;
-  const settings = { ...networkSettings(), sweep: true };
+  const narrow = narrowing(true);
+  if (!narrow) return;
+  const settings = { ...networkSettings(), sweep: true, ...narrow };
   if (state.settings.subnet.trim()) settings.subnet = state.settings.subnet.trim();
-  if (state.settings.idFrom.trim()) settings.id_from = Number(state.settings.idFrom);
-  if (state.settings.idTo.trim()) settings.id_to = Number(state.settings.idTo);
   saveMemory(state);
   const started = await runSearch(() => api.startScan(settings));
   await checkTrunk();

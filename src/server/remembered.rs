@@ -152,21 +152,23 @@ fn points_of(remembered: &Value) -> Option<Vec<Point>> {
     Some(list.points.into_iter().filter_map(point).collect())
 }
 
+/// The devices of a search as the site remembers it.
+pub(super) fn devices_of(scan: &Value) -> Vec<Device> {
+    scan["devices"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|found| RememberedDevice::deserialize(found).ok())
+        .filter_map(device)
+        .collect()
+}
+
 /// Fills in what the site remembers, keeping nothing else: a device read since stays as read.
 pub(super) fn restore(state: &AppState) {
     let Some(site) = crate::locked(&state.site).clone() else {
         return;
     };
-    let devices: Vec<Device> = site
-        .scan
-        .as_ref()
-        .and_then(|scan| scan["devices"].as_array())
-        .into_iter()
-        .flatten()
-        .filter_map(|found| RememberedDevice::deserialize(found).ok())
-        .filter_map(device)
-        .collect();
-    *crate::locked(&state.devices) = devices;
+    *crate::locked(&state.devices) = site.scan.as_ref().map(devices_of).unwrap_or_default();
     let mut readings = crate::locked(&state.readings);
     for (instance, remembered) in &site.points {
         if let (Ok(instance), Some(points)) = (instance.parse(), points_of(remembered)) {

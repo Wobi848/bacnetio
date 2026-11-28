@@ -19,6 +19,8 @@ axum = "0.8"
 base64 = { version = "0.23", optional = true }
 bacnet-client = "=0.15.0"
 bacnet-encoding = "=0.15.0"
+# the answers of a router asked at its address (scan/reach.rs); the version bacnet-client uses
+bacnet-network = "=0.15.0"
 bacnet-services = "=0.15.0"
 bacnet-transport = "=0.15.0"
 bacnet-types = "=0.15.0"

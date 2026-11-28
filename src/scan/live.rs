@@ -143,11 +143,11 @@ impl Live {
             .filter(move |device| device.instance == instance)
     }
 
-    pub fn progress(&self, phase: Phase, wanted: impl Fn(u32) -> bool) -> Progress {
+    pub fn progress(&self, phase: Phase, wanted: impl Fn(&Device) -> bool) -> Progress {
         let devices: Vec<Device> = self
             .devices
             .iter()
-            .filter(|device| wanted(device.instance))
+            .filter(|device| wanted(device))
             .cloned()
             .collect();
         Progress {

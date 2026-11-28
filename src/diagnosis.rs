@@ -15,7 +15,11 @@ use crate::scan::ScanReport;
 pub enum Sweep {
     Done,
     Disabled,
-    SubnetTooLarge { prefix_len: u8 },
+    SubnetTooLarge {
+        prefix_len: u8,
+    },
+    /// Nobody was asked directly: the search went to this one network behind a router.
+    OneNetwork(u16),
 }
 
 /// Whether and which addresses to ask one by one: those of `subnet`, such as a plant behind a VPN,
@@ -81,6 +85,9 @@ pub enum Note {
     NoAnswer,
     NoAnswerSweepDisabled,
     NoAnswerSubnetTooLarge,
+    NoAnswerOnNetwork {
+        network: u16,
+    },
     NoneIdentified,
     BroadcastBlocked {
         direct: usize,
@@ -139,6 +146,11 @@ impl fmt::Display for Note {
             Note::NoAnswerSubnetTooLarge => write!(
                 f,
                 "No device answered the Who-Is broadcast. Check the adapter, cable and VLAN."
+            ),
+            Note::NoAnswerOnNetwork { network } => write!(
+                f,
+                "No device on network {network} answered. Check the network number, and that a \
+                 router on this subnet reaches that network."
             ),
             Note::NoneIdentified => write!(
                 f,
@@ -278,6 +290,7 @@ fn nothing_found(sweep: Sweep, nothing_refused: bool) -> Note {
         Sweep::Done => Note::NoAnswer,
         Sweep::Disabled => Note::NoAnswerSweepDisabled,
         Sweep::SubnetTooLarge { .. } => Note::NoAnswerSubnetTooLarge,
+        Sweep::OneNetwork(network) => Note::NoAnswerOnNetwork { network },
     }
 }
 
@@ -377,6 +390,18 @@ mod tests {
             vec![Note::SilentNetworks {
                 networks: vec![7, 9]
             }]
+        );
+    }
+
+    #[test]
+    fn nothing_found_on_one_network_names_it() {
+        let context = Context {
+            sweep: Sweep::OneNetwork(36),
+            ..context()
+        };
+        assert_eq!(
+            notes(&ScanReport::default(), &context)[0],
+            Note::NoAnswerOnNetwork { network: 36 }
         );
     }
 

@@ -2,8 +2,9 @@
 // one with its password, connecting to the hub and leaving its network.
 
 import { api } from "./api.js";
-import { runSearch } from "./device-actions.js";
+import { narrowing, runSearch } from "./device-actions.js";
 import { t } from "./i18n.js";
+import { saveMemory } from "./memory.js";
 import { render, state, toast } from "./store.js";
 
 /** The lines as the server checked them, and the hub bacnetio is on or was on last. */
@@ -76,8 +77,11 @@ export async function openScFile(line) {
 /** Connects to the hub with the files chosen and searches the SC network. */
 export async function searchOnSc() {
   const { hub, failoverHub, rememberKey } = state.sc;
+  const narrow = narrowing(false);
+  if (!narrow) return false;
   state.menu = null;
-  const joined = await runSearch(() => api.scSearch(hub.trim(), failoverHub.trim(), rememberKey));
+  saveMemory(state);
+  const joined = await runSearch(() => api.scSearch(hub.trim(), failoverHub.trim(), rememberKey, narrow));
   await loadSc();
   return joined;
 }
