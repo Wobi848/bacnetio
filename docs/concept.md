@@ -46,7 +46,9 @@ follows mbusio's interface, which the maintainer sets as the standard: `~/Coding
 ### 3.1 Principles (taken from mbusio)
 
 1. **Self-explanatory instead of explained.** State, meaning and next action on the element itself.
-2. **Every page says where you are:** a title, one sentence, and the one next step at the top right.
+2. **Every page says where you are:** a title bar of one line with the title, its facts and the
+   commands, the next step on the right; the sentence of explanation lives in empty states and the
+   help (concept-design-2.md).
 3. **List and details side by side** on the desktop; the phone stacks them.
 4. **Working context stays:** selection, filter, scroll and expanded groups survive actions.
 5. **Dense, but readable:** 14 px text, compact table rows, frames only around cards.
@@ -55,7 +57,8 @@ follows mbusio's interface, which the maintainer sets as the standard: `~/Coding
 7. **Colours for problems:** orange = note, red = fault or danger, green = OK. Never colour alone.
 8. **Keyboard:** `1`–`6` for the areas, `/` for the search across the site, arrows in lists, Enter opens, Escape closes.
 9. **Language and theme follow the system** until chosen in Settings.
-10. **Desktop first**, phone fully usable (tabs instead of the sidebar, 16 px margins).
+10. **Desktop first**, judged at 1366 and 1920 px; it feels like a desktop program (selection,
+    context menu, keys; concept-design-2.md). The phone fully usable, checked last.
 
 ### 3.2 Layout
 

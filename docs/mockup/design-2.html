@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDC4000_#21 — Office North — bacnetio (mockup)</title>
+<!-- Clickable mockup for docs/concept-design-2.md: one navigation pane, the point list, a point's
+     details, selection as in a file manager, the context menu, the keys. Static data, nothing talks
+     to a device. -->
+<style>
+:root { --bg:#f2f4f8; --surface:#fff; --sunken:#e9edf4; --line:#dce2ec; --hair:#eef1f6; --line-strong:#7f8ba0; --text:#0f1728; --muted:#515d75;
+  --accent:#2448e0; --accent-strong:#1b37b3; --accent-ink:#fff; --accent-soft:#e6ecfe; --ok:#3f7a12; --ok-soft:#eef6e2;
+  --warn:#a85000; --warn-soft:#fbf0e3; --err:#b42318; --err-soft:#fdecea; --select-off:#dfe4ec; --shadow:0 10px 30px rgba(15,23,40,.18); color-scheme:light; }
+:root[data-theme=dark] { --bg:#0c121e; --surface:#141c2b; --sunken:#1d2738; --line:#2a3548; --hair:#1c2535; --line-strong:#5d6c86; --text:#e8edf5; --muted:#a3aec2;
+  --accent:#7f9bff; --accent-strong:#a3b7ff; --accent-ink:#0a1230; --accent-soft:#1e2c55; --ok:#86d14a; --ok-soft:#16271a;
+  --warn:#f0a548; --warn-soft:#2b2114; --err:#ff7a6e; --err-soft:#2f1820; --select-off:#263247; --shadow:0 10px 30px rgba(0,0,0,.55); color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { height:100%; margin:0; overflow:hidden; }
+body { display:grid; grid-template-columns:240px 1fr; grid-template-rows:1fr 28px; font:14px/1.4 system-ui, sans-serif; color:var(--text); background:var(--bg); cursor:default; user-select:none; }
+.selectable, .selectable * { user-select:text; }
+button { height:30px; padding:0 11px; border-radius:7px; border:1px solid var(--line-strong); background:var(--surface); color:var(--text); font:inherit; font-weight:600; cursor:default; white-space:nowrap; }
+button:hover { border-color:var(--accent); }
+button.next { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+button[aria-pressed=true] { background:var(--accent-soft); border-color:var(--accent); color:var(--accent-strong); }
+button:focus-visible, .rows:focus-visible, .nav:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+input { height:30px; border:1px solid var(--line-strong); border-radius:7px; padding:0 9px; font:inherit; background:var(--surface); color:var(--text); }
+
+/* one navigation pane: the site, its devices, the areas */
+.nav { grid-row:1 / 3; background:#0a1120; color:#dfe6f2; display:flex; flex-direction:column; min-height:0; outline:none; }
+.nav .top { padding:10px 10px 6px; display:grid; gap:6px; }
+.nav .logo { font-weight:700; font-size:15px; padding:2px 4px; }
+.nav .site { width:100%; display:flex; justify-content:space-between; align-items:center; height:34px; background:#111827; border-color:#5a6a88; color:#e9eef6; }
+.nav .found { font-size:12.5px; color:#a5b0c4; padding:0 4px; }
+.nav input { width:100%; background:#111827; color:#e9eef6; border-color:#5a6a88; }
+.nav .caption { padding:10px 14px 4px; font-size:12.5px; color:#a5b0c4; }
+.nav .devices { flex:1; overflow:auto; }
+.nav .item { display:flex; align-items:center; gap:8px; padding:5px 14px; min-height:30px; }
+.nav .item:hover { background:#141f36; }
+.nav .item.on { background:#1b2a4a; box-shadow:inset 3px 0 0 #8ea2ff; color:#fff; }
+.nav .item .n { margin-left:auto; font-size:12px; color:#a5b0c4; font-variant-numeric:tabular-nums; }
+.nav .item .n.warn { color:#f0a548; }
+.nav .item.part { padding-left:32px; color:#c3cbda; }
+.nav .areas { border-top:1px solid #1e2a40; padding:6px 0; }
+.nav .bottom { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px 10px 10px; border-top:1px solid #1e2a40; }
+.nav .bottom button, .nav .menu-btn { background:#111827; color:#e9eef6; border-color:#5a6a88; }
+.sitemenu { position:absolute; left:10px; top:84px; width:260px; z-index:5; }
+
+/* window */
+.main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.titlebar { display:flex; align-items:center; gap:12px; height:44px; padding:0 14px; background:var(--surface); border-bottom:1px solid var(--line); }
+.titlebar h1 { margin:0; font-size:16px; }
+.titlebar .facts { color:var(--muted); font-size:13px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.note { display:flex; align-items:center; gap:10px; padding:4px 14px; background:var(--warn-soft); border-bottom:1px solid var(--line); font-size:13px; }
+.note p { margin:0; flex:1; }
+.note button { height:24px; padding:0 8px; font-size:12.5px; }
+.note .tech { display:none; font-family:ui-monospace, monospace; font-size:12px; color:var(--muted); }
+.note.open .tech { display:block; }
+.work { flex:1; min-height:0; display:grid; grid-template-columns:1fr; }
+.work.with-detail { grid-template-columns:1fr 352px; }
+.listpane { display:flex; flex-direction:column; background:var(--surface); min-width:0; min-height:0; }
+.bar { display:flex; align-items:center; gap:8px; padding:7px 14px; border-bottom:1px solid var(--line); }
+.bar input { flex:1; min-width:140px; max-width:260px; }
+.seg { display:inline-flex; }
+.seg button { border-radius:0; margin-left:-1px; }
+.seg button:first-child { border-radius:7px 0 0 7px; margin-left:0; }
+.seg button:last-child { border-radius:0 7px 7px 0; }
+.rows { flex:1; overflow:auto; outline:none; }
+
+/* the list: normal weight, light lines; bold only for what needs a look */
+.row { position:relative; display:grid; grid-template-columns:minmax(180px,2fr) minmax(0,1.4fr) 44px 44px 90px minmax(0,190px); align-items:center; gap:10px; padding:0 14px; min-height:29px; border-bottom:1px solid var(--hair); }
+.row.head { position:sticky; top:0; z-index:1; background:var(--surface); color:var(--muted); font-size:12.5px; border-bottom:1px solid var(--line); }
+.row.group { display:block; padding:12px 14px 3px; min-height:0; color:var(--muted); font-size:12.5px; font-weight:600; border-bottom:1px solid var(--line); }
+.row.group .count { font-weight:400; margin-left:6px; }
+.row .name { padding-left:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row .desc { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
+.row .num { color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+.row .val { text-align:right; font-variant-numeric:tabular-nums; }
+.row.notice .val, .row.notice .name { font-weight:650; }
+.row .acts { display:flex; gap:6px; justify-content:flex-end; }
+.row .acts button { height:24px; padding:0 8px; font-size:12px; }
+.row .mark { font-size:12px; color:var(--muted); }
+.row.chosen { background:var(--select-off); }
+.rows:focus .row.chosen { background:var(--accent); color:var(--accent-ink); }
+.rows:focus .row.chosen .num, .rows:focus .row.chosen .desc, .rows:focus .row.chosen .mark { color:var(--accent-ink); }
+.row[data-key]:not(.chosen):hover { background:var(--bg); }
+.chip { display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:6px; font-size:11.5px; font-weight:600; }
+.chip.warn { background:var(--warn-soft); color:var(--warn); } .chip.ok { background:var(--ok-soft); color:var(--ok); }
+
+/* details */
+.detail { min-height:0; overflow:auto; background:var(--surface); border-left:1px solid var(--line); padding:14px 16px 24px; }
+.detail .short { font-size:17px; font-weight:700; margin:0; overflow-wrap:anywhere; }
+.detail .path { font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.detail .big { font-size:32px; font-weight:700; margin:10px 0 8px; display:flex; align-items:baseline; gap:8px; }
+.detail .big small { font-size:16px; color:var(--muted); font-weight:500; }
+.detail .actions { display:flex; gap:6px; flex-wrap:wrap; }
+.detail h3 { font-size:14px; font-weight:650; margin:20px 0 6px; padding-top:14px; border-top:1px solid var(--line); }
+.detail p { margin:0 0 8px; }
+.slotrow { display:grid; grid-template-columns:24px 1fr auto auto; gap:8px; align-items:center; padding:4px 0; }
+.slotrow .p { color:var(--muted); font-variant-numeric:tabular-nums; }
+.slotrow button { height:24px; font-size:12px; padding:0 8px; }
+.linkish { height:26px; font-size:12.5px; }
+.grid16 { display:none; grid-template-columns:repeat(8,1fr); gap:4px; margin-top:8px; }
+.grid16.open { display:grid; }
+.grid16 div { border:1px solid var(--line); border-radius:6px; padding:3px; font-size:11px; color:var(--muted); min-height:38px; }
+.grid16 div.set { border-color:var(--accent); background:var(--accent-soft); color:var(--text); }
+.facts { display:grid; grid-template-columns:110px 1fr; gap:4px 10px; margin:0; font-size:13px; }
+.facts dt { color:var(--muted); }
+.facts dd { margin:0; }
+.write { margin-top:10px; padding:10px; border:1px solid var(--line-strong); border-radius:8px; display:none; gap:8px; }
+.write.open { display:grid; }
+.write .line { display:flex; gap:8px; align-items:center; }
+.write input { width:100px; }
+.hint { color:var(--muted); font-size:12.5px; }
+
+/* menus */
+.menu { position:fixed; z-index:10; min-width:220px; padding:4px; background:var(--surface); color:var(--text); border:1px solid var(--line-strong); border-radius:8px; box-shadow:var(--shadow); display:none; }
+.menu.open { display:block; }
+.menu div { display:flex; justify-content:space-between; gap:20px; padding:5px 10px; border-radius:5px; }
+.menu div:hover { background:var(--accent); color:var(--accent-ink); }
+.menu div kbd { font:12px system-ui; opacity:.7; }
+.menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+.menu label { display:flex; gap:8px; align-items:center; padding:4px 10px; }
+.menu label .n { margin-left:auto; color:var(--muted); font-size:12px; }
+
+.status { grid-column:2; display:flex; align-items:center; gap:14px; padding:0 14px; background:var(--surface); border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); }
+.status .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); display:inline-block; margin-right:6px; }
+.status button { height:20px; padding:0 8px; font-size:12px; }
+.status .msg { margin-left:auto; color:var(--text); }
+.guide { position:fixed; right:12px; bottom:34px; width:300px; padding:10px 12px; background:var(--surface); border:1px solid var(--line-strong); border-radius:8px; box-shadow:var(--shadow); font-size:12.5px; color:var(--muted); display:none; }
+.guide.open { display:block; }
+.guide ul { margin:6px 0 0; padding-left:16px; }
+</style>
+</head>
+<body>
+<nav class="nav" id="nav" tabindex="0">
+  <div class="top">
+    <div class="logo">bacnetio</div>
+    <button class="site" id="site" title="Sites, search settings, leave the site">Office North <span>▾</span></button>
+    <div class="found">3 devices · 192.168.10.0/24</div>
+    <input placeholder="Search the site  /">
+  </div>
+  <div class="caption">Devices</div>
+  <div class="devices" id="devices"></div>
+  <div class="areas" id="areas">
+    <div class="item">Site problems <span class="n warn">1</span></div>
+    <div class="item">Watch list <span class="n" id="watchCount"></span></div>
+    <div class="item">Recording</div>
+    <div class="item">Held by you</div>
+  </div>
+  <div class="bottom"><button>Settings</button><button>Help</button></div>
+</nav>
+<div class="menu sitemenu" id="siteMenu">
+  <div>Office North</div><div>Plant room B</div><hr>
+  <div>All sites …</div><div>Search again</div><div>Search settings …</div><hr><div>Leave the site …</div>
+</div>
+
+<main class="main">
+  <div class="titlebar">
+    <h1>DDC4000_#21</h1>
+    <span class="facts selectable">180 data points · read 22:45 · 192.168.10.21 · Kieback&amp;Peter DDC4000</span>
+    <button id="reread" title="F5">Read again</button>
+    <button id="more">More …</button>
+  </div>
+  <div class="note" id="note">
+    <p>Port 47808 is in use by another program, so devices answering by broadcast may be missing. Close the other BACnet program and search again.
+      <span class="tech selectable">bacnetio listens on 47809. transport error: Address already in use (os error 98)</span></p>
+    <button id="noteDetails">Details</button><button id="noteHide">Hide</button>
+  </div>
+  <div class="work" id="work">
+    <section class="listpane">
+      <div class="bar">
+        <input id="filter" placeholder="Search data points  Ctrl+F">
+        <span class="seg" id="views"></span>
+        <button id="types">Object types ▾</button>
+      </div>
+      <div class="rows" id="rows" tabindex="0"></div>
+    </section>
+    <aside class="detail selectable" id="detail" hidden></aside>
+  </div>
+</main>
+<footer class="status"><span><span class="dot"></span>Ready</span><span>BACnet/IP · 192.168.10.5 · port 47809</span>
+  <button id="noteBack" hidden>1 note</button><span class="msg" id="msg"></span><button id="guideBtn">How to try this mockup</button></footer>
+
+<div class="menu" id="ctx"></div>
+<div class="menu" id="moreMenu">
+  <div data-cmd="live">Live values in the list</div><div data-cmd="device">Device data</div><hr>
+  <div>Open or close all groups</div><div>Grouping …</div><div>Compare with …</div><hr>
+  <div>Export CSV</div><div>Export CSV with priorities</div><div>Export EDE</div><div>Export Excel</div><div>Print … <kbd>Ctrl+P</kbd></div><hr>
+  <div>Save reference</div><div>Read priorities</div>
+</div>
+<div class="menu" id="typesMenu"></div>
+
+<div class="guide" id="guide">
+  <button id="theme" style="height:22px;font-size:11.5px;float:right">Dark</button>
+  <ul>
+    <li>Click, Ctrl+click, Shift+click, Shift+↑↓, Ctrl+A, Esc</li>
+    <li>Right-click a row, or Shift+F10</li>
+    <li>F2 change value, F5 read again, Ctrl+C copy rows, Ctrl+F search</li>
+    <li>Watch, Record: in the details or by right-click; the row then says so</li>
+    <li>Click the device in the navigation: its device data</li>
+    <li><i>Hide</i> the note: it waits in the status bar</li>
+  </ul>
+</div>
+
+<script>
+const POINTS = [
+  ["SY_Datsi.01", [["state", 1, "MSI", "Running", "", "System state"], ["procBar", 1, "AI", "100 %", "", "Processor load"], ["command", 1, "MSO", "None", "", "System command"]]],
+  ["LU_Lueftungsanlage_Bueroflaeche_Nord_Obergeschoss.01", [["Zuluft_Temperatur_nach_Waermerueckgewinnung", 9, "AV", "0 °C", "", "Supply air temperature after heat recovery"]]],
+  ["HZ_Kessel.01", [["temp", 101, "AI", "65.5 °C", "", "Boiler temperature"], ["setpoint", 101, "AV", "70 °C", "overridden", "Boiler setpoint"], ["pump", 101, "BO", "active", "", "Boiler pump"], ["alarm", 101, "BI", "inactive", "", "Boiler fault"]]],
+  ["HZ_Kessel.02", [["temp", 102, "AI", "66.5 °C", "", "Boiler temperature"], ["setpoint", 102, "AV", "70 °C", "", "Boiler setpoint"], ["pump", 102, "BO", "inactive", "", "Boiler pump"], ["alarm", 102, "BI", "inactive", "", "Boiler fault"]]],
+  ["RA_Zone.07", [["temp", 207, "AI", "20.7 °C", "out of service", "Room temperature"], ["setpoint", 207, "AV", "21 °C", "", "Room setpoint"], ["valve", 207, "AO", "35 %", "", "Radiator valve"]]],
+];
+const TYPES = { AI: "Analog input", AO: "Analog output", AV: "Analog value", BI: "Binary input", BO: "Binary output", MSI: "Multi-state input", MSO: "Multi-state output" };
+const WRITABLE = ["AV", "AO", "BO", "MSO"];
+const flat = POINTS.flatMap(([group, rows]) => rows.map(([name, id, type, value, state, desc]) => ({ key: `${type}${id}`, group, name, id, type, value, state, desc })));
+const ui = { chosen: new Set(), anchor: null, focus: null, types: new Set(), view: "all", text: "", watched: new Set(), recorded: new Set(), grid: false, write: false, device: false };
+const $ = (id) => document.getElementById(id);
+const shown = () => flat.filter((p) => (!ui.types.size || ui.types.has(p.type)) && (ui.view === "all" || (ui.view === "overridden" ? p.state === "overridden" : p.state === "out of service")) && (!ui.text || `${p.group}/${p.name} ${p.desc}`.toLowerCase().includes(ui.text)));
+const point = (key) => flat.find((p) => p.key === key);
+function say(text) { $("msg").textContent = text; clearTimeout(say.t); say.t = setTimeout(() => ($("msg").textContent = ""), 2500); }
+
+function drawNav() {
+  $("devices").innerHTML = `<div class="item${ui.device ? " on" : ""}" data-dev>DDC4000_#21 <span class="n warn">1</span></div>`
+    + `<div class="item part">SY_Datsi</div><div class="item part">LU_Lueftungsanlage</div><div class="item part">HZ_Kessel</div><div class="item part">RA_Zone</div>`
+    + `<div class="item">AHU-01 <span class="n"></span></div><div class="item">Commands-01</div>`;
+  $("watchCount").textContent = ui.watched.size || "";
+}
+function drawViews() {
+  const n = (s) => flat.filter((p) => p.state === s).length;
+  $("views").innerHTML = [["all", `All ${flat.length}`], ["overridden", `Overridden ${n("overridden")}`], ["oos", `Out of service ${n("out of service")}`]]
+    .map(([v, label]) => `<button data-view="${v}" aria-pressed="${ui.view === v}">${label}</button>`).join("");
+  $("types").textContent = ui.types.size ? `Object types: ${[...ui.types].join(", ")} ▾` : "Object types ▾";
+  $("types").setAttribute("aria-pressed", ui.types.size > 0);
+}
+function drawRows() {
+  const list = shown();
+  let html = `<div class="row head"><span style="padding-left:12px">Name</span><span>Description</span><span>ID</span><span>Type</span><span style="text-align:right">Value</span><span>State</span></div>`;
+  for (const [group] of POINTS) {
+    const inGroup = list.filter((p) => p.group === group);
+    if (!inGroup.length) continue;
+    html += `<div class="row group">${group}<span class="count">${inGroup.length}</span></div>`;
+    for (const p of inGroup) {
+      const chosen = ui.chosen.has(p.key);
+      const marks = [ui.watched.has(p.key) && "watched", ui.recorded.has(p.key) && "recorded"].filter(Boolean).join(" · ");
+      const state = (p.state ? `<span class="chip warn">${p.state}</span> ` : "") + (marks ? `<span class="mark">${marks}</span>` : "");
+      html += `<div class="row${chosen ? " chosen" : ""}${p.state ? " notice" : ""}" data-key="${p.key}"><span class="name" title="${p.group}/${p.name}">${p.name}</span><span class="desc">${p.desc}</span><span class="num">${p.id}</span><span class="num">${p.type}</span><span class="val">${p.value}</span><span>${state}</span></div>`;
+    }
+  }
+  $("rows").innerHTML = html;
+}
+function drawDetail() {
+  const open = ui.device || ui.chosen.size > 0;
+  $("work").classList.toggle("with-detail", open); $("detail").hidden = !open;
+  if (!open) return;
+  const detail = $("detail");
+  if (ui.device) {
+    detail.innerHTML = `<p class="short">DDC4000_#21</p><div class="path">Kieback&amp;Peter DDC4000 · device 21</div>
+      <dl class="facts" style="margin-top:12px"><dt>Address</dt><dd>192.168.10.21:47808</dd><dt>Firmware</dt><dd>4.12</dd><dt>Segmentation</dt><dd>none</dd><dt>Max. APDU</dt><dd>1476</dd><dt>Device clock</dt><dd>2026-11-28 22:45:11</dd></dl>
+      <div class="actions" style="margin-top:8px"><button class="linkish">Set clock to this computer …</button></div>
+      <h3>Active alarms</h3><p class="hint">No active alarms.</p><button class="linkish">Show request log</button>
+      <h3>Device commands</h3><div class="actions"><button class="linkish">Warm start …</button><button class="linkish">Change device ID …</button></div>
+      <h3>BBMD tables</h3><button class="linkish">Read BBMD tables</button>`;
+    return;
+  }
+  if (ui.chosen.size > 1) {
+    const writable = [...ui.chosen].filter((k) => WRITABLE.includes(point(k).type)).length;
+    detail.innerHTML = `<p class="short">${ui.chosen.size} points chosen</p><div class="path">${writable} of them writable</div>
+      <div class="actions" style="margin:12px 0 8px"><button class="next">Change selected …</button><button data-act="watch">Watch</button><button data-act="record">Record</button></div>
+      <p class="hint">Ctrl+C copies the rows for Excel. Esc clears the choice.</p>`;
+    return;
+  }
+  const p = point([...ui.chosen][0]);
+  const writable = WRITABLE.includes(p.type);
+  const [number, unit = ""] = p.value.split(" ");
+  const set = p.state === "overridden" ? [[8, "Manual operator", "70 °C"]] : [];
+  const lead = set.length ? `Priority 8 wins: ${set[0][2]}, held by you.` : `No priority set: the default ${p.value} applies.`;
+  detail.innerHTML = `<p class="short">${p.name.replaceAll("_", "_<wbr>")}</p>
+    <div class="path" title="/21/000/00/00/${p.group}/${p.name}">${p.group} · ${TYPES[p.type]} ${p.id}</div>
+    <div class="big">${number} <small>${unit}</small> ${p.state ? `<span class="chip warn">${p.state}</span>` : ""}<span class="chip ok">live</span></div>
+    <div class="actions">${writable ? `<button class="next" data-act="change">Change value …</button>` : ""}<button data-act="watch" aria-pressed="${ui.watched.has(p.key)}">Watch</button><button data-act="record" aria-pressed="${ui.recorded.has(p.key)}">Record</button></div>
+    <div class="write${ui.write ? " open" : ""}"><div class="line"><input value="${number}"> ${unit} at priority <input value="8" style="width:48px"></div>
+      <div class="hint">Written after the unlock, logged, and kept under <i>Held by you</i>.</div>
+      <div class="line"><button class="next" data-act="written">Write</button><button data-act="change">Cancel</button></div></div>
+    ${writable ? `<h3>Who sets this value</h3><p>${lead}</p>
+      ${set.map(([n, label, v]) => `<div class="slotrow"><span class="p">${n}</span><span>${label}</span><b>${v}</b><button>Release</button></div>`).join("")}
+      <button class="linkish" data-act="grid" aria-expanded="${ui.grid}">${ui.grid ? "Hide" : "Show"} all 16 priorities</button>
+      <div class="grid16${ui.grid ? " open" : ""}">${Array.from({ length: 16 }, (_, i) => `<div class="${set.some(([n]) => n === i + 1) ? "set" : ""}">${i + 1}<br>${set.find(([n]) => n === i + 1)?.[2] || "–"}</div>`).join("")}</div>` : ""}
+    <h3>Details</h3><dl class="facts"><dt>Description</dt><dd>${p.desc}</dd><dt>Status</dt><dd>${p.state || "normal"}</dd><dt>Unit</dt><dd>${unit || "–"}</dd></dl>
+    <h3>Technical details ▾</h3><p class="hint">Every property, and how the value is updated: by COV where offered, or every 2 s.</p>`;
+}
+function draw() { drawNav(); drawViews(); drawRows(); drawDetail(); }
+
+function choose(key, event) {
+  const keys = shown().map((p) => p.key);
+  if (event?.shiftKey && ui.anchor) {
+    const [a, b] = [keys.indexOf(ui.anchor), keys.indexOf(key)].sort((x, y) => x - y);
+    if (!event.ctrlKey) ui.chosen.clear();
+    keys.slice(a, b + 1).forEach((k) => ui.chosen.add(k));
+  } else if (event?.ctrlKey || event?.metaKey) {
+    ui.chosen.has(key) ? ui.chosen.delete(key) : ui.chosen.add(key); ui.anchor = key;
+  } else { ui.chosen = new Set([key]); ui.anchor = key; }
+  ui.focus = key; ui.device = false; ui.write = false; draw(); $("rows").focus();
+}
+function toggleIn(set, label) { const keys = [...ui.chosen]; const on = !keys.every((k) => set.has(k)); keys.forEach((k) => (on ? set.add(k) : set.delete(k))); say(`${keys.length} ${label} ${on ? "on" : "off"}`); draw(); }
+function copy() { const rows = [...ui.chosen].map(point).map((p) => [p.group, p.name, p.id, p.type, p.value].join("\t")); say(`${rows.length} rows copied`); navigator.clipboard?.writeText(rows.join("\n")).catch(() => {}); }
+function openMenu(menu, x, y, items) {
+  closeMenus();
+  if (items) menu.innerHTML = items.map((i) => (i === "-" ? "<hr>" : `<div data-cmd="${i[1]}">${i[0]}<kbd>${i[2] || ""}</kbd></div>`)).join("");
+  menu.classList.add("open");
+  menu.style.left = Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8)) + "px"; menu.style.top = Math.min(y, innerHeight - menu.offsetHeight - 8) + "px";
+}
+function closeMenus() { document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open")); }
+function rowMenu(x, y) {
+  const many = ui.chosen.size > 1;
+  const writable = [...ui.chosen].some((k) => WRITABLE.includes(point(k).type));
+  openMenu($("ctx"), x, y, [
+    !many && ["Open details", "open", "Enter"], writable && [many ? "Change selected …" : "Change value …", "change", "F2"], "-",
+    ["Watch", "watch"], ["Record", "record"], "-", ["Read again", "reread", "F5"], ["Copy rows", "copy", "Ctrl+C"], ["Copy object ID", "copyid"], "-", ["Device data", "device"],
+  ].filter(Boolean));
+}
+function command(cmd) {
+  if (cmd === "watch") toggleIn(ui.watched, "watch");
+  if (cmd === "record") toggleIn(ui.recorded, "recording");
+  if (cmd === "copy") copy();
+  if (cmd === "copyid") say("Object ID copied");
+  if (cmd === "reread") say("Reading DDC4000_#21 again …");
+  if (cmd === "live") say("Live values in the list: on");
+  if (cmd === "device") { ui.device = true; ui.chosen.clear(); draw(); }
+  if (cmd === "change") { ui.write = ui.chosen.size === 1; drawDetail(); if (ui.chosen.size > 1) say("Opens the form for several points"); }
+}
+
+$("rows").addEventListener("click", (e) => {
+  const act = e.target.closest("button")?.dataset.act;
+  if (act) return command(act);
+  const key = e.target.closest(".row[data-key]")?.dataset.key;
+  if (key) choose(key, e);
+});
+$("rows").addEventListener("contextmenu", (e) => {
+  const key = e.target.closest(".row[data-key]")?.dataset.key;
+  if (!key) return; e.preventDefault();
+  if (!ui.chosen.has(key)) choose(key);
+  rowMenu(e.clientX, e.clientY);
+});
+$("ctx").addEventListener("click", (e) => { const cmd = e.target.closest("[data-cmd]")?.dataset.cmd; closeMenus(); command(cmd); });
+$("moreMenu").addEventListener("click", (e) => { const cmd = e.target.closest("[data-cmd]")?.dataset.cmd; closeMenus(); command(cmd); });
+$("detail").addEventListener("click", (e) => {
+  const act = e.target.closest("button")?.dataset.act;
+  if (act === "grid") { ui.grid = !ui.grid; return drawDetail(); }
+  if (act === "written") { ui.write = false; drawDetail(); return say("Written at priority 8 and logged (mockup: nothing was sent)"); }
+  if (act === "change") { ui.write = !ui.write; return drawDetail(); }
+  if (act) command(act);
+});
+$("devices").addEventListener("click", (e) => { if (e.target.closest("[data-dev]")) { ui.device = !ui.device; ui.chosen.clear(); draw(); } });
+$("views").addEventListener("click", (e) => { const v = e.target.closest("[data-view]")?.dataset.view; if (v) { ui.view = v; draw(); } });
+$("filter").addEventListener("input", (e) => { ui.text = e.target.value.toLowerCase(); drawRows(); });
+$("types").addEventListener("click", (e) => {
+  e.stopPropagation(); const counts = {}; flat.forEach((p) => (counts[p.type] = (counts[p.type] || 0) + 1));
+  $("typesMenu").innerHTML = Object.entries(TYPES).map(([code, label]) => `<label><input type="checkbox" data-type="${code}"${ui.types.has(code) ? " checked" : ""}> ${label}<span class="n">${counts[code] || 0}</span></label>`).join("");
+  const r = e.target.getBoundingClientRect(); openMenu($("typesMenu"), r.left, r.bottom + 4);
+});
+$("typesMenu").addEventListener("change", (e) => { const t = e.target.dataset.type; e.target.checked ? ui.types.add(t) : ui.types.delete(t); drawViews(); drawRows(); });
+$("reread").addEventListener("click", () => command("reread"));
+$("more").addEventListener("click", (e) => { e.stopPropagation(); const r = e.target.getBoundingClientRect(); openMenu($("moreMenu"), r.right - 240, r.bottom + 4); });
+$("site").addEventListener("click", (e) => { e.stopPropagation(); $("siteMenu").classList.toggle("open"); });
+$("noteDetails").addEventListener("click", () => $("note").classList.toggle("open"));
+$("noteHide").addEventListener("click", () => { $("note").hidden = true; $("noteBack").hidden = false; });
+$("noteBack").addEventListener("click", () => { $("note").hidden = false; $("noteBack").hidden = true; });
+$("guideBtn").addEventListener("click", () => $("guide").classList.toggle("open"));
+$("theme").addEventListener("click", (e) => { const dark = document.documentElement.dataset.theme !== "dark"; document.documentElement.dataset.theme = dark ? "dark" : ""; e.target.textContent = dark ? "Light" : "Dark"; });
+document.addEventListener("click", (e) => { if (!e.target.closest(".menu")) closeMenus(); });
+
+document.addEventListener("keydown", (e) => {
+  const typing = e.target.matches("input[type=text], input:not([type])");
+  if (e.key === "Escape") { if (document.querySelector(".menu.open")) return closeMenus(); ui.chosen.clear(); ui.device = false; ui.write = false; return draw(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "f") { e.preventDefault(); return $("filter").focus(); }
+  if (e.key === "F5") { e.preventDefault(); return command("reread"); }
+  if (typing) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === "a") { e.preventDefault(); ui.chosen = new Set(shown().map((p) => p.key)); draw(); return $("rows").focus(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "c" && ui.chosen.size) return copy();
+  if (e.key === "F2" && ui.chosen.size === 1 && WRITABLE.includes(point([...ui.chosen][0]).type)) { e.preventDefault(); ui.write = true; return drawDetail(); }
+  if ((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") {
+    e.preventDefault(); const row = document.querySelector(".row.chosen"); if (!row) return;
+    const r = row.getBoundingClientRect(); return rowMenu(r.left + 40, r.bottom);
+  }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); const keys = shown().map((p) => p.key);
+    const from = ui.focus ?? keys[0]; const i = Math.max(0, Math.min(keys.length - 1, keys.indexOf(from) + (e.key === "ArrowDown" ? 1 : -1)));
+    if (e.shiftKey) { const keep = ui.anchor; choose(keys[i], { shiftKey: true }); ui.anchor = keep; } else choose(keys[i]);
+  }
+});
+ui.chosen = new Set(["AV9"]); ui.anchor = ui.focus = "AV9";
+draw();
+</script>
+</body>
+</html>
