@@ -1,0 +1,262 @@
+# Concept: design, second round (UX first, desktop first)
+
+Status: **approved** on 28 November 2026 with every recommendation of section 8, branch
+`design-round-2`. Clickable mockup: [mockup/design-2.html](mockup/design-2.html). Follows
+[concept-design.md](concept-design.md), whose parts 1 to 5 are built.
+
+## 1. Why
+
+The maintainer asked for a review of the interface with the user's work first ("das Design soll UX
+first sein"), rough rebuilding allowed, and "desktop first, phone second". The review looked at
+`main` (1fc16a2) with the simulators, in German, light and dark, at 1366 × 800, 1920 × 1080 and
+390 × 844.
+
+The base is sound: calm colours, checked contrast, dark mode right, every function reachable. What
+costs the user time is where they work most, the point list and a point's details:
+
+- **The point list starts low.** At 1366 px four rows stand above it: search, views, *Read 22:45*,
+  five equal buttons and *More …* wrapping alone into a row of its own. The first point is at
+  290 of 800 px; more than a third of the height is gone before the first value. On a phone it is
+  five rows. Part 1 of the first round aimed for one row and did not reach it.
+- **A point's details are in the wrong order.** The title is the whole object name path
+  (`/21/000/00/00/LU_Lueftungsanlage_…/Zuluft_Temperatur_…`), five lines, broken inside words. Then
+  comes *Update value: COV / every 2 s*, a rare setting, before what the user came for. The
+  priority array is 16 tall tiles, nearly all `–`; *Change value* follows below them, on a laptop
+  under the fold, on a phone at the bottom of the screen. *Watch* and *Record* come after the facts,
+  further down still.
+- **The right column is there when it has nothing to do.** In the device list it holds one hint
+  (*Choose a device …*) in 330 px. In the point list, with no point chosen, it shows the device's
+  facts, so the list is narrow and cuts the names (`Zuluft_Temperatur_na…`), the column the user
+  reads first.
+- **Notes push the result down.** After a search two boxes of four lines each stand above the
+  devices. The one about the port shows the raw error (`transport error: Address already in use
+  (os error 98)`) in the sentence a user reads.
+- **Row actions are pale symbols.** The eye (watch) and the curve (record) in every row are grey
+  icons without words, against the rule that buttons look like buttons.
+- **Weight in the wrong places.** In Settings the version (`0.3.0`) and *0 packets* are the
+  largest text on the page; *Leave the site* stands on *Held by you*, where nobody looks for it.
+  Section heads are in capitals (*ACTIVE ALARMS*, *WHO SETS THIS VALUE*), which shouts.
+- **Empty pages explain but do not lead.** *Recording* says to switch on a point's record toggle in
+  the point list, with no button to get there.
+
+## 2. Principles: desktop first, a desktop program
+
+### 2.1 Desktop first
+
+Sharpens principle 10 of [concept.md](concept.md) section 3.1.
+
+- The reference screens are a laptop at **1366 × 768** and a desktop at **1920 × 1080**. A layout
+  is designed and judged there first; it must use the width: no empty column, no cut name while
+  room is free.
+- The phone (390 px) stays fully usable, every function reachable, but it gets the desktop layout
+  folded, not a design of its own. It is checked last and may need one more tap.
+- Screenshots for a change: 1366 and 1920 light and dark first, then 390.
+
+### 2.2 It feels like a desktop program, not a web page
+
+The maintainer: "es soll sich wie ein native desktop tool anfühlen, nicht zwingend wie eine
+Webseite". Today bacnetio looks like a web page in places: each area opens with a page head (large
+title, a sentence of explanation, the next step), rows and tree show the hand cursor, there is no
+right-click and no multi-select by mouse and keys. The rules:
+
+- **A window, not pages.** The page head shrinks to a title bar of one line (about 44 px instead of
+  84): the title, the facts beside it in muted text, the next step on the right. The sentence of
+  explanation goes into the empty state and the help, where it helps; it is not repeated on every
+  visit. This changes principle 2 of concept.md (question 5).
+- **Panes, not a page that scrolls.** Sidebar, tree, list and details are panes with splitters (as
+  today); only a pane scrolls, never the window. Column heads stay at the top of their pane.
+- **Selection as in a file manager.** Click chooses a row; Ctrl+click adds or removes one;
+  Shift+click and Shift+arrow choose a range; Ctrl+A chooses all shown. A chosen row is filled in
+  the accent while its pane has focus and grey when not. This replaces the *Select* mode: with
+  more than one row chosen, the details show *N points chosen* and *Change selected …*.
+- **Right-click.** Rows, groups, tree nodes and devices have a context menu with what the user can
+  do there (*Open*, *Read again*, *Watch*, *Record*, *Change value …*, *Change selected …*, *Copy
+  name*, *Copy object ID*, *Device data*). Every entry is also reachable without the context menu;
+  the menu is a shortcut, never the only way. Shift+F10 and the menu key open it from the keyboard.
+- **Keys of a desktop program.** Ctrl+F the search of the pane, F5 *Read again*, Enter open, Esc
+  close or clear the selection, Ctrl+C copies the chosen rows as tab-separated text (pastes into
+  Excel), F2 *Change value …* on a writable point. The existing keys (`1`–`6`, `/`, `?`) stay.
+- **Pointer and text.** The default arrow on rows, tree and tabs; the hand only on links. Labels,
+  buttons and heads are not selectable text; values, names, addresses and the details are.
+- **No web furniture.** No large hero numbers, no hover lift, no animated page change; motion only
+  where it shows what opened or closed. Tooltips on every icon-sized control, after a short delay.
+- **Window title** names the site and the open device (*DDC4000_#21 — Office North — bacnetio*),
+  as it does in part today, so the taskbar tells windows apart.
+
+The rules of the house stay: buttons look like buttons and carry a word, nothing weakened,
+colours from `web/css/tokens.css`. A native look is no reason for borderless icon-only toolbars.
+
+## 3. Proposal
+
+### 3.1 The point list: one bar, the list from the top
+
+```text
+┌ DDC4000_#21  180 data points · read 22:45 · 192.168.10.21   [Read again] [Live values] [More …] [Device data] ┐
+├──────────────┬─────────────────────────────────────────────────────────────────────────────┤
+│ tree         │ [Search data points  Ctrl+F] [All 180|Overridden 1|Out of service 1]        │
+├──────────────────────────────────────────┬──────┬──────┬───────────┬──────────────────────┤
+│ Name                                     │ ID   │ Type │     Value │ State                │
+│ ▾ SY_Datsi.01                         3  │      │      │           │                      │
+│     state                                │ 1    │ MSI  │   Running │                      │
+│ ▾ LU_Lueftungsanlage_Buero…_Obergeschoss │      │      │           │                      │
+│     Zuluft_Temperatur_nach_Waermerueckg. │ 9    │ AV   │    0 °C   │ ◉ watched            │
+```
+
+- Commands as in a desktop program: what acts on the device or the whole list (*Read again*,
+  *Live values*, *More …*, *Device data*) stands in the title bar, which spans the window. The
+  list keeps only its search and views above it. So the bar fits in one row even at 1366 px with
+  the details open, where the list is about 550 px wide (seen in the mockup: with all tools above
+  the list they were cut off).
+- *Read 22:45* moves into the title bar beside the title (2.2), where the page already says what
+  it shows.
+- *Object types* moves into the tree, which already lists the types under the device: a click on a
+  type filters to it, a second type is added with Ctrl. The menu with tick boxes stays in
+  *More …* for those who want it (question 1).
+- *Select* goes: points are chosen as in a file manager (2.2), and *Change selected …* stands in
+  the details and the context menu while more than one is chosen. On a phone, without Ctrl and
+  Shift, *More → Choose several* turns on the tick boxes as today.
+- The name column takes the room: ID, type, value and state are sized to their content; the state
+  column is shown only while a point has a state to show.
+- Row actions: the pale icons go. A row shows *watched* or *recorded* only while it is; the chosen
+  row and the row under the mouse show *Watch* and *Record* as buttons with words (question 2).
+
+Result at 1366 × 768, with the title bar of 2.2: the first point at about 150 px instead of 290
+(about 195 px while a note stands above the list).
+
+### 3.2 A point's details: what the user came for first
+
+```text
+┌ Zuluft_Temperatur_nach_Waermerueckgewinnung ┐
+│ LU_Lueftungsanlage_…_Obergeschoss.01 · AV 9   │  path shortened in the middle, whole on hover, copyable
+│                                               │
+│ 0 °C                      [Out of service]    │
+│ [Change value]  [Watch]  [Record]             │  next step filled; the two toggles show their state
+│                                               │
+│ Who sets this value                           │
+│ Wins: default value 0 °C (no priority set)    │  one sentence first
+│ 8  Manual operator   21 °C   you   [Release]  │  only the set slots, one row each
+│ [Show all 16 priorities]                      │  the grid as today, folded
+│                                               │
+│ Trend · schedule · file · event log           │  for those objects, as today
+│ Details (type, description, status, unit)     │
+│ Technical details ▾                           │  properties, and here: update by COV or every 2 s
+└───────────────────────────────────────────────┘
+```
+
+- Head: the last segment of the name, large; the rest of the path small on one line, cut in the
+  middle, whole as a tooltip and copied with a click.
+- Value, state chips, then one row of actions: *Change value* (filled, the next step; only for a
+  writable point), *Watch* and *Record* as toggles. Writing keeps its unlock and confirmation as
+  today; only the place of the button changes.
+- *Who sets this value*: the winning slot in one sentence, then only the set slots, each with its
+  value, who holds it and *Release*. The full grid of 16 behind *Show all 16 priorities*, remembered.
+- *Update value: COV / every 2 s* moves into *Technical details*; the chip *live* stays beside the
+  value.
+
+### 3.3 The right column only when something is chosen
+
+- Device list: no column until a device is chosen; then its details beside the list, as now.
+- Point list: no column until a point is chosen. The device's own data (facts, alarms, request
+  log, commands, BBMD tables, clock, ID) open with *Device data* at the top right of the page, in
+  the same column, and with a click on the device in the tree's head line (question 3).
+- The width the user dragged stays remembered and returns when the column opens.
+
+### 3.4 Notes in one line
+
+- Each note above a list is one line: what happened and what to do. The technical text goes behind
+  *Details*. *Hide* hides it until the next search.
+- The port note: *Port 47808 is in use by another program, bacnetio listens on 47809. Devices that
+  answer by broadcast may be missing; close the other BACnet program and search again.*
+  [Details] [Hide].
+
+### 3.5 Weight and words
+
+- Settings: version and packet count in normal text size; the actions (*Check now*, *Start
+  capture*) are what stands out.
+- *Leave the site* moves to the site field in the sidebar (menu of the site), beside *All sites …*;
+  it keeps the question about held values.
+- Section heads in sentence case, semibold, no capitals.
+- Empty pages lead: *Recording* gets *Open the point list*; *Watch list* likewise.
+
+### 3.6 Phone, second
+
+- The areas: one button *Areas* with the current one's name instead of tabs that scroll sideways.
+- The point list bar folds into search and *More …*; views as a select field.
+- The details as today full screen, in the order of 3.2, so *Change value* is near the top.
+
+## 4. Writing to plants
+
+Nothing new writes. *Change value*, *Release* and *Change several …* move; each keeps the session
+unlock, the confirmation in the page, the log entry and the server's checks. The leaving check
+(*Leave the site*) moves to the site field with the same question.
+
+## 5. Functions and where they live on
+
+Rows of [concept.md](concept.md) section 3.3 that change place, updated there when built:
+
+| Function | Old place | New place | Test |
+| --- | --- | --- | --- |
+| Filter by object type | toolbar, *Object types* | tree type nodes; *More → Object types …* | `ui/18-sort-filter`, `ui/02-points` |
+| Choose points and change several | toolbar, *Select* | Ctrl/Shift+click, Ctrl+A; *Change selected …* in details and context menu; phone: *More → Choose several* | `ui/44-change-many`, new test for the keys |
+| Time of the last reading | chip under the views | title bar | `ui/02-points` |
+| Read again, live values, *More …* | toolbar of the list | title bar | `ui/14-details`, `ui/25-object-list` |
+| Page title, sentence, next step | page head of two lines | title bar of one line; the sentence in empty states and help | `ui/27-layout`, `ui/49-help` |
+| Copy names or rows | — (new) | Ctrl+C, context menu | new test |
+| Context menu on rows, groups, tree, devices | — (new; every entry also reachable elsewhere) | right-click, Shift+F10 | new test |
+| Watch list add/remove | row icon; details, after the facts | row button on the chosen row; details, action row | `ui/20-site` |
+| Record add/remove | row icon; details, after the facts | row button on the chosen row; details, action row | `ui/05-recording` |
+| Value live: COV or every 2 s | details, under the value | details, *Technical details* | `ui/14-details` |
+| All 16 priorities | details, grid always shown | details, set slots; grid behind *Show all 16 priorities* | `ui/03-write`, `ui/19-priorities` |
+| Write and release | details, under the grid | details, action row and slot rows | `ui/03-write` |
+| Device facts, alarms, request log, commands, BBMD, clock, ID | right column when no point is chosen | *Device data* and the device in the tree's head | `ui/09-device`, `ui/16-requests`, `ui/22-commands`, `ui/24-bbmd`, `ui/21-tools` |
+| Diagnosis notes | strips of several lines | one line, *Details*, *Hide* | `diagnosis.rs`, `ui/01-search` |
+| Leave the site | *Held by you* | site field in the sidebar | `ui/15-leaving`, `ui/20-site` |
+| Areas on a phone | tabs | *Areas* button | `ui/27-layout` |
+
+No function goes away.
+
+## 6. Compatibility
+
+No stored data, file or API field changes. Panel widths in the browser keep their keys. New
+browser keys (folded priority grid, hidden notes) start empty. `CHANGELOG.md` under *Unreleased*:
+the new toolbar, the order of the details, *Device data*, *Leave the site* in the site field.
+
+## 7. Order of building
+
+After the waves on slow devices (they change `web/devices.js`, `web/shell.js`, the reading and
+the details), each step a branch of its own with tests and screenshots at 1366 and 1920, light and
+dark, then 390:
+
+1. Details (3.2): `web/point-detail.js`, `web/css/list.css`, texts.
+2. Point list bar and columns (3.1), the title bar (2.2): `web/points.js`, `web/tree.js`,
+   `web/shell.js`, `web/css/list.css`, `web/css/layout.css`, texts.
+3. Selection, context menu, keys, pointer (2.2): `web/keys.js`, `web/points.js`, `web/devices.js`,
+   `web/tree.js`, a new `web/context-menu.js`, `web/change-many*.js`.
+4. Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,
+   `web/panels.js`, `web/css/layout.css`.
+5. Notes in one line (3.4): diagnosis strips, texts.
+6. Weight and words (3.5): settings, *Held by you*, sidebar site field, empty pages, section heads.
+7. Phone (3.6), last.
+
+Steps 1, 5 and 6 touch different files and can run in one wave; 2, 3 and 4 one after the other,
+since they share the list and layout files.
+
+## 8. Decisions (28 November 2026: each as recommended)
+
+1. **Object types:** filter by clicking types in the tree, the menu kept in *More …*? Recommended:
+   yes; the tree already shows the types with counts.
+2. **Row actions:** words on the chosen row and under the mouse, a mark while watched or recorded,
+   and both in the context menu; or keep a button per row always? Recommended: on the chosen row,
+   since 180 rows of buttons are noise and the keyboard reaches the chosen row.
+3. **Device data:** a button *Device data* at the top right, or always a small device card at the
+   top of the column? Recommended: the button; the column is for what is chosen.
+4. **Mockup first:** a clickable mockup of 3.1 and 3.2 in `docs/mockup/design-2.html` before
+   building? Recommended: yes, for the details, the selection and the context menu; they are judged
+   best by clicking.
+5. **Title bar instead of page head:** the sentence of explanation leaves the head of every page
+   and lives in empty states and the help (changes principle 2 of concept.md)? Recommended: yes;
+   a technician reads it once, then it only costs room.
+6. **Native window:** bacnetio runs in the browser today. Should the Windows build open it in a
+   window of its own without address bar and tabs (an app window of Edge/Chrome with `--app`, or a
+   webview)? Recommended: first the `--app` window, which needs no new library; it is what makes it
+   feel like a program at first glance. A concept of its own if wanted.
