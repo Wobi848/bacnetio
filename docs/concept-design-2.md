@@ -63,7 +63,7 @@ right-click and no multi-select by mouse and keys. The rules:
   84): the title, the facts beside it in muted text, the next step on the right. The sentence of
   explanation goes into the empty state and the help, where it helps; it is not repeated on every
   visit. This changes principle 2 of concept.md (question 5).
-- **Panes, not a page that scrolls.** Sidebar, tree, list and details are panes with splitters (as
+- **Panes, not a page that scrolls.** Navigation, list and details are panes with splitters (as
   today); only a pane scrolls, never the window. Column heads stay at the top of their pane.
 - **Selection as in a file manager.** Click chooses a row; Ctrl+click adds or removes one;
   Shift+click and Shift+arrow choose a range; Ctrl+A chooses all shown. A chosen row is filled in
@@ -88,40 +88,62 @@ colours from `web/css/tokens.css`. A native look is no reason for borderless ico
 
 ## 3. Proposal
 
-### 3.1 The point list: one bar, the list from the top
+### 3.0 Three panes, not four
+
+A first mockup kept today's four columns (sidebar, tree, list, details) and was still too full: two
+navigations side by side, bold text everywhere, a line and a frame around everything, the types of
+each device repeated in the tree. A desktop program has one navigation, one list and the details.
 
 ```text
-┌ DDC4000_#21  180 data points · read 22:45 · 192.168.10.21   [Read again] [Live values] [More …] [Device data] ┐
-├──────────────┬─────────────────────────────────────────────────────────────────────────────┤
-│ tree         │ [Search data points  Ctrl+F] [All 180|Overridden 1|Out of service 1]        │
-├──────────────────────────────────────────┬──────┬──────┬───────────┬──────────────────────┤
-│ Name                                     │ ID   │ Type │     Value │ State                │
-│ ▾ SY_Datsi.01                         3  │      │      │           │                      │
-│     state                                │ 1    │ MSI  │   Running │                      │
-│ ▾ LU_Lueftungsanlage_Buero…_Obergeschoss │      │      │           │                      │
-│     Zuluft_Temperatur_nach_Waermerueckg. │ 9    │ AV   │    0 °C   │ ◉ watched            │
+┌──────────────────┬ DDC4000_#21  180 data points · read 22:45 · 192.168.10.21   [Read again] [More …] ┐
+│ bacnetio         ├ Port 47808 is in use … search again.                              [Details] [Hide] ┤
+│ [Office North ▾] │ [Search data points  Ctrl+F] [All 180|Overridden 1|Out of service 1] [Object types ▾]│
+│ 3 devices · net  │ Name                    Description            ID   Type    Value  State          │
+│ [Search the site]│ SY_Datsi.01  3                                                                    │
+│ Devices          │   state                 System state           1    MSI   Running                 │
+│ ▾ DDC4000_#21  1 │ HZ_Kessel.01  4                                                                   │
+│     HZ_Kessel    │   setpoint              Boiler setpoint        101  AV      70 °C  overridden ·   │
+│     RA_Zone      │                                                                    watched       │
+│   AHU-01         │                                                                                   │
+│ ──────────────── │                                                                                   │
+│ Site problems  1 │                                                                                   │
+│ Watch list       │                                                                                   │
+│ Recording        │                                                                                   │
+│ Held by you      │                                                                                   │
+│ [Settings][Help] ├───────────────────────────────────────────────────────────────────────────────────┤
+└──────────────────┴ ● Ready · BACnet/IP · 192.168.10.5 · port 47809                       1 note      ┘
 ```
 
-- Commands as in a desktop program: what acts on the device or the whole list (*Read again*,
-  *Live values*, *More …*, *Device data*) stands in the title bar, which spans the window. The
-  list keeps only its search and views above it. So the bar fits in one row even at 1366 px with
-  the details open, where the list is about 550 px wide (seen in the mockup: with all tools above
-  the list they were cut off).
-- *Read 22:45* moves into the title bar beside the title (2.2), where the page already says what
-  it shows.
-- *Object types* moves into the tree, which already lists the types under the device: a click on a
-  type filters to it, a second type is added with Ctrl. The menu with tick boxes stays in
-  *More …* for those who want it (question 1).
+- **One navigation pane** (dark, as the sidebar today): the site field, the found devices and the
+  search across the site at the top; then the devices as a tree (routers and the networks behind
+  them, the plant parts of a device under it, problem counts beside it); the areas *Site
+  problems*, *Watch list*, *Recording*, *Held by you* at its foot; *Settings* and *Help* last.
+  The separate tree column goes; the list gains about 210 px.
+- **The list is quiet:** normal weight for names and values; bold only for a point in fault,
+  overridden or out of service. Groups are a line of muted text with their count, not grey bars.
+  Row lines hair-thin. The description has a column of its own while there is room.
+- **The title bar holds two buttons:** *Read again* and *More …*. *Live values* and *Device data*
+  are in *More …* and in the context menu; *Device data* also opens with a click on the device in
+  the navigation.
+- **A hidden note waits in the status bar** (*1 note*) and opens again from there.
+
+### 3.1 The point list: one bar, the list from the top
+
+- What acts on the device stands in the title bar (3.0); above the list only its search, the views
+  and *Object types ▾*, a menu with a tick box and a count per type. One row at 1366 px with the
+  details open.
+- *Read 22:45* moves into the title bar beside the title (2.2).
 - *Select* goes: points are chosen as in a file manager (2.2), and *Change selected …* stands in
   the details and the context menu while more than one is chosen. On a phone, without Ctrl and
   Shift, *More → Choose several* turns on the tick boxes as today.
-- The name column takes the room: ID, type, value and state are sized to their content; the state
-  column is shown only while a point has a state to show.
-- Row actions: the pale icons go. A row shows *watched* or *recorded* only while it is; the chosen
-  row and the row under the mouse show *Watch* and *Record* as buttons with words (question 2).
+- The name column takes the room; ID, type, value and state are sized to their content.
+- Row actions: the pale icons go, and no buttons appear in the row. *Watch* and *Record* stand in
+  the details beside *Change value* and in the context menu; the row then says *watched* or
+  *recorded* in its state column (decision 2, changed after the mockup: buttons in the chosen row
+  repeated the ones beside it in the details and shifted that row's columns).
 
-Result at 1366 × 768, with the title bar of 2.2: the first point at about 150 px instead of 290
-(about 195 px while a note stands above the list).
+Result at 1366 × 768: the first point at about 150 px instead of 290 (about 185 px while a note
+stands above the list), and the list about 770 px wide with the details open instead of 550.
 
 ### 3.2 A point's details: what the user came for first
 
@@ -157,23 +179,24 @@ Result at 1366 × 768, with the title bar of 2.2: the first point at about 150 p
 
 - Device list: no column until a device is chosen; then its details beside the list, as now.
 - Point list: no column until a point is chosen. The device's own data (facts, alarms, request
-  log, commands, BBMD tables, clock, ID) open with *Device data* at the top right of the page, in
-  the same column, and with a click on the device in the tree's head line (question 3).
+  log, commands, BBMD tables, clock, ID) open in the same column with a click on the device in the
+  navigation, with *More → Device data* and with the context menu (decision 3).
 - The width the user dragged stays remembered and returns when the column opens.
 
 ### 3.4 Notes in one line
 
 - Each note above a list is one line: what happened and what to do. The technical text goes behind
-  *Details*. *Hide* hides it until the next search.
-- The port note: *Port 47808 is in use by another program, bacnetio listens on 47809. Devices that
-  answer by broadcast may be missing; close the other BACnet program and search again.*
-  [Details] [Hide].
+  *Details*. *Hide* moves it into the status bar (*1 note*), from where it opens again; a new
+  search shows it again.
+- The port note: *Port 47808 is in use by another program, so devices answering by broadcast may
+  be missing. Close the other BACnet program and search again.* [Details] [Hide]; the details name
+  the port bacnetio took and the error.
 
 ### 3.5 Weight and words
 
 - Settings: version and packet count in normal text size; the actions (*Check now*, *Start
   capture*) are what stands out.
-- *Leave the site* moves to the site field in the sidebar (menu of the site), beside *All sites …*;
+- *Leave the site* moves to the site field in the navigation (menu of the site), beside *All sites …*;
   it keeps the question about held values.
 - Section heads in sentence case, semibold, no capitals.
 - Empty pages lead: *Recording* gets *Open the point list*; *Watch list* likewise.
@@ -196,21 +219,25 @@ Rows of [concept.md](concept.md) section 3.3 that change place, updated there wh
 
 | Function | Old place | New place | Test |
 | --- | --- | --- | --- |
-| Filter by object type | toolbar, *Object types* | tree type nodes; *More → Object types …* | `ui/18-sort-filter`, `ui/02-points` |
+| Filter by object type | toolbar, *Object types*; tree type nodes | *Object types ▾* above the list | `ui/18-sort-filter`, `ui/02-points` |
+| Tree by type or by plant, remembered | above the tree | navigation shows devices and plant parts; by type: *Object types ▾* and *More → Grouping …* (group by type) | `ui/12-workspace`, `ui/23-plant`, `ui/43-grouping` |
+| Routers and networks; devices with problem marks | tree column | navigation pane | `ui/12-workspace`, `scan.rs` (routers) |
+| Areas (problems, watch list, recording, held) | sidebar | foot of the navigation pane | `ui/11-keys`, `ui/20-site` |
 | Choose points and change several | toolbar, *Select* | Ctrl/Shift+click, Ctrl+A; *Change selected …* in details and context menu; phone: *More → Choose several* | `ui/44-change-many`, new test for the keys |
 | Time of the last reading | chip under the views | title bar | `ui/02-points` |
-| Read again, live values, *More …* | toolbar of the list | title bar | `ui/14-details`, `ui/25-object-list` |
+| Read again, *More …* | toolbar of the list | title bar | `ui/14-details` |
+| Live values in the list | toolbar of the list | *More → Live values*, context menu | `ui/25-object-list` |
 | Page title, sentence, next step | page head of two lines | title bar of one line; the sentence in empty states and help | `ui/27-layout`, `ui/49-help` |
 | Copy names or rows | — (new) | Ctrl+C, context menu | new test |
 | Context menu on rows, groups, tree, devices | — (new; every entry also reachable elsewhere) | right-click, Shift+F10 | new test |
-| Watch list add/remove | row icon; details, after the facts | row button on the chosen row; details, action row | `ui/20-site` |
-| Record add/remove | row icon; details, after the facts | row button on the chosen row; details, action row | `ui/05-recording` |
+| Watch list add/remove | row icon; details, after the facts | details, action row; context menu; the row says *watched* | `ui/20-site` |
+| Record add/remove | row icon; details, after the facts | details, action row; context menu; the row says *recorded* | `ui/05-recording` |
 | Value live: COV or every 2 s | details, under the value | details, *Technical details* | `ui/14-details` |
 | All 16 priorities | details, grid always shown | details, set slots; grid behind *Show all 16 priorities* | `ui/03-write`, `ui/19-priorities` |
 | Write and release | details, under the grid | details, action row and slot rows | `ui/03-write` |
-| Device facts, alarms, request log, commands, BBMD, clock, ID | right column when no point is chosen | *Device data* and the device in the tree's head | `ui/09-device`, `ui/16-requests`, `ui/22-commands`, `ui/24-bbmd`, `ui/21-tools` |
-| Diagnosis notes | strips of several lines | one line, *Details*, *Hide* | `diagnosis.rs`, `ui/01-search` |
-| Leave the site | *Held by you* | site field in the sidebar | `ui/15-leaving`, `ui/20-site` |
+| Device facts, alarms, request log, commands, BBMD, clock, ID | right column when no point is chosen | click on the device in the navigation; *More → Device data*; context menu | `ui/09-device`, `ui/16-requests`, `ui/22-commands`, `ui/24-bbmd`, `ui/21-tools` |
+| Diagnosis notes | strips of several lines | one line, *Details*, *Hide* into the status bar | `diagnosis.rs`, `ui/01-search` |
+| Leave the site | *Held by you* | site field in the navigation | `ui/15-leaving`, `ui/20-site` |
 | Areas on a phone | tabs | *Areas* button | `ui/27-layout` |
 
 No function goes away.
@@ -228,8 +255,9 @@ the details), each step a branch of its own with tests and screenshots at 1366 a
 dark, then 390:
 
 1. Details (3.2): `web/point-detail.js`, `web/css/list.css`, texts.
-2. Point list bar and columns (3.1), the title bar (2.2): `web/points.js`, `web/tree.js`,
-   `web/shell.js`, `web/css/list.css`, `web/css/layout.css`, texts.
+2. One navigation pane, the title bar, the point list bar and a quiet list (3.0, 3.1, 2.2):
+   `web/shell.js`, `web/tree.js`, `web/workspace.js`, `web/points.js`, `web/css/layout.css`,
+   `web/css/list.css`, texts.
 3. Selection, context menu, keys, pointer (2.2): `web/keys.js`, `web/points.js`, `web/devices.js`,
    `web/tree.js`, a new `web/context-menu.js`, `web/change-many*.js`.
 4. Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,
@@ -241,15 +269,21 @@ dark, then 390:
 Steps 1, 5 and 6 touch different files and can run in one wave; 2, 3 and 4 one after the other,
 since they share the list and layout files.
 
-## 8. Decisions (28 November 2026: each as recommended)
+## 8. Decisions (28 November 2026: each as recommended; 1 to 3 refined after the mockup)
 
 1. **Object types:** filter by clicking types in the tree, the menu kept in *More …*? Recommended:
-   yes; the tree already shows the types with counts.
+   yes; the tree already shows the types with counts. *Changed after the mockup:* the tree
+   column goes (3.0), the types are the menu *Object types ▾* above
+   the list.
 2. **Row actions:** words on the chosen row and under the mouse, a mark while watched or recorded,
    and both in the context menu; or keep a button per row always? Recommended: on the chosen row,
-   since 180 rows of buttons are noise and the keyboard reaches the chosen row.
+   since 180 rows of buttons are noise and the keyboard reaches the chosen row. *Changed after the
+   mockup:* no buttons in the row at all; *Watch* and *Record* in the details and the context
+   menu, the row shows the state in words (3.1).
 3. **Device data:** a button *Device data* at the top right, or always a small device card at the
-   top of the column? Recommended: the button; the column is for what is chosen.
+   top of the column? Recommended: the button; the column is for what is chosen. *Changed after
+   the mockup:* no button of its own; a click on the device in the navigation, *More → Device
+   data* and the context menu.
 4. **Mockup first:** a clickable mockup of 3.1 and 3.2 in `docs/mockup/design-2.html` before
    building? Recommended: yes, for the details, the selection and the context menu; they are judged
    best by clicking.
