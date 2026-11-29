@@ -29,6 +29,9 @@ pub struct ListRun {
     devices: Vec<u32>,
     /// Devices whose list has ended in this run: complete, failed or stopped.
     ended: usize,
+    /// Devices whose list the run left alone, as it was scanned on its own or read with its
+    /// device when its turn came: that list ends there, not in the run.
+    skipped: Vec<u32>,
     /// Set by a stop: no further scan starts, the running ones end after the request in flight.
     /// Also tells this run apart from the next.
     stopping: Arc<AtomicBool>,
@@ -50,6 +53,9 @@ pub struct RunView {
     /// Devices in the run, and those whose list has ended.
     total: usize,
     ended: usize,
+    /// The devices whose list was being scanned or read already when their turn came: the run
+    /// left them alone, so they are neither read nor ended by it.
+    skipped: Vec<u32>,
     /// The devices of the run as the device list shows them, with their lists as read so far.
     devices: Vec<DeviceView>,
 }
@@ -86,6 +92,7 @@ pub async fn start(
         *run = ListRun {
             running: true,
             ended: devices.len() - planned.len(),
+            skipped: Vec::new(),
             devices,
             stopping: Arc::clone(&stopping),
         };
@@ -206,7 +213,7 @@ async fn read_one(
         None => None,
     };
     let _turn = all.acquire().await.expect("semaphore is never closed");
-    match object_lists::claim(&state, planned.device, pause_ms, Some(&stopping)) {
+    let read = match object_lists::claim(&state, planned.device, pause_ms, Some(&stopping)) {
         Ok(Some(claim)) => {
             object_lists::scan_list(
                 Arc::clone(&state),
@@ -216,15 +223,21 @@ async fn read_one(
                 claim,
             )
             .await;
+            true
         }
         // stopped before its turn: the next run goes on with it
         Ok(None) if stopping.load(Ordering::SeqCst) => return,
         // its list is scanned on its own already, or comes with the reading of the device
-        Ok(None) | Err(_) => {}
-    }
+        Ok(None) | Err(_) => false,
+    };
     let mut run = crate::locked(&state.list_run);
-    if Arc::ptr_eq(&run.stopping, &stopping) {
+    if !Arc::ptr_eq(&run.stopping, &stopping) {
+        return;
+    }
+    if read {
         run.ended += 1;
+    } else {
+        run.skipped.push(planned.device);
     }
 }
 
@@ -255,7 +268,7 @@ pub async fn stop(State(state): State<Shared>) -> StatusCode {
 
 /// How far the run is, with its devices as the device list shows them.
 pub async fn progress(State(state): State<Shared>) -> Json<RunView> {
-    let (state_name, total, ended, instances) = {
+    let (state_name, total, ended, skipped, instances) = {
         let run = crate::locked(&state.list_run);
         let name = match (run.running, run.stopping.load(Ordering::SeqCst)) {
             (true, _) => "running",
@@ -263,7 +276,13 @@ pub async fn progress(State(state): State<Shared>) -> Json<RunView> {
             (false, true) => "stopped",
             (false, false) => "done",
         };
-        (name, run.devices.len(), run.ended, run.devices.clone())
+        (
+            name,
+            run.devices.len(),
+            run.ended,
+            run.skipped.clone(),
+            run.devices.clone(),
+        )
     };
     let found = crate::locked(&state.devices);
     let devices = instances
@@ -275,6 +294,7 @@ pub async fn progress(State(state): State<Shared>) -> Json<RunView> {
         state: state_name,
         total,
         ended,
+        skipped,
         devices,
     })
 }

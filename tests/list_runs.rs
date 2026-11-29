@@ -260,6 +260,18 @@ async fn a_device_opened_during_the_run_reads_its_list_first() {
     assert_eq!(found["state"], "done", "{found}");
     let (status, _) = call(&state, Method::POST, RUN, r#"{"pause_ms":2000}"#).await;
     assert_eq!(status, StatusCode::OK);
+    // the run's scan has the list: a device read before that leaves the run nothing to read
+    let own = format!("/api/devices/{DEVICE}/object-list");
+    let mut claimed = false;
+    for _ in 0..100 {
+        let (_, scan) = call(&state, Method::GET, &own, "").await;
+        claimed = scan["state"] == "running";
+        if claimed {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(claimed, "the run starts on the list");
 
     let reading = format!("/api/devices/{DEVICE}/read");
     let (status, answer) = call(&state, Method::POST, &reading, "").await;
@@ -307,4 +319,44 @@ async fn a_stop_keeps_the_answer_of_the_request_in_flight() {
     device.stop().await.unwrap();
     assert_eq!(stopped["state"], "stopped", "{stopped}");
     assert_eq!(stopped["devices"][0]["objects"]["read"], 200, "{stopped}");
+}
+
+/// A list scanned on its own when the run comes to it is left to that scan: the run says it
+/// skipped the device, and does not count the list as read while it is still being read.
+#[tokio::test]
+async fn a_list_scanned_on_its_own_is_skipped_not_counted_as_read() {
+    const DEVICE: u32 = 2814;
+    let mut device =
+        simulated_device(DEVICE, "Plant", 48_726, Segmentation::NONE, sensors(400)).await;
+    let state = on_loopback();
+    let found = search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48727,"address":"127.0.0.1:48726","sweep":false}"#,
+    )
+    .await;
+    assert_eq!(found["state"], "done", "{found}");
+    let own = format!("/api/devices/{DEVICE}/object-list");
+    // the pause holds the scan of its own before its first request for entries
+    let (status, _) = call(&state, Method::POST, &own, r#"{"pause_ms":3000}"#).await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, started) = call(&state, Method::POST, RUN, "{}").await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let run = run_ended(&state).await;
+    let (_, scan) = call(&state, Method::GET, &own, "").await;
+    call(&state, Method::POST, &format!("{own}/stop"), "").await;
+
+    device.stop().await.unwrap();
+    assert_eq!(
+        scan["state"], "running",
+        "the scan of its own goes on: {scan}"
+    );
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(
+        (run["total"].clone(), run["ended"].clone()),
+        (1.into(), 0.into()),
+        "{run}"
+    );
+    assert_eq!(run["skipped"], serde_json::json!([DEVICE]), "{run}");
+    assert_eq!(run["devices"][0]["objects"]["done"], false, "{run}");
 }
