@@ -15,6 +15,7 @@ import { singleReadHtml } from "./single-read.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { deviceTimingHtml } from "./waiting.js";
 import { listGap, listGapChip, listScanHtml } from "./list-scan.js";
+import { noAnswerHtml } from "./no-answer.js";
 
 const DEVICE_COLUMNS = {
   name: deviceName,
@@ -218,6 +219,7 @@ export function deviceDetailHtml(state) {
     ${state.deviceFacts === null ? `<p class="hint">${t("properties.reading")}</p>` : ""}
     ${alarmsHtml(state)}
     ${listScanHtml(state, device)}
+    ${noAnswerHtml(device)}
     ${deviceTimingHtml(state, openSiteOf(state)?.timings?.[device.instance])}
     <div class="actions"><button type="button" class="quiet" data-act="one-open">${t("one.open")}</button><button type="button" class="quiet" data-act="requests">${t(state.requestLog ? "req.hide" : "req.show")}</button></div>
     ${singleReadHtml(state)}

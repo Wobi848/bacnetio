@@ -272,6 +272,9 @@ export default {
     "list.incomplete": "Liste unvollständig: {read} von {total}", "list.goesOn": "Geht nach Eintrag {read} weiter, statt neu zu beginnen.", "list.filter": "Objektliste unvollständig",
     "list.kept": "Das erneute Lesen wurde nicht fertig; die zuvor vollständig gelesene Liste bleibt.",
     "list.remembered": "Mit der Anlage gespeichert: {total} Einträge. bacnetio speichert ihre Anzahl, nicht die Liste selbst; das Lesen des Geräts oder «Objektliste lesen» fragt das Gerät danach.",
+    // a device that answers the search but not requests
+    "noanswer.hint": "Antwortet auf die Suche, aber nicht auf Anfragen: Das Gerät hat auf Who-Is geantwortet, seine Anfragen liefen aber in den Timeout. Versuche einen längeren Timeout (in den Details unter «{waiting}»: «{timeout}») und kleinere Anfragen: «{scan}» unter «{list}» fragt die Objektliste Eintrag für Eintrag ab.",
+    "noanswer.router": "Steht das Gerät hinter einem Router, reicht der Router gezielte Anfragen vielleicht nicht weiter (die Suche als Rundruf schon).",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

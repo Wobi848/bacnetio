@@ -353,7 +353,7 @@ already runs; `409` while its object list is scanned) and answers like `GET /api
 - `phase` while running: `limits` (asking the device for its largest answer and segmentation),
   `list` (object list, `listed` of `total`), `values` (`read` of `total`)
 - `requests`: the request log, every request of the reading with its time since the start, its
-  duration and why it failed, and the requests sent by hand (`read-property`; without a reading the
+  duration (also of a request that got no answer: how long it waited) and why it failed, and the requests sent by hand (`read-property`; without a reading the
   time counts from the first of them); the last 500 are kept. Request sizes follow the device's limits.
 
 `GET /api/devices/{instance}/points/last` answers the last reading of the device without asking
