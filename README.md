@@ -31,6 +31,9 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
   time. Each device's object count shows from the search on. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
   take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
+  *Send one ReadProperty* in the details reads one property of one object, by default the device's
+  name, and shows the answer or the refusal and how long it took: it tells a device that does not
+  answer from one that does not take ReadPropertyMultiple.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as

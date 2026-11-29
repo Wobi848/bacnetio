@@ -23,6 +23,7 @@ mod scanning;
 #[cfg(not(target_os = "android"))]
 mod serial;
 mod session;
+mod single_read;
 mod site;
 mod site_file;
 mod waiting;
@@ -134,6 +135,10 @@ pub fn router(state: Shared) -> Router {
         .route("/api/devices/{device}/values", post(devices::live_values))
         .route("/api/devices/{device}/structure", get(devices::structure))
         .route("/api/devices/{device}/bbmd", get(devices::bbmd_tables))
+        .route(
+            "/api/devices/{device}/read-property",
+            post(single_read::read_property),
+        )
         .route("/api/devices/{device}/restart", post(commands::restart))
         .route(
             "/api/devices/{device}/communication",

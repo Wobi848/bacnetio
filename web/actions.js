@@ -2,7 +2,7 @@
 
 import { api } from "./api.js";
 import { readBbmdTables } from "./bbmd-actions.js";
-import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, readWinners, renameDevice, runCommand } from "./device-commands.js";
+import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingleRead, readWinners, renameDevice, runCommand, sendSingleRead } from "./device-commands.js";
 import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
@@ -105,6 +105,9 @@ export const actions = {
   "grouping-save": () => groupSite(openSiteOf(state).name, state.groupingEdit.trim() ? state.groupingEdit : null),
   "grouping-auto": () => groupSite(openSiteOf(state).name, null),
   "grouping-cancel": () => { state.groupingEdit = null; render(); },
+  "one-open": () => openSingleRead(),
+  "one-send": () => sendSingleRead(),
+  "one-close": () => { state.singleRead = null; render(); },
   "timing-edit": () => editDeviceTiming(),
   "timing-save": () => saveDeviceTiming(),
   "timing-clear": () => saveDeviceTiming(true),

@@ -113,6 +113,8 @@ export const state = {
   groupingEdit: null,
   /** The timeout and retries of a device being typed in its details, `{ device, timeout, retries }`, or null (waiting.js). */
   timingEdit: null,
+  /** One ReadProperty by hand being typed in a device's details, with its last answer, or null (single-read.js). */
+  singleRead: null,
   /** The priority that wins on each object of the open device, once asked for. */
   winners: {},
   /** Whether the priorities of the open device were read: a point without an entry then has none held. */

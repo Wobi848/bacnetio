@@ -255,6 +255,15 @@ export default {
     "wait.edit": "Set timeout and retries", "wait.save": "Keep for this device", "wait.clear": "Use the search settings",
     "wait.invalid": "The timeout goes from 0.5 to 60 s, the retries from 0 to 5.",
     "wait.nextSearch": "Kept. The connection open now waits less long: search again so the timeout applies in full.",
+    // one ReadProperty by hand
+    "one.open": "Send one ReadProperty", "one.title": "One ReadProperty",
+    "one.hint": "Reads one property of one object and shows the answer and how long it took. It changes nothing. A device that answers this but not the point list may not take ReadPropertyMultiple, or need longer.",
+    "one.type": "Object type", "one.instance": "Instance", "one.property": "Property (name or number)", "one.index": "Array index (optional)",
+    "one.send": "Send ReadProperty", "one.close": "Close the form", "one.waiting": "Waiting for the answer …",
+    "one.invalid": "Give the instance and the array index as whole numbers, and a property.",
+    "one.value": "Answered", "one.refused": "Refused by the device", "one.silent": "No answer", "one.failed": "Not read",
+    "one.answer": "Answer", "one.took": "Time taken",
+    "one.silentHint": "The device did not answer in time, retries included. A longer timeout can be set under Waiting for answers.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

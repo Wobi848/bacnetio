@@ -83,6 +83,7 @@ const ERROR_PATTERNS = [
   [/^release the values you hold on this device first$/, "releaseFirst"],
   [/^a device behind a router needs its device ID$/, "routedNeedsId"],
   [/^a stop lasts at least one minute$/, "stopMinute"],
+  [/^(.*) is no property: give its name, such as object-name, or its number$/, "noProperty"],
   [/^give a name to ask for$/, "noName"],
   [/^cannot tell which kind of value this schedule takes$/, "scheduleKind"],
   [/^this is not a bacnetio site file$/, "notSiteFile"],
@@ -229,6 +230,9 @@ export const propertyValueText = (text) =>
 
 /** "Analog value" for a type number, or the number where no language names it. */
 export const objectTypeName = (type) => file().objectTypes[type] ?? en.objectTypes[type] ?? String(type);
+
+/** Every object type of the standard, to choose one from. */
+export const objectTypeNumbers = Object.keys(en.objectTypes).map(Number);
 
 /** "Analog input 3" in the current language. */
 export function objectText(item) {

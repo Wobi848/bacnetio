@@ -1,10 +1,11 @@
 // Commands to the chosen device: a new ID, restart and communication, acknowledging an alarm, the
-// question who has a name, and which priority wins on its points.
+// question who has a name, which priority wins on its points, and one ReadProperty by hand.
 
 import { api } from "./api.js";
 import { find, localClock } from "./device-actions.js";
 import { DEVICE_TYPE } from "./format.js";
 import { errorText, t } from "./i18n.js";
+import { singleReadOf, singleReadRequest } from "./single-read.js";
 import { refreshHeld, render, state, toast } from "./store.js";
 
 /** BACnet's number for the object-name property. */
@@ -129,5 +130,39 @@ export async function readWinners() {
     toast(error.message, true);
   }
   state.readingWinners = false;
+  render();
+}
+
+/** Opens the form for one ReadProperty to the device shown; an open one keeps what was typed. */
+export function openSingleRead() {
+  if (state.singleRead?.device !== state.selectedDevice) state.singleRead = singleReadOf(state.selectedDevice);
+  render();
+  document.getElementById("one-property")?.focus();
+}
+
+/** Sends the one request typed and shows what the device did; the request log gets it too. */
+export async function sendSingleRead() {
+  const form = state.singleRead;
+  const request = singleReadRequest(form);
+  if (!request) {
+    toast(t("one.invalid"), true);
+    return;
+  }
+  form.sending = true;
+  form.result = null;
+  render();
+  try {
+    form.result = await api.readProperty(form.device, request);
+  } catch (error) {
+    form.result = { outcome: "failed", error: error.message };
+  }
+  form.sending = false;
+  if (state.requestLog && state.selectedDevice === form.device) {
+    try {
+      state.requests = (await api.readProgress(form.device)).requests;
+    } catch (error) {
+      toast(error.message, true);
+    }
+  }
   render();
 }

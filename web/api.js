@@ -85,6 +85,7 @@ export const api = {
   renameSite: (name, title) => call("POST", "/api/sites/rename", { name, title }),
   groupSite: (name, pattern) => call("POST", "/api/sites/grouping", { name, pattern }),
   importSite: (site) => call("POST", "/api/site.json", site),
+  readProperty: (device, request) => call("POST", `/api/devices/${device}/read-property`, request),
   deviceTiming: (device, timing) => call("POST", `/api/devices/${device}/timing`, timing),
   changeInstance: (device, instance) => call("POST", `/api/devices/${device}/instance`, { instance }),
   restart: (device, kind, password) => call("POST", `/api/devices/${device}/restart`, { kind, password }),

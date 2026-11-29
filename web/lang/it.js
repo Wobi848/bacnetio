@@ -243,6 +243,15 @@ export default {
     "wait.edit": "Impostare timeout e ripetizioni", "wait.save": "Tenere per questo dispositivo", "wait.clear": "Usare le impostazioni di ricerca",
     "wait.invalid": "Il timeout va da 0,5 a 60 s, le ripetizioni da 0 a 5.",
     "wait.nextSearch": "Conservato. La connessione aperta attende meno: cerca di nuovo perché il timeout valga per intero.",
+    // one ReadProperty by hand
+    "one.open": "Invia un solo ReadProperty", "one.title": "Un ReadProperty",
+    "one.hint": "Legge una proprietà di un oggetto e mostra la risposta e quanto è durata. Non modifica nulla. Un dispositivo che risponde a questo ma non all'elenco dei punti forse non accetta ReadPropertyMultiple, o richiede più tempo.",
+    "one.type": "Tipo di oggetto", "one.instance": "Istanza", "one.property": "Proprietà (nome o numero)", "one.index": "Indice dell'array (facoltativo)",
+    "one.send": "Invia ReadProperty", "one.close": "Chiudi il modulo", "one.waiting": "In attesa della risposta …",
+    "one.invalid": "Indicare istanza e indice dell'array come numeri interi, e una proprietà.",
+    "one.value": "Risposta ricevuta", "one.refused": "Rifiutato dal dispositivo", "one.silent": "Nessuna risposta", "one.failed": "Non letto",
+    "one.answer": "Risposta", "one.took": "Durata",
+    "one.silentHint": "Il dispositivo non ha risposto in tempo, ripetizioni comprese. Un timeout più lungo si imposta sotto «Attesa delle risposte».",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -324,6 +333,7 @@ export default {
     releaseFirst: "Rilascia prima i valori che mantieni su questo dispositivo.",
     routedNeedsId: "Un dispositivo dietro un router ha bisogno del suo ID.",
     stopMinute: "Una sospensione dura almeno un minuto.",
+    noProperty: "$1 non è una proprietà: indicare il nome, per esempio object-name, o il numero.",
     noName: "Indica un nome.",
     notSiteFile: "Questo non è un file di impianto bacnetio.",
     readAllFirst: "Leggi prima i punti dati dei dispositivi.",

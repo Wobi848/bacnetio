@@ -36,14 +36,16 @@ pub struct ReadJob {
 }
 
 impl ReadJob {
+    fn log(&mut self, request: Request) {
+        if self.requests.len() == LOGGED_REQUESTS {
+            self.requests.pop_front();
+        }
+        self.requests.push_back((Instant::now(), request));
+    }
+
     fn take(&mut self, event: Event<'_>) {
         match event {
-            Event::Request(request) => {
-                if self.requests.len() == LOGGED_REQUESTS {
-                    self.requests.pop_front();
-                }
-                self.requests.push_back((Instant::now(), request));
-            }
+            Event::Request(request) => self.log(request),
             Event::Listed { read, total } => {
                 self.listed = read;
                 self.total = total;
@@ -75,7 +77,7 @@ pub struct ReadView {
 
 #[derive(Serialize)]
 struct RequestView {
-    /// Milliseconds since the reading started.
+    /// Milliseconds since the reading started, or since the first request without one.
     at_ms: u64,
     what: String,
     took_ms: u64,
@@ -97,7 +99,15 @@ impl ReadView {
                 (Some(_), true) => "list",
                 (Some(_), false) => "values",
             });
-        let started = job.started.unwrap_or_else(Instant::now);
+        // without a reading, the log counts from when its first request was sent
+        let started = job
+            .started
+            .or_else(|| {
+                job.requests
+                    .front()
+                    .and_then(|(at, request)| at.checked_sub(request.took))
+            })
+            .unwrap_or_else(Instant::now);
         ReadView {
             state,
             phase,
@@ -119,6 +129,14 @@ impl ReadView {
                 .collect(),
         }
     }
+}
+
+/// Adds a request sent outside a reading to the device's request log.
+pub(super) fn log_request(state: &Shared, device: u32, request: Request) {
+    crate::locked(&state.reads)
+        .entry(device)
+        .or_default()
+        .log(request);
 }
 
 /// Starts reading the device in the background, unless that already runs.

@@ -243,6 +243,15 @@ export default {
     "wait.edit": "Poner timeout y reintentos", "wait.save": "Guardar para este dispositivo", "wait.clear": "Usar los ajustes de búsqueda",
     "wait.invalid": "El timeout va de 0,5 a 60 s, los reintentos de 0 a 5.",
     "wait.nextSearch": "Guardado. La conexión abierta espera menos: busca de nuevo para que el timeout valga por completo.",
+    // one ReadProperty by hand
+    "one.open": "Enviar un solo ReadProperty", "one.title": "Un ReadProperty",
+    "one.hint": "Lee una propiedad de un objeto y muestra la respuesta y cuánto tardó. No cambia nada. Un equipo que responde a esto pero no a la lista de puntos quizá no admite ReadPropertyMultiple, o necesita más tiempo.",
+    "one.type": "Tipo de objeto", "one.instance": "Instancia", "one.property": "Propiedad (nombre o número)", "one.index": "Índice de matriz (opcional)",
+    "one.send": "Enviar ReadProperty", "one.close": "Cerrar el formulario", "one.waiting": "Esperando la respuesta …",
+    "one.invalid": "Indique la instancia y el índice de matriz como números enteros, y una propiedad.",
+    "one.value": "Respondido", "one.refused": "Rechazado por el equipo", "one.silent": "Sin respuesta", "one.failed": "No leído",
+    "one.answer": "Respuesta", "one.took": "Duración",
+    "one.silentHint": "El equipo no respondió a tiempo, reintentos incluidos. Un tiempo de espera mayor se ajusta en «Espera de respuestas».",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -324,6 +333,7 @@ export default {
     releaseFirst: "Libera primero los valores que mantienes en este dispositivo.",
     routedNeedsId: "Un dispositivo detrás de un router necesita su ID.",
     stopMinute: "Una parada dura al menos un minuto.",
+    noProperty: "$1 no es una propiedad: indique su nombre, por ejemplo object-name, o su número.",
     noName: "Indica un nombre.",
     notSiteFile: "Esto no es un archivo de instalación de bacnetio.",
     readAllFirst: "Lee primero los puntos de datos de los dispositivos.",
