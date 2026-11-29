@@ -148,6 +148,18 @@ pub async fn breaking_link(
     (requests, cut)
 }
 
+/// A slow link that also breaks while the switch it gives is on: a trunk at 9600 baud whose
+/// device stops answering part way.
+pub async fn slow_breaking_link(
+    port: u16,
+    device_port: u16,
+    delay: std::time::Duration,
+) -> (Arc<std::sync::atomic::AtomicUsize>, Arc<AtomicBool>) {
+    let cut = Arc::new(AtomicBool::new(false));
+    let requests = relay(port, device_port, delay, 0, Arc::clone(&cut)).await;
+    (requests, cut)
+}
+
 async fn relay(
     port: u16,
     device_port: u16,

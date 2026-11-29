@@ -45,6 +45,10 @@ function statusHtml(scan, objects) {
     const text = scan.total ? t("list.running", { read: ownObjects(scan.read), total: ownObjects(scan.total) }) : t("list.runningStart");
     return `<p class="hint list-status" data-state="running"><span class="dot busy"></span> ${text}</p>`;
   }
+  // a site opened from memory keeps the number of entries, not the list itself
+  if (objects?.remembered && objects.total) {
+    return `<p class="hint list-status" data-state="remembered">${t("list.remembered", { total: ownObjects(objects.total) })}</p>`;
+  }
   const gap = listGap(objects);
   if (gap) {
     // the entry's index in the list, the device object counted, as in the request log
@@ -63,7 +67,7 @@ export function listScanHtml(state, device) {
   const scan = state.listScan?.device === device.instance ? state.listScan.view : null;
   const objects = device.objects;
   const running = scan?.state === "running";
-  const label = listGap(objects)?.kind === "incomplete" ? "list.continue" : objects?.done ? "list.again" : "list.read";
+  const label = objects?.remembered ? "list.read" : listGap(objects)?.kind === "incomplete" ? "list.continue" : objects?.done ? "list.again" : "list.read";
   const button = running
     ? `<button type="button" class="quiet" data-act="list-stop">${t("list.stop")}</button>`
     : `<button type="button" class="quiet" data-act="list-scan">${t(label)}</button>`;

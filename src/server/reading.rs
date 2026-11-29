@@ -2,12 +2,14 @@
 //! list and the values as they come in, with every request in the request log.
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 use std::time::Instant;
 
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use serde::Serialize;
+use tokio::sync::Notify;
 
 use super::ApiError;
 use super::json::{NoteView, PointView};
@@ -19,6 +21,8 @@ use crate::scan;
 
 /// Requests kept per device in the request log.
 const LOGGED_REQUESTS: usize = 500;
+/// What the device list says of a list that a stopped reading left part way.
+const STOPPED: &str = "the reading of the device was stopped";
 
 #[derive(Default)]
 pub struct ReadJob {
@@ -33,8 +37,10 @@ pub struct ReadJob {
     notes: Vec<ReadNote>,
     error: Option<String>,
     requests: VecDeque<(Instant, Request)>,
-    /// The running reading, for stopping it.
-    task: Option<tokio::task::AbortHandle>,
+    /// Ends the running reading, which keeps the entries of the list it read.
+    stop: Arc<Notify>,
+    /// The running reading, for waiting until it kept them.
+    task: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl ReadJob {
@@ -143,38 +149,81 @@ pub async fn start(
         let mut jobs = crate::locked(&state.reads);
         let job = jobs.entry(device).or_default();
         if !job.running {
-            let read_before = job.started.is_some();
             *job = ReadJob {
                 running: true,
                 started: Some(Instant::now()),
                 ..ReadJob::default()
             };
-            let (mut known_list, pace) = known_list(&state, device, read_before);
-            let state = std::sync::Arc::clone(&state);
-            let task = tokio::spawn(async move {
-                let observe = |event: Event<'_>| {
-                    if let Some(job) = crate::locked(&state.reads).get_mut(&device) {
-                        job.take(event);
-                    }
-                };
-                let result = points::read_device_observed(
-                    &client,
-                    device,
-                    &mut known_list,
-                    pace,
-                    &observe,
-                    &state.precedence,
-                )
-                .await;
-                // what was read of the list stays, for the next reading or scan to go on from
-                let error = result.as_ref().err().map(|error| format!("{error:#}"));
-                super::object_lists::settle(&state, device, known_list, error);
-                finish(&state, device, result);
-            });
-            job.task = Some(task.abort_handle());
+            let (known_list, pace) = known_list(&state, device);
+            job.task = Some(spawn_reading(
+                Arc::clone(&state),
+                device,
+                client,
+                known_list,
+                pace,
+                Arc::clone(&job.stop),
+            ));
         }
     }
     Ok(progress(State(state), Path(device)).await)
+}
+
+fn spawn_reading(
+    state: Shared,
+    device: u32,
+    client: Arc<crate::connection::Client>,
+    mut known_list: Partial,
+    pace: Pace,
+    stop: Arc<Notify>,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let observe = |event: Event<'_>| {
+            if let Some(job) = crate::locked(&state.reads).get_mut(&device) {
+                job.take(event);
+            }
+        };
+        let result = tokio::select! {
+            result = points::read_device_observed(
+                &client,
+                device,
+                &mut known_list,
+                pace,
+                &observe,
+                &state.precedence,
+            ) => Some(result),
+            () = stop.notified() => None,
+        };
+        if !owns(&state, device, &stop) {
+            // forgotten for another site: it writes nothing into that one
+            return;
+        }
+        // what was read of the list stays, for the next reading or scan to go on from
+        let error = match &result {
+            _ if known_list.is_complete() => None,
+            Some(Err(error)) => Some(format!("{error:#}")),
+            _ => Some(STOPPED.to_string()),
+        };
+        super::object_lists::settle(&state, device, known_list, error);
+        match result {
+            Some(result) => finish(&state, device, result),
+            None => finish_stopped(&state, device),
+        }
+    })
+}
+
+/// Whether the reading with this stop is still the device's reading in this site.
+fn owns(state: &AppState, device: u32, stop: &Arc<Notify>) -> bool {
+    crate::locked(&state.reads)
+        .get(&device)
+        .is_some_and(|job| Arc::ptr_eq(&job.stop, stop))
+}
+
+/// Stops every reading and forgets them, for another site: a reading stopped this way writes
+/// nothing.
+pub(super) fn forget(state: &AppState) {
+    for job in crate::locked(&state.reads).drain().map(|(_, job)| job) {
+        job.stop.notify_one();
+    }
 }
 
 /// Whether the device is being read.
@@ -184,20 +233,40 @@ pub(super) fn runs(state: &AppState, device: u32) -> bool {
         .is_some_and(|job| job.running)
 }
 
-/// Stops the running reading of the device. What has been read stays, with a note about the rest.
+/// Stops the running reading of the device, and answers once what was read of it is kept.
 pub async fn stop(State(state): State<Shared>, Path(device): Path<u32>) -> StatusCode {
-    let reading = {
+    let task = {
         let mut jobs = crate::locked(&state.reads);
         let Some(job) = jobs.get_mut(&device).filter(|job| job.running) else {
             return StatusCode::NO_CONTENT;
         };
-        if let Some(task) = job.task.take() {
-            task.abort();
-        }
+        job.stop.notify_one();
+        job.task.take()
+    };
+    let Some(task) = task else {
+        return StatusCode::NO_CONTENT;
+    };
+    if let Err(failed) = task.await {
+        finish(
+            &state,
+            device,
+            Err(anyhow::anyhow!("the reading broke off: {failed}")),
+        );
+    }
+    StatusCode::NO_CONTENT
+}
+
+/// The points read until the stop, with a note about the rest.
+fn finish_stopped(state: &Shared, device: u32) {
+    let reading = {
+        let mut jobs = crate::locked(&state.reads);
+        let Some(job) = jobs.get_mut(&device) else {
+            return;
+        };
         if job.points.is_empty() {
-            // nothing read yet: what was known of the device stays as it is
+            // no values read yet: what was known of the device's points stays as it is
             job.running = false;
-            return StatusCode::NO_CONTENT;
+            return;
         }
         let unread = job.points.len().saturating_sub(job.read);
         let mut notes = std::mem::take(&mut job.notes);
@@ -207,25 +276,19 @@ pub async fn stop(State(state): State<Shared>, Path(device): Path<u32>) -> Statu
             notes,
         }
     };
-    finish(&state, device, Ok(reading));
-    StatusCode::NO_CONTENT
+    finish(state, device, Ok(reading));
 }
 
 /// What the search or a scan read of the device's object list, and how to ask the device for it,
-/// small on MS/TP. A complete list is taken once: reading the device again asks the device itself.
-/// The device keeps its list meanwhile, so a reading that is stopped loses nothing of it.
-fn known_list(state: &Shared, device: u32, read_before: bool) -> (Partial, Pace) {
+/// small on MS/TP. A complete list is taken as it is and only the values are read; a partial one
+/// goes on after its last entry. Only *Read object list again* asks the device for the whole list
+/// once more, as every request counts on a slow bus.
+fn known_list(state: &Shared, device: u32) -> (Partial, Pace) {
     let devices = crate::locked(&state.devices);
     let Some(found) = devices.iter().find(|found| found.instance == device) else {
         return (Partial::default(), Pace::default());
     };
-    let known = found.objects.known();
-    let known = if read_before && known.is_complete() {
-        Partial::default()
-    } else {
-        known
-    };
-    (known, scan::pace_of(found))
+    (found.objects.known(), scan::pace_of(found))
 }
 
 fn finish(state: &Shared, device: u32, result: anyhow::Result<points::DeviceReading>) {

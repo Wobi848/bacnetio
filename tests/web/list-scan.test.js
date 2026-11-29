@@ -51,6 +51,15 @@ test("a complete list read again that stopped stays, and the details say so", ()
   assert.doesNotMatch(listScanHtml({ listScan: null, listPause: "0" }, device(complete)), /did not finish/);
 });
 
+test("a list of a site opened from memory is not called complete before it is read", () => {
+  setLanguage("en");
+  const remembered = { read: 119, total: 119, done: true, error: null, types: {}, remembered: true };
+  const html = listScanHtml({ listScan: null, listPause: "0" }, device(remembered));
+  assert.match(html, /data-state="remembered">Remembered with the site: 118 entries\./);
+  assert.doesNotMatch(html, /Read completely/);
+  assert.match(html, /data-act="list-scan">Read object list</);
+});
+
 test("the pause is a whole number of milliseconds up to ten seconds", () => {
   assert.equal(parsePause(""), 0);
   assert.equal(parsePause(" 250 "), 250);

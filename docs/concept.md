@@ -581,7 +581,11 @@ Open:
      station) the list is asked small from the start: object-list[0], then entry by entry. A device
      that answered the search is never offline for its list: it shows the entries read (97 / 118)
      or "not read", and keeps the partial list. A list scan, a reading of the same device and a new
-     search exclude each other.
+     search exclude each other. A reading takes a list that is already complete (from the search
+     or a scan) and reads only the values, every time; a partial one it reads on from its last
+     entry, and a stopped reading keeps the entries it added. The whole list is asked for again
+     only by *Read object list again*, without a setting (maintainer, 2026-11-29). A site opened
+     from memory keeps the number of entries, not the list, and says so until the list is read.
    - *Device ID range:* adds to the site like the other narrowings, instead of replacing the list
      (planned).
    - *Command line:* `bacnetio scan` gets the same narrowing (network, address, no object lists)

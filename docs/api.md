@@ -225,8 +225,10 @@ interface, port or BBMD change, or when the timeouts set need the client to wait
   come with their name and object list as soon as they are read, in any phase.
 - `failed`: `error` says why
 - `objects`: how far the object list of the device is read, with the device object itself, as
-  identifiers only. `error` says why it could not be read; the search goes on without it. The first
-  reading of the device uses this list, reading again asks the device.
+  identifiers only. `error` says why it could not be read; the search goes on without it. Every
+  reading of the device takes a complete list as it is and reads only the values; a partial one
+  it reads on after its last entry. Only a scan of the list (`POST
+  /api/devices/{instance}/object-list`) asks the device for a complete list again.
 
 When `done`, the result is added:
 
@@ -247,7 +249,11 @@ When `done`, the result is added:
 
 Before the first search after a start, the answer is the last finished search from the data folder
 (`site.json`), marked with `remembered_ms` (when it was saved, milliseconds since 1970). Each search
-is also kept as a site of its own (see below); searching the same site again replaces it.
+is also kept as a site of its own (see below); searching the same site again replaces it. A site
+keeps how many entries an object list had, not the entries: the `objects` of a device whose list
+was not read since carry `"remembered": true` (`read`, `total` and `types` as remembered), and a
+reading or scan of the device asks it for the list. A list scanned or read since shows as it is
+now.
 
 - `address`: IP, or IP:PORT when not 47808. For a device behind a BACnet router it is the router;
   `network` and `mac` (hex) then say where the device sits.
@@ -322,7 +328,10 @@ simply waits.
 - `notes` as in the scan, codes: `object_list_entry_by_entry`, `no_read_property_multiple`,
   `stopped_answering` (`unread`)
 
-`POST /api/devices/{instance}/read/stop` stops a reading (`204`). What was read stays, with the note `stopped_by_user`.
+`POST /api/devices/{instance}/read/stop` stops a reading and answers (`204`) once what was read is
+kept. The values read stay, with the note `stopped_by_user`; entries the reading added to a
+partial object list stay with the device, for the next reading or scan to go on from. Opening
+another site stops every reading without writing into the new site.
 
 `POST /api/devices/{instance}/read` starts reading the device in the background (unless that
 already runs; `409` while its object list is scanned) and answers like `GET /api/devices/{instance}/read`, which tells how far it is:

@@ -362,15 +362,28 @@ pub struct ScanState {
 /// The scan as the interface follows it; before the first search the remembered site, marked
 /// with `remembered_ms`.
 pub async fn scan_state(State(state): State<Shared>) -> Json<serde_json::Value> {
-    let status = crate::locked(&state.scan);
-    if matches!(*status, ScanStatus::Idle)
-        && let Some(site) = &*crate::locked(&state.site)
-        && let Some(mut scan) = site.scan.clone()
-    {
-        scan["remembered_ms"] = site.saved_ms.into();
+    if let Some(scan) = remembered_scan(&state) {
         return Json(scan);
     }
+    let status = crate::locked(&state.scan);
     Json(serde_json::to_value(scan_view(&status)).expect("scan state is JSON"))
+}
+
+/// The remembered site's search, while no search has run, with the object lists as they are now.
+fn remembered_scan(state: &AppState) -> Option<serde_json::Value> {
+    let mut scan = {
+        let status = crate::locked(&state.scan);
+        if !matches!(*status, ScanStatus::Idle) {
+            return None;
+        }
+        let site = crate::locked(&state.site);
+        let site = site.as_ref()?;
+        let mut scan = site.scan.clone()?;
+        scan["remembered_ms"] = site.saved_ms.into();
+        scan
+    };
+    super::remembered::working_lists(state, &mut scan);
+    Some(scan)
 }
 
 pub(super) fn scan_view(status: &ScanStatus) -> ScanState {

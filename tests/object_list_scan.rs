@@ -257,3 +257,194 @@ async fn a_complete_list_stays_while_it_is_read_again_or_read_with_the_points() 
     assert_eq!(scan_ended(&state, DEVICE).await["state"], "done");
     assert_eq!(shown_list(&state).await, complete);
 }
+
+/// The reading of the device, once it ended.
+async fn reading_ended(state: &std::sync::Arc<bacnetio::server::AppState>, device: u32) -> Value {
+    let path = format!("/api/devices/{device}/read");
+    for _ in 0..200 {
+        let (_, progress) = call(state, Method::GET, &path, "").await;
+        if progress["state"] != "running" {
+            return progress;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("the reading ends");
+}
+
+/// Every request a reading made for the object list, besides taking the known one.
+fn list_requests(reading: &Value) -> Vec<String> {
+    reading["requests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|request| request["what"].as_str())
+        .filter(|what| what.contains("object-list"))
+        .map(str::to_string)
+        .collect()
+}
+
+/// A complete list from the search is taken by every reading, the first and the next ones, and
+/// only the values are read: on a slow bus every request counts. Only a list scan asks again.
+#[tokio::test]
+async fn a_reading_takes_a_complete_list_every_time() {
+    const DEVICE: u32 = 2704;
+    let _device = simulated_device(DEVICE, "Room 4", 48_080, Segmentation::NONE, sensors()).await;
+    let state = on_loopback();
+    let found = search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48081,"address":"127.0.0.1:48080","sweep":false}"#,
+    )
+    .await;
+    assert_eq!(found["state"], "done", "{found}");
+    let reading = format!("/api/devices/{DEVICE}/read");
+    for round in ["first", "second"] {
+        let (status, _) = call(&state, Method::POST, &reading, "").await;
+        assert_eq!(status, StatusCode::OK);
+        let ended = reading_ended(&state, DEVICE).await;
+        assert_eq!(ended["state"], "done", "{round}: {ended}");
+        assert_eq!(ended["points"].as_array().unwrap().len(), ENTRIES as usize);
+        assert_eq!(
+            list_requests(&ended),
+            Vec::<String>::new(),
+            "{round} reading asks nothing of the list"
+        );
+        let requests: Vec<_> = ended["requests"].as_array().unwrap().iter().collect();
+        assert!(
+            requests
+                .iter()
+                .any(|request| request["what"] == "Object list from the search, 13 entries"),
+            "{round}: {requests:?}"
+        );
+    }
+}
+
+/// Entries a reading adds to a partial list stay with the device when the reading is stopped.
+#[tokio::test]
+async fn a_stopped_reading_keeps_the_entries_it_added_to_the_list() {
+    const DEVICE: u32 = 2705;
+    /// More than one answer holds, so the list comes in parts of 100.
+    const MANY: u32 = 400;
+    let many = (0..MANY - 1)
+        .map(|instance| {
+            Box::new(
+                AnalogInputObject::new(
+                    instance,
+                    format!("Sensor {instance}"),
+                    EngineeringUnits::PERCENT,
+                )
+                .unwrap(),
+            ) as Box<dyn BACnetObject>
+        })
+        .collect();
+    let _device = simulated_device(DEVICE, "Room 5", 48_082, Segmentation::NONE, many).await;
+    let (_, cut) = common::slow_breaking_link(48_083, 48_082, Duration::from_millis(300)).await;
+    let state = on_loopback();
+    let (status, answer) = call(
+        &state,
+        Method::POST,
+        "/api/scan",
+        r#"{"interface":"127.0.0.1","port":48084,"address":"127.0.0.1:48083","sweep":false,"timeout_ms":1000,"retries":0}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
+    // the link breaks once the search has the first part of the list
+    let found = loop {
+        let (_, scan) = call(&state, Method::GET, "/api/scan", "").await;
+        if scan["devices"][0]["objects"]["read"].as_u64().unwrap_or(0) > 0 {
+            cut.store(true, Ordering::SeqCst);
+        }
+        if scan["state"] != "running" {
+            break scan;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+    assert_eq!(found["state"], "done", "{found}");
+    let searched = found["devices"][0]["objects"]["read"].as_u64().unwrap();
+    assert!((1..u64::from(MANY)).contains(&searched), "{found}");
+
+    cut.store(false, Ordering::SeqCst);
+    let path = format!("/api/devices/{DEVICE}/read");
+    let (status, _) = call(&state, Method::POST, &path, "").await;
+    assert_eq!(status, StatusCode::OK);
+    loop {
+        let (_, progress) = call(&state, Method::GET, &path, "").await;
+        assert_eq!(
+            progress["state"], "running",
+            "stopped before the list is complete"
+        );
+        if progress["listed"].as_u64().unwrap() > searched {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let (status, _) = call(&state, Method::POST, &format!("{path}/stop"), "").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, stopped) = call(&state, Method::GET, &path, "").await;
+    assert_ne!(stopped["state"], "running");
+    let listed = stopped["listed"].as_u64().unwrap();
+    assert!(listed < u64::from(MANY), "{listed}");
+    let kept = shown_list(&state).await;
+    assert_eq!(kept["read"], listed, "{kept}");
+    assert_eq!(kept["total"], MANY);
+    assert_eq!(kept["done"], false);
+    assert!(kept["error"].is_string(), "{kept}");
+}
+
+/// A scan or a reading that still runs when another site is opened writes nothing into it, not
+/// even how far it is; and a site opened from memory does not call its lists complete before
+/// they are read again.
+#[tokio::test]
+async fn a_scan_or_reading_of_a_site_left_writes_nothing_into_the_next() {
+    const DEVICE: u32 = 2706;
+    let _device = simulated_device(DEVICE, "Room 6", 48_085, Segmentation::NONE, sensors()).await;
+    common::slow_link(48_086, 48_085, Duration::from_millis(300)).await;
+    let dir = std::env::temp_dir().join(format!("bacnetio-site-left-{}", std::process::id()));
+    // left over from an aborted run
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut state = bacnetio::server::AppState::with_data_dir(dir.clone()).unwrap();
+    state.loopback = true;
+    let state = std::sync::Arc::new(state);
+    let found = search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48087,"address":"127.0.0.1:48086","sweep":false}"#,
+    )
+    .await;
+    assert_eq!(found["state"], "done", "{found}");
+    let (_, sites) = call(&state, Method::GET, "/api/sites", "").await;
+    let name = sites[0]["name"].as_str().unwrap().to_string();
+    let open = serde_json::json!({ "name": name }).to_string();
+    let scan = format!("/api/devices/{DEVICE}/object-list");
+    let reading = format!("/api/devices/{DEVICE}/read");
+
+    for start in [(scan.as_str(), r#"{"pause_ms":0}"#), (reading.as_str(), "")] {
+        let (status, _) = call(&state, Method::POST, start.0, start.1).await;
+        assert_eq!(status, StatusCode::OK, "{}", start.0);
+        // the slow link holds the first answer until the site is opened again
+        let (status, _) = call(&state, Method::POST, "/api/sites/open", &open).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        let (_, opened) = call(&state, Method::GET, &scan, "").await;
+        tokio::time::sleep(Duration::from_millis(2000)).await;
+        let (_, later) = call(&state, Method::GET, &scan, "").await;
+        assert_eq!(later["state"], "idle", "{}: {later}", start.0);
+        assert_eq!(
+            later["device"]["objects"], opened["device"]["objects"],
+            "{}",
+            start.0
+        );
+        let (_, read) = call(&state, Method::GET, &reading, "").await;
+        assert_eq!(read["state"], "idle", "{}: {read}", start.0);
+    }
+
+    // the site keeps the number of entries, not the list: it says so until the list is read
+    let remembered = shown_list(&state).await;
+    assert_eq!(remembered["remembered"], true, "{remembered}");
+    assert_eq!(remembered["total"], ENTRIES);
+    let (status, _) = call(&state, Method::POST, &scan, r#"{"pause_ms":0}"#).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(scan_ended(&state, DEVICE).await["state"], "done");
+    let read = shown_list(&state).await;
+    assert_eq!(read["remembered"], Value::Null, "{read}");
+    assert_eq!(read["done"], true);
+    assert_eq!(read["total"], ENTRIES);
+    let _ = std::fs::remove_dir_all(&dir);
+}

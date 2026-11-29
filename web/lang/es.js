@@ -250,6 +250,7 @@ export default {
     "list.runningStart": "Leyendo la lista de objetos: preguntando su longitud", "list.done": "Leída por completo: {total} entradas", "list.notRead": "Lista no leída",
     "list.incomplete": "Lista incompleta: {read} de {total}", "list.goesOn": "Sigue tras la entrada {read} en vez de empezar de nuevo.", "list.filter": "Lista de objetos incompleta",
     "list.kept": "La nueva lectura no terminó; se mantiene la lista completa leída antes.",
+    "list.remembered": "Guardada con la instalación: {total} entradas. bacnetio guarda su número, no la lista en sí; leer el dispositivo o «Leer la lista de objetos» la pide al dispositivo.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

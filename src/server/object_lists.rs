@@ -140,7 +140,7 @@ fn spawn_scan(
     tokio::spawn(async move {
         let observe = |event: Event<'_>| {
             if let Event::Listed { read, total } = event {
-                listed(&state, device, read, total);
+                listed(&state, device, &stop, read, total);
             }
         };
         let ended = tokio::select! {
@@ -213,8 +213,16 @@ pub async fn progress(State(state): State<Shared>, Path(device): Path<u32>) -> J
     })
 }
 
-fn listed(state: &Shared, device: u32, read: usize, total: Option<usize>) {
-    if let Some(job) = crate::locked(&state.list_scans).get_mut(&device) {
+fn listed(state: &Shared, device: u32, stop: &Arc<Notify>, read: usize, total: Option<usize>) {
+    {
+        let mut scans = crate::locked(&state.list_scans);
+        // a scan forgotten for another site writes nothing into it
+        let Some(job) = scans
+            .get_mut(&device)
+            .filter(|job| Arc::ptr_eq(&job.stop, stop))
+        else {
+            return;
+        };
         job.read = read;
         job.total = total;
     }
@@ -268,5 +276,42 @@ pub(super) fn settle(state: &AppState, device: u32, list: Partial, error: Option
     };
     if let (Some(view), ScanStatus::Done(result)) = (view, &mut *crate::locked(&state.scan)) {
         result.replace_device(view);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::address::Address;
+    use crate::scan::{Details, Device};
+    use std::net::{Ipv4Addr, SocketAddrV4};
+
+    /// A scan that was forgotten while an answer was on its way: it must not write its progress
+    /// into a device of the same number in the site opened since.
+    #[test]
+    fn a_forgotten_scan_writes_no_progress_into_the_next_site() {
+        const DEVICE: u32 = 18;
+        let state: Shared = Arc::default();
+        crate::locked(&state.devices).push(Device {
+            instance: DEVICE,
+            address: Address::Ip(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 47808)),
+            remote: None,
+            answered_who_is: true,
+            details: Details::default(),
+            objects: ObjectList::default(),
+        });
+        crate::locked(&state.list_scans).insert(DEVICE, ListScan::default());
+        let forgotten = Arc::new(Notify::new());
+
+        listed(&state, DEVICE, &forgotten, 97, Some(118));
+
+        assert_eq!(
+            crate::locked(&state.devices)[0].objects,
+            ObjectList::default()
+        );
+        assert_eq!(crate::locked(&state.list_scans)[&DEVICE].read, 0);
+        let current = Arc::clone(&crate::locked(&state.list_scans)[&DEVICE].stop);
+        listed(&state, DEVICE, &current, 97, Some(118));
+        assert_eq!(crate::locked(&state.devices)[0].objects.read, 97);
     }
 }

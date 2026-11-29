@@ -38,7 +38,8 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
   A device that answered the search but whose list stopped is never shown offline: the tree and the
   device list show a chip with the entries read, such as *97 / 118*, or *not read*, with the whole
   sentence (*List incomplete: 97 of 118*) and the reason as its tooltip; the details and *Site
-  problems* say it in full.
+  problems* say it in full. Reading a device takes a list that is already complete and reads only
+  the values; only *Read object list again* asks the device for the whole list once more.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as

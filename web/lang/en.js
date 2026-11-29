@@ -262,6 +262,7 @@ export default {
     "list.runningStart": "Reading the object list: asking for its length", "list.done": "Read completely: {total} entries", "list.notRead": "List not read",
     "list.incomplete": "List incomplete: {read} of {total}", "list.goesOn": "Goes on after entry {read} instead of starting again.", "list.filter": "Object list incomplete",
     "list.kept": "Reading it again did not finish; the complete list read before stays.",
+    "list.remembered": "Remembered with the site: {total} entries. bacnetio keeps their number, not the list itself; reading the device or «Read object list» asks the device for it.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

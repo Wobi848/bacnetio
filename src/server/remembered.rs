@@ -11,6 +11,7 @@ use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::json::DeviceView;
 use super::session::AppState;
 use crate::address::Address;
 use crate::connection::BACNET_PORT;
@@ -173,6 +174,27 @@ pub(super) fn restore(state: &AppState) {
     for (instance, remembered) in &site.points {
         if let (Ok(instance), Some(points)) = (instance.parse(), points_of(remembered)) {
             readings.entry(instance).or_insert(points);
+        }
+    }
+}
+
+/// The object lists of a remembered search as bacnetio holds them now. A site keeps how many
+/// entries a list had, not the entries: a list not read since is marked `remembered`, so it is not
+/// taken for one that a reading could use; one scanned or read since shows as it is now.
+pub(super) fn working_lists(state: &AppState, scan: &mut Value) {
+    let devices = crate::locked(&state.devices);
+    for view in scan["devices"].as_array_mut().into_iter().flatten() {
+        let Some(found) = devices
+            .iter()
+            .find(|found| view["instance"].as_u64() == Some(u64::from(found.instance)))
+        else {
+            continue;
+        };
+        if found.objects == ObjectList::default() {
+            view["objects"]["remembered"] = true.into();
+        } else {
+            view["objects"] = serde_json::to_value(DeviceView::new(found).objects)
+                .expect("an object list is JSON");
         }
     }
 }

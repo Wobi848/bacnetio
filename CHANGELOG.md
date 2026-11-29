@@ -18,6 +18,11 @@ All notable changes for users of bacnetio.
   full. In *Site problems* such a device is listed as *List incomplete …* or *List not read* instead of *Offline*, and
   the filter *Offline* is now *Object list incomplete*. The entries read are kept; opening the device goes on from
   there too, and the request log says *Partial object list from the search, 97 of 118 entries*.
+- Reading a device takes an object list that is already complete, from the search or a list scan, and reads only
+  the values, also when the device is read again: on a slow bus every request counts. A partial list is read on
+  after its last entry. Only *Read object list again* asks the device for the whole list once more. A reading
+  stopped while it read the list keeps the entries it added. A site opened from memory says *Remembered with the
+  site: 118 entries* in the details instead of *Read completely*, as it keeps the number of entries, not the list.
 
 - Narrower searches for large or slow sites, under *Search settings*: *Only network number* sends the Who-Is to that one
   network behind a router, *Only this IP or router* asks one address instead of the broadcast and every address (a

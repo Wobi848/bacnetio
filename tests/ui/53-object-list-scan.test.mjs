@@ -5,7 +5,7 @@ import { assert, open, searchInUi, showSite } from "./helpers.mjs";
 // that did not come complete is never called offline (field report 2026-11-26: devices on an MS/TP
 // trunk answered the search but were marked offline).
 export default {
-  name: "Object list scan: pause, stop, kept list, state shown, read again",
+  name: "Object list scan: pause, stop, kept list, remembered list, state shown, read again",
   async run({ page, base, api }) {
     await open(page, base);
     await searchInUi(page);
@@ -36,10 +36,14 @@ export default {
     const [site] = await api("sites");
     await api("sites/open", "POST", { name: site.name });
     await page.reload();
-    // the page opens the device again, with its details beside its points
-    await page.waitForSelector(".detail .list-status[data-state=done]");
+    // the page opens the device again, with its details beside its points; the site kept the
+    // number of entries, not the list, and says so instead of calling the list complete
+    await page.waitForSelector(".detail .list-status[data-state=remembered]");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
+    assert.match(await page.textContent(".detail .list-status"), /Remembered with the site: \d+ entries\. bacnetio keeps their number, not the list itself/);
+    assert.equal((await api("scan")).devices.find((device) => device.instance === instance).objects.remembered, true);
     await page.fill("#list-pause", "4000");
+    assert.equal((await page.textContent("button[data-act=list-scan]")).trim(), "Read object list", "nothing kept to read again");
     await page.click("button[data-act=list-scan]");
     await page.waitForSelector(".detail .list-status[data-state=running]");
     await page.click("button[data-act=list-stop]");

@@ -262,6 +262,7 @@ export default {
     "list.runningStart": "Objektliste wird gelesen: ihre Länge wird abgefragt", "list.done": "Vollständig gelesen: {total} Einträge", "list.notRead": "Liste nicht gelesen",
     "list.incomplete": "Liste unvollständig: {read} von {total}", "list.goesOn": "Geht nach Eintrag {read} weiter, statt neu zu beginnen.", "list.filter": "Objektliste unvollständig",
     "list.kept": "Das erneute Lesen wurde nicht fertig; die zuvor vollständig gelesene Liste bleibt.",
+    "list.remembered": "Mit der Anlage gespeichert: {total} Einträge. bacnetio speichert ihre Anzahl, nicht die Liste selbst; das Lesen des Geräts oder «Objektliste lesen» fragt das Gerät danach.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
