@@ -217,6 +217,15 @@ the request anew. The one request to a device outside bacnetio's timer is TimeSy
 Adaptive timeouts are not part of this. A request by address while searching (the
 sweep) keeps its own short wait.
 
+The object lists on such a trunk (built 29 November 2026): a device on MS/TP, with bacnetio on the
+trunk or behind a router at a one-octet MAC, is asked for its list small from the start,
+object-list[0] and then entry by entry, so no long answer runs into the timeout before it could
+fail. A list that stops part way keeps its entries; *Object list* in the device's details goes on
+after the last one, with a pause between requests (0 to 10 s) for a bus that cannot take them one
+after another, and a complete list read again stays until the new one is complete. A device that
+answered the search is no longer offline because of its list: the tree and the device list show
+the entries read (97 / 118) or "not read" (`docs/api.md`, *Object list of one device*).
+
 ## Decided (7 November 2026)
 
 1. **Android:** left out for now. Windows and Linux first.

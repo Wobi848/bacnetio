@@ -116,6 +116,12 @@ pub(super) fn begin_scan(state: &AppState) -> Result<(), ApiError> {
     if matches!(*status, ScanStatus::Running(_)) {
         return Err(ApiError::conflict("a search is already running"));
     }
+    // a search replaces the devices a running scan of an object list would write into
+    if super::object_lists::any_runs(state) {
+        return Err(ApiError::conflict(
+            "an object list is being read; stop it or wait for it before searching",
+        ));
+    }
     *status = ScanStatus::Running(Progress::start());
     Ok(())
 }
@@ -302,6 +308,17 @@ impl ScanView {
         self
     }
 
+    /// The device as it is now, in place of how the search found it.
+    pub(super) fn replace_device(&mut self, view: DeviceView) {
+        for device in self
+            .devices
+            .iter_mut()
+            .filter(|device| device.instance == view.instance)
+        {
+            *device = view.clone();
+        }
+    }
+
     pub(super) fn new(report: &ScanReport, notes: Vec<Note>) -> Self {
         ScanView {
             devices: report.devices.iter().map(DeviceView::new).collect(),
@@ -345,15 +362,28 @@ pub struct ScanState {
 /// The scan as the interface follows it; before the first search the remembered site, marked
 /// with `remembered_ms`.
 pub async fn scan_state(State(state): State<Shared>) -> Json<serde_json::Value> {
-    let status = crate::locked(&state.scan);
-    if matches!(*status, ScanStatus::Idle)
-        && let Some(site) = &*crate::locked(&state.site)
-        && let Some(mut scan) = site.scan.clone()
-    {
-        scan["remembered_ms"] = site.saved_ms.into();
+    if let Some(scan) = remembered_scan(&state) {
         return Json(scan);
     }
+    let status = crate::locked(&state.scan);
     Json(serde_json::to_value(scan_view(&status)).expect("scan state is JSON"))
+}
+
+/// The remembered site's search, while no search has run, with the object lists as they are now.
+fn remembered_scan(state: &AppState) -> Option<serde_json::Value> {
+    let mut scan = {
+        let status = crate::locked(&state.scan);
+        if !matches!(*status, ScanStatus::Idle) {
+            return None;
+        }
+        let site = crate::locked(&state.site);
+        let site = site.as_ref()?;
+        let mut scan = site.scan.clone()?;
+        scan["remembered_ms"] = site.saved_ms.into();
+        scan
+    };
+    super::remembered::working_lists(state, &mut scan);
+    Some(scan)
 }
 
 pub(super) fn scan_view(status: &ScanStatus) -> ScanState {

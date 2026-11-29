@@ -225,8 +225,10 @@ interface, port or BBMD change, or when the timeouts set need the client to wait
   come with their name and object list as soon as they are read, in any phase.
 - `failed`: `error` says why
 - `objects`: how far the object list of the device is read, with the device object itself, as
-  identifiers only. `error` says why it could not be read; the search goes on without it. The first
-  reading of the device uses this list, reading again asks the device.
+  identifiers only. `error` says why it could not be read; the search goes on without it. Every
+  reading of the device takes a complete list as it is and reads only the values; a partial one
+  it reads on after its last entry. Only a scan of the list (`POST
+  /api/devices/{instance}/object-list`) asks the device for a complete list again.
 
 When `done`, the result is added:
 
@@ -247,12 +249,22 @@ When `done`, the result is added:
 
 Before the first search after a start, the answer is the last finished search from the data folder
 (`site.json`), marked with `remembered_ms` (when it was saved, milliseconds since 1970). Each search
-is also kept as a site of its own (see below); searching the same site again replaces it.
+is also kept as a site of its own (see below); searching the same site again replaces it. A site
+keeps how many entries an object list had, not the entries: the `objects` of a device whose list
+was not read since carry `"remembered": true` (`read`, `total` and `types` as remembered), and a
+reading or scan of the device asks it for the list. A list scanned or read since shows as it is
+now.
 
 - `address`: IP, or IP:PORT when not 47808. For a device behind a BACnet router it is the router;
   `network` and `mac` (hex) then say where the device sits.
 - `found_by`: `who_is` or `direct` (only found by asking its address)
 - `error`: some details (name, vendor, model) could not be read
+- `objects`: how far its object list is read: `read` of `total` entries, `done` when complete.
+  `error` says why it stopped; `read` and `total` then tell how far it got, and the entries read
+  are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
+  search is not offline because its list failed. On MS/TP (bacnetio on the trunk, or a device
+  behind a router with a one-octet MAC) the list is asked for small from the start:
+  object-list[0], then entry by entry.
 - `notes`: diagnosis, worth showing prominently when no device was found. Each note has a `code`,
   its values (e.g. `direct`, `addresses`) and `text`, the English sentence. A UI in another
   language translates by `code` and falls back to `text`. Codes: `link_local`, `port_in_use`
@@ -316,10 +328,13 @@ simply waits.
 - `notes` as in the scan, codes: `object_list_entry_by_entry`, `no_read_property_multiple`,
   `stopped_answering` (`unread`)
 
-`POST /api/devices/{instance}/read/stop` stops a reading (`204`). What was read stays, with the note `stopped_by_user`.
+`POST /api/devices/{instance}/read/stop` stops a reading and answers (`204`) once what was read is
+kept. The values read stay, with the note `stopped_by_user`; entries the reading added to a
+partial object list stay with the device, for the next reading or scan to go on from. Opening
+another site stops every reading without writing into the new site.
 
 `POST /api/devices/{instance}/read` starts reading the device in the background (unless that
-already runs) and answers like `GET /api/devices/{instance}/read`, which tells how far it is:
+already runs; `409` while its object list is scanned) and answers like `GET /api/devices/{instance}/read`, which tells how far it is:
 
 ```json
 {
@@ -522,6 +537,36 @@ UTF-8 with BOM). `409` if the points were not read yet.
 `kind` is `value`, `status` (both with `was`), `added` or `removed`. `drift` marks analog values,
 which change by themselves; a UI shows them but does not count them as changes. `time_ms` is
 `null` when the device has no reference. Both need the points read first (`409` otherwise).
+
+## Object list of one device
+
+`POST /api/devices/{instance}/object-list` `{ "pause_ms": 500 }` scans the object list of a device
+of the last search in the background, unless that already runs. A list that stopped part way, in
+the search, in an earlier scan or in a reading, goes on after its last entry; a complete one is
+read again from the start and stays the device's list until the new one is complete, so a scan
+that stops or fails loses nothing. `pause_ms` (default `0`, at most `10000`) is waited before each
+request for entries, for a slow bus. On MS/TP it starts small, as in the search. `400` for a pause
+out of range, `404` for a device not in the last search (so also before any search), `409` while a
+search runs or the device is being read (`POST /api/devices/{instance}/read`). While a scan runs, a
+reading of the same device and a new search answer `409` as well: the search would replace the
+devices the scan writes into. Answers like
+`GET /api/devices/{instance}/object-list`, which tells how far it is:
+
+```json
+{
+  "state": "stopped", "read": 97, "total": 118, "pause_ms": 500, "error": null,
+  "device": { … as in the scan, with "objects": { "read": 97, "total": 118, "done": false, "error": "the scan of the object list was stopped" } … }
+}
+```
+
+- `state`: `idle`, `running`, `done`, `stopped` (by `stop`) or `failed` (`error` says why, such as
+  a timeout); `read` of `total` entries
+- `device`: the device as the device list shows it now; the scan's result also lands in the
+  `devices` of `GET /api/scan`. Opening the device afterwards reads the points of this list.
+
+`POST /api/devices/{instance}/object-list/stop` stops the scan (`204`). What was read stays, and the
+next scan goes on from there; a complete list that was being read again stays as it was. Opening
+another remembered site stops every scan without writing into the new site.
 
 ## Waiting for one device
 

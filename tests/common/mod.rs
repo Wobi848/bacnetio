@@ -7,7 +7,12 @@
 #![allow(dead_code)]
 
 use std::net::{Ipv4Addr, SocketAddrV4};
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
+use axum::body::{Body, to_bytes};
+use axum::http::{Method, Request, StatusCode};
 use bacnet_objects::device_identity::{DeviceIdentity, build_database_with_extra};
 use bacnet_objects::traits::BACnetObject;
 use bacnet_server::server::BACnetServer;
@@ -15,7 +20,10 @@ use bacnet_transport::bbmd::ForeignDevicePolicy;
 use bacnet_transport::bip::{BbmdOptions, BipMode, BipTransport};
 use bacnet_types::enums::Segmentation;
 use bacnetio::connection::{self, Connection, Endpoint};
+use bacnetio::server::{self, AppState};
 use bacnetio::waiting::Timings;
+use serde_json::Value;
+use tower::ServiceExt;
 
 pub const LOOPBACK: Ipv4Addr = Ipv4Addr::LOCALHOST;
 const LOOPBACK_BROADCAST: Ipv4Addr = Ipv4Addr::new(127, 255, 255, 255);
@@ -101,7 +109,7 @@ pub fn at(port: u16) -> SocketAddrV4 {
 /// A slow link in front of the device on `device_port`, such as a busy MS/TP trunk behind a
 /// router: requests to `port` reach the device at once, its answers come back after `delay`.
 pub async fn slow_link(port: u16, device_port: u16, delay: std::time::Duration) {
-    relay(port, device_port, delay, 0).await;
+    relay(port, device_port, delay, 0, Arc::default()).await;
 }
 
 /// A link in front of the device on `device_port` that loses the first `lost` requests sent to
@@ -110,8 +118,46 @@ pub async fn lossy_link(
     port: u16,
     device_port: u16,
     lost: usize,
-) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
-    relay(port, device_port, std::time::Duration::ZERO, lost).await
+) -> Arc<std::sync::atomic::AtomicUsize> {
+    relay(
+        port,
+        device_port,
+        std::time::Duration::ZERO,
+        lost,
+        Arc::default(),
+    )
+    .await
+}
+
+/// A link in front of the device on `device_port` that loses every request sent to `port` while
+/// the switch it gives is on, as a trunk where the device stops answering part way; and how many
+/// requests came.
+pub async fn breaking_link(
+    port: u16,
+    device_port: u16,
+) -> (Arc<std::sync::atomic::AtomicUsize>, Arc<AtomicBool>) {
+    let cut = Arc::new(AtomicBool::new(false));
+    let requests = relay(
+        port,
+        device_port,
+        std::time::Duration::ZERO,
+        0,
+        Arc::clone(&cut),
+    )
+    .await;
+    (requests, cut)
+}
+
+/// A slow link that also breaks while the switch it gives is on: a trunk at 9600 baud whose
+/// device stops answering part way.
+pub async fn slow_breaking_link(
+    port: u16,
+    device_port: u16,
+    delay: std::time::Duration,
+) -> (Arc<std::sync::atomic::AtomicUsize>, Arc<AtomicBool>) {
+    let cut = Arc::new(AtomicBool::new(false));
+    let requests = relay(port, device_port, delay, 0, Arc::clone(&cut)).await;
+    (requests, cut)
 }
 
 async fn relay(
@@ -119,8 +165,8 @@ async fn relay(
     device_port: u16,
     delay: std::time::Duration,
     lost: usize,
-) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
-    use std::sync::Arc;
+    cut: Arc<AtomicBool>,
+) -> Arc<std::sync::atomic::AtomicUsize> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let socket = Arc::new(tokio::net::UdpSocket::bind(at(port)).await.unwrap());
     let device = std::net::SocketAddr::V4(at(device_port));
@@ -136,7 +182,7 @@ async fn relay(
             let packet = buffer[..length].to_vec();
             if from != device {
                 asking = Some(from);
-                if counted.fetch_add(1, Ordering::SeqCst) >= lost {
+                if counted.fetch_add(1, Ordering::SeqCst) >= lost && !cut.load(Ordering::SeqCst) {
                     let _ = socket.send_to(&packet, device).await;
                 }
                 continue;
@@ -309,4 +355,53 @@ fn i_am(instance: u32) -> Vec<u8> {
     apdu.extend(object.to_be_bytes());
     apdu.extend([0x22, 0x01, 0xE0, 0x91, 0x03, 0x21, 0x2A]);
     apdu
+}
+
+/// How long an API test waits for a search to end.
+const SEARCH_ENDS_WITHIN: Duration = Duration::from_secs(20);
+
+/// bacnetio as the browser tests start it, with the loopback interface as an adapter.
+pub fn on_loopback() -> Arc<AppState> {
+    let mut state = AppState::default();
+    state.loopback = true;
+    Arc::new(state)
+}
+
+pub async fn call(
+    state: &Arc<AppState>,
+    method: Method,
+    path: &str,
+    body: &str,
+) -> (StatusCode, Value) {
+    let request = Request::builder()
+        .method(method)
+        .uri(path)
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let response = server::router(Arc::clone(state))
+        .oneshot(request)
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+/// Starts a search and waits for it to end; the scan as the API then answers it.
+pub async fn search(state: &Arc<AppState>, body: &str) -> Value {
+    let (status, answer) = call(state, Method::POST, "/api/scan", body).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
+    let deadline = tokio::time::Instant::now() + SEARCH_ENDS_WITHIN;
+    loop {
+        let (_, scan) = call(state, Method::GET, "/api/scan", "").await;
+        if scan["state"] != "running" {
+            return scan;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "the search ends");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }

@@ -7,6 +7,7 @@ import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggle
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
 import { toggleLiveList } from "./live-list.js";
+import { scanList, stopList } from "./list-scan-actions.js";
 import { savePropertyNames, saveTreeView } from "./memory.js";
 import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
@@ -112,6 +113,8 @@ export const actions = {
   "timing-save": () => saveDeviceTiming(),
   "timing-clear": () => saveDeviceTiming(true),
   "timing-cancel": () => { state.timingEdit = null; render(); },
+  "list-scan": () => scanList(),
+  "list-stop": () => stopList(),
   "compare-start": () => startCompare(),
   "compare-choose": (element) => chooseCompare(Number(element.dataset.device)),
   "compare-view": (element) => { state.compare.view = element.dataset.view; render(); },

@@ -92,6 +92,27 @@ async fn bad_input_is_refused_in_words() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
+/// The pause between the requests of an object list scan is checked at the server, and the
+/// device must be one of the site.
+#[tokio::test]
+async fn an_object_list_scan_takes_a_sane_pause_and_a_known_device() {
+    let path = "/api/devices/1/object-list";
+    let (status, body) = call(Method::POST, path, r#"{"pause_ms":20000}"#).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["error"],
+        "the pause between requests is 0 to 10000 ms, not 20000"
+    );
+    let (status, body) = call(Method::POST, path, r#"{"pause_ms":0}"#).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "device 1 is not in this site");
+    let (status, body) = call(Method::GET, path, "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["state"], "idle");
+    let (status, _) = call(Method::POST, &format!("{path}/stop"), "").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+}
+
 #[tokio::test]
 async fn nothing_is_held_at_start() {
     let (status, body) = call(Method::GET, "/api/held", "").await;

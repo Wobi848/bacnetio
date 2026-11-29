@@ -3,23 +3,19 @@
 
 mod common;
 
-use std::sync::Arc;
 use std::time::Duration;
 
-use axum::body::{Body, to_bytes};
-use axum::http::{Method, Request, StatusCode};
+use axum::http::{Method, StatusCode};
 use bacnet_types::enums::{ObjectType, PropertyIdentifier, Segmentation};
 use bacnet_types::primitives::ObjectIdentifier;
 use bacnetio::address::Address;
 use bacnetio::scan::{self, Reach, Search};
-use bacnetio::server::{self, AppState};
-use common::{Behind, at, connect, connect_via, simulated_device, simulated_router};
+use common::{
+    Behind, at, call, connect, connect_via, on_loopback, search, simulated_device, simulated_router,
+};
 use serde_json::Value;
-use tower::ServiceExt;
 
 const WHO_IS_WAIT: Duration = Duration::from_millis(300);
-/// How long the API test waits for a search through the router to end.
-const SEARCH_ENDS_WITHIN: Duration = Duration::from_secs(20);
 
 /// Two devices on MS/TP network 36 and one on 37, all behind one router, as in the field report of
 /// 26 November.
@@ -265,52 +261,6 @@ async fn one_ip_address_asks_that_device_alone() {
     assert!(found.answered_who_is, "the directed Who-Is reached it");
     assert_eq!(found.details.name.as_deref(), Some("Boiler"));
     assert!(found.objects.objects.is_some(), "its object list was read");
-}
-
-/// bacnetio as the browser tests start it, with the loopback interface as an adapter.
-fn on_loopback() -> Arc<AppState> {
-    let mut state = AppState::default();
-    state.loopback = true;
-    Arc::new(state)
-}
-
-async fn call(
-    state: &Arc<AppState>,
-    method: Method,
-    path: &str,
-    body: &str,
-) -> (StatusCode, Value) {
-    let request = Request::builder()
-        .method(method)
-        .uri(path)
-        .header("content-type", "application/json")
-        .body(Body::from(body.to_string()))
-        .unwrap();
-    let response = server::router(Arc::clone(state))
-        .oneshot(request)
-        .await
-        .unwrap();
-    let status = response.status();
-    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-    (
-        status,
-        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
-    )
-}
-
-/// Starts a search and waits for it to end; the scan as the API then answers it.
-async fn search(state: &Arc<AppState>, body: &str) -> Value {
-    let (status, answer) = call(state, Method::POST, "/api/scan", body).await;
-    assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
-    let deadline = tokio::time::Instant::now() + SEARCH_ENDS_WITHIN;
-    loop {
-        let (_, scan) = call(state, Method::GET, "/api/scan", "").await;
-        if scan["state"] != "running" {
-            return scan;
-        }
-        assert!(tokio::time::Instant::now() < deadline, "the search ends");
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
 }
 
 fn listed(scan: &Value) -> Vec<(u64, String)> {

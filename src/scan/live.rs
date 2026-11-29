@@ -8,6 +8,7 @@ use bacnet_client::discovery::DiscoveredDevice;
 
 use super::{Details, Device, ObjectList, Phase, Progress, RemoteStation};
 use crate::address::{Address, Link};
+use crate::object_list;
 
 pub(super) struct Live {
     pub devices: Vec<Device>,
@@ -135,6 +136,19 @@ impl Live {
         for device in self.with_instance(instance) {
             device.objects = list.clone();
         }
+    }
+
+    /// How to ask the device for its object list: small where one of its addresses is on MS/TP.
+    pub fn pace(&self, instance: u32) -> object_list::Pace {
+        let mut pace = object_list::Pace::default();
+        for device in self
+            .devices
+            .iter()
+            .filter(|device| device.instance == instance)
+        {
+            pace.small |= super::pace_of(device).small;
+        }
+        pace
     }
 
     fn with_instance(&mut self, instance: u32) -> impl Iterator<Item = &mut Device> {
