@@ -16,6 +16,7 @@ const { nextSort, sortRows } = await import("../../web/sorting.js");
 const { byUnit, figures, inWindow, thinned } = await import("../../web/analysis.js");
 const { OUTSIDE, nodePoints, outsidePoints, plantNodes } = await import("../../web/structure.js");
 const { bbmdHtml } = await import("../../web/bbmd.js");
+const { statusHtml } = await import("../../web/shell.js");
 
 const baseState = () => ({
   readAt: {},
@@ -23,7 +24,7 @@ const baseState = () => ({
   area: "devices", held: [], recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
   settings: { bbmd: "", port: "47808", locate: "", idFrom: "", idTo: "", subnet: "" }, adapter: { name: "Ethernet", ip: "10.0.0.2", prefix_len: 24 },
   bbmd: {}, bbmdReading: null, plugins: [], marks: {},
-  deviceFilter: "", selectedDevice: null, deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,
+  deviceFilter: "", selectedDevice: null, chosenDevices: [], selected: [], deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,
   selectedPoint: null, object: null, pointNotes: [], error: null, writeUnlocked: false, asking: false,
 });
 const point = (type, instance, name, extra = {}) => ({ type, instance, name, description: "", value: "1", units: null, status: "", state_texts: [], error: null, ...extra });
@@ -619,4 +620,56 @@ test("grouped by type, a plant part chosen in the navigation narrows each type g
   const instances = (groups) => groups.map((group) => group.items.map(({ point: found }) => found.instance));
   assert.deepEqual(instances(shownGroups(state, points, points)), [[1], [3]]);
   assert.deepEqual(instances(shownGroups({ ...state, node: null }, points, points)), [[1, 2], [5], [3, 4]]);
+});
+
+test("chosen rows are marked, with several chosen the details count them, and a row has no button", () => {
+  setLanguage("en");
+  const state = baseState();
+  state.area = "workspace";
+  state.device = { instance: 21, name: "DDC", vendor: "K", model: "M", address: "10.0.0.21", network: null };
+  state.points = [point(0, 1, "/a/b/Pump.01/temp"), point(0, 2, "/a/b/Boiler.01/temp"), point(0, 3, "/a/b/Boiler.01/return")];
+  state.selected = ["0:1", "0:3"];
+  const html = viewPoints(state).html;
+  assert.equal([...html.matchAll(/class="row points active/g)].length, 2);
+  assert.match(html, /2 points chosen/);
+  assert.match(html, /data-act="many-open"[^>]*>Change selected …</);
+  assert.match(html, /data-act="watch-chosen" aria-pressed="false">Watch all</);
+  assert.match(html, /data-act="record-chosen" aria-pressed="false">Record all</);
+  const rows = html.split('<div class="row points').filter((part) => part.includes("data-point="));
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every((row) => !row.split("</div>")[0].includes("<button")), "no button in a row");
+  state.selected = ["0:1"];
+  assert.doesNotMatch(viewPoints(state).html, /points chosen/);
+});
+
+test("a row says watched or recorded in its state column", () => {
+  setLanguage("en");
+  const state = baseState();
+  state.area = "workspace";
+  state.device = { instance: 21, name: "DDC", vendor: "K", model: "M", address: "10.0.0.21", network: null };
+  state.points = [point(0, 1, "/a/b/Pump.01/temp"), point(0, 2, "/a/b/Boiler.01/temp")];
+  state.watch = [{ device: 21, type: 0, instance: 1 }];
+  state.recording = { points: [{ device: 21, type: 0, instance: 1 }, { device: 21, type: 0, instance: 2 }] };
+  const html = viewPoints(state).html;
+  assert.match(html, /<span class="mark">watched · recorded<\/span>/);
+  assert.match(html, /<span class="mark">recorded<\/span>/);
+});
+
+test("every language has the texts of the selection and the context menu", () => {
+  for (const key of ["ctx.open", "ctx.changeValue", "ctx.copyRows", "ctx.copyId", "ctx.label", "many.chosen", "many.watchAll", "many.recordAll", "row.watched", "row.recorded", "dev.chosenMany", "keys.copy", "keys.menu"]) {
+    for (const language of Object.keys(LANGUAGE_FILES)) {
+      assert.ok(LANGUAGE_FILES[language].texts[key], `${language}: ${key}`);
+    }
+  }
+});
+
+test("stopping a whole run of object lists says so in the status bar and cannot be pressed twice", () => {
+  setLanguage("en");
+  const state = { ...baseState(), recording: null, listRun: { state: "running", ended: 3, total: 5, skipped: [], stopping: false } };
+  const running = statusHtml(state);
+  assert.match(running, /Object lists 3 of 5/);
+  assert.match(running, /data-act="lists-stop">Stop</);
+  const stopping = statusHtml({ ...state, listRun: { ...state.listRun, stopping: true } });
+  assert.match(stopping, /Stopping after the request in flight …/);
+  assert.match(stopping, /data-act="lists-stop" disabled>Stop</);
 });

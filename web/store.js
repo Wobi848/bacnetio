@@ -14,6 +14,7 @@ import { viewSearch } from "./site-search.js";
 import { viewWatch } from "./watch.js";
 import { viewWorkspace } from "./workspace.js";
 import { measureCharts } from "./chart.js";
+import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
 import { nextbarHtml, searchDialog, sideHtml, statusHtml } from "./shell.js";
 
@@ -102,9 +103,17 @@ export const state = {
   deletingSite: null,
   renamingSite: null,
   siteTitle: "",
-  /** Choosing points of the list to change at once, and their keys (change-many.js). */
-  selecting: false,
+  /** The points chosen in the list (keys), where a Shift range starts, and the row the keys move from (selection-actions.js). */
   selected: [],
+  anchor: null,
+  cursor: null,
+  /** The devices chosen in the device list, and where a Shift range starts; `selectedDevice` is the one shown in the details. */
+  chosenDevices: [],
+  deviceAnchor: null,
+  /** Whether the list shows a box on each row, for choosing without Ctrl and Shift (a phone). */
+  selecting: false,
+  /** The open context menu: `{ x, y, items, from }`, or null (context-menu.js). */
+  contextMenu: null,
   /** One property changed at the points chosen: `{ kind, value, priority, phase, results }`. */
   changeMany: null,
   /** The open device compared with another: `{ other, view, reading }`, or null (compare.js). */
@@ -270,11 +279,12 @@ export function render() {
   document.getElementById("work").innerHTML = view.html;
   document.body.classList.toggle("printing", Boolean(view.printing));
   document.getElementById("status").innerHTML = statusHtml(state);
-  document.getElementById("dialog").innerHTML = searchDialog(state) + pluginDialogHtml(state);
+  document.getElementById("dialog").innerHTML = searchDialog(state) + pluginDialogHtml(state) + contextMenuHtml(state);
   document.title = `${view.title} · bacnetio`;
   syncFrames(state);
   restore(kept);
   placeMenus();
+  placeContextMenu();
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();
 }

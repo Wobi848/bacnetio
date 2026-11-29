@@ -14,7 +14,7 @@ import { openSiteOf } from "./sites.js";
 import { singleReadHtml } from "./single-read.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { deviceTimingHtml } from "./waiting.js";
-import { listGap, listGapChip, listRunMenuHtml, listScanHtml } from "./list-scan.js";
+import { listGap, listGapChip, listRunMenuHtml, listRunRunning, listScanHtml } from "./list-scan.js";
 import { noAnswerHtml } from "./no-answer.js";
 
 const DEVICE_COLUMNS = {
@@ -68,7 +68,7 @@ function toolbar(state, devices, also) {
     <div class="end">
       ${state.selectedDevice !== null ? `<button type="button" class="tonal" data-act="find"${searching ? " disabled" : ""}>${t("searchAgain")}</button>` : headToolHtml(also)}
       ${state.link === "mstp" || state.link === "sc" ? "" : `<span class="menu-host"><button type="button" class="quiet" data-act="locate-menu" aria-expanded="${state.menu === "locate"}">${t("locate.short")}</button>${locateMenu(state)}</span>`}
-      ${devices.length ? listRunMenuHtml(state, devices, deviceName) : ""}
+      ${devices.length ? listRunMenuHtml(state, devices) : ""}
       ${devices.length ? exportMenu(state, searching) : ""}
     </div></div>`;
 }
@@ -90,7 +90,7 @@ function rowHtml(state, device) {
   // behind a router, network and MAC tell the devices apart; the router stays in the tooltip
   const station = device.network !== null ? `${t("net")} ${device.network} · MAC ${h(device.mac)}` : "";
   const where = station ? `<span class="mono cut" title="${t("behindRouter", { address: h(device.address) })} · ${station}">${station}</span>` : `<span class="mono cut">${h(device.address)}</span>`;
-  const active = state.selectedDevice === device.instance ? " active" : "";
+  const active = state.chosenDevices.includes(device.instance) ? " active" : "";
   return `<div class="row devices${active}" data-device="${device.instance}" role="option" aria-selected="${Boolean(active)}">
     <span class="name">${h(deviceName(device))}${pluginMarksHtml(state, device.instance)}</span><span class="mono">#${device.instance}</span>
     ${where}<span class="cut">${h(deviceMaker(device) || t("unknownVendor"))}</span>
@@ -207,6 +207,18 @@ function instanceHtml(state, device) {
     <div class="actions"><button type="button" data-act="change-instance">${t("instance.change")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
 }
 
+/** The devices as tab-separated lines for a spreadsheet: name, ID, address, vendor, objects. */
+export function deviceRowsText(devices) {
+  return devices.map((device) => [deviceName(device), device.instance, device.address, deviceMaker(device), device.objects?.total ?? ""].join("\t")).join("\n");
+}
+
+/** While several devices are chosen: how many, and the one step that acts on all of them. */
+function chosenDevicesHtml(state) {
+  if (state.chosenDevices.length < 2) return "";
+  return `<div class="dhead"><b>${t("dev.chosenMany", { n: state.chosenDevices.length })}</b></div>
+    <div class="actions"><button type="button" class="tonal" data-act="lists-chosen"${state.scan.state === "running" || listRunRunning(state) ? " disabled" : ""}>${t("lists.chosen", { n: state.chosenDevices.length })}</button></div>`;
+}
+
 export function deviceDetailHtml(state) {
   const device = state.scan.devices?.find((found) => found.instance === state.selectedDevice);
   if (!device) return `<aside class="detail"><p class="hint">${t("dev.choose")}</p></aside>`;
@@ -216,6 +228,7 @@ export function deviceDetailHtml(state) {
   const commandsOpen = state.commandsOpen || (typeof state.asking === "string" && !state.asking.startsWith("ack:") && state.asking !== "properties");
   return `<aside class="detail${state.detailOpen ? " open" : ""}" data-keep="device-detail">
     <button type="button" class="quiet back" data-act="close-detail">← ${t("back")}</button>
+    ${chosenDevicesHtml(state)}
     <div class="dhead"><b>${h(deviceName(device))}</b><span class="sub">${h(deviceMaker(device))}</span></div>
         <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${facts}</dl>
     ${state.deviceFacts === null ? `<p class="hint">${t("properties.reading")}</p>` : ""}
@@ -251,7 +264,7 @@ export function viewDevices(state, also = null) {
   return {
     title: t("tab.devices"),
     lead,
-    html: `<section class="listwrap">${listBorders()}${toolbar(state, all, also)}${strips}<div class="rows" data-keep="devices" tabindex="0" role="listbox" data-list="devices">${rows}</div></section>
+    html: `<section class="listwrap">${listBorders()}${toolbar(state, all, also)}${strips}<div id="devices-list" class="rows" data-keep="devices" tabindex="0" role="listbox" data-list="devices">${rows}</div></section>
       ${deviceDetailHtml(state)}`,
   };
 }

@@ -47,7 +47,8 @@ export function helpText(text) {
 
 /** The keys and what they do, in the order of the keyboard's use. */
 function keysHtml() {
-  const keys = [["1 – 5", t("keys.areas")], ["6", t("tab.settings")], ["?", t("help.title")], ["/", t("keys.search")], ["f", t("keys.filter")], ["Ctrl + F", t("keys.findInList")], ["↑ ↓", t("keys.move")], ["Home End ⇞ ⇟", t("keys.jump")], ["Enter", t("keys.open")], ["Esc", t("keys.close")]];
+  const keys = [["1 – 5", t("keys.areas")], ["6", t("tab.settings")], ["?", t("help.title")], ["/", t("keys.search")], ["f", t("keys.filter")], ["Ctrl + F", t("keys.findInList")], ["↑ ↓", t("keys.move")], ["Home End ⇞ ⇟", t("keys.jump")], ["Enter", t("keys.open")], ["Esc", t("keys.close")],
+    ["Ctrl + A", t("keys.all")], ["Click · Shift + ↑ ↓", t("keys.choose")], ["Ctrl + C", t("keys.copy")], ["F5", t("keys.reread")], ["F2", t("keys.change")], ["Shift + F10", t("keys.menu")]];
   return `<dl class="facts">${keys.map(([key, what]) => `<dt><kbd>${key}</kbd></dt><dd>${what}</dd>`).join("")}</dl>`;
 }
 

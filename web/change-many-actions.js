@@ -1,62 +1,30 @@
-// Choosing points in the list and changing them all at once (change-many.js): each write is a
-// single write of the server, checked, logged and counted as held there.
+// Changing the chosen points all at once (change-many.js): each write is a single write of the
+// server, checked, logged and counted as held there.
 
 import { api } from "./api.js";
-import { CHANGES, MOST_POINTS, plan, toWrite } from "./change-many.js";
-import { DEVICE_TYPE, pointKey } from "./format.js";
-import { t } from "./i18n.js";
-import { shownGroups, visiblePoints } from "./points.js";
+import { CHANGES, plan, toWrite } from "./change-many.js";
+import { pointKey } from "./format.js";
+import { isWritable } from "./point-detail.js";
+import { devicePoints } from "./selection-actions.js";
 import { refreshHeld, render, state, toast } from "./store.js";
 
-export function toggleSelecting() {
-  state.selecting = !state.selecting;
-  state.menu = null;
-  if (!state.selecting) state.selected = [];
+/** F2 and *Change value …*: the form for several chosen points, or the value field of the one writable point. */
+export function changeChosen() {
+  if (state.selected.length > 1) {
+    openChangeMany();
+    return;
+  }
+  if (!state.object || !isWritable(state.object)) return;
+  state.asking = true;
+  state.detailOpen = true;
   render();
-}
-
-export function togglePicked(key) {
-  state.selected = state.selected.includes(key) ? state.selected.filter((picked) => picked !== key) : [...state.selected, key];
-  render();
-}
-
-/** One change takes at most so many points: the rest of a choice is given back, with a word. */
-function keepToMost() {
-  if (state.selected.length <= MOST_POINTS) return;
-  state.selected = state.selected.slice(0, MOST_POINTS);
-  toast(t("many.most", { n: MOST_POINTS }), true);
-}
-
-/** Chooses the points the filter and the view show, up to the most one change takes. */
-export function pickShown() {
-  const keys = visiblePoints(state).map(pointKey);
-  state.selected = [...new Set([...state.selected, ...keys])];
-  keepToMost();
-  render();
-}
-
-/** A group's box: all of its points shown, or none of them when all were chosen. */
-export function pickGroup(groupKey) {
-  const group = shownGroups(state, devicePoints(), visiblePoints(state)).find((found) => found.key === groupKey);
-  if (!group) return;
-  const keys = group.items.map(({ point }) => pointKey(point));
-  const all = keys.every((key) => state.selected.includes(key));
-  state.selected = all ? state.selected.filter((key) => !keys.includes(key)) : [...new Set([...state.selected, ...keys])];
-  keepToMost();
-  render();
-}
-
-export function pickNone() {
-  state.selected = [];
-  render();
+  document.getElementById("new-value")?.focus();
 }
 
 export function openChangeMany() {
   state.changeMany = { kind: "value", value: "", priority: state.writePriority ?? 8, phase: "edit", results: {}, stopping: false };
   render();
 }
-
-const devicePoints = () => (state.points ?? []).filter((point) => point.type !== DEVICE_TYPE);
 
 /** One point's write, as the details would make it. */
 function writeOne(device, point, many) {

@@ -1,26 +1,21 @@
-// The keyboard: Escape closes, arrows move through lists and menus, digits choose the areas.
+// The keyboard: Escape closes or clears the choice, arrows move through lists and menus (with Shift
+// they stretch the choice), digits choose the areas, F5, F2, Ctrl+A and Ctrl+C work the rows.
 
-import { find, locate, selectDevice } from "./device-actions.js";
-import { selectPoint } from "./object-actions.js";
+import { actions } from "./actions.js";
+import { changeChosen } from "./change-many-actions.js";
+import { closeContextMenu, openContextMenuFromKeyboard } from "./context-actions.js";
+import { find, locate } from "./device-actions.js";
+import { chooseAllRows, clearChoice, copyRows, moveChoice } from "./selection-actions.js";
 import { AREAS, render, state } from "./store.js";
 import { closeMenu, closeTopmost, enter, openPrint, showDevice, showSite } from "./navigation.js";
 import { FIELDS } from "./fields.js";
-
-/** Moves the chosen row of the list on screen by that many rows. */
-function moveSelection(step) {
-  const rows = [...document.querySelectorAll(".rows .row[data-device], .rows .row[data-point]")];
-  if (!rows.length) return;
-  const index = rows.findIndex((row) => row.classList.contains("active"));
-  const next = rows[Math.max(0, Math.min(rows.length - 1, index + step))];
-  next.scrollIntoView({ block: "nearest" });
-  if (next.dataset.device) selectDevice(Number(next.dataset.device));
-  else selectPoint(next.dataset.point);
-}
 
 const PAGE_ROWS = 10;
 const MOVE_KEYS = { ArrowDown: 1, ArrowUp: -1, PageDown: PAGE_ROWS, PageUp: -PAGE_ROWS, Home: -Infinity, End: Infinity };
 
 const typing = () => document.activeElement?.matches?.("input, select, textarea");
+/** Whether the keys belong to the list: nothing else, such as a button, has the focus. */
+const inList = () => document.activeElement === document.body || document.activeElement?.matches?.(".rows");
 
 /**
  * The Android back key: one step back, from the details to the device to the device list to the
@@ -36,9 +31,10 @@ window.bacnetioBack = () => {
 
 /** Up and down move through a list menu, as through the rows of a list. */
 function moveInMenu(event) {
-  const menu = event.target.closest(".menu[role=listbox], .menu[role=menu]");
+  const menu = event.target.closest(".menu[role=listbox], .menu[role=menu], .context-menu");
   if (!menu || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return false;
-  const items = [...menu.querySelectorAll("button, a")];
+  // a disabled entry cannot take the focus: the arrows pass it by
+  const items = [...menu.querySelectorAll("button:not(:disabled), a")];
   const at = items.indexOf(document.activeElement);
   const next = event.key === "ArrowDown" ? Math.min(at + 1, items.length - 1) : Math.max(at - 1, 0);
   items[next]?.focus();
@@ -60,8 +56,15 @@ function keepInDialog(event) {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
-    if (state.menu) closeMenu();
-    else if (closeTopmost()) render();
+    if (state.contextMenu) closeContextMenu();
+    else if (state.menu) closeMenu();
+    // the choice of rows goes before the details, which stay open beside the list on a desktop
+    else if (closeTopmost(() => !typing() && clearChoice())) render();
+    return;
+  }
+  if (state.contextMenu) {
+    if (moveInMenu(event)) event.preventDefault();
+    else if (event.key === "Tab") closeContextMenu();
     return;
   }
   if (moveInMenu(event) || keepInDialog(event)) {
@@ -89,7 +92,31 @@ document.addEventListener("keydown", (event) => {
     field.select();
     return;
   }
+  // F5 reads the open device again, as the button does, instead of loading bacnetio anew
+  if (event.key === "F5" && state.area === "workspace" && state.device) {
+    event.preventDefault();
+    if (!state.reading) actions.reload();
+    return;
+  }
+  if ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu") {
+    if (!typing() && openContextMenuFromKeyboard()) event.preventDefault();
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !typing()) {
+    if (event.key === "a" && chooseAllRows()) event.preventDefault();
+    // text the user marked in the details is copied as text; the rows only when none is marked
+    if (event.key === "c" && !window.getSelection().toString()) {
+      event.preventDefault();
+      copyRows();
+    }
+    return;
+  }
   if (typing() || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === "F2" && state.device && state.selected.length) {
+    event.preventDefault();
+    changeChosen();
+    return;
+  }
   // 1 to 6 lie side by side on the keyboard, 0 sits apart
   if (/^[1-6]$/.test(event.key)) { enter(AREAS[Number(event.key) - 1]); return; }
   if (event.key === "?") { enter("help"); return; }
@@ -105,8 +132,13 @@ document.addEventListener("keydown", (event) => {
   }
   if (MOVE_KEYS[event.key]) {
     event.preventDefault();
-    moveSelection(MOVE_KEYS[event.key]);
+    moveChoice(MOVE_KEYS[event.key], event.shiftKey);
     return;
   }
   if (event.key === "Enter" && state.area === "workspace" && !state.device && state.selectedDevice !== null) showDevice(state.selectedDevice);
+  // on a phone the details lie over the list: Enter brings them up
+  else if (event.key === "Enter" && state.area === "workspace" && state.device && state.selectedPoint && inList()) {
+    state.detailOpen = true;
+    render();
+  }
 });

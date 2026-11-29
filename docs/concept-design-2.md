@@ -223,14 +223,14 @@ Rows of [concept.md](concept.md) section 3.3 that change place, updated there wh
 | Tree by type or by plant, remembered | above the tree | navigation shows devices and plant parts; by type: *Object types ▾* and *More → Grouping …* (group by type) | `ui/12-workspace`, `ui/23-plant`, `ui/43-grouping` |
 | Routers and networks; devices with problem marks | tree column | navigation pane | `ui/12-workspace`, `scan.rs` (routers) |
 | Areas (problems, watch list, recording, held) | sidebar | navigation pane, after the devices; *Settings* and *Help* at its foot | `ui/11-keys`, `ui/20-site` |
-| Choose points and change several | toolbar, *Select* | Ctrl/Shift+click, Ctrl+A; *Change selected …* in details and context menu; phone: *More → Choose several* | `ui/44-change-many`, new test for the keys |
+| Choose points and change several | toolbar, *Select* | Ctrl/Shift+click, Ctrl+A; *Change selected …* in details and context menu; phone: *More → Choose several* | `ui/44-change-many`, `ui/56-selection` |
 | Time of the last reading | chip under the views | title bar | `ui/02-points` |
 | Read again, *More …* | toolbar of the list | title bar | `ui/14-details` |
 | Live values in the list | toolbar of the list | *More → Live values*, context menu | `ui/25-object-list` |
 | Page title, sentence, next step | page head of two lines | title bar of one line; the sentence in empty states and help | `ui/27-layout`, `ui/49-help` |
 | Copy names or rows | — (new) | Ctrl+C, context menu | new test |
 | Context menu on rows, groups, tree, devices | — (new; every entry also reachable elsewhere) | right-click, Shift+F10 | new test |
-| Watch list add/remove | row icon; details, after the facts | details, action row; context menu; the row says *watched* | `ui/20-site` |
+| Watch list add/remove | row icon; details, after the facts | details, action row; context menu; the row says *watched* | `ui/20-site`, `ui/28-quick`, `ui/56-selection` |
 | Record add/remove | row icon; details, after the facts | details, action row; context menu; the row says *recorded* | `ui/05-recording` |
 | Value live: COV or every 2 s | details, under the value | details, *Technical details* | `ui/14-details` |
 | All 16 priorities | details, grid always shown | details, set slots; grid behind *Show all 16 priorities* | `ui/03-write`, `ui/19-priorities` |
@@ -258,8 +258,8 @@ dark, then 390:
 2. ~~One navigation pane, the title bar, the point list bar and a quiet list (3.0, 3.1, 2.2):
    `web/shell.js`, `web/tree.js`, `web/workspace.js`, `web/points.js`, `web/css/layout.css`,
    `web/css/list.css`, texts.~~ Built.
-3. Selection, context menu, keys, pointer (2.2): `web/keys.js`, `web/points.js`, `web/devices.js`,
-   `web/tree.js`, a new `web/context-menu.js`, `web/change-many*.js`.
+3. ~~Selection, context menu, keys, pointer (2.2): `web/keys.js`, `web/points.js`, `web/devices.js`,
+   `web/tree.js`, a new `web/context-menu.js`, `web/change-many*.js`.~~ Built.
 4. Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,
    `web/panels.js`, `web/css/layout.css`.
 5. Notes in one line (3.4): diagnosis strips, texts.

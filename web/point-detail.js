@@ -16,6 +16,9 @@ const PRIORITIES = Array.from({ length: 16 }, (_, index) => index + 1);
 /** Value objects may be writable without a priority array; the device decides. */
 const WRITABLE_WITHOUT_PRIORITY = [2, 5, 19, 40, 45, 46, 48, 54, 55];
 
+/** Whether the present value of this object can be changed from bacnetio: commandable, or a value the device lets be written. */
+export const isWritable = (object) => Boolean(object.commandable || WRITABLE_WITHOUT_PRIORITY.includes(object.type));
+
 /** The point as read with the list: its state texts name multi-state values. */
 const listed = (state, object) => state.points?.find((point) => point.type === object.type && point.instance === object.instance);
 
@@ -263,7 +266,7 @@ export function detailHtml(state) {
   const isLog = isTrend || isEventLog || isFile;
   const held = state.held.some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   const live = state.liveSource === "cov" ? `<span class="chip ok" title="${h(t("chip.liveHint"))}">${t("chip.live")}</span>` : "";
-  const writable = object.commandable || WRITABLE_WITHOUT_PRIORITY.includes(object.type);
+  const writable = isWritable(object);
   const recorded = (state.recording?.points ?? []).some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   const watched = state.watch.some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   // one row of toggles: each shows whether it is on, the long words stay as tooltips

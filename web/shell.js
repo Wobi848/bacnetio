@@ -211,7 +211,7 @@ function activity(state) {
     return scan.phase === "details" ? t("phase.details") : t("phase.whoIs");
   }
   if (state.reading) return readingText(state.readProgress);
-  if (listRunRunning(state)) return listRunText(state.listRun);
+  if (listRunRunning(state)) return state.listRun.stopping ? t("list.stopping") : listRunText(state.listRun);
   return t("status.ready");
 }
 
@@ -237,7 +237,7 @@ export function statusHtml(state) {
   // the object lists are read on behind a reading, which their Stop must not end
   const stop = busy ? "stop-running" : listing ? "lists-stop" : null;
   return `<span class="state"><span class="dot ${busy || listing ? "busy" : "on"}"></span>${h(activity(state))}</span>
-    ${stop ? `<button type="button" class="quiet" data-act="${stop}">${t("stop")}</button>` : ""}
+    ${stop ? `<button type="button" class="quiet" data-act="${stop}"${stop === "lists-stop" && state.listRun.stopping ? " disabled" : ""}>${t("stop")}</button>` : ""}
     <span class="cut">${h(link)}</span>
     <span class="chips">${held}${recording}${captureChipHtml(state)}</span>`;
 }

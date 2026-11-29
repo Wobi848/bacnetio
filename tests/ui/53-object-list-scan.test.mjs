@@ -14,7 +14,8 @@ export default {
     const controller = ".row[data-device]:has-text('DDC4000_#21')";
     const { instance } = (await api("scan")).devices.find((device) => device.name === "DDC4000_#21");
     const treeChip = `.node[data-act=tree-device][data-device="${instance}"] .list-gap`;
-    await page.click(controller);
+    // opened, so that the reload below finds it again
+    await page.dblclick(controller);
     await page.waitForSelector(".detail .list-status[data-state=done]");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
     // a long pause keeps the scan between two requests until it is stopped

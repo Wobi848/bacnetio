@@ -76,6 +76,13 @@ export function valueHtml(point, stateTexts) {
   return `<span class="num">${h(valueWord(number))}</span><span class="unit" title="${h(unit ?? "")}">${h(unit ?? "")}</span>`;
 }
 
+/** The value as plain text, for the clipboard: the same words as in the list. */
+export function valueText(point, stateTexts) {
+  if (isWord(point)) return stateWord(point.value, stateTexts);
+  const [number, unit] = split(point);
+  return [valueWord(number), unit].filter(Boolean).join(" ");
+}
+
 /** State chips: red for faults and alarms, orange for overrides. Never colour alone. */
 export function chips(point, held) {
   const out = [];

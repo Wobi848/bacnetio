@@ -91,6 +91,7 @@ export async function find() {
 export async function runSearch(start) {
   state.scan = { state: "running", phase: "who_is", found: 0, asked: 0, total: 0, devices: [] };
   state.selectedDevice = null;
+  state.chosenDevices = [];
   state.device = null;
   state.points = null;
   state.sitePoints = {};
@@ -142,6 +143,7 @@ export async function locate() {
 }
 
 export async function selectDevice(instance) {
+  if (!state.chosenDevices.includes(instance)) state.chosenDevices = [instance];
   if (state.selectedDevice === instance) return;
   state.selectedDevice = instance;
   state.deviceFacts = null;

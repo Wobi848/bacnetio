@@ -140,3 +140,6 @@ function groupByKind(points) {
 const TYPE_SHORT = { 0: "AI", 1: "AO", 2: "AV", 3: "BI", 4: "BO", 5: "BV", 6: "CAL", 8: "DEV", 10: "FILE", 13: "MSI", 14: "MSO", 9: "EE", 12: "LOOP", 15: "NC", 16: "PRG", 17: "SCH", 19: "MSV", 20: "TL", 25: "EL", 27: "TLM", 29: "SV", 56: "NP" };
 
 export const typeShort = (type) => TYPE_SHORT[type] ?? String(type);
+
+/** An object's identifier in the same short form as the list: "AV 9". */
+export const objectIdText = (type, instance) => `${typeShort(type)} ${instance}`;

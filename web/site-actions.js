@@ -31,6 +31,7 @@ async function showSite(change) {
     state.device = null;
     state.points = null;
     state.selectedDevice = null;
+    state.chosenDevices = [];
     state.selectedPoint = null;
     state.node = null;
     saveMemory(state);

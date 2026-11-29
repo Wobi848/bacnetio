@@ -81,7 +81,8 @@ export default {
     assert.equal(await page.getAttribute(".detail .act-row button[data-act=watch-add]", "aria-pressed"), "false");
     await page.click(".detail .act-row button[data-act=watch-add]");
     await page.waitForSelector(".detail .act-row button[data-act=watch-remove-here][aria-pressed=true]");
-    await page.click(".row[data-point]:has-text('Supply air temp') button[data-act=quick-watch]");
+    await page.click(".row[data-point]:has-text('Supply air temp')");
+    await page.click(".detail .act-row button[data-act=watch-add]");
     await page.keyboard.press("3");
     await page.waitForFunction(() => /\d/.test(document.querySelector(".row.problem:not(.head) .value")?.textContent ?? ""));
     // the head says what a click does; the name is the data and is not cut beside an empty state

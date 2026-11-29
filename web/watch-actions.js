@@ -12,18 +12,23 @@ const same = (entry, device, object) => entry.device === device && entry.type ==
 export const watchHere = () => watchPoint(state.device.instance, state.object);
 export const unwatchHere = () => unwatchPoint(state.device.instance, state.object);
 
-export function watchPoint(device, point) {
-  const { type, instance, name, units, value, status } = point;
-  state.watch.push({ device, type, instance, name, units, value, status });
+/** Puts the points on the watch list, saved and drawn once however many there are. */
+export function watchPoints(device, points) {
+  for (const { type, instance, name, units, value, status } of points) {
+    if (!state.watch.some((entry) => same(entry, device, { type, instance }))) state.watch.push({ device, type, instance, name, units, value, status });
+  }
   saveWatch(state.watch);
   render();
 }
 
-export function unwatchPoint(device, point) {
-  state.watch = state.watch.filter((entry) => !same(entry, device, point));
+export function unwatchPoints(device, points) {
+  state.watch = state.watch.filter((entry) => !points.some((point) => same(entry, device, point)));
   saveWatch(state.watch);
   render();
 }
+
+export const watchPoint = (device, point) => watchPoints(device, [point]);
+export const unwatchPoint = (device, point) => unwatchPoints(device, [point]);
 
 export function unwatch(index) {
   state.watch.splice(index, 1);
