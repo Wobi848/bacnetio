@@ -133,6 +133,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Plant view from the device's own Structured View objects (type 29, Subordinate_List), nested, with what no view holds; names group where a device has none | tree, table of a device | `ui/23-plant`, `web/ui.test.js`, `tests/structure.rs`, `structure.rs` (decoding) |
 | Search points; filter faults, overrides, changes, object type | table of a device, toolbar | `ui/02-points`, `ui/18-sort-filter`, `web/ui.test.js` |
 | Object list with description and ID in columns of their own, search marked | table of a device | `ui/25-object-list` |
+| Object list of one device read on its own: progress, pause between requests, stop, continue after the last entry; a complete list stays while it is read again; small from the start on MS/TP | device details | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
 | Live values in the list, only for the rows on screen | table of a device, *Live values* | `ui/25-object-list` |
 | Tree by type or by plant, remembered | above the tree | `ui/12-workspace`, `ui/23-plant` |
 | Open or close all groups | table of a device, *More …* | `ui/25-object-list` |
@@ -175,7 +176,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Layout: nothing clipped in any language, width or theme | every page | `ui/27-layout` |
 | Command line: `scan`, `read`, `write`, `release`, `interfaces` | terminal | `scan.rs`, `read.rs`, `write.rs` |
 | Warning before a write or release that would not act | point details | `ui/19-priorities` |
-| Problems across the devices read: faults, alarms, overrides, out of service, offline; read all devices | *Site problems* | `ui/20-site` |
+| Problems across the devices read: faults, alarms, overrides, out of service, object lists incomplete or not read; read all devices | *Site problems* | `ui/20-site`, `ui/53-object-list-scan` |
 | Search across the site | sidebar | `ui/20-site` |
 | Stop a running search or reading | status bar | `ui/26-stop` |
 | Watch list: points across devices with live values | *Watch list* | `ui/20-site` |
@@ -538,7 +539,7 @@ Open:
      (kept with it), defaults as today. Later adaptive: from the time the device took for its first
      answers, e.g. three times that, never below the default. Needs a timeout per request in
      rusty-bacnet, or a way around it; check first.
-   - **Object list scan of its own:** a command per device, with progress, a pause between requests
+   - **Object list scan of its own (built):** a command per device, with progress, a pause between requests
      for slow buses, cancel, and resume at the last index after a timeout instead of starting again.
      Start small on routed MS/TP devices (index 0, then entry by entry, small APDU), as the fallback
      already does, but without first waiting for the large request to fail.
@@ -572,6 +573,15 @@ Open:
      library cannot send Who-Is through one router alone, so it goes to each network of the router
      (DNET) and only answers through that router are listed; other routers to the same networks see
      it too. Accepted.
+   - *Object list scan (built):* *Object list* in the device's details, with a pause between
+     requests of 0 to 10 s (default 0) for a slow bus. A stop or a timeout keeps the entries read,
+     and the next scan, reading or search goes on after the last one instead of starting again. A
+     complete list is read again from the start, but stays the device's list until the new one is
+     complete. On MS/TP (bacnetio on the trunk) and behind a router at a one-octet MAC (an MS/TP
+     station) the list is asked small from the start: object-list[0], then entry by entry. A device
+     that answered the search is never offline for its list: it shows the entries read (97 / 118)
+     or "not read", and keeps the partial list. A list scan, a reading of the same device and a new
+     search exclude each other.
    - *Device ID range:* adds to the site like the other narrowings, instead of replacing the list
      (planned).
    - *Command line:* `bacnetio scan` gets the same narrowing (network, address, no object lists)

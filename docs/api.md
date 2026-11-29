@@ -325,7 +325,7 @@ simply waits.
 `POST /api/devices/{instance}/read/stop` stops a reading (`204`). What was read stays, with the note `stopped_by_user`.
 
 `POST /api/devices/{instance}/read` starts reading the device in the background (unless that
-already runs) and answers like `GET /api/devices/{instance}/read`, which tells how far it is:
+already runs; `409` while its object list is scanned) and answers like `GET /api/devices/{instance}/read`, which tells how far it is:
 
 ```json
 {
@@ -533,9 +533,13 @@ which change by themselves; a UI shows them but does not count them as changes. 
 `POST /api/devices/{instance}/object-list` `{ "pause_ms": 500 }` scans the object list of a device
 of the last search in the background, unless that already runs. A list that stopped part way, in
 the search, in an earlier scan or in a reading, goes on after its last entry; a complete one is
-read again from the start. `pause_ms` (default `0`, at most `10000`) is waited before each request
-for entries, for a slow bus. On MS/TP it starts small, as in the search. `400` for a pause out of
-range, `404` for a device not in the last search, `409` before a search or while one runs. Answers like
+read again from the start and stays the device's list until the new one is complete, so a scan
+that stops or fails loses nothing. `pause_ms` (default `0`, at most `10000`) is waited before each
+request for entries, for a slow bus. On MS/TP it starts small, as in the search. `400` for a pause
+out of range, `404` for a device not in the last search (so also before any search), `409` while a
+search runs or the device is being read (`POST /api/devices/{instance}/read`). While a scan runs, a
+reading of the same device and a new search answer `409` as well: the search would replace the
+devices the scan writes into. Answers like
 `GET /api/devices/{instance}/object-list`, which tells how far it is:
 
 ```json
@@ -551,7 +555,8 @@ range, `404` for a device not in the last search, `409` before a search or while
   `devices` of `GET /api/scan`. Opening the device afterwards reads the points of this list.
 
 `POST /api/devices/{instance}/object-list/stop` stops the scan (`204`). What was read stays, and the
-next scan goes on from there.
+next scan goes on from there; a complete list that was being read again stays as it was. Opening
+another remembered site stops every scan without writing into the new site.
 
 ## Waiting for one device
 
