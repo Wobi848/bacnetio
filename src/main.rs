@@ -45,7 +45,7 @@ enum Command {
         #[command(flatten)]
         link: NetworkArgs,
         /// Do not ask each address of the subnet directly
-        #[arg(long)]
+        #[arg(long, conflicts_with_all = ["network", "address"])]
         no_sweep: bool,
         /// Save the device list as CSV (for Excel)
         #[arg(long, value_name = "FILE")]
@@ -54,7 +54,7 @@ enum Command {
         #[arg(long, value_name = "FROM-TO", value_parser = parse_range)]
         range: Option<(u32, u32)>,
         /// Ask every address of this subnet instead of the adapter's, e.g. a plant behind a VPN
-        #[arg(long, value_name = "NET/BITS", value_parser = Subnet::parse)]
+        #[arg(long, value_name = "NET/BITS", value_parser = Subnet::parse, conflicts_with_all = ["network", "address"])]
         subnet: Option<Subnet>,
         /// Only the devices on this network number behind a router (1 to 65534), e.g. an MS/TP trunk
         #[arg(long, value_name = "NUMBER")]
@@ -234,6 +234,9 @@ async fn scan(
     let (sweep, targets) =
         diagnosis::plan_search_sweep(search.reach, &adapter, subnet, !no_sweep, network.port);
     print!("Searching: {}", what_is_asked(search.reach));
+    if let Some((from, to)) = search.instances {
+        print!(" for the IDs {from}-{to}");
+    }
     if search.reach == Reach::Everywhere && !targets.is_empty() {
         print!(", then asking {} addresses directly", targets.len());
     }

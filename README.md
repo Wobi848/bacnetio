@@ -142,9 +142,10 @@ Direct answers get through the Windows firewall even when broadcast answers are 
 is the usual reason other tools find nothing without administrator rights.
 
 `scan --network`, `--address` and `--range` narrow the search like the web search does, for large or
-slow sites such as an MS/TP trunk: the Who-Is goes to that network or address only (a router at the
-address and the devices behind it are listed), and `--range` limits the device IDs. One network or
-one address, not both; the subnet sweep is then left out. `scan` never reads object lists, so there
+slow sites such as an MS/TP trunk behind a router: the Who-Is goes to that network or address only
+(a router at the address and the devices behind it are listed), and `--range` limits the device IDs.
+One network or one address, not both; the subnet sweep is then left out, so `--no-sweep` and
+`--subnet` are refused with them. `scan` never reads object lists, so there
 is no option for that; `read` does.
 
 ### New versions

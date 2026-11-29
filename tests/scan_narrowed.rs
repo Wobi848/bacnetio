@@ -41,6 +41,15 @@ fn the_command_line_refuses_what_the_server_refuses() {
             "one network or one address, not both",
         ),
         (vec!["--address", "ten"], "is not an IP address or IP:PORT"),
+        // the sweep is left out for one network or address: its options are not silently ignored
+        (
+            vec!["--network", "36", "--subnet", "10.0.0.0/24"],
+            "cannot be used with",
+        ),
+        (
+            vec!["--address", "10.0.0.5", "--no-sweep"],
+            "cannot be used with",
+        ),
     ] {
         let error = refused(&arguments);
         assert!(error.contains(said), "{arguments:?}: {error}");
