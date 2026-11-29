@@ -4,11 +4,12 @@ use std::time::Duration;
 
 use anyhow::{Context, anyhow};
 use bacnet_types::primitives::ObjectIdentifier;
+use bacnetio::address::Address;
 use bacnetio::connection::{self, BACNET_PORT, Connection, Endpoint};
 use bacnetio::diagnosis;
 use bacnetio::interfaces::{self, Adapter, Subnet};
 use bacnetio::points::{self, DeviceReading};
-use bacnetio::scan::{self, Device, ScanReport};
+use bacnetio::scan::{self, Device, Reach, ScanReport, Search};
 use bacnetio::waiting::Timings;
 use bacnetio::{export, present, server, storage, table};
 use clap::{Args, Parser, Subcommand};
@@ -42,7 +43,7 @@ enum Command {
     /// Find BACnet devices on the network
     Scan {
         #[command(flatten)]
-        network: NetworkArgs,
+        link: NetworkArgs,
         /// Do not ask each address of the subnet directly
         #[arg(long)]
         no_sweep: bool,
@@ -55,6 +56,12 @@ enum Command {
         /// Ask every address of this subnet instead of the adapter's, e.g. a plant behind a VPN
         #[arg(long, value_name = "NET/BITS", value_parser = Subnet::parse)]
         subnet: Option<Subnet>,
+        /// Only the devices on this network number behind a router (1 to 65534), e.g. an MS/TP trunk
+        #[arg(long, value_name = "NUMBER")]
+        network: Option<u16>,
+        /// Ask only this address, a device or a router (IP or IP:PORT), instead of everyone
+        #[arg(long, value_name = "ADDRESS", value_parser = connection::parse_address)]
+        address: Option<SocketAddrV4>,
     },
     /// Read the data points of one device
     Read {
@@ -150,12 +157,24 @@ async fn main() -> anyhow::Result<()> {
     };
     match command {
         Command::Scan {
-            network,
+            link,
             no_sweep,
             csv,
             range,
             subnet,
-        } => scan(&network, no_sweep, csv, range, subnet).await,
+            network,
+            address,
+        } => {
+            let search = Search::checked(
+                range.map(|(from, _)| from),
+                range.map(|(_, to)| to),
+                network,
+                address.map(Address::Ip),
+                false,
+            )
+            .map_err(|reason| anyhow!(reason))?;
+            scan(&link, no_sweep, csv, subnet, &search).await
+        }
         Command::Read {
             device,
             address,
@@ -208,26 +227,20 @@ async fn scan(
     network: &NetworkArgs,
     no_sweep: bool,
     csv: Option<PathBuf>,
-    range: Option<(u32, u32)>,
     subnet: Option<Subnet>,
+    search: &Search,
 ) -> anyhow::Result<()> {
     let (adapter, connection) = connect(network).await?;
-    let (sweep, targets) = diagnosis::plan_sweep(&adapter, subnet, !no_sweep, network.port);
-    print!("Searching: Who-Is broadcast");
-    if !targets.is_empty() {
+    let (sweep, targets) =
+        diagnosis::plan_search_sweep(search.reach, &adapter, subnet, !no_sweep, network.port);
+    print!("Searching: {}", what_is_asked(search.reach));
+    if search.reach == Reach::Everywhere && !targets.is_empty() {
         print!(", then asking {} addresses directly", targets.len());
     }
     println!(" ...\n");
 
-    let report = scan::run_in_range(
-        &connection.client,
-        wait(network),
-        targets,
-        range,
-        false,
-        &|_| {},
-    )
-    .await?;
+    let report =
+        scan::run_search(&connection.client, wait(network), targets, search, &|_| {}).await?;
     print_devices(&report);
     for router in &report.routers {
         let networks: Vec<String> = router.networks.iter().map(u16::to_string).collect();
@@ -237,7 +250,10 @@ async fn scan(
             networks.join(", ")
         );
     }
-    let context = diagnosis::Context::new(sweep, &adapter, connection.port_unavailable.clone());
+    let context = diagnosis::Context {
+        instances: search.instances,
+        ..diagnosis::Context::new(sweep, &adapter, connection.port_unavailable.clone())
+    };
     for note in diagnosis::notes(&report, &context) {
         println!("Note: {note}");
     }
@@ -250,6 +266,15 @@ async fn scan(
         println!("Device list saved to {}", path.display());
     }
     connection.close().await
+}
+
+/// Where the search of `scan` goes, for the line before it starts.
+fn what_is_asked(reach: Reach) -> String {
+    match reach {
+        Reach::Everywhere => "Who-Is broadcast".to_string(),
+        Reach::Network(network) => format!("Who-Is to network {network}"),
+        Reach::Address(address) => format!("Who-Is to {address}"),
+    }
 }
 
 async fn read(

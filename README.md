@@ -110,6 +110,8 @@ bacnetio scan --no-sweep              Who-Is only, do not ask each address direc
 bacnetio scan --csv devices.csv       also save the device list for Excel
 bacnetio scan --range 1000-1999       only devices with an ID in this range
 bacnetio scan --subnet 192.168.10.0/24  ask this subnet, e.g. a plant behind a VPN
+bacnetio scan --network 36            only the devices on network 36 behind a router (1 to 65534)
+bacnetio scan --address 192.168.10.2  ask only this address, a device or a router
 bacnetio read 1001                    read all data points of device 1001
 bacnetio read --address 192.168.10.20 read the device at that address
 bacnetio read 1001 --csv points.csv   also save the point list for Excel
@@ -138,6 +140,12 @@ handle ReadPropertyMultiple, values are read one by one. The output says when th
 `scan` sends a Who-Is broadcast, then asks every address of the subnet directly (up to /22).
 Direct answers get through the Windows firewall even when broadcast answers are dropped, which
 is the usual reason other tools find nothing without administrator rights.
+
+`scan --network`, `--address` and `--range` narrow the search like the web search does, for large or
+slow sites such as an MS/TP trunk: the Who-Is goes to that network or address only (a router at the
+address and the devices behind it are listed), and `--range` limits the device IDs. One network or
+one address, not both; the subnet sweep is then left out. `scan` never reads object lists, so there
+is no option for that; `read` does.
 
 ### New versions
 

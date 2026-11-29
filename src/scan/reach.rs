@@ -12,7 +12,7 @@ use bacnet_services::who_is::DeviceInstanceRange;
 use tokio::sync::broadcast::error::RecvError;
 use tokio::time::Instant;
 
-use super::Device;
+use super::{Device, MAX_INSTANCE};
 use crate::address::Address;
 use crate::connection::Client;
 
@@ -44,7 +44,57 @@ pub struct Search {
     pub read_lists: bool,
 }
 
+/// The highest number a remote network can have; 65535 is the global broadcast.
+pub const MAX_NETWORK: u16 = 65_534;
+
 impl Search {
+    /// The search asked for, checked: the device IDs from `id_from` to `id_to` (either may be left
+    /// open), one network or one address but not both. The server and the command line both ask
+    /// through this, so they refuse the same input.
+    pub fn checked(
+        id_from: Option<u32>,
+        id_to: Option<u32>,
+        network: Option<u16>,
+        address: Option<Address>,
+        read_lists: bool,
+    ) -> Result<Search, String> {
+        let instances = match (id_from, id_to) {
+            (None, None) => None,
+            (from, to) => {
+                let (from, to) = (from.unwrap_or(0), to.unwrap_or(MAX_INSTANCE));
+                if to > MAX_INSTANCE {
+                    return Err(format!(
+                        "{to} is no device ID: the highest is {MAX_INSTANCE}"
+                    ));
+                }
+                if from > to {
+                    return Err(format!(
+                        "the device IDs from {from} to {to} are no range: the first is the lower"
+                    ));
+                }
+                Some((from, to))
+            }
+        };
+        let reach = match (network, address) {
+            (Some(_), Some(_)) => {
+                return Err("search one network or one address, not both".to_string());
+            }
+            (Some(network), None) if !(1..=MAX_NETWORK).contains(&network) => {
+                return Err(format!(
+                    "{network} is no network number: 1 to {MAX_NETWORK}"
+                ));
+            }
+            (Some(network), None) => Reach::Network(network),
+            (None, Some(address)) => Reach::Address(address),
+            (None, None) => Reach::Everywhere,
+        };
+        Ok(Search {
+            reach,
+            instances,
+            read_lists,
+        })
+    }
+
     /// Whether the device belongs to what was asked; others that answer anyway are not listed.
     pub fn wants(&self, device: &Device) -> bool {
         let in_range = self

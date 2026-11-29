@@ -13,10 +13,7 @@ use super::session::AppState;
 use super::site::kept_site;
 use crate::address::Address;
 use crate::diagnosis::Note;
-use crate::scan::{self, Device, Reach, Search};
-
-/// The highest number a remote network can have; 65535 is the global broadcast.
-const MAX_NETWORK: u16 = 65_534;
+use crate::scan::{Device, Reach, Search};
 
 /// What every search request may add to narrow the search, over IP, MS/TP or BACnet/SC.
 #[derive(Deserialize, Default)]
@@ -33,44 +30,14 @@ pub struct NarrowRequest {
 impl NarrowRequest {
     /// The search asked for, checked; `address` is the one address to ask instead of everyone.
     pub(super) fn search(&self, address: Option<Address>) -> Result<Search, ApiError> {
-        let instances = match (self.id_from, self.id_to) {
-            (None, None) => None,
-            (from, to) => {
-                let (from, to) = (from.unwrap_or(0), to.unwrap_or(scan::MAX_INSTANCE));
-                if to > scan::MAX_INSTANCE {
-                    return Err(ApiError::bad_request(format!(
-                        "{to} is no device ID: the highest is {}",
-                        scan::MAX_INSTANCE
-                    )));
-                }
-                if from > to {
-                    return Err(ApiError::bad_request(format!(
-                        "the device IDs from {from} to {to} are no range: the first is the lower"
-                    )));
-                }
-                Some((from, to))
-            }
-        };
-        let reach = match (self.network, address) {
-            (Some(_), Some(_)) => {
-                return Err(ApiError::bad_request(
-                    "search one network or one address, not both",
-                ));
-            }
-            (Some(network), None) if !(1..=MAX_NETWORK).contains(&network) => {
-                return Err(ApiError::bad_request(format!(
-                    "{network} is no network number: 1 to {MAX_NETWORK}"
-                )));
-            }
-            (Some(network), None) => Reach::Network(network),
-            (None, Some(address)) => Reach::Address(address),
-            (None, None) => Reach::Everywhere,
-        };
-        Ok(Search {
-            reach,
-            instances,
-            read_lists: self.object_lists.unwrap_or(true),
-        })
+        Search::checked(
+            self.id_from,
+            self.id_to,
+            self.network,
+            address,
+            self.object_lists.unwrap_or(true),
+        )
+        .map_err(ApiError::bad_request)
     }
 }
 
@@ -174,6 +141,7 @@ pub(super) fn added_to<T, K: PartialEq>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scan;
     use std::net::{Ipv4Addr, SocketAddrV4};
 
     fn request(text: &str) -> NarrowRequest {

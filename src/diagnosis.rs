@@ -9,7 +9,7 @@ use crate::address::Address;
 use crate::connection::BACNET_PORT;
 
 use crate::interfaces::{Adapter, AdapterKind, MIN_SWEEP_PREFIX_LEN, Subnet};
-use crate::scan::ScanReport;
+use crate::scan::{Reach, ScanReport};
 
 /// How the subnet was asked address by address.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -48,6 +48,26 @@ pub fn plan_sweep(
                 .into_iter()
                 .map(|ip| SocketAddrV4::new(ip, port))
                 .collect(),
+        ),
+    }
+}
+
+/// [`plan_sweep`] for a search that may be narrowed: one network or one address is asked alone,
+/// because the sweep would ask everyone else, and the one address is asked directly as the sweep
+/// asks each.
+pub fn plan_search_sweep(
+    reach: Reach,
+    adapter: &Adapter,
+    subnet: Option<Subnet>,
+    enabled: bool,
+    port: u16,
+) -> (Sweep, Vec<SocketAddrV4>) {
+    match reach {
+        Reach::Everywhere => plan_sweep(adapter, subnet, enabled, port),
+        Reach::Network(network) => (Sweep::OneNetwork(network), Vec::new()),
+        Reach::Address(address) => (
+            Sweep::OneAddress(address),
+            address.ip().into_iter().collect(),
         ),
     }
 }
