@@ -13,6 +13,9 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- `bacnetio scan --network NUMBER` and `--address IP[:PORT]` search one network behind a router or one address, as the
+  web search does, and `--range` now checks the same limits as the server. Wrong input is refused before anything is
+  sent.
 - A device that answered the search but whose requests run into the timeout gets a hint in its details and in the
   problems: it answers the search, not requests; try a longer timeout (*Waiting for answers* in its details) and
   smaller requests (*Read object list*); behind a router, the router may not pass directed requests. The request

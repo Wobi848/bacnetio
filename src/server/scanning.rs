@@ -17,7 +17,7 @@ use crate::connection::{self, Client};
 use crate::diagnosis::{self, Note};
 use crate::interfaces::{self, Adapter, Subnet};
 use crate::present;
-use crate::scan::{self, Phase, Progress, Reach, ScanReport, Search};
+use crate::scan::{self, Phase, Progress, ScanReport, Search};
 use crate::waiting::Timing;
 
 pub async fn adapters(State(state): State<Shared>) -> Result<Json<Vec<AdapterView>>, ApiError> {
@@ -237,16 +237,13 @@ async fn scan_with(
     adapter: &Adapter,
     plan: ScanPlan,
 ) -> anyhow::Result<Found> {
-    // one network or one address is asked alone: the sweep would ask everyone else, and the one
-    // address is asked directly as the sweep asks each
-    let (sweep, targets) = match plan.search.reach {
-        Reach::Everywhere => diagnosis::plan_sweep(adapter, plan.subnet, plan.sweep, plan.port),
-        Reach::Network(network) => (diagnosis::Sweep::OneNetwork(network), Vec::new()),
-        Reach::Address(address) => (
-            diagnosis::Sweep::OneAddress(address),
-            address.ip().into_iter().collect(),
-        ),
-    };
+    let (sweep, targets) = diagnosis::plan_search_sweep(
+        plan.search.reach,
+        adapter,
+        plan.subnet,
+        plan.sweep,
+        plan.port,
+    );
     let report = scan::run_search(
         client,
         scan::DEFAULT_WHO_IS_WAIT,
