@@ -10,8 +10,9 @@ use bacnetio::diagnosis;
 use bacnetio::interfaces::{self, Adapter, Subnet};
 use bacnetio::points::{self, DeviceReading};
 use bacnetio::scan::{self, Device, Reach, ScanReport, Search};
+use bacnetio::server::{self, Open};
 use bacnetio::waiting::Timings;
-use bacnetio::{export, present, server, storage, table};
+use bacnetio::{export, present, storage, table};
 use clap::{Args, Parser, Subcommand};
 
 mod write_cli;
@@ -19,7 +20,7 @@ mod write_cli;
 #[derive(Parser)]
 #[command(
     version,
-    about = "BACnet browser. Without a command it opens in the browser."
+    about = "BACnet browser. Without a command it opens in a window of its own."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -30,6 +31,9 @@ struct Cli {
     /// Do not open the browser
     #[arg(long)]
     no_browser: bool,
+    /// Open a tab in the default browser instead of a window of its own
+    #[arg(long, conflicts_with = "no_browser")]
+    tab: bool,
     /// Folder for the write log (default: the user's local application data)
     #[arg(long, value_name = "DIR", global = true)]
     data_dir: Option<PathBuf>,
@@ -131,6 +135,19 @@ struct NetworkArgs {
     bbmd: Option<SocketAddrV4>,
 }
 
+impl Cli {
+    /// How the start without a command shows the page; `None` with `--no-browser`.
+    fn open(&self) -> Option<Open> {
+        if self.no_browser {
+            None
+        } else if self.tab {
+            Some(Open::Tab)
+        } else {
+            Some(Open::Window)
+        }
+    }
+}
+
 fn parse_range(text: &str) -> Result<(u32, u32), String> {
     let invalid = || format!("{text} is not a range like 1000-1999");
     let (from, to) = text.split_once('-').ok_or_else(invalid)?;
@@ -145,10 +162,10 @@ fn parse_range(text: &str) -> Result<(u32, u32), String> {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
+    let open = cli.open();
     let data_dir = cli.data_dir.or_else(storage::default_dir);
     let Some(command) = cli.command else {
-        let served =
-            server::serve(cli.web_port, !cli.no_browser, data_dir, cli.test_loopback).await;
+        let served = server::serve(cli.web_port, open, data_dir, cli.test_loopback).await;
         if let Err(error) = &served {
             eprintln!("Error: {error:#}");
             wait_for_enter();
@@ -424,5 +441,20 @@ fn print_points(reading: &DeviceReading) {
     }
     for note in &reading.notes {
         println!("Note: {note}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_flags_say_how_the_start_shows_the_page() {
+        let open = |args: &[&str]| Cli::try_parse_from(args).map(|cli| cli.open()).ok();
+        assert_eq!(open(&["bacnetio"]), Some(Some(Open::Window)));
+        assert_eq!(open(&["bacnetio", "--tab"]), Some(Some(Open::Tab)));
+        assert_eq!(open(&["bacnetio", "--no-browser"]), Some(None));
+        // one says where to open the page, the other not to
+        assert_eq!(open(&["bacnetio", "--tab", "--no-browser"]), None);
     }
 }

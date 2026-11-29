@@ -6,6 +6,10 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- On Windows and Linux, bacnetio opens in a window of its own (Edge or Chrome, on Linux also Chromium) instead of a
+  browser tab, also when a second start opens the running one; `--tab` keeps the tab. Without such a browser the default
+  browser opens as before. On Windows, a start by double click minimises the console to the taskbar once the window
+  shows the page; closing the console still quits. A terminal bacnetio is started from stays as it is.
 - A search of a device ID range (*From device ID*, *To device ID*) now adds to the site's devices, as a search of one
   network, IP or router does: the devices it finds are updated, the others stay. Before, it replaced the device list.
   Leave all narrowing fields (device IDs, network number, address) empty to search anew and drop devices that are gone. Devices outside the range that answer when
