@@ -35,7 +35,11 @@ export default {
   async run({ page, base, api }) {
     await open(page, base);
     // a switch stored on from the time it was on by default does not count
-    await page.evaluate(() => localStorage.setItem("bacnetio.session", JSON.stringify({ settings: { objectLists: true } })));
+    await page.evaluate(() => {
+      const session = JSON.parse(localStorage.getItem("bacnetio.session"));
+      session.settings = { ...session.settings, objectLists: true };
+      localStorage.setItem("bacnetio.session", JSON.stringify(session));
+    });
     await page.reload();
     await page.waitForSelector(".side-card", { state: "attached" });
     await page.click("#search-settings");
