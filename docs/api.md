@@ -85,9 +85,9 @@ permission: the text says what to do) or bacnetio is on that trunk already.
 
 `POST /api/mstp/search` `{ "port": "/dev/ttyACM0", "baud": 38400, "station": 9 }`: joins the trunk
 as that station and searches it like `POST /api/scan` (Who-Is; no sweep, no BBMD); the progress
-and the result come from `GET /api/scan`. It takes `id_from`, `id_to`, `network` and `object_lists`
-as `POST /api/scan` does, checked the same way; on a slow trunk `"object_lists": false` ends the
-search after the names. bacnetio first waits until a master has taken it into the
+and the result come from `GET /api/scan`. It takes `id_from`, `id_to`, `network`, `networks` and
+`object_lists` as `POST /api/scan` does, checked the same way; without `"object_lists": true` the
+search ends after the names. bacnetio first waits until a master has taken it into the
 token ring. `202` when the search runs. `409` before listening to that port, at another speed than
 the one heard, or at an address that answered while listening: joining a trunk takes part in its
 timing (`docs/concept-mstp.md`). `502` when no master takes bacnetio into the ring. Joining is
@@ -151,7 +151,7 @@ the failover hub, where the primary did not answer. `link` is `null` on another 
 `POST /api/sc/search` `{ "hub": "wss://hub.example:443/", "failover_hub": null, "remember_key": false }`: connects to the
 hub with the certificates chosen and searches the SC network like `POST /api/scan` (Who-Is through
 the hub; no sweep, no BBMD); the progress and the result come from `GET /api/scan`. It takes
-`id_from`, `id_to`, `network` and `object_lists` as `POST /api/scan` does. `202` when the
+`id_from`, `id_to`, `network`, `networks` and `object_lists` as `POST /api/scan` does. `202` when the
 search runs. `400` for an address that is no `wss://` URL, `409` while a line is missing, `502` when
 the hub cannot be reached, with the reason in words (no hub answers, the hub's certificate is not
 from the CA chosen or made out to another name, the hub refuses bacnetio's certificate). The files
@@ -189,17 +189,19 @@ it as `sc:22:00:00:00:00:01`.
   `400` for an ID above 4194302 or `id_from` above `id_to`
 - `sweep`: also ask every address of the subnet directly (finds devices behind a firewall that
   drops broadcast answers); default `true`
-- `network`: only this network number, 1 to 65534: the Who-Is is a broadcast to that network
-  (DNET), so only the devices on it behind a router answer; no sweep. `400` for another number
+- `networks`: only these network numbers, a list such as `[166, 170, 171]`, each 1 to 65534, at
+  most 64 different ones: a Who-Is goes to each network (DNET), one after another, so only the
+  devices on them behind a router answer; no sweep. `400` for another number or more than 64
+- `network`: one network number, as `"networks": [number]`; `400` together with `networks`
 - `address`: only this IP or IP:PORT, instead of the broadcast and the sweep: a directed Who-Is and
   a direct question to that address. When a router answers Who-Is-Router-To-Network there, the
   Who-Is also goes to each of its networks, and only the devices behind that router are listed.
-  `400` with `network` as well
-- `object_lists`: read each device's object list during the search; default `true`. With `false`
-  the search ends after the names, `objects` stays empty, and each list is read when its device is
-  opened
+  `400` with `network` or `networks` as well
+- `object_lists`: read each device's object list during the search; default `false`: the search
+  ends after the names, `objects` stays empty (`read` 0, `done` false, no `error`), and each list
+  is read when its device is opened. With `true` the search waits for every list
 
-A search with `id_from`, `id_to`, `network` or `address` adds to the site of the same network
+A search with `id_from`, `id_to`, `network`, `networks` or `address` adds to the site of the same network
 searched before (`subnet`, `BBMD …` or the adapter; the trunk or hub for `POST /api/mstp/search`
 and `POST /api/sc/search`): the devices it finds are updated, the others stay as they were,
 with the points read of them. A device counts as the same by its ID. Routers and refused addresses
@@ -274,10 +276,10 @@ now.
   its values (e.g. `direct`, `addresses`) and `text`, the English sentence. A UI in another
   language translates by `code` and falls back to `text`. Codes: `link_local`, `port_in_use`
   (`reason`), `subnet_too_large` (`prefix_len`, `max_prefix_len`), `no_answer`,
-  `no_answer_sweep_disabled`, `no_answer_subnet_too_large`, `no_answer_on_network` (`network`: a
-  search of one network found nothing), `no_answer_in_id_range` (`id_from`, `id_to`: a search
+  `no_answer_sweep_disabled`, `no_answer_subnet_too_large`, `no_answer_on_network` (`network`: the
+  networks searched as text, such as `166, 170–175`; a search of networks found nothing), `no_answer_in_id_range` (`id_from`, `id_to`: a search
   of a device ID range found nothing; the devices found before stay), `search_adds` (`ids`,
-  `network`, `address`: first note of every search that adds to the site, see below),
+  `network`, the networks as text like `166, 170–175`, `address`: first note of every search that adds to the site, see below),
   `no_answer_at_address` (`address`: a search of one
   address found nothing; that search sends no broadcast, so it gives no `broadcast_blocked`,
   `broadcast_not_passed` or `some_only_direct`), `none_identified`, `broadcast_blocked`

@@ -6,19 +6,30 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- The search finds the devices and stops: *Read the object lists during the search* is now off by default, so a search
+  ends after the names, vendors, models, networks and routers instead of waiting for every list. The column *Objects*
+  says *not read* until the device is opened, which reads its list; such a device is not offline and not listed in
+  *Site problems*. Switch it on in *Search settings* to read every list in the same search; a switch stored on only
+  because it was on by default does not count. `POST /api/scan` (and the MS/TP and BACnet/SC searches) without
+  `object_lists` no longer read the lists; send `"object_lists": true` for the old behaviour.
+- *Only network number* is now *Only networks*: numbers and ranges separated by commas (`166, 170-175`), up to 64
+  networks, each asked by its own Who-Is, one after another; the result adds to the site as the search of one network
+  does. The same on BACnet/IP, MS/TP and BACnet/SC. `POST /api/scan` takes them as `networks` (a list); `network` with
+  one number stays, both at once are refused. `bacnetio scan --network` takes the same list (`--network 166,170-175`).
+  The notes `search_adds` and `no_answer_on_network` give `network` as text (`166, 170–175`).
 - On Windows and Linux, bacnetio opens in a window of its own (Edge or Chrome, on Linux also Chromium) instead of a
   browser tab, also when a second start opens the running one; `--tab` keeps the tab. Without such a browser the default
   browser opens as before. On Windows, a start by double click minimises the console to the taskbar once the window
   shows the page; closing the console still quits. A terminal bacnetio is started from stays as it is.
 - A search of a device ID range (*From device ID*, *To device ID*) now adds to the site's devices, as a search of one
   network, IP or router does: the devices it finds are updated, the others stay. Before, it replaced the device list.
-  Leave all narrowing fields (device IDs, network number, address) empty to search anew and drop devices that are gone. Devices outside the range that answer when
-  asked directly are no longer asked for their name and object list.
+  Leave all narrowing fields (device IDs, networks, address) empty to search anew and drop devices that are gone.
+  Devices outside the range that answer when asked directly are no longer asked for their name and object list.
 
 ### Added
 
-- `bacnetio scan --network NUMBER` and `--address IP[:PORT]` search one network behind a router or one address, as the
-  web search does, and `--range` now checks the same limits as the server. Wrong input is refused before anything is
+- `bacnetio scan --network LIST` (such as `166,170-175`) and `--address IP[:PORT]` search networks behind routers or
+  one address, as the web search does, and `--range` now checks the same limits as the server. Wrong input is refused before anything is
   sent, and so are `--no-sweep` and `--subnet` with a network or address, as the sweep is then left out. The first line
   names the ID range searched.
 - A device that answered the search but whose requests run into the timeout gets a hint in its details and in the

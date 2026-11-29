@@ -68,6 +68,9 @@ window.addEventListener("beforeunload", (event) => {
 async function start() {
   const memory = loadMemory();
   Object.assign(state.settings, memory.settings ?? {});
+  // kept under its old name, the switch is on only because it was once on by default; now off by
+  // default, it counts only when turned on (concept-search-stages.md section 5)
+  delete state.settings.objectLists;
   state.watch = loadWatch();
   state.treeView = loadTreeView();
   state.propertyNames = loadPropertyNames();

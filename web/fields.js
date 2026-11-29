@@ -55,7 +55,7 @@ document.addEventListener("change", (event) => {
     return;
   }
   if (event.target.id === "object-lists") {
-    state.settings.objectLists = event.target.checked;
+    state.settings.listsInSearch = event.target.checked;
     return;
   }
   if (event.target.id === "sc-remember") {
