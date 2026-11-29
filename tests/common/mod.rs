@@ -9,7 +9,10 @@
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
+use axum::body::{Body, to_bytes};
+use axum::http::{Method, Request, StatusCode};
 use bacnet_objects::device_identity::{DeviceIdentity, build_database_with_extra};
 use bacnet_objects::traits::BACnetObject;
 use bacnet_server::server::BACnetServer;
@@ -17,7 +20,10 @@ use bacnet_transport::bbmd::ForeignDevicePolicy;
 use bacnet_transport::bip::{BbmdOptions, BipMode, BipTransport};
 use bacnet_types::enums::Segmentation;
 use bacnetio::connection::{self, Connection, Endpoint};
+use bacnetio::server::{self, AppState};
 use bacnetio::waiting::Timings;
+use serde_json::Value;
+use tower::ServiceExt;
 
 pub const LOOPBACK: Ipv4Addr = Ipv4Addr::LOCALHOST;
 const LOOPBACK_BROADCAST: Ipv4Addr = Ipv4Addr::new(127, 255, 255, 255);
@@ -337,4 +343,53 @@ fn i_am(instance: u32) -> Vec<u8> {
     apdu.extend(object.to_be_bytes());
     apdu.extend([0x22, 0x01, 0xE0, 0x91, 0x03, 0x21, 0x2A]);
     apdu
+}
+
+/// How long an API test waits for a search to end.
+const SEARCH_ENDS_WITHIN: Duration = Duration::from_secs(20);
+
+/// bacnetio as the browser tests start it, with the loopback interface as an adapter.
+pub fn on_loopback() -> Arc<AppState> {
+    let mut state = AppState::default();
+    state.loopback = true;
+    Arc::new(state)
+}
+
+pub async fn call(
+    state: &Arc<AppState>,
+    method: Method,
+    path: &str,
+    body: &str,
+) -> (StatusCode, Value) {
+    let request = Request::builder()
+        .method(method)
+        .uri(path)
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let response = server::router(Arc::clone(state))
+        .oneshot(request)
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+/// Starts a search and waits for it to end; the scan as the API then answers it.
+pub async fn search(state: &Arc<AppState>, body: &str) -> Value {
+    let (status, answer) = call(state, Method::POST, "/api/scan", body).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
+    let deadline = tokio::time::Instant::now() + SEARCH_ENDS_WITHIN;
+    loop {
+        let (_, scan) = call(state, Method::GET, "/api/scan", "").await;
+        if scan["state"] != "running" {
+            return scan;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "the search ends");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }

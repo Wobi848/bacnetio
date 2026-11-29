@@ -8,6 +8,7 @@ use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use axum::http::{Method, StatusCode};
 use bacnet_objects::analog::AnalogInputObject;
 use bacnet_objects::traits::BACnetObject;
 use bacnet_types::enums::{EngineeringUnits, Segmentation};
@@ -17,7 +18,8 @@ use bacnetio::object_list::{self, Pace, Partial};
 use bacnetio::observe::Event;
 use bacnetio::scan;
 use bacnetio::waiting::{Timing, Timings};
-use common::{at, simulated_device};
+use common::{at, call, on_loopback, search, simulated_device};
+use serde_json::Value;
 
 /// Twelve sensors and the device object.
 const ENTRIES: u32 = 13;
@@ -165,4 +167,93 @@ async fn the_search_keeps_a_list_that_stopped_part_way() {
     let known = list.known();
     assert_eq!(known.count, Some(ENTRIES));
     assert_eq!(known.objects, list.partial);
+}
+
+/// The scan's state and the device as the finished search shows it, once the scan ended.
+async fn scan_ended(state: &std::sync::Arc<bacnetio::server::AppState>, device: u32) -> Value {
+    let path = format!("/api/devices/{device}/object-list");
+    for _ in 0..100 {
+        let (_, progress) = call(state, Method::GET, &path, "").await;
+        if progress["state"] != "running" {
+            return progress;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("the scan of the list ends");
+}
+
+async fn shown_list(state: &std::sync::Arc<bacnetio::server::AppState>) -> Value {
+    let (_, found) = call(state, Method::GET, "/api/scan", "").await;
+    found["devices"][0]["objects"].clone()
+}
+
+/// A complete list read again stays until the new one is complete, a reading that is stopped
+/// leaves it as well, and neither a reading nor a new search starts while the list is scanned:
+/// the search would replace the devices the scan writes into.
+#[tokio::test]
+async fn a_complete_list_stays_while_it_is_read_again_or_read_with_the_points() {
+    const DEVICE: u32 = 2703;
+    let _device = simulated_device(DEVICE, "Room 3", 48_070, Segmentation::NONE, sensors()).await;
+    let state = on_loopback();
+    let found = search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48071,"address":"127.0.0.1:48070","sweep":false}"#,
+    )
+    .await;
+    assert_eq!(found["state"], "done", "{found}");
+    let complete = shown_list(&state).await;
+    assert_eq!(complete["done"], true, "{complete}");
+    let path = format!("/api/devices/{DEVICE}/object-list");
+
+    // the pause holds the scan before its first entry until it is stopped
+    let (status, started) = call(&state, Method::POST, &path, r#"{"pause_ms":10000}"#).await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    assert_eq!(started["state"], "running");
+    let (status, _) = call(
+        &state,
+        Method::POST,
+        &format!("/api/devices/{DEVICE}/read"),
+        "",
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::CONFLICT,
+        "no reading while the list is scanned"
+    );
+    let (status, _) = call(
+        &state,
+        Method::POST,
+        "/api/scan",
+        r#"{"interface":"127.0.0.1"}"#,
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::CONFLICT,
+        "no search while a list is scanned"
+    );
+    let (status, _) = call(&state, Method::POST, &format!("{path}/stop"), "").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let stopped = scan_ended(&state, DEVICE).await;
+    assert_eq!(stopped["state"], "stopped");
+    assert_eq!(stopped["device"]["objects"], complete, "the kept list");
+    assert_eq!(shown_list(&state).await, complete);
+
+    let reading = format!("/api/devices/{DEVICE}/read");
+    let (status, _) = call(&state, Method::POST, &reading, "").await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = call(&state, Method::POST, &format!("{reading}/stop"), "").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        shown_list(&state).await,
+        complete,
+        "a stopped reading loses no list"
+    );
+
+    // without a pause the list is read again completely
+    let (status, _) = call(&state, Method::POST, &path, r#"{"pause_ms":0}"#).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(scan_ended(&state, DEVICE).await["state"], "done");
+    assert_eq!(shown_list(&state).await, complete);
 }

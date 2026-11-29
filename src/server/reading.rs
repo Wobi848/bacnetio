@@ -11,11 +11,11 @@ use serde::Serialize;
 
 use super::ApiError;
 use super::json::{NoteView, PointView};
-use super::session::Shared;
+use super::session::{AppState, Shared};
 use crate::object_list::{Pace, Partial};
 use crate::observe::{Event, Request};
 use crate::points::{self, Point, ReadNote};
-use crate::scan::{self, ObjectList};
+use crate::scan;
 
 /// Requests kept per device in the request log.
 const LOGGED_REQUESTS: usize = 500;
@@ -130,15 +130,26 @@ pub async fn start(
 ) -> Result<Json<ReadView>, ApiError> {
     let client = state.client().await?;
     {
+        // the scans lock first, as a starting scan takes them: neither starts while the other runs
+        let scans = crate::locked(&state.list_scans);
+        if scans
+            .get(&device)
+            .is_some_and(super::object_lists::ListScan::is_running)
+        {
+            return Err(ApiError::conflict(format!(
+                "the object list of device {device} is being read; stop it or wait for it"
+            )));
+        }
         let mut jobs = crate::locked(&state.reads);
         let job = jobs.entry(device).or_default();
         if !job.running {
+            let read_before = job.started.is_some();
             *job = ReadJob {
                 running: true,
                 started: Some(Instant::now()),
                 ..ReadJob::default()
             };
-            let (mut known_list, pace) = take_searched_list(&state, device);
+            let (mut known_list, pace) = known_list(&state, device, read_before);
             let state = std::sync::Arc::clone(&state);
             let task = tokio::spawn(async move {
                 let observe = |event: Event<'_>| {
@@ -155,20 +166,22 @@ pub async fn start(
                     &state.precedence,
                 )
                 .await;
-                match &result {
-                    // what was read of the list stays, for the next reading or scan to go on from
-                    Err(error) => {
-                        let kept = ObjectList::of(known_list, Some(format!("{error:#}")));
-                        super::object_lists::set_object_list(&state, device, kept);
-                    }
-                    Ok(_) => close_gap(&state, device, known_list),
-                }
+                // what was read of the list stays, for the next reading or scan to go on from
+                let error = result.as_ref().err().map(|error| format!("{error:#}"));
+                super::object_lists::settle(&state, device, known_list, error);
                 finish(&state, device, result);
             });
             job.task = Some(task.abort_handle());
         }
     }
     Ok(progress(State(state), Path(device)).await)
+}
+
+/// Whether the device is being read.
+pub(super) fn runs(state: &AppState, device: u32) -> bool {
+    crate::locked(&state.reads)
+        .get(&device)
+        .is_some_and(|job| job.running)
 }
 
 /// Stops the running reading of the device. What has been read stays, with a note about the rest.
@@ -198,28 +211,21 @@ pub async fn stop(State(state): State<Shared>, Path(device): Path<u32>) -> Statu
     StatusCode::NO_CONTENT
 }
 
-/// What the search or a scan read of the device's object list, once: reading again asks the
-/// device itself. And how to ask it, small on MS/TP.
-fn take_searched_list(state: &Shared, device: u32) -> (Partial, Pace) {
-    let mut devices = crate::locked(&state.devices);
-    let Some(found) = devices.iter_mut().find(|found| found.instance == device) else {
+/// What the search or a scan read of the device's object list, and how to ask the device for it,
+/// small on MS/TP. A complete list is taken once: reading the device again asks the device itself.
+/// The device keeps its list meanwhile, so a reading that is stopped loses nothing of it.
+fn known_list(state: &Shared, device: u32, read_before: bool) -> (Partial, Pace) {
+    let devices = crate::locked(&state.devices);
+    let Some(found) = devices.iter().find(|found| found.instance == device) else {
         return (Partial::default(), Pace::default());
     };
     let known = found.objects.known();
-    found.objects.objects = None;
-    found.objects.partial.clear();
+    let known = if read_before && known.is_complete() {
+        Partial::default()
+    } else {
+        known
+    };
     (known, scan::pace_of(found))
-}
-
-/// A list that had stopped part way and came complete in the reading: the device list no longer
-/// says it is incomplete.
-fn close_gap(state: &Shared, device: u32, list: Partial) {
-    let gap = crate::locked(&state.devices)
-        .iter()
-        .any(|found| found.instance == device && found.objects.error.is_some());
-    if gap {
-        super::object_lists::set_object_list(state, device, ObjectList::of(list, None));
-    }
 }
 
 fn finish(state: &Shared, device: u32, result: anyhow::Result<points::DeviceReading>) {

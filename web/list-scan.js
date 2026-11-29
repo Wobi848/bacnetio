@@ -51,8 +51,11 @@ function statusHtml(scan, objects) {
     const goesOn = gap.kind === "incomplete" ? ` ${t("list.goesOn", { read: objects.read })}` : "";
     return `<p class="hint list-status" data-state="${gap.kind}"><span class="chip warn">${listGapText(gap)}</span> ${h(errorText(objects.error))}${goesOn}</p>`;
   }
-  if (objects?.done) return `<p class="hint list-status" data-state="done">${t("list.done", { total: ownObjects(objects.total) })}</p>`;
-  return "";
+  if (!objects?.done) return "";
+  // a complete list read again that stopped or failed: the one read before stays, and it says so
+  const unfinished = scan?.state === "stopped" || scan?.state === "failed";
+  const kept = unfinished ? ` ${t("list.kept")}${scan.error ? ` ${h(errorText(scan.error))}` : ""}` : "";
+  return `<p class="hint list-status" data-state="done">${t("list.done", { total: ownObjects(objects.total) })}${kept}</p>`;
 }
 
 /** The device's object list in its details: its state, the pause, and the button for the next step. */

@@ -116,6 +116,12 @@ pub(super) fn begin_scan(state: &AppState) -> Result<(), ApiError> {
     if matches!(*status, ScanStatus::Running(_)) {
         return Err(ApiError::conflict("a search is already running"));
     }
+    // a search replaces the devices a running scan of an object list would write into
+    if super::object_lists::any_runs(state) {
+        return Err(ApiError::conflict(
+            "an object list is being read; stop it or wait for it before searching",
+        ));
+    }
     *status = ScanStatus::Running(Progress::start());
     Ok(())
 }

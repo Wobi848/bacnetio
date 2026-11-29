@@ -255,6 +255,7 @@ pub(super) fn show(state: &AppState, site: Site) {
     state.set_scan(ScanStatus::Idle);
     crate::locked(&state.readings).clear();
     crate::locked(&state.reads).clear();
+    super::object_lists::forget(state);
     crate::locked(&state.devices).clear();
     super::remembered::restore(state);
 }

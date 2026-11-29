@@ -13,7 +13,7 @@ use tokio::sync::Notify;
 
 use super::ApiError;
 use super::json::DeviceView;
-use super::session::{ScanStatus, Shared};
+use super::session::{AppState, ScanStatus, Shared};
 use crate::limits::{self, Limits};
 use crate::object_list::{self, Pace, Partial};
 use crate::observe::Event;
@@ -34,6 +34,12 @@ pub struct ListScan {
     ended: Option<Ended>,
     /// Ends the running scan, keeping what it read.
     stop: Arc<Notify>,
+}
+
+impl ListScan {
+    pub(super) fn is_running(&self) -> bool {
+        self.running
+    }
 }
 
 #[derive(Clone)]
@@ -75,11 +81,7 @@ pub async fn start(
             request.pause_ms
         )));
     }
-    // the devices worked on are those of the last finished search
-    if matches!(*crate::locked(&state.scan), ScanStatus::Running(_)) {
-        return Err(ApiError::conflict("a search is already running"));
-    }
-    let (mut list, small) = {
+    let (known, small) = {
         let devices = crate::locked(&state.devices);
         let found = devices
             .iter()
@@ -93,12 +95,25 @@ pub async fn start(
         pause: Duration::from_millis(request.pause_ms),
     };
     {
+        // the search lock first, as a starting search takes it: neither starts while the other runs
+        let scan = crate::locked(&state.scan);
+        if matches!(*scan, ScanStatus::Running(_)) {
+            return Err(ApiError::conflict("a search is already running"));
+        }
         let mut scans = crate::locked(&state.list_scans);
         let job = scans.entry(device).or_default();
         if !job.running {
-            if list.is_complete() {
-                list = Partial::default();
+            if super::reading::runs(&state, device) {
+                return Err(ApiError::conflict(format!(
+                    "device {device} is being read; its object list comes with the reading"
+                )));
             }
+            // a complete list is read again from the start, and stays until the new one is complete
+            let list = if known.is_complete() {
+                Partial::default()
+            } else {
+                known
+            };
             *job = ListScan {
                 running: true,
                 read: list.objects.len(),
@@ -107,32 +122,56 @@ pub async fn start(
                 ended: None,
                 stop: Arc::default(),
             };
-            let stop = Arc::clone(&job.stop);
-            let state = Arc::clone(&state);
-            tokio::spawn(async move {
-                let observe = |event: Event<'_>| {
-                    if let Event::Listed { read, total } = event {
-                        listed(&state, device, read, total);
-                    }
-                };
-                let ended = tokio::select! {
-                    read = async {
-                        let limits = limits::read_limits(&client, device)
-                            .await
-                            .unwrap_or(Limits::ASSUMED);
-                        object_list::read_on(&client, device, limits, pace, &mut list, &observe)
-                            .await
-                    } => match read {
-                        Ok(()) => Ended::Done,
-                        Err(error) => Ended::Failed(format!("{error:#}")),
-                    },
-                    () = stop.notified() => Ended::Stopped,
-                };
-                finish(&state, device, list, ended);
-            });
+            spawn_scan(Arc::clone(&state), device, client, pace, list, &job.stop);
         }
     }
     Ok(progress(State(state), Path(device)).await)
+}
+
+fn spawn_scan(
+    state: Shared,
+    device: u32,
+    client: Arc<crate::connection::Client>,
+    pace: Pace,
+    mut list: Partial,
+    stop: &Arc<Notify>,
+) {
+    let stop = Arc::clone(stop);
+    tokio::spawn(async move {
+        let observe = |event: Event<'_>| {
+            if let Event::Listed { read, total } = event {
+                listed(&state, device, read, total);
+            }
+        };
+        let ended = tokio::select! {
+            read = async {
+                let limits = limits::read_limits(&client, device)
+                    .await
+                    .unwrap_or(Limits::ASSUMED);
+                object_list::read_on(&client, device, limits, pace, &mut list, &observe).await
+            } => match read {
+                Ok(()) => Ended::Done,
+                Err(error) => Ended::Failed(format!("{error:#}")),
+            },
+            () = stop.notified() => Ended::Stopped,
+        };
+        finish(&state, device, &stop, list, ended);
+    });
+}
+
+/// Whether the list of any device is being scanned: a new search waits for it, as it replaces the
+/// devices the scan writes into.
+pub(super) fn any_runs(state: &AppState) -> bool {
+    crate::locked(&state.list_scans)
+        .values()
+        .any(|job| job.running)
+}
+
+/// Stops every scan and forgets them, for another site: a scan stopped this way writes nothing.
+pub(super) fn forget(state: &AppState) {
+    for job in crate::locked(&state.list_scans).drain().map(|(_, job)| job) {
+        job.stop.notify_one();
+    }
 }
 
 /// Stops the running scan of the device's list. What has been read stays, for going on later.
@@ -179,39 +218,50 @@ fn listed(state: &Shared, device: u32, read: usize, total: Option<usize>) {
         job.read = read;
         job.total = total;
     }
+    // a complete list read again stays as it is until the new one is complete
     for found in crate::locked(&state.devices)
         .iter_mut()
-        .filter(|found| found.instance == device)
+        .filter(|found| found.instance == device && found.objects.objects.is_none())
     {
         found.objects.read = read;
         found.objects.total = total;
     }
 }
 
-fn finish(state: &Shared, device: u32, list: Partial, ended: Ended) {
+fn finish(state: &Shared, device: u32, stop: &Arc<Notify>, list: Partial, ended: Ended) {
+    let mut scans = crate::locked(&state.list_scans);
+    // a scan forgotten for another site writes nothing into it
+    let Some(job) = scans
+        .get_mut(&device)
+        .filter(|job| Arc::ptr_eq(&job.stop, stop))
+    else {
+        return;
+    };
     let error = match &ended {
         Ended::Done => None,
         Ended::Stopped => Some(STOPPED.to_string()),
         Ended::Failed(reason) => Some(reason.clone()),
     };
-    let (read, total) = (list.objects.len(), list.count.map(|count| count as usize));
-    set_object_list(state, device, ObjectList::of(list, error));
-    if let Some(job) = crate::locked(&state.list_scans).get_mut(&device) {
-        job.running = false;
-        job.read = read;
-        job.total = total;
-        job.ended = Some(ended);
-    }
+    job.running = false;
+    job.read = list.objects.len();
+    job.total = list.count.map(|count| count as usize);
+    job.ended = Some(ended);
+    drop(scans);
+    settle(state, device, list, error);
 }
 
 /// The device's object list from now on, in the devices worked on and in the finished search
-/// the device list shows.
-pub(super) fn set_object_list(state: &Shared, device: u32, list: ObjectList) {
+/// the device list shows. A list that did not come complete (`error`) does not replace a complete
+/// one read before: reading a list again loses nothing when it stops.
+pub(super) fn settle(state: &AppState, device: u32, list: Partial, error: Option<String>) {
+    let list = ObjectList::of(list, error);
     let view = {
         let mut devices = crate::locked(&state.devices);
         let mut view = None;
         for found in devices.iter_mut().filter(|found| found.instance == device) {
-            found.objects = list.clone();
+            if list.error.is_none() || found.objects.objects.is_none() {
+                found.objects = list.clone();
+            }
             view.get_or_insert_with(|| DeviceView::new(found));
         }
         view

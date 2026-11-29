@@ -41,6 +41,16 @@ test("the details offer to go on where the list stopped", () => {
   assert.match(running, /10 of 118 entries/);
 });
 
+test("a complete list read again that stopped stays, and the details say so", () => {
+  setLanguage("en");
+  const complete = { read: 119, total: 119, done: true, error: null, types: {} };
+  const stoppedAgain = { listScan: { device: 18, view: { state: "stopped", read: 4, total: 119, error: null } }, listPause: "0" };
+  const html = listScanHtml(stoppedAgain, device(complete));
+  assert.match(html, /data-state="done">Read completely: 118 entries Reading it again did not finish; the complete list read before stays\.</);
+  assert.match(html, /data-act="list-scan">Read object list again</);
+  assert.doesNotMatch(listScanHtml({ listScan: null, listPause: "0" }, device(complete)), /did not finish/);
+});
+
 test("the pause is a whole number of milliseconds up to ten seconds", () => {
   assert.equal(parsePause(""), 0);
   assert.equal(parsePause(" 250 "), 250);

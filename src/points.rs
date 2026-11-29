@@ -113,6 +113,24 @@ impl fmt::Display for ReadNote {
     }
 }
 
+/// The line in the request log for a list known before the reading: complete, or read part way
+/// and gone on from.
+fn known_list_text(list: &Partial) -> Option<String> {
+    let read = list.objects.len();
+    match list.count {
+        _ if read == 0 => None,
+        Some(count) if list.is_complete() => {
+            Some(format!("Object list from the search, {count} entries"))
+        }
+        Some(count) => Some(format!(
+            "Partial object list from the search, {read} of {count} entries; going on after entry {read}"
+        )),
+        None => Some(format!(
+            "Partial object list from the search, {read} entries"
+        )),
+    }
+}
+
 pub async fn read_device(client: &Client, instance: u32) -> anyhow::Result<DeviceReading> {
     read_device_observed(
         client,
@@ -149,12 +167,9 @@ pub async fn read_device_observed(
     }));
     let limits = told.unwrap_or(Limits::ASSUMED);
     let mut notes = Vec::new();
-    if !known_list.objects.is_empty() {
+    if let Some(what) = known_list_text(known_list) {
         observe(Event::Request(Request {
-            what: format!(
-                "Object list from the search, {} entries",
-                known_list.objects.len()
-            ),
+            what,
             took: Duration::ZERO,
             failed: None,
         }));
@@ -479,6 +494,25 @@ mod tests {
 
     fn analog_input(instance: u32) -> Point {
         Point::new(ObjectIdentifier::new(ObjectType::ANALOG_INPUT, instance).unwrap())
+    }
+
+    #[test]
+    fn a_list_known_part_way_is_logged_as_partial() {
+        let objects = |count| (1..=count).map(|n| analog_input(n).object).collect();
+        let list = |count, read| Partial {
+            count: Some(count),
+            objects: objects(read),
+            in_parts: true,
+        };
+        assert_eq!(known_list_text(&Partial::default()), None);
+        assert_eq!(
+            known_list_text(&list(118, 118)).as_deref(),
+            Some("Object list from the search, 118 entries")
+        );
+        assert_eq!(
+            known_list_text(&list(118, 97)).as_deref(),
+            Some("Partial object list from the search, 97 of 118 entries; going on after entry 97")
+        );
     }
 
     #[test]
