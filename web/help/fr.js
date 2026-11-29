@@ -57,9 +57,9 @@ export default {
     intro: "Les points de données d'un appareil sont dans une liste, groupés par partie d'installation quand les noms sont des chemins, sinon par type. Le point choisi s'affiche à côté avec sa valeur en direct, qui le maintient et toutes ses propriétés.",
     steps: [
       "Choisissez l'appareil dans la liste et appuyez sur {btn:dev.openPoints}. bacnetio lit ses points et indique l'avancement.",
-      "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}.",
+      "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}, ou avec {btn:filter.types}. Ctrl+F va à la recherche.",
       "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet sont sous {btn:act.technical}.",
-      "{btn:more} contient ce qui sert de temps en temps : les exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} et {btn:ref.save}.",
+      "{btn:readAgain} et {btn:more} sont en haut à droite. {btn:more} contient ce qui sert de temps en temps : {btn:live.off}, {btn:dev.details}, {btn:many.select}, les exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} et {btn:ref.save}.",
     ],
     causes: [
       "La lecture est longue : un appareil sans ReadPropertyMultiple, ou sur MS/TP, est interrogé une valeur à la fois.",

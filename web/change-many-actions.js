@@ -10,6 +10,7 @@ import { refreshHeld, render, state, toast } from "./store.js";
 
 export function toggleSelecting() {
   state.selecting = !state.selecting;
+  state.menu = null;
   if (!state.selecting) state.selected = [];
   render();
 }

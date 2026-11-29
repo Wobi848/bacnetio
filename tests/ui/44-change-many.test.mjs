@@ -24,6 +24,7 @@ export default {
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
+    await page.click("[data-act=more-menu]");
     await page.click("[data-act=select-toggle]");
     await page.fill("#filter", "Room temp 2.0");
     await page.waitForFunction(() => document.querySelectorAll(".row[data-point]").length === 9);

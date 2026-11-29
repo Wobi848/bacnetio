@@ -36,6 +36,11 @@ export function showSite() {
   go("workspace");
 }
 
+/** The devices stand in the navigation on every page: choosing one comes back to the workspace. */
+export function leaveArea() {
+  if (state.area !== "workspace" || state.siteSearch) go("workspace");
+}
+
 /** Opens a device's points and then the plant view it carries itself (Structured View). */
 export async function showDevice(instance, fresh = false) {
   await openDevice(instance, fresh);

@@ -3,7 +3,7 @@
 
 import { deviceDetailHtml } from "./devices.js";
 import { DEVICE_TYPE, RECORDABLE, chips, deviceMaker, deviceName, errorStrip, has, isFault, isHeldEntry, isOverridden, isRecorded, isWatched, noteStrip, pointKey, valueHtml } from "./format.js";
-import { groupPoints, sitePattern, typeShort } from "./grouping.js";
+import { groupByObjectType, groupPoints, sitePattern, typeShort } from "./grouping.js";
 import { h, marked } from "./html.js";
 import { currentLocale, objectText, objectTypeName, t } from "./i18n.js";
 import { excelLink } from "./excel.js";
@@ -58,7 +58,6 @@ function pointsOfNode(state) {
   const points = nodeOrAll(state);
   const node = state.node;
   if (!node || isViewNode(node)) return points;
-  if (node.startsWith("type:")) return points.filter((point) => `type:${point.type}` === node);
   const group = groupPoints(points, sitePattern(openSiteOf(state))).find((found) => found.key === node);
   return group ? group.items.map((item) => item.point) : points;
 }
@@ -82,7 +81,6 @@ export function visiblePoints(state) {
   return nodeOrAll(state)
     .filter((point) => VIEWS[state.pointView](state, point))
     .filter((point) => !state.pointTypes.length || state.pointTypes.includes(point.type))
-    .filter((point) => !state.node?.startsWith("type:") || `type:${point.type}` === state.node)
     .filter((point) => matchesQuery(point, query));
 }
 
@@ -99,7 +97,7 @@ function typesMenu(state, points) {
   const items = [...counts].sort(([first], [second]) => first - second).map(([type, count]) =>
     `<label class="check"><input type="checkbox" data-act="point-type" data-type="${type}"${state.pointTypes.includes(type) ? " checked" : ""}><span class="mono sub">${typeShort(type)}</span><span>${h(objectTypeName(type))}</span><span class="n">${count}</span></label>`).join("");
   const menu = open ? `<div class="menu types" role="group" aria-label="${t("filter.types")}">${items}</div>` : "";
-  return `<span class="menu-host"><button type="button" class="quiet${chosen ? " chosen" : ""}" data-act="types-menu" aria-expanded="${open}">${t("filter.types")}${h(chosen)}</button>${menu}</span>`;
+  return `<span class="menu-host"><button type="button" class="quiet${chosen ? " chosen" : ""}" data-act="types-menu" aria-expanded="${open}">${t("filter.types")}${h(chosen)} ▾</button>${menu}</span>`;
 }
 
 /** What narrows the list now, each removable on its own. */
@@ -129,8 +127,10 @@ function pickBar(state) {
 function moreMenu(state) {
   const device = state.device.instance;
   const menu = state.menu !== "more" ? "" : `<div class="menu end exports" role="menu">
-    <button type="button" class="quiet drawer-only" data-act="device-details">${t("dev.details")}</button>
-    <hr class="drawer-only">
+    <button type="button" class="${state.liveList ? "tonal" : "quiet"}" data-act="live-list" aria-pressed="${state.liveList}" title="${t("live.hint")}">${t(state.liveList ? "live.on" : "live.off")}</button>
+    <button type="button" class="quiet" data-act="device-details">${t("dev.details")}</button>
+    <button type="button" class="${state.selecting ? "tonal" : "quiet"}" data-act="select-toggle" aria-pressed="${state.selecting}" title="${t("many.selectHint")}">${t("many.select")}</button>
+    <hr>
     <a class="quiet" href="/api/devices/${device}/points.csv" download>CSV</a>
     <a class="quiet" href="/api/devices/${device}/points-priorities.csv" download title="${t("csv.prioritiesHint")}">${t("csv.priorities")}</a>
     ${excelLink(state, `/api/devices/${device}/points.xlsx`, "Excel", [deviceName(state.device)])}
@@ -149,14 +149,27 @@ function moreMenu(state) {
   return `<span class="menu-host"><button type="button" class="quiet" data-act="more-menu" aria-expanded="${state.menu === "more"}">${t("more")}</button>${menu}</span>`;
 }
 
-/** When the values on screen were read: live values need no such word. */
-function readAtChip(state) {
+/** When the values on screen were read, for the title bar: live values need no such word. */
+function readAtFact(state) {
   const readAt = state.readAt[state.device.instance] ?? state.scan.remembered_ms;
   if (!readAt || state.liveList) return "";
   const time = new Date(readAt).toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
   const age = Date.now() - readAt;
-  if (age < OLD_AFTER_MS) return `<span class="chip">${t("read.at", { time })}</span>`;
-  return `<span class="chip warn">${t("read.ago", { time, n: Math.round(age / 60000) })}</span>`;
+  if (age < OLD_AFTER_MS) return h(t("read.at", { time }));
+  return `<span class="old">${h(t("read.ago", { time, n: Math.round(age / 60000) }))}</span>`;
+}
+
+/** The title bar's facts of the open device, in muted text: points, last reading, address, maker. */
+function pointsFacts(state, points) {
+  const device = state.device;
+  const held = points.filter((point) => heldHere(state, point)).length;
+  const count = points.length === 1 ? t("pts.leadOne") : held ? t("pts.leadHeld", { n: points.length, held }) : t("pts.lead", { n: points.length });
+  return [h(count), readAtFact(state), `<span class="mono">${h(device.address)}</span>`, h(deviceMaker(device))].filter(Boolean).join(" · ");
+}
+
+/** What acts on the open device, in the title bar: read it again, and the less used functions. */
+function pointsBar(state) {
+  return `<span class="bar-acts"><button type="button" class="quiet" data-act="reload" title="F5"${state.reading ? " disabled" : ""}>${t("readAgain")}</button>${moreMenu(state)}</span>`;
 }
 
 function toolbar(state, points, also) {
@@ -173,16 +186,11 @@ function toolbar(state, points, also) {
     : "";
   return `<div class="toolbar">
     <button type="button" class="quiet phone-back" data-act="tree-site">← ${t("tab.devices")}</button>
-    <input id="filter" type="search" title="${t("filter.hint")} (f)" placeholder="${t("filter")}" value="${h(state.filter)}" autocomplete="off">
+    <input id="filter" type="search" title="${t("filter.hint")} (Ctrl+F)" placeholder="${t("filter")}" value="${h(state.filter)}" autocomplete="off">
     <span class="seg"${referenceTitle}>${viewButton(state, "all", points.length)}${viewButton(state, "faults", count("faults"), "err")}${viewButton(state, "overridden", count("overridden"), "warn")}${rare}${reference}</span>
-    ${readAtChip(state)}
     <div class="end">
       ${headToolHtml(also)}
       ${typesMenu(state, points)}
-      <button type="button" class="quiet" data-act="reload"${state.reading ? " disabled" : ""}>${t("readAgain")}</button>
-      <button type="button" class="${state.liveList ? "tonal" : "quiet"}" data-act="live-list" aria-pressed="${state.liveList}" title="${t("live.hint")}">${t(state.liveList ? "live.on" : "live.off")}</button>
-      <button type="button" class="${state.selecting ? "tonal" : "quiet"}" data-act="select-toggle" aria-pressed="${state.selecting}" title="${t("many.selectHint")}">${t("many.select")}</button>
-      ${moreMenu(state)}
     </div>
     ${activeFilters(state)}${pickBar(state)}</div>`;
 }
@@ -197,7 +205,8 @@ function pointRow(state, item, inGroup) {
   const wins = state.winners[pointKey(point)];
   const winner = wins ? `<span class="chip accent">${t("chip.priority", { n: wins })}</span>` : "";
   const { words } = parseQuery(state.filter);
-  return `<div class="row points${active}" data-point="${pointKey(point)}" role="option" aria-selected="${Boolean(active)}" title="${h(point.name ?? "")}">
+  const notice = isFault(point) || isOverridden(point, heldHere(state, point)) || has(point, "out of service") ? " notice" : "";
+  return `<div class="row points${active}${notice}" data-point="${pointKey(point)}" role="option" aria-selected="${Boolean(active)}" title="${h(point.name ?? "")}">
     <span class="name${inGroup ? " indent" : ""}">${pickBox(state, point)}${marked(name || objectText(point), words)}${pluginMarksHtml(state, state.device.instance, point.type, point.instance)}</span><span class="desc cut" title="${h(point.description ?? "")}">${marked(point.description ?? "", words)}</span>
     <span class="id mono sub">${point.instance}</span><span class="type mono sub">${typeShort(point.type)}</span>
     <span class="value mono">${valueHtml(point, point.state_texts)}</span><span class="chips">${winner}${chips(point, heldHere(state, point))}${was}${quickHtml(state, point)}</span></div>`;
@@ -242,16 +251,20 @@ function groupRow(state, group, open) {
  * holding only the points shown. */
 function groupsOf(state, points, shown) {
   const passing = new Set(shown);
-  return groupPoints(points, sitePattern(openSiteOf(state)))
+  const groups = state.groupBy === "type" ? groupByObjectType(points) : groupPoints(points, sitePattern(openSiteOf(state)));
+  return groups
     .map((group) => ({ ...group, items: group.items.filter(({ point }) => passing.has(point)) }))
     .filter((group) => group.items.length);
 }
 
-/** A plant part chosen in the tree is one group; a type or a plant view node is already filtered
- * out of the points shown. */
+/** A plant part chosen in the tree is one group; a plant view node is already filtered out of the
+ * points shown. */
 function chosenGroups(state, groups) {
-  const byGroup = state.node && !state.node.startsWith("type:") && !isViewNode(state.node);
-  return byGroup ? groups.filter((group) => group.key === state.node) : groups;
+  if (!state.node || isViewNode(state.node)) return groups;
+  if (state.groupBy !== "type") return groups.filter((group) => group.key === state.node);
+  // grouped by type, the plant part chosen in the tree narrows the points of each group
+  const inNode = new Set(pointsOfNode(state));
+  return groups.map((group) => ({ ...group, items: group.items.filter(({ point }) => inNode.has(point)) })).filter((group) => group.items.length);
 }
 
 /** The groups the list shows, with the points shown in them: for the print view. */
@@ -293,28 +306,21 @@ function readingHtml(state) {
   return `<div class="empty"><p><span class="dot busy"></span> ${h(readingText(state.readProgress))}</p></div>`;
 }
 
-/** What the page is and what to do here, with the count; the device facts are in its details. */
-function pointsLead(state, points) {
-  const held = points.filter((point) => heldHere(state, point)).length;
-  if (points.length === 1) return t("pts.leadOne");
-  return held ? t("pts.leadHeld", { n: points.length, held }) : t("pts.lead", { n: points.length });
-}
-
 export function viewPoints(state, also = null) {
   const device = state.device;
   // while the list is read there is nothing to choose yet: the device facts say where it is read from
   const lead = `${h(deviceMaker(device))} · <span class="mono">#${device.instance} · ${h(device.address)}</span>`;
   if (!state.points) return { title: deviceName(device), lead, html: `<section class="listwrap">${listBorders()}${readingHtml(state)}</section>${deviceDetailHtml(state)}` };
   const points = state.points.filter((point) => point.type !== DEVICE_TYPE);
+  const facts = { title: deviceName(device), lead: pointsFacts(state, points), bar: pointsBar(state) };
   const notes = state.pointNotes.filter((item) => SHOWN_NOTES.includes(item.code)).map((item) => noteStrip(item)).join("");
   const strips = notes || state.error ? `<div class="strips">${errorStrip(state.error)}${notes}</div>` : "";
   const detail = state.selectedPoint ? detailHtml(state) : deviceDetailHtml(state);
-  if (state.compare) return { title: deviceName(device), lead: h(pointsLead(state, points)), html: `${compareHtml(state)}${detail}` };
-  if (state.changeMany) return { title: deviceName(device), lead: h(pointsLead(state, points)), html: `<section class="listwrap">${listBorders()}${changeManyHtml(state, points)}</section>${detail}` };
+  if (state.compare) return { ...facts, html: `${compareHtml(state)}${detail}` };
+  if (state.changeMany) return { ...facts, html: `<section class="listwrap">${listBorders()}${changeManyHtml(state, points)}</section>${detail}` };
   const shown = visiblePoints(state);
   return {
-    title: deviceName(device),
-    lead: h(pointsLead(state, points)),
+    ...facts,
     html: `<section class="listwrap">${listBorders()}${toolbar(state, pointsOfNode(state), also)}${strips}${groupingPanelHtml(state, points)}<div class="rows${points.some((point) => point.description) ? "" : " no-desc"}" data-keep="points" tabindex="0" role="listbox" data-list="points">${listHtml(state, shown, points)}</div></section>
       ${detail}`,
   };

@@ -457,11 +457,14 @@ test("the counts above the list count the chosen plant part, and the list says w
   state.points = [point("A.01/x", 1, "fault"), point("A.01/y", 2), point("B.01/z", 3)];
   state.node = "part:A.01";
   state.readAt[7] = Date.now() - 12 * 60000;
-  const { html } = viewPoints(state);
+  const { html, lead } = viewPoints(state);
   assert.match(html, /data-view="all"[^>]*>[^<]*<span class="n ">2</);
-  assert.match(html, /chip warn">Read .* 12 min ago/);
+  // the time of the last reading stands in the title bar's facts, in the warning colour once old
+  assert.match(lead, /old">Read .* 12 min ago/);
+  assert.doesNotMatch(html, /min ago/);
   state.readAt[7] = Date.now();
-  assert.doesNotMatch(viewPoints(state).html, /min ago/);
+  assert.doesNotMatch(viewPoints(state).lead, /min ago/);
+  assert.match(viewPoints(state).lead, /^3 data points · Read /);
 });
 
 test("axis labels take as many decimals as different values need", () => {

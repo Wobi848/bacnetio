@@ -80,6 +80,15 @@ document.addEventListener("keydown", (event) => {
     window.print();
     return;
   }
+  // as in a desktop program: Ctrl+F goes to the search of the list on screen
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "f") {
+    const field = document.getElementById("filter") ?? document.getElementById("device-filter");
+    if (!field) return;
+    event.preventDefault();
+    field.focus();
+    field.select();
+    return;
+  }
   if (typing() || event.ctrlKey || event.metaKey || event.altKey) return;
   // 1 to 6 lie side by side on the keyboard, 0 sits apart
   if (/^[1-6]$/.test(event.key)) { enter(AREAS[Number(event.key) - 1]); return; }

@@ -57,9 +57,9 @@ export default {
     intro: "A device's data points stand in a list, grouped by plant part where the names are paths, otherwise by kind. The chosen point stands beside it with its value live, who holds it and every property.",
     steps: [
       "Choose the device in the list and press {btn:dev.openPoints}. bacnetio reads its points and shows how far it is.",
-      "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}.",
+      "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}, or with {btn:filter.types}. Ctrl+F goes to the search.",
       "Choose a point: its value follows live, its priorities show who holds it, and every property of the object stands under {btn:act.technical}.",
-      "{btn:more} holds what is used now and then: the exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} and {btn:ref.save}.",
+      "{btn:readAgain} and {btn:more} stand at the top right. {btn:more} holds what is used now and then: {btn:live.off}, {btn:dev.details}, {btn:many.select}, the exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} and {btn:ref.save}.",
     ],
     causes: [
       "Reading takes long: a device without ReadPropertyMultiple, or one on MS/TP, is asked one value at a time.",

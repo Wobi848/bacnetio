@@ -1,13 +1,12 @@
-// The tree beside the table: network, devices (behind their router), and for a device its plant
-// parts and object types. Faults and overrides show on a closed device too.
+// The devices in the navigation pane: devices (behind their router), and for a device its plant
+// parts. Faults and overrides show on a closed device too.
 
 import { DEVICE_TYPE, deviceName, isFault, isHeldEntry, isOverridden, ownObjects } from "./format.js";
-import { groupPoints, sitePattern, typeShort } from "./grouping.js";
+import { groupPoints, sitePattern } from "./grouping.js";
 import { h } from "./html.js";
 import { listGap, listGapChip } from "./list-scan.js";
 import { pluginMarksHtml } from "./plugins.js";
-import { objectTypeName, t } from "./i18n.js";
-import { searchScope } from "./shell.js";
+import { t } from "./i18n.js";
 import { openSiteOf } from "./sites.js";
 import { OUTSIDE, nodePoints, outsidePoints, plantNodes } from "./structure.js";
 
@@ -64,25 +63,16 @@ function plantHtml(state, device, views, objects) {
   return `${headingHtml(t("tree.plant"), "", t("tree.plantHint"))}${rows.join("")}${rest}`;
 }
 
-/** The plant parts, from the device's own views or from its object names, and the object types. */
+/** The plant parts, from the device's own views or from its object names. */
 function childrenHtml(state, device, points) {
-  const isOpen = state.device?.instance === device.instance;
   const objects = (points ?? []).filter((point) => point.type !== DEVICE_TYPE);
   const views = knownViews(state, device);
-  let parts = "";
-  if (views) {
-    parts = plantHtml(state, device, views, objects);
-  } else if (objects.length) {
-    parts = groupPoints(objects, sitePattern(openSiteOf(state))).filter((group) => !group.kind).map((group) =>
-      partHtml(state, device, group.key, 2, group.title, group.items.map(({ point }) => point))).join("");
-  }
-  const counts = new Map();
-  if (points) for (const point of objects) counts.set(point.type, (counts.get(point.type) ?? 0) + 1);
-  else for (const [type, count] of Object.entries(device.objects?.types ?? {})) if (Number(type) !== DEVICE_TYPE) counts.set(Number(type), count);
-  const types = [...counts].sort(([first], [second]) => first - second).map(([type, count]) =>
-    nodeHtml(3, isOpen && state.node === `type:${type}`, `data-act="tree-node" data-device="${device.instance}" data-node="type:${type}"`, `<span class="type mono">${typeShort(type)}</span> ${h(objectTypeName(type))}`, `<span class="count">${count}</span>`));
-  if (state.treeView === "plant") return parts || plantNoteHtml(t(points ? "tree.plantNone" : "tree.plantEmpty"));
-  return types.join("");
+  if (views) return plantHtml(state, device, views, objects);
+  const parts = objects.length
+    ? groupPoints(objects, sitePattern(openSiteOf(state))).filter((group) => !group.kind).map((group) =>
+      partHtml(state, device, group.key, 2, group.title, group.items.map(({ point }) => point))).join("")
+    : "";
+  return parts || plantNoteHtml(t(points ? "tree.plantNone" : "tree.plantEmpty"));
 }
 
 function deviceHtml(state, device) {
@@ -108,10 +98,5 @@ export function treeHtml(state) {
     routed.set(key, [...(routed.get(key) ?? []), device]);
   }
   const behind = [...routed].map(([, list]) => `<div class="node level-1 heading" role="presentation"><span class="label">${t("tree.router", { address: h(list[0].address), network: list[0].network })}</span></div>${list.map((device) => deviceHtml(state, device)).join("")}`).join("");
-  // looks like a button: the way back to the device list was hard to find as a plain line
-  const scope = searchScope(state);
-  const root = nodeHtml(0, !state.device, 'data-act="tree-site" role="button"', `${t("tree.allDevices")}${scope ? ` <span class="sub mono">${h(scope)}</span>` : ""}`, `<span class="count">${devices.length || ""}</span>`);
-  const view = (name, label) => `<button type="button" data-act="tree-view" data-view="${name}" aria-pressed="${state.treeView === name}">${label}</button>`;
-  const views = `<div class="tree-views"><span class="seg">${view("type", t("tree.byType"))}${view("plant", t("tree.plantView"))}</span></div>`;
-  return `<nav class="tree" data-keep="tree" role="tree" aria-label="${t("tree.label")}">${views}${root}${direct.map((device) => deviceHtml(state, device)).join("")}${behind}</nav>`;
+  return `<div class="tree" data-keep="tree" role="tree" aria-label="${t("tree.label")}">${direct.map((device) => deviceHtml(state, device)).join("")}${behind}</div>`;
 }

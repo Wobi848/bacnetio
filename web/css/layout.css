@@ -1,4 +1,4 @@
-/* Layout per window width: phone and narrow windows on top, from 1000 px the sidebar */
+/* Layout per window width: phone and narrow windows on top, from 1000 px the navigation pane */
 
 /* ---------------------------------------------------------------- Narrow windows and phone */
 
@@ -11,6 +11,7 @@
   .side .head-toggle .state { display: block; grid-row: 2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 500; }
   .side .head-toggle .state .dot { margin-right: 6px; vertical-align: 1px; }
   .side .head-toggle .caret { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--muted); }
+  .side-foot { display: contents; }
   .side .head-more { display: none; }
   .side .head-more.open { display: contents; }
   .side .site-search { grid-column: 1 / -1; }
@@ -27,13 +28,12 @@
   .nav-i { display: none; }
   .side .update-note { grid-column: 1 / -1; }
   .side .settings-link .nav-i { display: block; color: inherit; }
-  .pagehead h1, .pagehead p.lead { display: none; }
-  .pagehead { flex-basis: 100%; }
-  .nextbar { padding: 8px 12px; }
-  .nextbar:not(:has(#next, .head-tool.stays)) { display: none; }
+  .pagehead { display: none; }
+  .nextbar { padding: 6px 12px; }
+  .nextbar:not(:has(#next, .head-tool.stays, .bar-acts)) { display: none; }
   #next { flex: 1; justify-content: center; }
   /* the page head keeps only the next step; its tool button moves to the toolbar (PageHead) */
-  .next-acts { flex: 1; }
+  .next-acts { flex: 1; justify-content: flex-end; }
   .next-acts .head-tool:not(.stays) { display: none; }
   button, select, input, a.button, a.quiet { height: 36px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: auto; }
@@ -90,8 +90,7 @@
 
 @media (min-width: 1000px) {
   /* the widths follow the window; a width the user dragged comes in as a variable (panels.js) */
-  body { grid-template-rows: minmax(0, 1fr); grid-template-columns: var(--side-width, 232px) minmax(0, 1fr); }
-  .workspace { grid-template-columns: var(--tree-width, clamp(200px, 16vw, 300px)) minmax(0, 1fr); }
+  body { grid-template-rows: minmax(0, 1fr); grid-template-columns: var(--side-width, 264px) minmax(0, 1fr); }
   .tree { display: block; }
   .resize { display: block; }
   /* The sidebar is dark in both themes: so it separates from the content at first sight.
@@ -104,7 +103,7 @@
     --accent: #8ea8ff; --accent-strong: #b0c2ff; --accent-ink: #0a1230; --accent-soft: #1e2c55;
     --brand: #8ea8ff; --ok: #8fdb52; --ok-soft: #1f3313; --warn: #f0a548; --warn-soft: #33240f; --err: #ff8378; --err-soft: #3b1815;
     position: relative; z-index: 30;
-    display: flex; flex-direction: column; gap: 16px; padding: 12px;
+    display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
     background: var(--surface); border-right: 1px solid var(--line);
   }
   /* the dark sidebar's accent follows the chosen accent colour */
@@ -115,13 +114,16 @@
   :root[data-background="grey"] .side, :root[data-background="graphite"] .side { --surface: #0c0d0f; --bg: #131416; --sunken: #1b1d20; --line: #26282c; --line-strong: #5f636b; --text: #ececee; --muted: #adb0b8; color: #ececee; }
   :root[data-background="black"] .side { --surface: #000000; --bg: #0b0b0d; --sunken: #141416; --line: #232327; --line-strong: #5a5a63; --text: #f0f0f2; --muted: #a9a9b2; color: #f0f0f2; }
   :root[data-background="warm"] .side { --surface: #1a1610; --bg: #211c15; --sunken: #2a241b; --line: #3a3226; --line-strong: #7a6d5a; --text: #f1ece4; --muted: #b9ae9d; color: #f1ece4; }
+  /* the devices as a tree between the first area and the others take what the window leaves */
   .side .tabs { flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; }
-  .side .tabs a { height: 38px; color: var(--text); font-weight: 500; }
+  .side .tabs a { flex: none; height: 32px; color: var(--text); font-weight: 500; }
+  .side .tree + a { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
+  .side-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   /* the page you are on: a bar, a light ground and the icon in the accent, seen at once but not
      filled, so the page's next step stays the one filled thing (SidebarNav, concept-hierarchy.md) */
   .side .tabs a[aria-current="page"], .side .tabs a[aria-current="page"]:hover { color: var(--text); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); font-weight: 650; }
   .side .tabs a[aria-current="page"] .nav-i { color: var(--accent); }
-  .side .settings-link { width: 100%; justify-content: flex-start; }
+  .side .settings-link { width: 100%; min-width: 0; justify-content: flex-start; }
   .side .settings-link[aria-current="page"], .side .settings-link[aria-current="page"]:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
   .side .settings-link[aria-current="page"] .nav-i { color: var(--accent); }
   .side .menu { left: calc(100% + 8px); top: 0; }
@@ -131,5 +133,5 @@
 
 /* from 1200 px the details stand beside the list instead of covering it */
 @media (min-width: 1200px) {
-  .workspace { grid-template-columns: var(--tree-width, clamp(200px, 16vw, 300px)) minmax(0, 1fr) var(--detail-width, clamp(300px, 24vw, 420px)); }
+  .workspace { grid-template-columns: minmax(0, 1fr) var(--detail-width, clamp(300px, 24vw, 420px)); }
 }

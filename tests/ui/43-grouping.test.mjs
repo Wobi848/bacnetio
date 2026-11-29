@@ -30,5 +30,19 @@ export default {
     await page.waitForSelector(".grouping-panel", { state: "detached" });
     await page.waitForSelector(".row.group[data-group='kind:inputs']");
     assert.equal(await page.locator(".row.group[data-group='part:Room temp']").count(), 0);
+    // by object type, from the same panel: one group per type, kept over a reload
+    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=grouping-edit]");
+    await page.click("[data-act=group-by][data-by=type]");
+    await page.waitForSelector(".row.group[data-group^='bytype:']");
+    assert.equal(await page.locator(".row.group[data-group^='kind:']").count(), 0);
+    const first = await page.textContent(".row.group[data-group^='bytype:'] .name");
+    assert.match(first, /Analog input/);
+    await page.reload();
+    await page.waitForSelector(".row.group[data-group^='bytype:']");
+    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=grouping-edit]");
+    await page.click("[data-act=group-by][data-by=plant]");
+    await page.waitForSelector(".row.group[data-group='kind:inputs']");
   },
 };

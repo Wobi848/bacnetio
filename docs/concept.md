@@ -103,7 +103,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 
 | Function | Place | Test |
 | --- | --- | --- |
-| Choose the network adapter | sidebar, *Search settings*: the adapter by name and address; an empty device list offers it too | `ui/14-details`, `ui/33-adapters`, `interfaces.rs` |
+| Choose the network adapter | navigation pane, *Search settings*: the adapter by name and address; an empty device list offers it too | `ui/14-details`, `ui/33-adapters`, `interfaces.rs` |
 | Search: Who-Is and every address asked directly, at the same time | workspace, next step; while values are held a tool beside it, on a phone in the toolbar | `ui/01-search`, `ui/03-write`, `scan.rs` |
 | Devices appear while the search runs, names read at once | table of the site | `scan.rs` (`devices_show_while_the_scan_runs`) |
 | Search for devices: Who-Is, sweep, names, vendors, models, networks and routers, then it stops; no object lists by default | table of the site | `narrowed_search.rs` (`a_search_ends_without_the_object_lists_unless_asked`), `ui/52-narrow-search` |
@@ -111,28 +111,28 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | A list not read by the search shows *not read* in *Objects* and is not offline, neither in the tree nor in the problems | table of the site, *Objects*; tree; *Site problems* | `ui/52-narrow-search`, `web/narrowing.test.js` |
 | Read the object lists of all devices or of the chosen one after the search, in the background: 8 at a time over BACnet/IP, one at a time on each MS/TP bus; progress in the status bar and in *Objects*; stop after the requests in flight; the next run goes on where each list stopped; kept with the site | table of the site, *Read object lists …*; status bar | `list_runs.rs` (`one_run_reads_every_list_and_the_site_keeps_them`, `behind_one_mstp_router_one_list_is_read_at_a_time`, `a_stopped_run_goes_on_where_each_list_stopped`, `a_stop_keeps_the_answer_of_the_request_in_flight`), `ui/55-read-object-lists` |
 | Opening a device while the run reads its list reads the list first, from where the run got to | table of the site | `list_runs.rs` (`a_device_opened_during_the_run_reads_its_list_first`) |
-| Plant subnet (VPN), BBMD, port, device ID range (BACnet/IP) | sidebar, *Search settings* | `ui/04-reload`, `bbmd.rs`, `scan.rs` (range) |
-| Timeout and retries for every search and per device, kept with the site | sidebar, *Search settings*; device details, *Waiting for answers* | `ui/52-timeouts`, `read.rs` (`a_slow_device_is_read_with_a_longer_timeout_of_its_own`, retries), `web/waiting.test.js` |
-| Narrowed search: networks (numbers and ranges such as `166, 170-175`, up to 64, one Who-Is each; `network` with one number stays), one IP or router, a device ID range; it adds to the site | sidebar, *Search settings*, *Only networks*; the strip above the list | `ui/52-narrow-search`, `narrowed_search.rs` (`two_networks_reach_only_the_devices_on_them`, `a_search_of_several_networks_adds_to_the_site`, `a_narrowed_search_is_checked_before_it_starts`), `web/narrowing.test.js` |
-| Choose BACnet/IP or MS/TP (RS-485) | sidebar, *Search settings*, first row (not on Android) | `ui/37-mstp` |
+| Plant subnet (VPN), BBMD, port, device ID range (BACnet/IP) | navigation pane, *Search settings* | `ui/04-reload`, `bbmd.rs`, `scan.rs` (range) |
+| Timeout and retries for every search and per device, kept with the site | navigation pane, *Search settings*; device details, *Waiting for answers* | `ui/52-timeouts`, `read.rs` (`a_slow_device_is_read_with_a_longer_timeout_of_its_own`, retries), `web/waiting.test.js` |
+| Narrowed search: networks (numbers and ranges such as `166, 170-175`, up to 64, one Who-Is each; `network` with one number stays), one IP or router, a device ID range; it adds to the site | navigation pane, *Search settings*, *Only networks*; the strip above the list | `ui/52-narrow-search`, `narrowed_search.rs` (`two_networks_reach_only_the_devices_on_them`, `a_search_of_several_networks_adds_to_the_site`, `a_narrowed_search_is_checked_before_it_starts`), `web/narrowing.test.js` |
+| Choose BACnet/IP or MS/TP (RS-485) | navigation pane, *Search settings*, first row (not on Android) | `ui/37-mstp` |
 | Serial ports, USB adapters first with their name | *Search settings* with MS/TP | `mstp.rs` (`usb_adapters_come_first`), `ui/37-mstp`, `api.rs` |
 | Listen to an MS/TP trunk without sending: speed, stations, a free address | *Search settings* with MS/TP, *Listen to the trunk* | `tests/mstp.rs`, `mstp.rs`, `ui/37-mstp` |
 | Join an MS/TP trunk and search it; refused before listening, at another speed or an address in use | *Search settings* with MS/TP, *Join the trunk and search*; *Search again* | `tests/mstp.rs` (`joining_a_trunk_finds_its_device_and_reads_it`), `mstp.rs` (`joining_needs_…`), `ui/38-mstp-join` |
-| Leave the trunk; asks first while values are held; joining and leaving logged | sidebar head while on a trunk; *Written* log | `ui/38-mstp-join` |
+| Leave the trunk; asks first while values are held; joining and leaving logged | navigation pane head while on a trunk; *Written* log | `ui/38-mstp-join` |
 | A value held on a trunk, after a restart: its address shown, releasing asks to join the trunk first | *Held by you* | `session.rs` (`a_device_is_reached_only_over_the_link_it_was_written_on`), `ui/39-mstp-held` |
 | Read, write, release, COV over MS/TP | as on IP | `tests/mstp.rs` (`writing_releasing_and_cov_reports_work_over_the_trunk`), `ui/38-mstp-join` |
 | Choose BACnet/SC; the hub and the site's three files, each checked in words; a file's password | *Search settings* with BACnet/SC | `sc_files.rs`, `sc_certificates.rs`, `ui/50-sc` |
 | Connect to an SC hub and search it; why it failed in words | *Search settings* with BACnet/SC, *Connect to the hub and search*; *Search again* | `tests/sc.rs`, `ui/50-sc` |
 | Read, write, release over SC; a value held on an SC device released only over SC | as on IP; *Held by you* | `tests/sc.rs`, `session.rs` (`a_device_is_reached_only_over_the_link_it_was_written_on`), `ui/50-sc` |
-| Leave the SC network; asks first while values are held; connecting and leaving logged | sidebar head while on an SC network; *Written* log | `ui/50-sc` |
-| A site found on SC remembers its hubs and opens with them in the search settings | the site field in the sidebar, *Search settings* | `ui/50-sc`, `site.rs` (file compatibility) |
-| A failover hub taken when the primary does not answer; connecting again by itself; the state of the hub connection | *Search settings* with BACnet/SC; sidebar head and status bar | `tests/sc.rs` (`the_failover_hub_takes_over_…`), `ui/50-sc` |
+| Leave the SC network; asks first while values are held; connecting and leaving logged | navigation pane head while on an SC network; *Written* log | `ui/50-sc` |
+| A site found on SC remembers its hubs and opens with them in the search settings | the site field in the navigation pane, *Search settings* | `ui/50-sc`, `site.rs` (file compatibility) |
+| A failover hub taken when the primary does not answer; connecting again by itself; the state of the hub connection | *Search settings* with BACnet/SC; navigation pane head and status bar | `tests/sc.rs` (`the_failover_hub_takes_over_…`), `ui/50-sc` |
 | The SC files kept for the next start, the key protected | data folder `sc/` | `sc_store.rs`, `ui/50-sc` (reload) |
 | Forget the SC key; the certificates stay | *Settings*, card *BACnet/SC key* | `ui/51-sc-key` |
 | The capture records nothing on SC and says so | *Settings*, card *Capture for Wireshark* | `ui/51-sc-key` |
 | BBMD tables read (BDT and FDT), never written; a device that is none says so | device details, *BBMD tables* | `ui/24-bbmd`, `tests/bbmd.rs` (both tables, no BBMD), `web/ui.test.js` |
 | Device by IP address | table of the site, toolbar, *Device by IP …* (BACnet/IP only, not on a trunk or an SC network) | `ui/10-locate`, `ui/38-mstp-join`, `ui/50-sc` |
-| Routers and the networks behind them | tree and strips above the table | `scan.rs` (routers) |
+| Routers and the networks behind them | navigation pane (tree) and strips above the table | `ui/12-workspace`, `scan.rs` (routers) |
 | Diagnosis in plain words (firewall, port taken, link-local, duplicates …) | strips above the table | `diagnosis.rs`, `scan.rs` (taken port) |
 | Device list as CSV | table of the site, toolbar, *CSV* | `ui/13-exports`, `export.rs` |
 | Device facts (vendor, firmware, protocol, clock …) | details of the chosen device | `ui/09-device` |
@@ -141,17 +141,20 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Request log of a reading | device details, *Show request log* | `ui/16-requests`, `read.rs` |
 | Send one ReadProperty by hand: answer, refusal or none, time taken | device details, *Send one ReadProperty* | `ui/53-read-one-property`, `api.rs` (`one_read_property_by_hand_says_what_the_device_did`), `web/single-read.test.js` |
 | Hint for a device that answers the search but not requests: longer timeout, smaller requests, the router | device details, *Site problems* | `ui/54-no-answer-hint`, `web/no-answer.test.js`, `object_list_scan.rs`, `details.rs` |
-| Group points by module (path names) or kind; plant parts and types in the tree | table of a device, tree | `ui/02-points`, `web/ui.test.js` |
-| Plant view from the device's own Structured View objects (type 29, Subordinate_List), nested, with what no view holds; names group where a device has none | tree, table of a device | `ui/23-plant`, `web/ui.test.js`, `tests/structure.rs`, `structure.rs` (decoding) |
-| Search points; filter faults, overrides, changes, object type | table of a device, toolbar | `ui/02-points`, `ui/18-sort-filter`, `web/ui.test.js` |
+| Group points by module (path names) or kind, or by object type; plant parts in the tree | table of a device, navigation pane; by type: *More → Grouping …*, remembered | `ui/02-points`, `ui/12-workspace`, `ui/43-grouping`, `web/ui.test.js` |
+| Plant view from the device's own Structured View objects (type 29, Subordinate_List), nested, with what no view holds; names group where a device has none | navigation pane, table of a device | `ui/23-plant`, `web/ui.test.js`, `tests/structure.rs`, `structure.rs` (decoding) |
+| Search points; filter faults, overrides, changes, object type | bar above the list: search (Ctrl+F or `f`), views, *Object types ▾* (tick box and count per type) | `ui/02-points`, `ui/18-sort-filter`, `web/ui.test.js` |
 | Object list with description and ID in columns of their own, search marked | table of a device | `ui/25-object-list` |
 | Object list of one device read on its own: progress, pause between requests, stop (after the request in flight), continue after the last entry, read again; a complete list stays while it is read again; small from the start on MS/TP | device details, *Object list* | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
-| Live values in the list, only for the rows on screen | table of a device, *Live values* | `ui/25-object-list` |
-| Tree by type or by plant, remembered | above the tree | `ui/12-workspace`, `ui/23-plant` |
+| Live values in the list, only for the rows on screen | table of a device, *More → Live values* | `ui/25-object-list` |
+| Object types: the choice of the tree *by type* or *by plant*, remembered, and the type nodes under a device | by type: *Object types ▾* above the list; by plant: the navigation pane; the list grouped by type: *More → Grouping …*, remembered | `ui/12-workspace`, `ui/23-plant`, `ui/43-grouping`, `ui/18-sort-filter` |
 | Open or close all groups | table of a device, *More …* | `ui/25-object-list` |
 | Sort devices and points by any column | column heads | `ui/18-sort-filter`, `web/ui.test.js` |
 | Multi-state values by their state texts | table, details, write field | `ui/02-points`, `read.rs` |
-| Read the device again | table of a device, toolbar, *Read again* | `ui/14-details` |
+| Read the device again | title bar, *Read again* | `ui/14-details` |
+| Time of the last reading of the device | chip under the views | title bar, in the facts beside the device name | `ui/02-points`, `web/ui.test.js` |
+| Device data (facts, alarms, request log, commands, BBMD tables, clock, ID) without a point chosen | right column | click on the device in the navigation pane; *More → Device data* | `ui/09-device`, `ui/14-details` |
+| Page title, facts of the page, the next step | page head of two lines | title bar of one line; the sentence of explanation stays in the empty states and the help | `ui/27-layout`, `ui/49-help` |
 | Point list as CSV | table of a device, toolbar, *CSV* | `ui/13-exports`, `export.rs` |
 | Point list as EDE file | table of a device, toolbar, *EDE* | `ui/13-exports`, `ede.rs` |
 | EDE state text file, per device and for all | table of a device, toolbar, table of the site, toolbar | `ui/13-exports`, `ede.rs` |
@@ -161,7 +164,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Own grouping pattern per site, with a preview; kept with the site and over a new search | table of a device, *More → Grouping …* | `ui/43-grouping`, `tests/web/grouping.test.js`, `site.rs` (`a_grouping_pattern_stays_with_its_site`) |
 | Compare two devices by point name: differences, only left, only right; read both again | table of a device, *More → Compare with …* | `ui/41-compare`, `tests/web/compare.test.js` |
 | Capture bacnetio's own traffic and save it as pcapng for Wireshark, MS/TP with every frame on the line | *Settings*, card *Capture for Wireshark*; status bar while it runs | `tests/capture.rs`, `tests/mstp.rs` (`a_capture_on_a_trunk_holds_whole_frames`), `pcap.rs`, `ui/42-capture` |
-| Choose points and change one property of all at once: present value with priority, release, out of service, COV increment, description, alarm limits; behind the unlock, one more question, each write logged and held | table of a device, *Select*, *Change selected …* | `tests/web/change-many.test.js`, `ui/44-change-many` |
+| Choose points and change one property of all at once: present value with priority, release, out of service, COV increment, description, alarm limits; behind the unlock, one more question, each write logged and held | table of a device, *More → Choose several*, *Change selected …* | `tests/web/change-many.test.js`, `ui/44-change-many` |
 | Point list as CSV with the winning priority and set slots | table of a device, toolbar, *CSV with priorities* | `ui/13-exports`, `export.rs` |
 | Active alarms of a device (GetEventInformation) | device details | `ui/09-device`, `alarms.rs` (test) |
 | Save a reference, show what changed since | table of a device, toolbar | `ui/06-reference`, `reference.rs` |
@@ -179,10 +182,10 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Values still held, release one or all, also after a restart | *Held by you*, status bar | `ui/03-write`, `storage.rs` |
 | Log of every write, release and clock setting; refused ones with the reason; as CSV | *Held by you*, *Export log (CSV)* | `ui/03-write`, `ui/09-device`, `ui/21-tools`, `export.rs` |
 | Warning before closing while values are held; *Leave the site* offers to release them | browser, *Held by you* | `ui/15-leaving`, `ui/20-site` |
-| The site at a glance: tree with marks, next step | workspace | `ui/12-workspace` |
+| The site at a glance: navigation pane with marks, next step | workspace | `ui/12-workspace` |
 | Language and theme, following the system | settings | `ui/07-settings` |
 | Keys `1`–`6`, `/`, `?`, arrows, Enter, Escape | everywhere; the overview in *Help → Keys*, reached from *Settings* too | `ui/11-keys`, `ui/49-help` |
-| Help: guides for the usual tasks with the interface's button names, each leading to its first step | sidebar under *Settings*, key `?` (concept-help.md) | `web/help.test.js`, `ui/49-help` |
+| Help: guides for the usual tasks with the interface's button names, each leading to its first step | navigation pane under *Settings*, key `?` (concept-help.md) | `web/help.test.js`, `ui/49-help` |
 | A reload keeps area, devices, open device, settings | browser | `ui/04-reload` |
 | Last search and points read stay after a restart, marked as remembered | devices, data points | `ui/17-site-memory`, `site.rs` (test) |
 | Only pages of this bacnetio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
@@ -193,7 +196,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Quit by closing the console; on Windows a double-click start minimises it once the window shows the page | console | `server/console.rs` (once, at the first page); minimising by hand on Windows |
 | Warning before a write or release that would not act | point details | `ui/19-priorities` |
 | Problems across the devices read: faults, alarms, overrides, out of service, object lists incomplete or not read; read all devices | *Site problems* | `ui/20-site`, `ui/53-object-list-scan` |
-| Search across the site | sidebar | `ui/20-site` |
+| Search across the site | navigation pane | `ui/20-site` |
 | Stop a running search or reading | status bar | `ui/26-stop` |
 | Watch list: points across devices with live values | *Watch list* | `ui/20-site` |
 | Change a device's ID, after the unlock, logged, with the search following | device details | `ui/21-tools`, the field checklist for a device that allows it |

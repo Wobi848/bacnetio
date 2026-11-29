@@ -24,7 +24,6 @@ export default {
     await open(page, base);
     await searchInUi(page, 3);
     await openDevice(page, "AHU-01");
-    await page.click("button[data-act=tree-view][data-view=plant]");
     await page.waitForSelector(".node[data-node='view:1']", { timeout: 20000 });
     const nodes = await page.$$eval(".tree .node[data-node^='view:'] .label", (cells) => cells.map((cell) => cell.textContent));
     assert.deepEqual(nodes, ["AHU-01 plant", "Air handling", "Rooms", "Not in the plant view"]);
@@ -63,7 +62,7 @@ export default {
     // a device read but without a plant view or path names says so in the plant tree, whole
     await openDevice(page, "Commands-01");
     const note = page.locator(".tree .tree-note");
-    assert.match(await note.textContent(), /^No plant parts: .* All its objects are under By type\.$/);
+    assert.match(await note.textContent(), /^No plant parts: .* Use Object types above the list to narrow by type\.$/);
     assert.ok(await note.evaluate((element) => element.scrollWidth <= element.clientWidth), "not cut off");
   },
 };

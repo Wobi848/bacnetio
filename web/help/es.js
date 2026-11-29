@@ -57,9 +57,9 @@ export default {
     intro: "Los puntos de datos de un dispositivo están en una lista, agrupados por parte de la instalación cuando los nombres son rutas, si no por tipo. El punto elegido aparece al lado con su valor en vivo, quién lo mantiene y todas sus propiedades.",
     steps: [
       "Elija el dispositivo en la lista y pulse {btn:dev.openPoints}. bacnetio lee sus puntos y muestra cuánto lleva.",
-      "Encuentre puntos con {btn:filter}, o muestre solo algunos con las vistas, como {btn:view.faults} o {btn:view.overridden}.",
+      "Encuentre puntos con {btn:filter}, o muestre solo algunos con las vistas, como {btn:view.faults} o {btn:view.overridden}, o con {btn:filter.types}. Ctrl+F va a la búsqueda.",
       "Elija un punto: su valor se actualiza en vivo, sus prioridades muestran quién lo mantiene, y en {btn:act.technical} están todas las propiedades del objeto.",
-      "{btn:more} contiene lo que se usa de vez en cuando: las exportaciones, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} y {btn:ref.save}.",
+      "{btn:readAgain} y {btn:more} están arriba a la derecha. {btn:more} contiene lo que se usa de vez en cuando: {btn:live.off}, {btn:dev.details}, {btn:many.select}, las exportaciones, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} y {btn:ref.save}.",
     ],
     causes: [
       "La lectura tarda: a un dispositivo sin ReadPropertyMultiple, o en MS/TP, se le pregunta un valor cada vez.",

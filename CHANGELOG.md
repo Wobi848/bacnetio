@@ -6,6 +6,20 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- One navigation pane instead of two columns: the dark pane on the left holds the site field, the search across the
+  site, the devices as a tree (routers and their networks, the plant parts of a device under it, problem counts), then
+  *Site problems*, *Watch list*, *Recording* and *Held by you*, and *Settings* and *Help* last; the separate tree
+  column is gone and the list gets its width. The tree's choice *By type / Plant* is gone too: the plant parts stand in
+  the navigation, the types are the menu *Object types ▾* above the list (a tick box and a count per type), and the list
+  can be grouped by object type under *More → Grouping …* (kept in this browser). The keys 1 to 6 are unchanged.
+- The page head of two lines is a title bar of one line: the title, the facts beside it in muted text (for a device the
+  number of points, the time of its last reading, the address, vendor and model) and *Read again* and *More …* on the
+  right. The sentence of explanation left the head of the device list and the point list. Above the point list stand
+  only its search (*Ctrl+F* focuses it, as `f` does), the views and *Object types ▾*; *Live values* moved into *More …*,
+  next to *Device data* (the device's own data in the right column) and *Choose several* (formerly *Select*).
+- The point list is quieter: names and values in normal weight, bold only for a point in fault, overridden or out of
+  service; groups are a line of muted text with their count instead of grey bars; the row lines are hair-thin and the
+  name column takes the free width.
 - A point's details follow the order of the work: the last segment of the object name large (the rest of the path
   small below it, and *Copy name*), then the value with its state chips, then one row of actions: *Change value*
   (filled, only for a writable point; the unlock and the confirmation are as before), *Watch* and *Record* (they stood

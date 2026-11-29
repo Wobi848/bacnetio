@@ -255,9 +255,9 @@ the details), each step a branch of its own with tests and screenshots at 1366 a
 dark, then 390:
 
 1. ~~Details (3.2): `web/point-detail.js`, `web/css/list.css`, texts.~~ Built.
-2. One navigation pane, the title bar, the point list bar and a quiet list (3.0, 3.1, 2.2):
+2. ~~One navigation pane, the title bar, the point list bar and a quiet list (3.0, 3.1, 2.2):
    `web/shell.js`, `web/tree.js`, `web/workspace.js`, `web/points.js`, `web/css/layout.css`,
-   `web/css/list.css`, texts.
+   `web/css/list.css`, texts.~~ Built.
 3. Selection, context menu, keys, pointer (2.2): `web/keys.js`, `web/points.js`, `web/devices.js`,
    `web/tree.js`, a new `web/context-menu.js`, `web/change-many*.js`.
 4. Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,

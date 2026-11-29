@@ -1,6 +1,6 @@
 import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
 
-// Device list, point list and recording download as CSV.
+// Device list, point list and recording download as CSV; the point list's exports are under More … in the title bar.
 async function download(page, selector) {
   // the device list has its export menu, the point list keeps its exports under "More …"
   if (!(await page.$(selector))) await page.click("button[data-act=export-menu], button[data-act=more-menu]");
@@ -20,14 +20,14 @@ export default {
     assert.match(devices.text, /AHU-01/);
     assert.match(devices.text, /DDC4000_#21/);
     await openDevice(page, "AHU-01");
-    const points = await download(page, ".toolbar a[href$='points.csv']");
+    const points = await download(page, ".nextbar a[href$='points.csv']");
     assert.equal(points.name, "device-1001.csv");
     assert.match(points.text, /Heating valve/);
-    const ede = await download(page, ".toolbar a[href$='points.ede.csv']");
+    const ede = await download(page, ".nextbar a[href$='points.ede.csv']");
     assert.equal(ede.name, "AHU-01_EDE.csv");
     assert.match(ede.text, /^#Engineering-Data-Exchange/);
     assert.match(ede.text, /1001_Heating valve;1001;Heating valve;1;1;/);
-    const states = await download(page, ".toolbar a[href$='points.ede-states.csv']");
+    const states = await download(page, ".nextbar a[href$='points.ede-states.csv']");
     assert.equal(states.name, "AHU-01_StateTexts.csv");
     assert.match(states.text, /^#Reference Number;/);
     assert.match(ede.text, /Operating mode;19;\d+;[^\r\n]*;Y;;;;\d+;/);
@@ -37,7 +37,7 @@ export default {
     assert.match(states.text, new RegExp(`\\n${fanText};Off;On\\r?\\n`));
     // the priority that wins now and every set slot, read from the device
     await api("devices/1001/objects/1/1/write", "POST", { value: "40", priority: 8 });
-    const held = await download(page, ".toolbar a[href$='points-priorities.csv']");
+    const held = await download(page, ".nextbar a[href$='points-priorities.csv']");
     await api("devices/1001/objects/1/1/release", "POST", { priority: 8 });
     assert.equal(held.name, "device-1001-priorities.csv");
     assert.match(held.text, /Winning priority;Set priorities/);

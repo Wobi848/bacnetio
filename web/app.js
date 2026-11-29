@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { pollScan } from "./device-actions.js";
 import { loadSitePoints, loadSites, renameSite } from "./site-actions.js";
 import { resumeRun } from "./list-scan-actions.js";
-import { loadMemory, loadPriorityGrid, loadPropertyNames, loadTreeView, loadWatch } from "./memory.js";
+import { loadMemory, loadPriorityGrid, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
 import { installColumns } from "./columns.js";
 import { installPanels } from "./panels.js";
 import { installDragToggle } from "./drag-toggle.js";
@@ -73,7 +73,7 @@ async function start() {
   // default, it counts only when turned on (concept-search-stages.md section 5)
   delete state.settings.objectLists;
   state.watch = loadWatch();
-  state.treeView = loadTreeView();
+  state.groupBy = loadGroupBy();
   state.propertyNames = loadPropertyNames();
   state.priorityGrid = loadPriorityGrid();
   state.area = areaOfHash(location.hash);

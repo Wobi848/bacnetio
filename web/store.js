@@ -88,11 +88,11 @@ export const state = {
   sitePoints: {},
   /** Alarm messages devices sent by themselves. */
   events: [],
-  /** The tree shows a device's objects by "type" or by "plant" part. */
-  treeView: "type",
-  /** Devices whose types the tree shows without their being open. */
+  /** The point list groups by "plant" part or by object "type" (More → Grouping …). */
+  groupBy: "plant",
+  /** Devices whose plant parts the tree shows without their being open. */
   treeOpen: {},
-  /** The node of the open device the table shows: "part:…", "kind:…", "view:…", "type:…", or null for all. */
+  /** The node of the open device the table shows: "part:…", "kind:…", "view:…", or null for all. */
   node: null,
   /** The plant view a device carries itself (Structured View objects), by device ID. */
   structure: {},

@@ -56,9 +56,9 @@ export default {
     intro: "Die Datenpunkte eines Geräts stehen in einer Liste, nach Anlageteil gruppiert, wo die Namen Pfade sind, sonst nach Art. Der gewählte Punkt steht daneben, mit seinem Wert live, wer ihn hält und allen Eigenschaften.",
     steps: [
       "Das Gerät in der Liste wählen und {btn:dev.openPoints} drücken. bacnetio liest seine Punkte und zeigt, wie weit es ist.",
-      "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}.",
+      "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}, oder mit {btn:filter.types}. Strg+F springt in die Suche.",
       "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und unter {btn:act.technical} stehen alle Eigenschaften des Objekts.",
-      "Unter {btn:more} steht, was man ab und zu braucht: die Exporte, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} und {btn:ref.save}.",
+      "{btn:readAgain} und {btn:more} stehen oben rechts. Unter {btn:more} steht, was man ab und zu braucht: {btn:live.off}, {btn:dev.details}, {btn:many.select}, die Exporte, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} und {btn:ref.save}.",
     ],
     causes: [
       "Das Lesen dauert lange: Ein Gerät ohne ReadPropertyMultiple oder eines am MS/TP wird Wert für Wert gefragt.",

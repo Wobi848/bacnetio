@@ -1,4 +1,4 @@
-// The workspace: the tree of the site, the table of what is chosen in it, and the details beside.
+// The workspace: the table of what is chosen in the tree of the navigation pane, and the details beside.
 // With no device open, the table is the device list; with one open, its points.
 
 import { viewDevices } from "./devices.js";
@@ -6,9 +6,8 @@ import { t } from "./i18n.js";
 import { releaseLabel } from "./log.js";
 import { viewPoints } from "./points.js";
 import { viewPrint } from "./print.js";
-import { treeHtml } from "./tree.js";
 
-/** The one next step of the page head. */
+/** The one next step of the title bar. */
 export function nextStep(state) {
   if (state.held.length) {
     return { act: "go", data: ' data-area="log"', label: releaseLabel(state.held.length) };
@@ -38,5 +37,5 @@ export function viewWorkspace(state) {
   if (state.printing && state.device && state.points) return viewPrint(state);
   const also = searchBeside(state);
   const inner = state.device ? viewPoints(state, also) : viewDevices(state, also);
-  return { ...inner, next: nextStep(state), also, html: `<div class="workspace">${treeHtml(state)}${inner.html}</div>` };
+  return { ...inner, next: nextStep(state), also, html: `<div class="workspace">${inner.html}</div>` };
 }

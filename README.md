@@ -24,12 +24,14 @@ running; it quits when its console is closed. Started by double click on Windows
 minimised to the taskbar once the window shows the page. Further flags: `--web-port`, and
 `--data-dir` for the write log, recording backup and references.
 
-The interface follows mbusio's: a sidebar with the adapter, the search settings and the areas and a
-search across the site, a page head with the one next step, a tree, table and details side by side,
+The interface follows mbusio's: a navigation pane with the site, the search settings, a search across the
+site, the devices as a tree and the areas, a title bar of one line with the one next step, table and details side by side,
 a status bar, light and dark theme, the system's language (English, German, French, Italian or
 Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
 
-- **Workspace**: the tree of the site beside the table of what is chosen in it, and its details. With
+- **Workspace**: the devices in the navigation pane beside the table of what is chosen in them, and its details. A device's
+  title bar names its points, the time of the last reading, address and vendor, with *Read again* and *More …*; the list
+  has its search (Ctrl+F), the views and *Object types ▾*, and can be grouped by object type under *More → Grouping …*. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
   device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. Large or
   slow sites are searched in parts: *Only networks* (numbers and ranges such as `166, 170-175`, up to 64 networks behind

@@ -13,7 +13,7 @@ export function loadMemory() {
 
 const WATCH_KEY = "bacnetio.watch";
 
-const TREE_VIEW_KEY = "bacnetio.treeView";
+const GROUP_BY_KEY = "bacnetio.groupBy";
 const PROPERTY_NAMES_KEY = "bacnetio.propertyNames";
 const PRIORITY_GRID_KEY = "bacnetio.priorityGrid";
 
@@ -35,9 +35,9 @@ function saveChoice(key, value) {
   }
 }
 
-/** Which view the tree shows: by object type, unless plant parts were chosen. */
-export const loadTreeView = () => loadChoice(TREE_VIEW_KEY, ["type", "plant"]);
-export const saveTreeView = (view) => saveChoice(TREE_VIEW_KEY, view);
+/** What the point list groups by: plant parts, unless object types were chosen. */
+export const loadGroupBy = () => loadChoice(GROUP_BY_KEY, ["plant", "type"]);
+export const saveGroupBy = (groupBy) => saveChoice(GROUP_BY_KEY, groupBy);
 
 /** Whether the properties show plain words or the BACnet names. */
 export const loadPropertyNames = () => loadChoice(PROPERTY_NAMES_KEY, ["plain", "bacnet"]);

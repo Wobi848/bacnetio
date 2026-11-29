@@ -90,6 +90,24 @@ export default {
         }
       }
     }
+    // the laptop screen: the first point high up and the list wide with the details open
+    await page.evaluate(() => {
+      localStorage.setItem("bacnetio.language", "en");
+      localStorage.setItem("bacnetio.theme", "light");
+    });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto(`${base}/?laptop#/workspace`);
+    await page.waitForSelector(".row[data-point]");
+    await page.click(".row[data-point]:has-text('Zuluft_Temperatur')");
+    await page.waitForSelector(".detail .big");
+    const first = await page.locator(".row[data-point]").first().boundingBox();
+    if (first.y > 180) found.push(`1366 px: the first point at ${first.y} px`);
+    const list = await page.locator(".listwrap").boundingBox();
+    if (list.width < 760) found.push(`1366 px: the list ${list.width} px wide with the details open`);
+    const bar = await page.locator(".nextbar").boundingBox();
+    if (bar.height > 48) found.push(`1366 px: the title bar ${bar.height} px high`);
+    const toolbarRows = await page.$$eval(".toolbar > *", (items) => new Set(items.filter((item) => item.offsetParent).map((item) => Math.round(item.getBoundingClientRect().top))).size);
+    if (toolbarRows !== 1) found.push(`1366 px: the bar above the list has ${toolbarRows} lines`);
     assert.deepEqual([...new Set(found)], []);
   },
 };

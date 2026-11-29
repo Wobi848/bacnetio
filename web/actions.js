@@ -8,7 +8,7 @@ import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openS
 import { setLanguage, t } from "./i18n.js";
 import { toggleLiveList } from "./live-list.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
-import { savePriorityGrid, savePropertyNames, saveTreeView } from "./memory.js";
+import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
 import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
@@ -26,7 +26,7 @@ import { noTableFilter, TABLE_FILTERS } from "./table-filter.js";
 import { forgetDeviceReads, go, render, state, toast } from "./store.js";
 import { unwatch, unwatchHere, unwatchPoint, watchHere, watchPoint } from "./watch-actions.js";
 import { isRecorded, isWatched, pointKey } from "./format.js";
-import { chooseNode, closeMenu, enter, leaveSite, openPrint, showDevice, showSite, startRename } from "./navigation.js";
+import { chooseNode, closeMenu, enter, leaveArea, leaveSite, openPrint, showDevice, showSite, startRename } from "./navigation.js";
 
 /** Which sort each table keeps. */
 const SORTS = { devices: "deviceSort", points: "pointSort", problems: "problemSort", watch: "watchSort" };
@@ -74,12 +74,13 @@ export const actions = {
   go: (element) => enter(element.dataset.area),
   "tree-site": () => showSite(),
   "tree-device": (element) => {
+    leaveArea();
     state.node = null;
     state.selectedPoint = null;
     state.object = null;
     showDevice(Number(element.dataset.device));
   },
-  "tree-node": (element) => chooseNode(element),
+  "tree-node": (element) => { leaveArea(); chooseNode(element); },
   "tree-toggle": (element) => {
     const device = element.dataset.device;
     state.treeOpen[device] = element.getAttribute("aria-expanded") !== "true";
@@ -157,9 +158,9 @@ export const actions = {
     state.propertiesOther = !state.propertiesOther;
     render();
   },
-  "tree-view": (element) => {
-    state.treeView = element.dataset.view;
-    saveTreeView(state.treeView);
+  "group-by": (element) => {
+    state.groupBy = element.dataset.by;
+    saveGroupBy(state.groupBy);
     render();
   },
   "live-mode": (element) => {

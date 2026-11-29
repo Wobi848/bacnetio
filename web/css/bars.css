@@ -36,12 +36,15 @@
 
 .content { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .content > .work { flex: 1; }
-.nextbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 16px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.pagehead { flex: 1 1 320px; min-width: 0; }
-.pagehead h1 { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pagehead p { margin-top: 2px; color: var(--muted); }
+/* the title bar: one line of about 44 px, the title, its facts in muted text, the actions on the right */
+.nextbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.pagehead { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.pagehead h1 { flex: 0 1 auto; max-width: 60%; font-size: 16px; line-height: 1.5; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pagehead p { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.pagehead p .old { color: var(--warn); }
 .next-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#next { flex: 0 1 auto; max-width: 100%; height: auto; min-height: 36px; padding: 5px 16px; white-space: normal; text-align: left; }
+#next { flex: 0 1 auto; max-width: 100%; height: auto; min-height: 32px; padding: 4px 14px; white-space: normal; text-align: left; }
+.bar-acts { display: inline-flex; gap: 8px; align-items: center; }
 
 /* ---------------------------------------------------------------- Status bar */
 

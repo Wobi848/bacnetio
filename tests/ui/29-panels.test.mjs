@@ -1,6 +1,6 @@
 import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
 
-// Panels to resize: the details stand beside the list from 1200 px; a dragged border is
+// Panels to resize: the navigation pane and the details stand beside the list from 1200 px; a dragged border is
 // remembered after a reload, a double-click hands the width back, the arrow keys move it too.
 
 const width = (page, selector) => page.evaluate((query) => Math.round(document.querySelector(query).getBoundingClientRect().width), selector);
@@ -38,9 +38,9 @@ export default {
     const detail = await page.locator(".detail").boundingBox();
     assert.ok(detail.x >= list.x + list.width - 1, "details beside the list");
 
-    const tree = await width(page, ".tree");
-    await drag(page, "tree", 60);
-    assert.ok(Math.abs(await width(page, ".tree") - (tree + 60)) <= 2, "tree wider by the drag");
+    const navigation = await width(page, ".side");
+    await drag(page, "side", 60);
+    assert.ok(Math.abs(await width(page, ".side") - (navigation + 60)) <= 2, "navigation pane wider by the drag");
     const details = await width(page, ".detail");
     await drag(page, "detail", -40);
     assert.ok(Math.abs(await width(page, ".detail") - (details + 40)) <= 2, "details wider to the left");
@@ -50,10 +50,10 @@ export default {
 
     await page.reload();
     await page.waitForSelector(".tree");
-    assert.ok(Math.abs(await width(page, ".tree") - (tree + 60)) <= 2, "width remembered");
+    assert.ok(Math.abs(await width(page, ".side") - (navigation + 60)) <= 2, "width remembered");
 
-    await page.dblclick(".resize[data-panel=tree]");
-    assert.ok(Math.abs(await width(page, ".tree") - tree) <= 2, "double-click: automatic width");
+    await page.dblclick(".resize[data-panel=side]");
+    assert.ok(Math.abs(await width(page, ".side") - navigation) <= 2, "double-click: automatic width");
 
     await page.focus(".resize[data-panel=side]");
     const side = await width(page, ".side");
