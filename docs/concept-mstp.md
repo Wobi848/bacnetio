@@ -188,7 +188,7 @@ as the system does for a real adapter (`ui/39-mstp-held`).
 ## Waiting for answers
 
 Built on 28 November 2026 after the field report of 26 November (`docs/field/`): on a trunk at
-9600 baud 20 devices answered Who-Is; 4 were read completely, 2 stopped part way, and 14 were
+9600 baud 20 devices answered Who-Is; 3 were read completely, 2 stopped part way, and 15 were
 "not read" and marked offline although they answered the search. The client waited as before:
 2 s over IP and SC, 3 s on MS/TP, and one retry, each for every part of an answer
 (`src/waiting.rs`).

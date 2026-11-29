@@ -524,14 +524,15 @@ Open:
 1. A Wireshark capture of YABE finding nothing (and one of a working discovery) as first test cases.
 2. Android: which phone, is there an Ethernet adapter? Is Wi-Fi in the building network realistic?
 3. ~~Recording values: needed in version 1, or right after?~~ In version 1 (built).
-4. **Slow devices: better search, object list scan, timeouts (to do, the maintainer, 2026-11-26).**
+4. **Slow devices: better search, object list scan, timeouts (in progress, the maintainer,
+   2026-11-26).**
    Found in the field: devices answer the search, but reading their object list times out. Most
-   likely a slow bus whose answer comes after the fixed timeout (`APDU_TIMEOUT_MS` 2 s; 3 s for
-   MS/TP; rusty-bacnet has one timeout per client). The screenshot
+   likely a slow bus whose answer comes after the fixed timeout (then 2 s; 3 s for MS/TP;
+   rusty-bacnet has one timeout per client). The screenshot
    (`docs/field/2026-11-26-mstp-9600-object-lists.png`): bacnetio as station 0 directly on an MS/TP
-   trunk at 9600 baud (COM6), 20 WRF06/07 room controllers found; 4 read completely (118 objects),
-   2 stopped part way (97 and 93 of 118), 14 "not read" and marked offline although they answered
-   the search. So a device that answered must not be shown offline after a timeout, and a read
+   trunk at 9600 baud (COM6), 20 WRF06/07 room controllers found; 3 read completely (118 objects),
+   2 stopped part way (97 and 93 of 118), 15 "not read" and marked offline although they answered
+   the search (counted again on 2026-11-29; the problems badge shows 15). So a device that answered must not be shown offline after a timeout, and a read
    that stopped must go on where it stopped. To do, in this order:
    - **Timeouts and retries settable:** APDU timeout and retries in the settings, and per device
      (kept with it), defaults as today. Later adaptive: from the time the device took for its first
@@ -552,6 +553,31 @@ Open:
      for in `docs/field/2026-11-26-mstp-net36-devices-18-19.md` (devices 18 and 19 behind a DDC in
      network 36: I-Am arrives, every directed request fails).
    - Then a line in `field-test.md`: the two devices read completely with a longer timeout.
+
+   **Decisions (the maintainer, 2026-11-28 and 2026-11-29):**
+   - *Timeouts (built):* without a value of its own everything stays as before: the client's
+     timeout and retries, per answer part. bacnetio's own wait around a request applies only when a
+     timeout or retries are set, in the search settings (sent with every search: IP, MS/TP, SC,
+     *Device by IP address*) or for the device. A set timeout counts for the whole answer, not per
+     segment; the setting says so. Limits 0.5–60 s and 0–5 retries, checked at the server. Retries
+     alone keep the client's wait per part and repeat the whole request, so "0 retries" without a
+     timeout means "as before". A device with a longer timeout makes the client wait that long per
+     part for every device: rusty-bacnet has one timeout per client. Kept on purpose: cutting the
+     other devices at their default for the whole answer would break long segmented answers that
+     work today. A timeout per request in rusty-bacnet is not built here; it becomes an issue there
+     (text in the report of the task `settable-timeouts`), opened by the maintainer.
+   - *Narrowed search (built):* a search narrowed to one network, one IP or one router adds to the
+     remembered site: devices found are updated, the others stay and stay reachable; they are asked
+     again right after the search so their own limits from I-Am return. "Only this router": the
+     library cannot send Who-Is through one router alone, so it goes to each network of the router
+     (DNET) and only answers through that router are listed; other routers to the same networks see
+     it too. Accepted.
+   - *Device ID range:* adds to the site like the other narrowings, instead of replacing the list
+     (planned).
+   - *Command line:* `bacnetio scan` gets the same narrowing (network, address, no object lists)
+     (planned).
+   - *Tests:* browser tests of several worktrees at once use the same simulator ports and disturb
+     each other; tasks with browser tests run one after another.
 
 ## 14. Current proposals
 
