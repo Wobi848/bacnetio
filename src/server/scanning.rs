@@ -8,13 +8,17 @@ use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use super::ApiError;
+use super::finished::finish;
 use super::json::{AdapterView, DeviceView, NoteView, phase_name};
+use super::narrowing::{NarrowRequest, added_to, adds_note};
 use super::session::{AppState, NetworkRequest, ScanStatus, Shared};
+use crate::address::Address;
 use crate::connection::{self, Client};
 use crate::diagnosis::{self, Note};
 use crate::interfaces::{self, Adapter, Subnet};
 use crate::present;
-use crate::scan::{self, Phase, Progress, ScanReport};
+use crate::scan::{self, Phase, Progress, ScanReport, Search};
+use crate::waiting::Timing;
 
 pub async fn adapters(State(state): State<Shared>) -> Result<Json<Vec<AdapterView>>, ApiError> {
     let adapters =
@@ -37,9 +41,14 @@ pub struct ScanRequest {
     /// Ask every address of this subnet instead of the adapter's, e.g. "192.168.10.0/24" behind a
     /// VPN.
     subnet: Option<String>,
-    /// Only devices with an ID from `id_from` to `id_to`.
-    id_from: Option<u32>,
-    id_to: Option<u32>,
+    /// Ask only this IP, or IP:PORT, instead of the broadcast and the sweep: a device, or a
+    /// router with the devices behind it.
+    address: Option<String>,
+    #[serde(flatten)]
+    narrow: NarrowRequest,
+    /// How long to wait for an answer and how often to ask again; the client's own without.
+    #[serde(flatten)]
+    timing: Timing,
 }
 
 /// What one scan asks, besides the connection.
@@ -47,7 +56,7 @@ struct ScanPlan {
     sweep: bool,
     port: u16,
     port_unavailable: Option<String>,
-    instances: Option<(u32, u32)>,
+    search: Search,
     subnet: Option<Subnet>,
 }
 
@@ -58,23 +67,18 @@ pub async fn start_scan(
     // all input is checked before the scan counts as running, so a bad request leaves no trace
     let (adapter, endpoint) = request.network.endpoint(state.loopback)?;
     let port = endpoint.port;
-    let instances = match (request.id_from, request.id_to) {
-        (None, None) => None,
-        (from, to) => Some((from.unwrap_or(0), to.unwrap_or(scan::MAX_INSTANCE))),
+    let address = match request.address.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(text) => Some(Address::Ip(
+            connection::parse_address(text).map_err(ApiError::bad_request)?,
+        )),
     };
+    let search = request.narrow.search(address)?;
     let subnet = match request.subnet.as_deref().map(str::trim) {
         None | Some("") => None,
         Some(text) => Some(Subnet::parse(text).map_err(ApiError::bad_request)?),
     };
-    begin_scan(&state)?;
-    let (client, port_unavailable) = match state.connect(&endpoint).await {
-        Ok(opened) => opened,
-        Err(error) => {
-            let reason = format!("{error:#}");
-            state.set_scan(ScanStatus::Failed(reason.clone()));
-            return Err(ApiError::device(reason));
-        }
-    };
+    let timing = request.timing.checked().map_err(ApiError::bad_request)?;
     let scope = request
         .subnet
         .as_deref()
@@ -83,14 +87,24 @@ pub async fn start_scan(
         .map(ToString::to_string)
         .or_else(|| endpoint.bbmd.map(|bbmd| format!("BBMD {bbmd}")))
         .unwrap_or_else(|| adapter.ip.to_string());
+    begin_scan(&state)?;
+    let timings = state.timings(Some(&scope), timing);
+    let (client, port_unavailable) = match state.connect(&endpoint, timings).await {
+        Ok(opened) => opened,
+        Err(error) => {
+            let reason = format!("{error:#}");
+            state.set_scan(ScanStatus::Failed(reason.clone()));
+            return Err(ApiError::device(reason));
+        }
+    };
     let plan = ScanPlan {
         subnet,
         sweep: request.sweep.unwrap_or(true),
         port,
         port_unavailable,
-        instances,
+        search,
     };
-    spawn_scan(state, scope, |state| async move {
+    spawn_scan(state, scope, search, |state| async move {
         scan_with(&state, &client, &adapter, plan).await
     });
     Ok(StatusCode::ACCEPTED)
@@ -102,63 +116,48 @@ pub(super) fn begin_scan(state: &AppState) -> Result<(), ApiError> {
     if matches!(*status, ScanStatus::Running(_)) {
         return Err(ApiError::conflict("a search is already running"));
     }
+    // a search replaces the devices a running scan of an object list would write into
+    if super::object_lists::any_runs(state) {
+        return Err(ApiError::conflict(
+            "an object list is being read; stop it or wait for it before searching",
+        ));
+    }
     *status = ScanStatus::Running(Progress::start());
     Ok(())
 }
 
+/// What a search found, with the notes on it.
+pub(super) type Found = (ScanReport, Vec<Note>);
+
 /// Runs a search in the background until it ends or is stopped, and remembers the site it found
-/// under `scope`, the network or trunk it searched.
-pub(super) fn spawn_scan<F, W>(state: Shared, scope: String, work: W)
+/// under `scope`, the network or trunk it searched. A narrowed search only adds to that site: the
+/// devices it finds are updated, the others stay.
+pub(super) fn spawn_scan<F, W>(state: Shared, scope: String, search: Search, work: W)
 where
     W: FnOnce(Shared) -> F + Send + 'static,
-    F: std::future::Future<Output = anyhow::Result<ScanView>> + Send,
+    F: std::future::Future<Output = anyhow::Result<Found>> + Send,
 {
+    let earlier = search.adds_to_site().then(|| state.earlier_search(&scope));
     tokio::spawn(async move {
-        let status = tokio::select! {
-            result = work(Arc::clone(&state)) => match result {
-                Ok(view) => ScanStatus::Done(view),
-                Err(error) => ScanStatus::Failed(format!("{error:#}")),
-            },
-            () = state.scan_stop.notified() => found_so_far(&state),
+        let found = tokio::select! {
+            result = work(Arc::clone(&state)) => result,
+            () = state.scan_stop.notified() => Ok(found_so_far(&state)),
         };
-        if matches!(status, ScanStatus::Done(_)) {
-            let scan = serde_json::to_value(scan_view(&status)).expect("scan state is JSON");
-            let choices = state.kept_choices(&scope);
-            // a site found through an SC hub is opened again by that hub
-            #[cfg(feature = "sc")]
-            let hubs = state.sc_network().await.map(|(hubs, _)| hubs);
-            #[cfg(not(feature = "sc"))]
-            let hubs: Option<(String, Option<String>)> = None;
-            // another site starts without the points read on the last one, as opening one does
-            let other_site = crate::locked(&state.site)
-                .as_ref()
-                .is_some_and(|site| site.name != scope);
-            if other_site {
-                crate::locked(&state.readings).clear();
+        match found {
+            Ok((report, mut notes)) => {
+                if search.adds_to_site() {
+                    notes.insert(0, adds_note(&search));
+                }
+                let view = finish(&state, scope, report, notes, earlier).await;
+                state.set_scan(ScanStatus::Done(view));
             }
-            state.remember(|site| {
-                choices.apply(site);
-                site.name = scope;
-                site.scan = Some(scan);
-                site.points.clear();
-                #[cfg(feature = "sc")]
-                {
-                    site.sc_hub = hubs.as_ref().map(|hubs| hubs.primary.clone());
-                    site.sc_failover_hub = hubs.and_then(|hubs| hubs.failover);
-                }
-                #[cfg(not(feature = "sc"))]
-                {
-                    site.sc_hub = hubs.as_ref().map(|hubs| hubs.0.clone());
-                    site.sc_failover_hub = hubs.and_then(|hubs| hubs.1);
-                }
-            });
+            Err(error) => state.set_scan(ScanStatus::Failed(format!("{error:#}"))),
         }
-        state.set_scan(status);
     });
 }
 
 /// A stopped search ends like a finished one, with the devices it has found.
-fn found_so_far(state: &AppState) -> ScanStatus {
+fn found_so_far(state: &AppState) -> Found {
     let devices = match &*crate::locked(&state.scan) {
         ScanStatus::Running(progress) => progress.devices.clone(),
         _ => Vec::new(),
@@ -167,9 +166,7 @@ fn found_so_far(state: &AppState) -> ScanStatus {
         devices,
         ..scan::ScanReport::default()
     };
-    let view = ScanView::new(&report, Vec::new());
-    *crate::locked(&state.devices) = report.devices;
-    ScanStatus::Done(view)
+    (report, Vec::new())
 }
 
 /// Stops the running search; without one there is nothing to do.
@@ -193,6 +190,8 @@ pub struct LocateRequest {
     #[serde(rename = "network")]
     remote_network: Option<u16>,
     mac: Option<String>,
+    #[serde(flatten)]
+    timing: Timing,
 }
 
 /// Finds one device by its address, for when a scan does not reach it.
@@ -206,8 +205,9 @@ pub async fn locate(
         return Err(ApiError::conflict("a search is already running"));
     }
     let (_, endpoint) = request.network.endpoint(state.loopback)?;
+    let timing = request.timing.checked().map_err(ApiError::bad_request)?;
     let (client, _) = state
-        .connect(&endpoint)
+        .connect(&endpoint, state.timings(None, timing))
         .await
         .map_err(|error| ApiError::device(format!("{error:#}")))?;
     let found = match (
@@ -236,21 +236,43 @@ async fn scan_with(
     client: &Arc<Client>,
     adapter: &Adapter,
     plan: ScanPlan,
-) -> anyhow::Result<ScanView> {
-    let (sweep, targets) = diagnosis::plan_sweep(adapter, plan.subnet, plan.sweep, plan.port);
-    let report = scan::run_in_range(
+) -> anyhow::Result<Found> {
+    let (sweep, targets) = diagnosis::plan_search_sweep(
+        plan.search.reach,
+        adapter,
+        plan.subnet,
+        plan.sweep,
+        plan.port,
+    );
+    let report = scan::run_search(
         client,
         scan::DEFAULT_WHO_IS_WAIT,
         targets,
-        plan.instances,
-        true,
+        &plan.search,
         &|progress| state.set_scan(ScanStatus::Running(progress)),
     )
     .await?;
-    let context = diagnosis::Context::new(sweep, adapter, plan.port_unavailable);
-    let view = ScanView::new(&report, diagnosis::notes(&report, &context));
-    *crate::locked(&state.devices) = report.devices;
-    Ok(view)
+    let context = diagnosis::Context {
+        instances: plan.search.instances,
+        ..diagnosis::Context::new(sweep, adapter, plan.port_unavailable)
+    };
+    let notes = diagnosis::notes(&report, &context);
+    Ok((report, notes))
+}
+
+/// A search on a link that has no addresses to sweep, MS/TP or BACnet/SC: Who-Is alone, which needs
+/// no notes.
+pub(super) async fn search_link(
+    state: &AppState,
+    client: &Arc<Client>,
+    who_is_wait: std::time::Duration,
+    search: Search,
+) -> anyhow::Result<Found> {
+    let report = scan::run_search(client, who_is_wait, Vec::new(), &search, &|progress| {
+        state.set_scan(ScanStatus::Running(progress))
+    })
+    .await?;
+    Ok((report, Vec::new()))
 }
 
 #[derive(Serialize, Clone)]
@@ -262,19 +284,44 @@ pub struct ScanView {
     refused: Vec<Refusal>,
 }
 
-#[derive(Serialize, Clone)]
-struct RouterView {
+#[derive(Serialize, Deserialize, Clone)]
+pub(super) struct RouterView {
     address: String,
     networks: Vec<u16>,
 }
 
-#[derive(Serialize, Clone)]
-struct Refusal {
+#[derive(Serialize, Deserialize, Clone)]
+pub(super) struct Refusal {
     address: String,
     reason: String,
 }
 
 impl ScanView {
+    /// This view with the devices, routers and refusals of an earlier search it did not find again.
+    pub(super) fn added_to(
+        mut self,
+        devices: Vec<DeviceView>,
+        routers: Vec<RouterView>,
+        refused: Vec<Refusal>,
+    ) -> Self {
+        self.devices = added_to(devices, self.devices, |device| device.instance);
+        self.devices.sort_by_key(|device| device.instance);
+        self.routers = added_to(routers, self.routers, |router| router.address.clone());
+        self.refused = added_to(refused, self.refused, |refusal| refusal.address.clone());
+        self
+    }
+
+    /// The device as it is now, in place of how the search found it.
+    pub(super) fn replace_device(&mut self, view: DeviceView) {
+        for device in self
+            .devices
+            .iter_mut()
+            .filter(|device| device.instance == view.instance)
+        {
+            *device = view.clone();
+        }
+    }
+
     pub(super) fn new(report: &ScanReport, notes: Vec<Note>) -> Self {
         ScanView {
             devices: report.devices.iter().map(DeviceView::new).collect(),
@@ -318,18 +365,31 @@ pub struct ScanState {
 /// The scan as the interface follows it; before the first search the remembered site, marked
 /// with `remembered_ms`.
 pub async fn scan_state(State(state): State<Shared>) -> Json<serde_json::Value> {
-    let status = crate::locked(&state.scan);
-    if matches!(*status, ScanStatus::Idle)
-        && let Some(site) = &*crate::locked(&state.site)
-        && let Some(mut scan) = site.scan.clone()
-    {
-        scan["remembered_ms"] = site.saved_ms.into();
+    if let Some(scan) = remembered_scan(&state) {
         return Json(scan);
     }
+    let status = crate::locked(&state.scan);
     Json(serde_json::to_value(scan_view(&status)).expect("scan state is JSON"))
 }
 
-fn scan_view(status: &ScanStatus) -> ScanState {
+/// The remembered site's search, while no search has run, with the object lists as they are now.
+fn remembered_scan(state: &AppState) -> Option<serde_json::Value> {
+    let mut scan = {
+        let status = crate::locked(&state.scan);
+        if !matches!(*status, ScanStatus::Idle) {
+            return None;
+        }
+        let site = crate::locked(&state.site);
+        let site = site.as_ref()?;
+        let mut scan = site.scan.clone()?;
+        scan["remembered_ms"] = site.saved_ms.into();
+        scan
+    };
+    super::remembered::working_lists(state, &mut scan);
+    Some(scan)
+}
+
+pub(super) fn scan_view(status: &ScanStatus) -> ScanState {
     let mut view = ScanState {
         state: "idle",
         phase: None,

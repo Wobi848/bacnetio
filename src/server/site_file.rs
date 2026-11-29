@@ -99,7 +99,7 @@ struct CheckedPoints {
 /// A file from outside is checked for what the interface puts into its pages as it is, numbers
 /// above all: a script in place of a device ID would run in the page that can write to the plant.
 /// Beyond that it must not be able to wedge the page: a search that never ends, a value the page
-/// reads as text, or more devices than the tree can draw.
+/// reads as text, or more devices than the tree can draw. Waiting for answers is kept to its limits.
 fn well_formed(site: &Site) -> bool {
     fn fits<T: serde::de::DeserializeOwned>(value: &Value) -> bool {
         serde_json::from_value::<T>(value.clone()).is_ok()
@@ -119,6 +119,7 @@ fn well_formed(site: &Site) -> bool {
             .points
             .iter()
             .all(|(device, points)| device.parse::<u32>().is_ok() && fits::<CheckedPoints>(points))
+        && site.timings.values().all(|timing| timing.checked().is_ok())
 }
 
 /// A site file brought back in. It comes from outside, so its form is checked before it is kept.
@@ -137,6 +138,7 @@ pub async fn import(
         save(dir, &site).map_err(|error| ApiError::internal(error.to_string()))?;
     }
     show(&state, site);
+    state.share_timings().await;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -11,6 +11,7 @@ use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::json::DeviceView;
 use super::session::AppState;
 use crate::address::Address;
 use crate::connection::BACNET_PORT;
@@ -135,6 +136,7 @@ fn device(remembered: RememberedDevice) -> Option<Device> {
             vendor: remembered.vendor,
             model: remembered.model,
             error: None,
+            unanswered: false,
         },
         objects: ObjectList::default(),
     })
@@ -152,25 +154,48 @@ fn points_of(remembered: &Value) -> Option<Vec<Point>> {
     Some(list.points.into_iter().filter_map(point).collect())
 }
 
+/// The devices of a search as the site remembers it.
+pub(super) fn devices_of(scan: &Value) -> Vec<Device> {
+    scan["devices"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|found| RememberedDevice::deserialize(found).ok())
+        .filter_map(device)
+        .collect()
+}
+
 /// Fills in what the site remembers, keeping nothing else: a device read since stays as read.
 pub(super) fn restore(state: &AppState) {
     let Some(site) = crate::locked(&state.site).clone() else {
         return;
     };
-    let devices: Vec<Device> = site
-        .scan
-        .as_ref()
-        .and_then(|scan| scan["devices"].as_array())
-        .into_iter()
-        .flatten()
-        .filter_map(|found| RememberedDevice::deserialize(found).ok())
-        .filter_map(device)
-        .collect();
-    *crate::locked(&state.devices) = devices;
+    *crate::locked(&state.devices) = site.scan.as_ref().map(devices_of).unwrap_or_default();
     let mut readings = crate::locked(&state.readings);
     for (instance, remembered) in &site.points {
         if let (Ok(instance), Some(points)) = (instance.parse(), points_of(remembered)) {
             readings.entry(instance).or_insert(points);
+        }
+    }
+}
+
+/// The object lists of a remembered search as bacnetio holds them now. A site keeps how many
+/// entries a list had, not the entries: a list not read since is marked `remembered`, so it is not
+/// taken for one that a reading could use; one scanned or read since shows as it is now.
+pub(super) fn working_lists(state: &AppState, scan: &mut Value) {
+    let devices = crate::locked(&state.devices);
+    for view in scan["devices"].as_array_mut().into_iter().flatten() {
+        let Some(found) = devices
+            .iter()
+            .find(|found| view["instance"].as_u64() == Some(u64::from(found.instance)))
+        else {
+            continue;
+        };
+        if found.objects == ObjectList::default() {
+            view["objects"]["remembered"] = true.into();
+        } else {
+            view["objects"] = serde_json::to_value(DeviceView::new(found).objects)
+                .expect("an object list is JSON");
         }
     }
 }

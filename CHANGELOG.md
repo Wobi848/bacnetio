@@ -4,7 +4,54 @@ All notable changes for users of bacnetio.
 
 ## Unreleased
 
+### Changed
+
+- A search of a device ID range (*From device ID*, *To device ID*) now adds to the site's devices, as a search of one
+  network, IP or router does: the devices it finds are updated, the others stay. Before, it replaced the device list.
+  Leave all narrowing fields (device IDs, network number, address) empty to search anew and drop devices that are gone. Devices outside the range that answer when
+  asked directly are no longer asked for their name and object list.
+
 ### Added
+
+- `bacnetio scan --network NUMBER` and `--address IP[:PORT]` search one network behind a router or one address, as the
+  web search does, and `--range` now checks the same limits as the server. Wrong input is refused before anything is
+  sent, and so are `--no-sweep` and `--subnet` with a network or address, as the sweep is then left out. The first line
+  names the ID range searched.
+- A device that answered the search but whose requests run into the timeout gets a hint in its details and in the
+  problems: it answers the search, not requests; try a longer timeout (*Waiting for answers* in its details) and
+  smaller requests (*Read object list*); behind a router, the router may not pass directed requests. The request
+  log now also says why the device's limits were not read (e.g. no answer) and, as for every request, how long it
+  waited.
+- *Send one ReadProperty* in a device's details: one property of one object, by default the device's name, with the
+  answer or the refusal, or that none came, and how long it took. It only reads and is in the request log. It tells a
+  device that does not answer from one that refuses it or does not take ReadPropertyMultiple.
+- *Object list* in a device's details: reads the device's object list on its own, with the entries read of all, a
+  settable pause between requests for slow buses (0 to 10 s, default none), *Stop reading the list*, and *Continue
+  object list*, which goes on after the last entry read when the device stopped answering, instead of starting again.
+  *Read object list again* keeps the complete list until the new one is complete. While a list is scanned, the same
+  device cannot be read and no new search starts. On MS/TP, with bacnetio on the trunk or a device behind a router on
+  an MS/TP network, the list is asked for entry by entry from the start, instead of first waiting for a large request
+  to fail. A device that answered the search but whose object list timed out or stopped part way is no longer shown
+  offline: the tree and the device list show a chip with the entries read (*97 / 118*) or *not read*, the whole
+  sentence (*List incomplete: 97 of 118*, *List not read*) and the reason as its tooltip, and the details say it in
+  full. In *Site problems* such a device is listed as *List incomplete …* or *List not read* instead of *Offline*, and
+  the filter *Offline* is now *Object list incomplete*. The entries read are kept; opening the device goes on from
+  there too, and the request log says *Partial object list from the search, 97 of 118 entries*.
+- Reading a device takes an object list that is already complete, from the search or a list scan, and reads only
+  the values, also when the device is read again: on a slow bus every request counts. A partial list is read on
+  after its last entry. Only *Read object list again* asks the device for the whole list once more, or the first
+  reading in a site opened from memory, which keeps the number of entries, not the list. A reading
+  stopped while it read the list keeps the entries it added. A site opened from memory says *Remembered with the
+  site: 118 entries* in the details instead of *Read completely*, as it keeps the number of entries, not the list.
+
+- Narrower searches for large or slow sites, under *Search settings*: *Only network number* sends the Who-Is to that one
+  network behind a router, *Only this IP or router* asks one address instead of the broadcast and every address (a
+  router also for the devices behind it), and *Read the object lists during the search* can be switched off, so the
+  search ends after the names and each list is read when its device is opened. A search of one network, IP, router or
+  device ID range adds to the site's devices: those it finds are updated, the others stay, and stay reachable. A search of one address
+  that finds nothing says so, not that a broadcast went unanswered. Device IDs, network number and object lists
+  are offered on MS/TP and BACnet/SC too. A device ID range the wrong way round, or an entry that is no whole number, is
+  now refused with a message instead of being ignored.
 
 - BACnet/SC (Secure Connect): *Search settings* offer *BACnet/SC* beside *BACnet/IP* and *MS/TP*. Enter the hub's
   address and choose the site's three files: its CA, bacnetio's certificate and its private key, as PEM or DER, in one
@@ -23,6 +70,12 @@ All notable changes for users of bacnetio.
   connection to the hub drops, bacnetio connects again by itself; the sidebar and the status bar say *connected*,
   *connection lost, connecting again* or *on the failover hub*. A site found on SC remembers its hubs and opens with them
   in the search settings.
+
+- Slow devices: a *Timeout* and *Retries* in the *Search settings*, sent with every search on IP, MS/TP and SC and with
+  *Device by IP address*; empty waits as before (2 s on IP and SC, 3 s on MS/TP, 1 retry). A device can keep its own in
+  its details under *Waiting for answers*, with the site and its file, for every request to it. A timeout set counts for
+  the whole answer, also when it comes in several segments; retries alone keep the wait per answer part and ask the
+  whole request again.
 
 ### Fixed
 

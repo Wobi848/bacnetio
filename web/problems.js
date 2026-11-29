@@ -3,7 +3,9 @@
 
 import { DEVICE_TYPE, chips, deviceName, has, isFault, isHeldEntry, isOverridden, pointKey, valueHtml } from "./format.js";
 import { h } from "./html.js";
-import { currentLocale, objectText, t } from "./i18n.js";
+import { listGap, listGapText } from "./list-scan.js";
+import { noAnswerHint } from "./no-answer.js";
+import { currentLocale, errorText, objectText, t } from "./i18n.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { filterTable } from "./table-filter.js";
 
@@ -17,7 +19,8 @@ function severity(point, held) {
 export function siteProblems(state) {
   const rows = [];
   for (const device of state.scan.devices ?? []) {
-    if (device.objects?.error) rows.push({ device, severity: 0, offline: device.objects.error });
+    const gap = listGap(device.objects);
+    if (gap) rows.push({ device, severity: 0, offline: errorText(device.objects.error), gap });
     for (const point of state.sitePoints[device.instance]?.points ?? []) {
       if (point.type === DEVICE_TYPE) continue;
       const held = state.held.some((entry) => isHeldEntry(entry, device.instance, point));
@@ -41,9 +44,10 @@ export const problemHead = (list, sort, extra = "") => `<div class="row problem 
 
 export const unreadDevices = (state) => (state.scan.devices ?? []).filter((device) => !state.sitePoints[device.instance]);
 
-function rowHtml({ device, point, held, offline }) {
+function rowHtml({ device, point, held, offline, gap }) {
   if (offline) {
-    return `<div class="row problem" data-open-device="${device.instance}"><span class="cut sub">${h(deviceName(device))}</span><span class="name cut">${h(offline)}</span><span></span><span class="chips"><span class="chip err">${t("chip.offline")}</span></span></div>`;
+    const hint = noAnswerHint(device);
+    return `<div class="row problem" data-open-device="${device.instance}"><span class="cut sub">${h(deviceName(device))}</span><span class="name cut">${h(offline)}</span><span></span><span class="chips"><span class="chip warn">${listGapText(gap)}</span></span>${hint ? `<span class="hint no-answer">${h(hint)}</span>` : ""}</div>`;
   }
   return `<div class="row problem" data-open-device="${device.instance}" data-open-point="${pointKey(point)}"><span class="cut sub">${h(deviceName(device))}</span><span class="name cut">${h(point.name || objectText(point))}</span><span class="value mono">${valueHtml(point, point.state_texts)}</span><span class="chips">${chips(point, held)}</span></div>`;
 }

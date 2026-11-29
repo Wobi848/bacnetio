@@ -11,7 +11,8 @@ const VIEWS = {
   alarm: ["chip.alarm", "err", ({ point }) => Boolean(point) && has(point, "alarm")],
   fault: ["chip.fault", "err", ({ point }) => Boolean(point) && has(point, "fault")],
   readError: ["readError", "err", ({ point }) => Boolean(point?.error)],
-  offline: ["chip.offline", "err", ({ offline }) => Boolean(offline)],
+  // devices whose object list is not complete; the key stays as filters are kept under it
+  offline: ["list.filter", "warn", ({ offline }) => Boolean(offline)],
   overridden: ["chip.overridden", "warn", ({ point, held }) => Boolean(point) && isOverridden(point, held)],
   outOfService: ["chip.outOfService", "warn", ({ point }) => Boolean(point) && has(point, "out of service")],
 };

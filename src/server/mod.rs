@@ -6,9 +6,12 @@ mod commands;
 mod devices;
 mod exports;
 mod files;
+mod finished;
 mod guard;
 mod json;
 mod logs;
+mod narrowing;
+mod object_lists;
 mod plugins;
 mod reading;
 mod recording;
@@ -21,8 +24,10 @@ mod scanning;
 #[cfg(not(target_os = "android"))]
 mod serial;
 mod session;
+mod single_read;
 mod site;
 mod site_file;
+mod waiting;
 mod workbooks;
 mod writing;
 
@@ -110,6 +115,14 @@ pub fn router(state: Shared) -> Router {
         )
         .route("/api/devices/{device}/read/stop", post(reading::stop))
         .route(
+            "/api/devices/{device}/object-list",
+            get(object_lists::progress).post(object_lists::start),
+        )
+        .route(
+            "/api/devices/{device}/object-list/stop",
+            post(object_lists::stop),
+        )
+        .route(
             "/api/devices/{device}/read",
             get(reading::progress).post(reading::start),
         )
@@ -131,6 +144,10 @@ pub fn router(state: Shared) -> Router {
         .route("/api/devices/{device}/values", post(devices::live_values))
         .route("/api/devices/{device}/structure", get(devices::structure))
         .route("/api/devices/{device}/bbmd", get(devices::bbmd_tables))
+        .route(
+            "/api/devices/{device}/read-property",
+            post(single_read::read_property),
+        )
         .route("/api/devices/{device}/restart", post(commands::restart))
         .route(
             "/api/devices/{device}/communication",
@@ -186,6 +203,7 @@ pub fn router(state: Shared) -> Router {
             post(writing::change_instance),
         )
         .route("/api/devices/{device}/clock", post(writing::set_clock))
+        .route("/api/devices/{device}/timing", post(waiting::set))
         .route(
             "/api/devices/{device}/reference",
             get(references::compare).post(references::save),

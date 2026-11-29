@@ -438,6 +438,7 @@ dependencies = [
  "axum",
  "bacnet-client",
  "bacnet-encoding",
+ "bacnet-network",
  "bacnet-objects",
  "bacnet-server",
  "bacnet-services",

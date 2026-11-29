@@ -21,7 +21,8 @@ release what you wrote before you leave.
 Counts leave out the device object itself, so a device of 170 objects plus its device object shows 170 everywhere. If a count ever differs, keep the request log of *Read again* and a Wireshark capture.
 
 **Adaptive timeouts are not built.** rusty-bacnet has one timeout per client, not per device or
-request. All requests wait 2 s. If the request log shows that a VPN needs more, or that requests
+request. Without a value of its own every request waits 2 s (3 s on MS/TP); *Search settings* and
+*Waiting for answers* in a device's details set a longer timeout and retries. If the request log shows that a VPN needs more, or that requests
 routinely take longer than that, this has to be solved in the library first. A request that fails is
 made smaller at once, which is built.
 
@@ -59,7 +60,7 @@ happens over the VPN; *Device by IP* still finds it.
 | Time for a search with many MS/TP devices | Note the time; a device that stays silent shows *not read* and does not stop the search | |
 | Open a device behind a router, read and search its points | Complete, without timeouts | |
 | Traffic while the search reads object lists | The MS/TP trunk stays usable for the plant; note it if not | |
-
+| Devices 18 and 19 on network 36 (`docs/field/2026-11-26-mstp-net36-devices-18-19.md`), and the WRF06/07 at 9600 baud | With a longer timeout under *Waiting for answers* and, if needed, *Object list* with a pause, both read completely; the request log shows no timeout | |
 | *Device by IP …* with router address, network, MAC and device ID | The device opens and reads; this has only been tested on its input so far | |
 
 ## 4b. MS/TP directly over a USB RS-485 adapter

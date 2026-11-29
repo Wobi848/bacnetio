@@ -19,6 +19,8 @@ axum = "0.8"
 base64 = { version = "0.23", optional = true }
 bacnet-client = "=0.15.0"
 bacnet-encoding = "=0.15.0"
+# the answers of a router asked at its address (scan/reach.rs); the version bacnet-client uses
+bacnet-network = "=0.15.0"
 bacnet-services = "=0.15.0"
 bacnet-transport = "=0.15.0"
 bacnet-types = "=0.15.0"
@@ -44,6 +46,8 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["ring",
 webpki-roots = "1"
 
 [dev-dependencies]
+# paused time for the tests of bacnetio's own timer (src/waiting/client.rs)
+tokio = { version = "1.54.1", features = ["test-util"] }
 bacnet-objects = "=0.15.0"
 bacnet-server = { version = "=0.15.0", features = ["sc-tls"] }
 # certificates for the hub and devices the SC tests make, and keys with a password

@@ -77,7 +77,14 @@ impl Limits {
 
 /// The device's limits from its device object, in one request; `None` when it does not tell.
 pub async fn read_limits(client: &Client, instance: u32) -> Option<Limits> {
-    let device = ObjectIdentifier::new(ObjectType::DEVICE, instance).ok()?;
+    ask_limits(client, instance).await.ok()
+}
+
+/// As `read_limits`, with the reason when the device does not tell: for the request log, where
+/// "no answer" and "answered without the limits" call for different things.
+pub async fn ask_limits(client: &Client, instance: u32) -> Result<Limits, String> {
+    let device =
+        ObjectIdentifier::new(ObjectType::DEVICE, instance).map_err(|error| error.to_string())?;
     let spec = ReadAccessSpecification {
         object_identifier: device,
         list_of_property_references: [
@@ -94,7 +101,7 @@ pub async fn read_limits(client: &Client, instance: u32) -> Option<Limits> {
     let ack = client
         .read_property_multiple_from_device(instance, vec![spec])
         .await
-        .ok()?;
+        .map_err(|error| error.to_string())?;
     let mut max_apdu = None;
     let mut segmentation = None;
     for element in ack
@@ -118,9 +125,12 @@ pub async fn read_limits(client: &Client, instance: u32) -> Option<Limits> {
             _ => {}
         }
     }
-    Some(Limits {
-        max_apdu: max_apdu?,
-        segments: matches!(segmentation?, Segmentation::BOTH | Segmentation::TRANSMIT),
+    let (Some(max_apdu), Some(segmentation)) = (max_apdu, segmentation) else {
+        return Err("the answer lacks max-apdu-length-accepted or segmentation-supported".into());
+    };
+    Ok(Limits {
+        max_apdu,
+        segments: matches!(segmentation, Segmentation::BOTH | Segmentation::TRANSMIT),
     })
 }
 

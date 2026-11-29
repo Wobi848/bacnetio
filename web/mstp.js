@@ -4,6 +4,7 @@
 import { h } from "./html.js";
 import { t } from "./i18n.js";
 import { releaseLabel } from "./log.js";
+import { narrowFieldsHtml } from "./narrowing.js";
 
 /** The speeds MS/TP trunks run at, as the server takes them. */
 export const MSTP_SPEEDS = [9600, 19200, 38400, 76800, 115200];
@@ -45,7 +46,8 @@ export function mstpFieldsHtml(state) {
   return `${field("mstp-port", t("mstp.port"), portField(mstp))}
     ${field("mstp-baud", t("mstp.speed"), speedField(mstp))}
     <dd class="hint">${t("mstp.listenHint")}</dd>
-    ${station}`;
+    ${station}
+    ${narrowFieldsHtml(state.settings, false)}`;
 }
 
 /** Joining needs a speed heard on this port: listening comes first (docs/concept-mstp.md). */

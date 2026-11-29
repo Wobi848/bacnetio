@@ -3,8 +3,11 @@
 import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { saveMemory } from "./memory.js";
+import { narrowRequest } from "./narrowing.js";
 import { loadSitePoints, loadSites } from "./site-actions.js";
 import { selectPoint } from "./object-actions.js";
+import { openSiteOf } from "./sites.js";
+import { parseTiming, searchTiming, timingEditOf } from "./waiting.js";
 import { go, render, state, toast } from "./store.js";
 
 const SCAN_POLL_MS = 400;
@@ -51,12 +54,33 @@ async function checkTrunk() {
   render();
 }
 
+/**
+ * The timeout and retries of the search settings for a search, kept in this browser with the other
+ * settings; null, with a word why, when out of the limits.
+ */
+export function searchTimingToSend() {
+  const timing = searchTiming(state);
+  if (!timing) toast(t("wait.invalid"), true);
+  else saveMemory(state);
+  return timing;
+}
+
+/** The narrowing of the search settings, or null after saying which entry is no whole number. */
+export function narrowing(withAddress) {
+  const request = narrowRequest(state.settings, withAddress);
+  if (request.invalid === undefined) return request;
+  toast(t("narrow.notNumber", { value: request.invalid }), true);
+  return null;
+}
+
 export async function find() {
   if (!state.adapter || !mayLeaveTrunk()) return;
-  const settings = { ...networkSettings(), sweep: true };
+  const narrow = narrowing(true);
+  if (!narrow) return;
+  const timing = searchTimingToSend();
+  if (!timing) return;
+  const settings = { ...networkSettings(), sweep: true, ...narrow, ...timing };
   if (state.settings.subnet.trim()) settings.subnet = state.settings.subnet.trim();
-  if (state.settings.idFrom.trim()) settings.id_from = Number(state.settings.idFrom);
-  if (state.settings.idTo.trim()) settings.id_to = Number(state.settings.idTo);
   saveMemory(state);
   const started = await runSearch(() => api.startScan(settings));
   await checkTrunk();
@@ -97,8 +121,10 @@ export async function pollScan() {
 
 export async function locate() {
   if (!mayLeaveTrunk()) return;
+  const timing = searchTimingToSend();
+  if (!timing) return;
   try {
-    const request = { ...networkSettings(), address: state.settings.locate.trim() };
+    const request = { ...networkSettings(), ...timing, address: state.settings.locate.trim() };
     if (state.settings.locateNetwork.trim()) {
       request.network = Number(state.settings.locateNetwork);
       request.mac = state.settings.locateMac.trim();
@@ -270,4 +296,30 @@ export async function saveReference() {
     toast(error.message, true);
   }
   render();
+}
+
+/** Opens the form for the timeout and retries of the device shown, with its own values. */
+export function editDeviceTiming() {
+  const device = state.selectedDevice;
+  state.timingEdit = timingEditOf(device, openSiteOf(state)?.timings?.[device]);
+  render();
+  document.getElementById("device-timeout")?.focus();
+}
+
+/** Keeps the values typed for the device shown, or none with `clear`; the site list brings them back. */
+export async function saveDeviceTiming(clear = false) {
+  const edit = state.timingEdit;
+  const timing = clear ? {} : parseTiming(edit.timeout, edit.retries);
+  if (!timing) {
+    toast(t("wait.invalid"), true);
+    return;
+  }
+  try {
+    const answer = await api.deviceTiming(edit.device, timing);
+    state.timingEdit = null;
+    if (answer.next_search) toast(t("wait.nextSearch"));
+    await loadSites();
+  } catch (error) {
+    toast(error.message, true);
+  }
 }

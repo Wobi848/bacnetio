@@ -49,3 +49,29 @@ pub async fn timed<T, E: Display>(
     }));
     result
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    #[tokio::test]
+    async fn a_request_without_answer_logs_how_long_it_waited() {
+        let logged = Mutex::new(Vec::new());
+        let observe = |event: Event<'_>| {
+            if let Event::Request(request) = event {
+                logged.lock().unwrap().push(request);
+            }
+        };
+        let result: Result<(), String> = timed(&observe, || "ReadProperty".into(), async {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            Err("BACnet abort: reason=10".into())
+        })
+        .await;
+        assert!(result.is_err());
+        let logged = logged.into_inner().unwrap();
+        assert_eq!(logged.len(), 1);
+        assert!(logged[0].took >= Duration::from_millis(30));
+        assert_eq!(logged[0].failed.as_deref(), Some("BACnet abort: reason=10"));
+    }
+}

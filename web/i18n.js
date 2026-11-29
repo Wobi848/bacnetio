@@ -17,6 +17,13 @@ const STORAGE_KEY = "bacnetio.language";
 const ERROR_PATTERNS = [
   [/^search for devices first$/, "searchFirst"],
   [/^a search is already running$/, "searching"],
+  [/^the scan of the object list was stopped$/, "listStopped"],
+  [/^the reading of the device was stopped$/, "readingStopped"],
+  [/^cannot read the length of the object list: (.+)$/, "listLength"],
+  [/^the pause between requests is 0 to (\d+) ms, not (\d+)$/, "listPause"],
+  [/^the object list of device (\d+) is being read; stop it or wait for it$/, "listBusy"],
+  [/^device (\d+) is being read; its object list comes with the reading$/, "readingBusy"],
+  [/^an object list is being read; stop it or wait for it before searching$/, "searchListBusy"],
   // opening a serial port without the rights for it (Linux: the group dialout)
   [/^(.+) is not a serial port of this computer$/, "notSerialPort"],
   [/^(\d+) baud is no MS\/TP speed: .*$/, "noMstpSpeed"],
@@ -83,6 +90,7 @@ const ERROR_PATTERNS = [
   [/^release the values you hold on this device first$/, "releaseFirst"],
   [/^a device behind a router needs its device ID$/, "routedNeedsId"],
   [/^a stop lasts at least one minute$/, "stopMinute"],
+  [/^(.*) is no property: give its name, such as object-name, or its number$/, "noProperty"],
   [/^give a name to ask for$/, "noName"],
   [/^cannot tell which kind of value this schedule takes$/, "scheduleKind"],
   [/^this is not a bacnetio site file$/, "notSiteFile"],
@@ -118,6 +126,10 @@ const ERROR_PATTERNS = [
   [/^the file is larger than (\d+) MB$/, "fileTooLarge"],
   [/^(.*) is neither warm nor cold$/, "notRestart"],
   [/^(.*) is not an IP address or IP:PORT$/, "notAddress"],
+  [/^(\d+) is no network number: 1 to 65534$/, "noNetworkNumber"],
+  [/^search one network or one address, not both$/, "networkOrAddress"],
+  [/^(\d+) is no device ID: the highest is (\d+)$/, "noDeviceId"],
+  [/^the device IDs from (\d+) to (\d+) are no range: the first is the lower$/, "noIdRange"],
   [/^(.*) is not a subnet like 192\.168\.10\.0\/24$/, "notSubnet"],
   [/^(.*) is not a date and time like 2026-11-01 09:30:05$/, "notDateTime"],
   [/^no network adapter with an IPv4 address is connected$/, "noIpv4"],
@@ -198,6 +210,16 @@ export function t(key, values = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
 }
 
+/** What a narrowed search asked, as "IDs 18–19, network 36" or with the address. */
+function searchScope(note) {
+  const [from, to] = note.ids ?? [];
+  return [
+    note.ids ? t("narrow.scopeIds", { from, to }) : "",
+    note.network ? t("narrow.scopeNetwork", { network: note.network }) : "",
+    note.address ?? "",
+  ].filter(Boolean).join(", ");
+}
+
 /** A note from the server ({code, ...values, text}) in the current language. */
 export function noteText(note) {
   const own = file().notes[note.code];
@@ -206,6 +228,7 @@ export function noteText(note) {
     const value = note[name];
     const taken = name === "reason" && /^another program uses (.+)$/.exec(value ?? "");
     if (taken) return t("port.taken", { address: taken[1] });
+    if (name === "scope") return searchScope(note);
     return Array.isArray(value) ? value.join(", ") : value ?? "";
   });
 }
@@ -225,6 +248,9 @@ export const propertyValueText = (text) =>
 
 /** "Analog value" for a type number, or the number where no language names it. */
 export const objectTypeName = (type) => file().objectTypes[type] ?? en.objectTypes[type] ?? String(type);
+
+/** Every object type of the standard, to choose one from. */
+export const objectTypeNumbers = Object.keys(en.objectTypes).map(Number);
 
 /** "Analog input 3" in the current language. */
 export function objectText(item) {

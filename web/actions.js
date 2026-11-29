@@ -2,11 +2,12 @@
 
 import { api } from "./api.js";
 import { readBbmdTables } from "./bbmd-actions.js";
-import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, readWinners, renameDevice, runCommand } from "./device-commands.js";
-import { find, locate, saveReference, toggleRequests } from "./device-actions.js";
+import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingleRead, readWinners, renameDevice, runCommand, sendSingleRead } from "./device-commands.js";
+import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
 import { toggleLiveList } from "./live-list.js";
+import { scanList, stopList } from "./list-scan-actions.js";
 import { savePropertyNames, saveTreeView } from "./memory.js";
 import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
@@ -85,6 +86,8 @@ export const actions = {
     render();
   },
   "device-details": () => {
+    // chosen in the menu "More …" at phone width: the menu would lie over the details
+    state.menu = null;
     state.selectedPoint = null;
     state.object = null;
     state.detailOpen = true;
@@ -105,6 +108,15 @@ export const actions = {
   "grouping-save": () => groupSite(openSiteOf(state).name, state.groupingEdit.trim() ? state.groupingEdit : null),
   "grouping-auto": () => groupSite(openSiteOf(state).name, null),
   "grouping-cancel": () => { state.groupingEdit = null; render(); },
+  "one-open": () => openSingleRead(),
+  "one-send": () => sendSingleRead(),
+  "one-close": () => { state.singleRead = null; render(); },
+  "timing-edit": () => editDeviceTiming(),
+  "timing-save": () => saveDeviceTiming(),
+  "timing-clear": () => saveDeviceTiming(true),
+  "timing-cancel": () => { state.timingEdit = null; render(); },
+  "list-scan": () => scanList(),
+  "list-stop": () => stopList(),
   "compare-start": () => startCompare(),
   "compare-choose": (element) => chooseCompare(Number(element.dataset.device)),
   "compare-view": (element) => { state.compare.view = element.dataset.view; render(); },

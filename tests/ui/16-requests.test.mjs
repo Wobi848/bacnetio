@@ -15,7 +15,8 @@ export default {
     assert.match(log, /ReadPropertyMultiple, \d+ objects/);
     assert.match(log, /\d+ ms/);
     assert.equal(await page.$(".detail .requests .chip.err"), null, "a request failed");
-    // opening a device takes the object list from the search; reading again asks the device
+    // opening a device takes the object list from the search, and so does reading it again: only
+    // "Read object list again" asks the device for a complete list once more
     assert.match(log, /Object list from the search, \d+ entries/);
     await api("devices/21/read", "POST");
     await page.waitForFunction(async () => {
@@ -24,7 +25,7 @@ export default {
     }, null, { timeout: 30000 });
     const again = await api("devices/21/read");
     const asked = again.requests.map((request) => request.what).join(" | ");
-    assert.match(asked, /object-list/);
-    assert.doesNotMatch(asked, /from the search/);
+    assert.doesNotMatch(asked, /object-list/);
+    assert.match(asked, /Object list from the search, \d+ entries/);
   },
 };

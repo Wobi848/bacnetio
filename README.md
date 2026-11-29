@@ -22,10 +22,29 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
 
 - **Workspace**: the tree of the site beside the table of what is chosen in it, and its details. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
-  device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. The chosen
+  device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. Large or
+  slow sites are searched in parts: *Only network number* (one network behind a router), *Only this IP or router* (on
+  BACnet/IP only), and *Read the object lists during the search* switched off, which leaves each list for when its
+  device is opened. A search of a device ID range, one network, IP or router adds to the site's devices: those it finds
+  are updated, the others stay; a line above the list says so, and a search with all narrowing fields empty
+  searches anew and drops devices that are gone. Device IDs, network number and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
   time. Each device's object count shows from the search on. A device the search does not reach
-  opens by its IP address.
+  opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
+  take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
+  *Send one ReadProperty* in the details reads one property of one object, by default the device's
+  name, and shows the answer or the refusal and how long it took: it tells a device that does not
+  answer from one that does not take ReadPropertyMultiple.
+  *Object list* in a device's details reads its list on its own: entries read of all, a pause
+  between requests for a slow bus, *Stop reading the list*, and *Continue object list* goes on
+  after the last entry read instead of starting again. *Read object list again* keeps the complete
+  list until the new one is complete. On MS/TP the list is asked for entry by entry from the start.
+  A device that answered the search but whose list stopped is never shown offline: the tree and the
+  device list show a chip with the entries read, such as *97 / 118*, or *not read*, with the whole
+  sentence (*List incomplete: 97 of 118*) and the reason as its tooltip; the details and *Site
+  problems* say it in full. Reading a device takes a list that is already complete and reads only
+  the values; only *Read object list again* asks the device for the whole list once more. A site
+  opened from memory keeps only the number of entries, so its first reading asks for the list.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as
@@ -45,8 +64,10 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
 - **Recording**: chosen values every 5 s to 1 min as charts and CSV, backed up every minute.
 - **Capture for Wireshark** (*Settings*): bacnetio's own BACnet traffic as a pcapng file, without
   installing anything; on MS/TP every frame on the trunk.
-- **Site problems**: everything faulty, in alarm, overridden, out of service or offline across the
-  devices read, and a search across the site in the sidebar.
+- **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
+  read, devices whose object list is incomplete or not read, and a search across the site in the
+  sidebar. A device that answered the search but not requests says so, with what to try: a longer
+  timeout, smaller requests, and behind a router that it may not pass directed requests.
 - **Watch list**: points across devices with their values live.
 - **Held by you**: values you still hold, also after a restart, with their unit and priority; every
   write, with the device's reason where it refused, also as CSV; leaving the site with what you
@@ -89,6 +110,8 @@ bacnetio scan --no-sweep              Who-Is only, do not ask each address direc
 bacnetio scan --csv devices.csv       also save the device list for Excel
 bacnetio scan --range 1000-1999       only devices with an ID in this range
 bacnetio scan --subnet 192.168.10.0/24  ask this subnet, e.g. a plant behind a VPN
+bacnetio scan --network 36            only the devices on network 36 behind a router (1 to 65534)
+bacnetio scan --address 192.168.10.2  ask only this address, a device or a router
 bacnetio read 1001                    read all data points of device 1001
 bacnetio read --address 192.168.10.20 read the device at that address
 bacnetio read 1001 --csv points.csv   also save the point list for Excel
@@ -117,6 +140,13 @@ handle ReadPropertyMultiple, values are read one by one. The output says when th
 `scan` sends a Who-Is broadcast, then asks every address of the subnet directly (up to /22).
 Direct answers get through the Windows firewall even when broadcast answers are dropped, which
 is the usual reason other tools find nothing without administrator rights.
+
+`scan --network`, `--address` and `--range` narrow the search like the web search does, for large or
+slow sites such as an MS/TP trunk behind a router: the Who-Is goes to that network or address only
+(a router at the address and the devices behind it are listed), and `--range` limits the device IDs.
+One network or one address, not both; the subnet sweep is then left out, so `--no-sweep` and
+`--subnet` are refused with them. `scan` never reads object lists, so there
+is no option for that; `read` does.
 
 ### New versions
 

@@ -4,6 +4,7 @@
 import { DEVICE_TYPE, deviceName, isFault, isHeldEntry, isOverridden, ownObjects } from "./format.js";
 import { groupPoints, sitePattern, typeShort } from "./grouping.js";
 import { h } from "./html.js";
+import { listGap, listGapChip } from "./list-scan.js";
 import { pluginMarksHtml } from "./plugins.js";
 import { objectTypeName, t } from "./i18n.js";
 import { searchScope } from "./shell.js";
@@ -24,7 +25,9 @@ function knownViews(state, device) {
 }
 
 function marksHtml(state, device, points) {
-  if (device.objects?.error) return `<span class="chip err">${t("chip.offline")}</span>`;
+  // a device that answered the search is not offline because its list did not come complete
+  const gap = listGap(device.objects);
+  if (gap) return listGapChip(gap, device.objects.error);
   const objects = (points ?? []).filter((point) => point.type !== DEVICE_TYPE);
   const faults = objects.filter(isFault).length;
   const overridden = objects.filter((point) => isOverridden(point, state.held.some((entry) => isHeldEntry(entry, device.instance, point)))).length;

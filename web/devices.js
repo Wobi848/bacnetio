@@ -10,7 +10,12 @@ import { pluginMarksHtml } from "./plugins.js";
 import { currentLocale, errorText, eventStateText, objectText, t } from "./i18n.js";
 import { listBorders } from "./panels.js";
 import { headToolHtml, searchScope } from "./shell.js";
+import { openSiteOf } from "./sites.js";
+import { singleReadHtml } from "./single-read.js";
 import { sortHead, sortRows } from "./sorting.js";
+import { deviceTimingHtml } from "./waiting.js";
+import { listGap, listGapChip, listScanHtml } from "./list-scan.js";
+import { noAnswerHtml } from "./no-answer.js";
 
 const DEVICE_COLUMNS = {
   name: deviceName,
@@ -67,13 +72,16 @@ function toolbar(state, devices, also) {
     </div></div>`;
 }
 
-/** The device's object count, or how far the search has read its list. */
-function objectsCell(device) {
+/** The device's object count, how far the search has read its list, or that opening reads it. */
+function objectsCell(device, searching) {
   const objects = device.objects;
   if (!objects) return "";
-  if (objects.error) return `<span class="chip warn" title="${h(errorText(objects.error))}">${t("dev.objectsFailed")}</span>`;
+  const gap = listGap(objects);
+  if (gap) return listGapChip(gap, objects.error);
   if (objects.done) return String(ownObjects(objects.total));
-  return objects.total ? `${ownObjects(objects.read)} / ${ownObjects(objects.total)}` : "…";
+  if (objects.total) return `${ownObjects(objects.read)} / ${ownObjects(objects.total)}`;
+  // a search without object lists, or a device opened by its address, leaves the list to opening
+  return searching ? "…" : t("dev.objectsOnOpen");
 }
 
 function rowHtml(state, device) {
@@ -84,7 +92,7 @@ function rowHtml(state, device) {
   return `<div class="row devices${active}" data-device="${device.instance}" role="option" aria-selected="${Boolean(active)}">
     <span class="name">${h(deviceName(device))}${pluginMarksHtml(state, device.instance)}</span><span class="mono">#${device.instance}</span>
     ${where}<span class="cut">${h(deviceMaker(device) || t("unknownVendor"))}</span>
-    <span class="mono objects"><span class="label">${t("col.objects")}: </span>${objectsCell(device)}</span></div>`;
+    <span class="mono objects"><span class="label">${t("col.objects")}: </span>${objectsCell(device, state.scan.state === "running")}</span></div>`;
 }
 
 function emptyHtml(state) {
@@ -207,10 +215,14 @@ export function deviceDetailHtml(state) {
   return `<aside class="detail${state.detailOpen ? " open" : ""}" data-keep="device-detail">
     <button type="button" class="quiet back" data-act="close-detail">← ${t("back")}</button>
     <div class="dhead"><b>${h(deviceName(device))}</b><span class="sub">${h(deviceMaker(device))}</span></div>
-        <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${device.objects?.error ? `<dt>${t("col.objects")}</dt><dd>${h(errorText(device.objects.error))}</dd>` : ""}${facts}</dl>
+        <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${facts}</dl>
     ${state.deviceFacts === null ? `<p class="hint">${t("properties.reading")}</p>` : ""}
     ${alarmsHtml(state)}
-    <div class="actions"><button type="button" class="quiet" data-act="requests">${t(state.requestLog ? "req.hide" : "req.show")}</button></div>
+    ${listScanHtml(state, device)}
+    ${noAnswerHtml(device)}
+    ${deviceTimingHtml(state, openSiteOf(state)?.timings?.[device.instance])}
+    <div class="actions"><button type="button" class="quiet" data-act="one-open">${t("one.open")}</button><button type="button" class="quiet" data-act="requests">${t(state.requestLog ? "req.hide" : "req.show")}</button></div>
+    ${singleReadHtml(state)}
     <button type="button" class="section-toggle" data-act="toggle-commands" aria-expanded="${commandsOpen}">${t("cmd.title")} <span aria-hidden="true">${commandsOpen ? "▾" : "▸"}</span></button>
     ${commandsOpen ? `<div class="actions">${clockHtml(state)}${nameHtml(state, device)}${instanceHtml(state, device)}</div>${commandsHtml(state)}` : ""}
     ${bbmdHtml(state)}
