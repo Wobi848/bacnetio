@@ -184,6 +184,9 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Only pages of this bacnetio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
 | Layout: nothing clipped in any language, width or theme | every page | `ui/27-layout` |
 | Command line: `scan` (also narrowed: `--network`, `--address`, `--range`), `read`, `write`, `release`, `interfaces` | terminal | `scan.rs`, `scan_narrowed.rs`, `read.rs`, `write.rs` |
+| The start opens the interface in a window of its own (Edge, Chrome, Chromium), else in the default browser; a second start opens the running one the same way ([concept-app-window.md](concept-app-window.md)) | start without a command | `server/window.rs`, `running.rs`; the Windows window by hand |
+| `--tab`: a tab in the default browser; `--no-browser`: nothing opens | command line | `main.rs`, `server/window.rs`; every UI test starts with `--no-browser` |
+| Quit by closing the console; on Windows a double-click start minimises it once the window shows the page | console | `server/console.rs` (once, at the first page); minimising by hand on Windows |
 | Warning before a write or release that would not act | point details | `ui/19-priorities` |
 | Problems across the devices read: faults, alarms, overrides, out of service, object lists incomplete or not read; read all devices | *Site problems* | `ui/20-site`, `ui/53-object-list-scan` |
 | Search across the site | sidebar | `ui/20-site` |
@@ -258,7 +261,7 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 
 | Option | For | Against |
 | --- | --- | --- |
-| **Local web server + web UI** (chosen 2026-11-01) | same UI on desktop, from any phone, and in an Android WebView | needs a browser tab on desktop |
+| **Local web server + web UI** (chosen 2026-11-01) | same UI on desktop, from any phone, and in an Android WebView | needs a browser tab on desktop (removed by the app window, [concept-app-window.md](concept-app-window.md)) |
 | Tauri 2 | native window on desktop, also Android | Linux needs WebKitGTK, no access from a phone |
 | egui (native Rust UI) | one binary, no web stack | looks technical, poor on phones, no remote access |
 | Flutter | great mobile UI | second language (Dart) plus FFI to the core |

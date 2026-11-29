@@ -8,14 +8,21 @@ words why when it cannot. Work in progress; see [docs/concept.md](docs/concept.m
 ## Download
 
 [Releases](https://github.com/Wobi848/bacnetio/releases/latest): `bacnetio-windows-x86_64.exe`,
-`bacnetio-linux-x86_64` and `bacnetio-android.apk`. Nothing to install: start the program, and the
-browser opens. On Android, allow installing from this source.
+`bacnetio-linux-x86_64` and `bacnetio-android.apk`. Nothing to install: start the program, and its
+window opens. On Android, allow installing from this source.
 
 ## Usage
 
 `bacnetio` without a command starts the local web server on http://127.0.0.1:8081/ and opens the
-browser (`--web-port`, `--no-browser`, `--data-dir` for the write log, recording backup and
-references). The interface follows mbusio's: a sidebar with the adapter, the search settings and
+page in a window of its own, without address bar and tabs: with Microsoft Edge or Google Chrome on
+Windows, with Google Chrome or Chromium on Linux (`google-chrome`, `chromium` or `chromium-browser`
+on the PATH), in the browser's normal profile, so the settings stay as in a tab. Without one of
+them, on macOS, or when the browser does not start, the page opens in a tab of the default browser,
+and the console says so. `--tab` always opens a tab in the default browser, `--no-browser` opens
+nothing. A second start opens the running bacnetio again. Closing the window leaves bacnetio
+running; it quits when its console is closed. Started by double click on Windows, the console is
+minimised to the taskbar once the window shows the page. Further flags: `--web-port`, and
+`--data-dir` for the write log, recording backup and references. The interface follows mbusio's: a sidebar with the adapter, the search settings and
 the areas and a search across the site, a page head with the one next step, a tree, table and
 details side by side, a status bar,
 light and dark theme, the system's language (English or German), keys `1`–`6`, `/`, `?` (help), arrows.
