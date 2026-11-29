@@ -105,6 +105,17 @@ pub async fn ask_again(client: &Client, instance: u32) {
     }
 }
 
+/// Asks one device at its address to announce itself again, without waiting for the answer; it
+/// reaches a device that a broadcast does not.
+pub async fn ask_again_at(client: &Client, instance: u32, mac: &[u8]) {
+    let Ok(range) = DeviceInstanceRange::new(instance, instance) else {
+        return;
+    };
+    if let Err(reason) = client.who_is_directed(mac, Some(range)).await {
+        eprintln!("Warning: cannot ask device {instance} again at its address: {reason}");
+    }
+}
+
 /// A station's address on its network: a plain number (MS/TP), or bytes in hex with `:` between.
 pub fn parse_station(text: &str) -> Result<Vec<u8>, String> {
     let invalid = || format!("\"{text}\" is not a station address (such as 12 or 00:1a)");

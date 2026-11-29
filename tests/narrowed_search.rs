@@ -95,7 +95,7 @@ async fn one_network_number_reaches_only_the_devices_on_it() {
 }
 
 /// The devices a narrowed search did not ask stay in the site; requests must reach them right
-/// after it, not only once they are asked again a minute later.
+/// after it, not only once bacnetio asks the known devices again minutes later.
 #[tokio::test]
 async fn devices_outside_a_narrowed_search_stay_reachable() {
     let _router = simulated_router(48629, trunks()).await;
@@ -130,6 +130,85 @@ async fn devices_outside_a_narrowed_search_stay_reachable() {
     // the simulated router refuses every request: a Reject means the request reached the device
     let refused = read.expect_err("the simulated device refuses");
     assert!(refused.reject_reason().is_some(), "{refused}");
+}
+
+/// A narrowed search whose Who-Is cannot be sent still leaves the devices found before reachable.
+#[tokio::test]
+async fn a_narrowed_search_that_cannot_ask_keeps_the_devices_known() {
+    let _router = simulated_router(48631, trunks()).await;
+    let connection = connect_via(48632, Some(at(48631))).await.unwrap();
+    for reach in [Reach::Everywhere, Reach::Network(36)] {
+        scan::run_search(
+            &connection.client,
+            WHO_IS_WAIT,
+            Vec::new(),
+            &narrowed(reach),
+            &|_| {},
+        )
+        .await
+        .unwrap();
+    }
+
+    // the client refuses a Who-Is to network 65535 (the server never sends one)
+    let refused = scan::run_search(
+        &connection.client,
+        WHO_IS_WAIT,
+        Vec::new(),
+        &narrowed(Reach::Network(65535)),
+        &|_| {},
+    )
+    .await;
+    let kept = connection.client.get_device(3705).await;
+
+    connection.close().await.unwrap();
+    assert!(refused.is_err());
+    assert_eq!(
+        kept.expect("device 3705 is still known").source_network,
+        Some(37)
+    );
+}
+
+/// A local device kept by a narrowed search is asked again, so its own limits (here segmentation)
+/// replace the client's stand-ins soon, not minutes later.
+#[tokio::test]
+async fn a_kept_local_device_announces_its_own_limits_again() {
+    let mut kept = simulated_device(1910, "Boiler", 48633, Segmentation::BOTH, Vec::new()).await;
+    let mut asked = simulated_device(1911, "Chiller", 48634, Segmentation::NONE, Vec::new()).await;
+    let connection = connect(48635).await;
+    // the sweep finds both, and notes them with the client's stand-ins
+    let searches = [
+        (Reach::Everywhere, vec![at(48633), at(48634)]),
+        (Reach::Address(Address::Ip(at(48634))), vec![at(48634)]),
+    ];
+    for (reach, sweep) in searches {
+        scan::run_search(
+            &connection.client,
+            WHO_IS_WAIT,
+            sweep,
+            &narrowed(reach),
+            &|_| {},
+        )
+        .await
+        .unwrap();
+    }
+
+    let mut segmentation = None;
+    for _ in 0..20 {
+        segmentation = connection
+            .client
+            .get_device(1910)
+            .await
+            .map(|device| device.segmentation_supported);
+        if segmentation == Some(Segmentation::BOTH) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    connection.close().await.unwrap();
+    kept.stop().await.unwrap();
+    asked.stop().await.unwrap();
+    assert_eq!(segmentation, Some(Segmentation::BOTH));
 }
 
 #[tokio::test]

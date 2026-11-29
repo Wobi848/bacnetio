@@ -185,19 +185,23 @@ pub async fn run_search(
     // a new ID, or several sharing one, would stay where the last search found them
     let before = client.discovered_devices().await;
     client.clear_devices().await;
-    let routers = reach::ask(client, search.reach, range, who_is_wait).await?;
-    let found_routers = listen(
-        client,
-        routers,
-        sweep,
-        &mut live,
-        search.read_lists,
-        &wanted,
-        progress,
-    )
-    .await;
+    let found_routers = match reach::ask(client, search.reach, range, who_is_wait).await {
+        Ok(routers) => {
+            listen(
+                client,
+                routers,
+                sweep,
+                &mut live,
+                search.read_lists,
+                &wanted,
+                progress,
+            )
+            .await
+        }
+        Err(reason) => Err(reason),
+    };
     // a narrowed search adds to the site: the devices it did not ask stay listed, and stay
-    // reachable too
+    // reachable too, even when its Who-Is could not be sent
     if search.reach != Reach::Everywhere {
         keep_known(client, before).await;
     }
@@ -205,6 +209,8 @@ pub async fn run_search(
 }
 
 /// Makes the devices known before a search known again where the search did not hear them.
+/// The client notes a local device only with stand-in limits (1476 bytes, no segmentation), so
+/// each is asked at its address to announce itself again with its own.
 async fn keep_known(client: &Client, before: Vec<DiscoveredDevice>) {
     for device in before {
         let instance = device.object_identifier.instance_number();
@@ -225,7 +231,13 @@ async fn keep_known(client: &Client, before: Vec<DiscoveredDevice>) {
                     })
                     .await
             }
-            _ => client.add_device(instance, &device.mac_address).await,
+            _ => {
+                let noted = client.add_device(instance, &device.mac_address).await;
+                if noted.is_ok() {
+                    locate::ask_again_at(client, instance, &device.mac_address).await;
+                }
+                noted
+            }
         };
         if let Err(reason) = kept {
             eprintln!("Warning: device {instance} is not known after the search: {reason}");
