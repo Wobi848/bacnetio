@@ -82,6 +82,9 @@ pub struct ObjectsView {
     pub total: Option<usize>,
     pub done: bool,
     pub error: Option<String>,
+    /// No request for the list got any answer: the device stayed silent.
+    #[serde(default)]
+    pub silent: bool,
     /// How many objects of each type, by type number.
     pub types: BTreeMap<u32, usize>,
 }
@@ -111,6 +114,7 @@ impl DeviceView {
                 total: device.objects.total,
                 done: device.objects.objects.is_some(),
                 error: device.objects.error.clone(),
+                silent: device.objects.silent,
                 types: device.objects.objects.iter().flatten().fold(
                     BTreeMap::new(),
                     |mut types, object| {

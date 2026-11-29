@@ -136,6 +136,7 @@ fn device(remembered: RememberedDevice) -> Option<Device> {
             vendor: remembered.vendor,
             model: remembered.model,
             error: None,
+            unanswered: false,
         },
         objects: ObjectList::default(),
     })

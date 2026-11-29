@@ -34,9 +34,11 @@ impl ObjectList {
                 in_parts: list.in_parts,
                 error: None,
                 partial: Vec::new(),
+                silent: false,
             };
         }
         ObjectList {
+            silent: list.silent && error.is_some(),
             read: list.objects.len(),
             total: list.count.map(|count| count as usize),
             objects: None,
@@ -53,11 +55,13 @@ impl ObjectList {
                 count: Some(objects.len() as u32),
                 objects: objects.clone(),
                 in_parts: self.in_parts,
+                silent: false,
             },
             None => Partial {
                 count: self.total.and_then(|total| u32::try_from(total).ok()),
                 objects: self.partial.clone(),
                 in_parts: self.in_parts,
+                silent: false,
             },
         }
     }
@@ -135,6 +139,7 @@ mod tests {
             count: Some(3),
             objects: vec![object(1)],
             in_parts: true,
+            silent: false,
         };
         let list = ObjectList::of(part.clone(), Some("timeout".into()));
         assert_eq!(

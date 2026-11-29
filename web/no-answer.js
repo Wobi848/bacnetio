@@ -1,13 +1,10 @@
 // A device that answered the search but not a request: the hint in its details and in the problems.
-// The server reports a request that got no answer as a BACnet abort with reason 10 (TSM timeout).
 
 import { h } from "./html.js";
 import { t } from "./i18n.js";
 
-const NO_ANSWER = /BACnet abort: reason=10\b/;
-
-/** Whether the device's object list failed because its requests got no answer. */
-export const answersNoRequests = (device) => Boolean(device.objects?.error && NO_ANSWER.test(device.objects.error));
+/** Whether the device answered Who-Is, but nothing that was asked for its object list. */
+export const answersNoRequests = (device) => device.found_by === "who_is" && Boolean(device.objects?.silent);
 
 /**
  * What to try, in the words of the controls: the device's own timeout and the object list scan; for a

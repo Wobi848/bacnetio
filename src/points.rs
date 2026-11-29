@@ -504,6 +504,7 @@ mod tests {
             count: Some(count),
             objects: objects(read),
             in_parts: true,
+            silent: false,
         };
         assert_eq!(known_list_text(&Partial::default()), None);
         assert_eq!(

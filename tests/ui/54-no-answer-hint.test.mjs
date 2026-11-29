@@ -12,9 +12,11 @@ export default {
       const scan = await response.json();
       const controller = scan.devices?.find((device) => device.name === "DDC4000_#21");
       if (controller) {
+        // on loopback the simulator is found by asking its address, not by the broadcast
+        controller.found_by = "who_is";
         controller.network = 36;
         controller.mac = "12";
-        controller.objects = { read: 0, total: null, done: false, error: "cannot read the length of the object list: BACnet abort: reason=10", types: {} };
+        controller.objects = { read: 0, total: null, done: false, error: "cannot read the length of the object list: BACnet abort: reason=10", silent: true, types: {} };
       }
       await route.fulfill({ response, json: scan });
     });
