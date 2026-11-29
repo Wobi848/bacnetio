@@ -1,5 +1,5 @@
-//! A search narrowed for large or slow sites: device IDs, one network number, one address or
-//! router, and no object lists; a narrowed search adds to the site found before.
+//! A search narrowed for large or slow sites: device IDs, network numbers, one address or router,
+//! and no object lists unless asked; a narrowed search adds to the site found before.
 
 mod common;
 
@@ -72,7 +72,7 @@ async fn one_network_number_reaches_only_the_devices_on_it() {
         &connection.client,
         WHO_IS_WAIT,
         Vec::new(),
-        &narrowed(Reach::Network(36)),
+        &narrowed(Reach::Networks(vec![36])),
         &|_| {},
     )
     .await
@@ -98,14 +98,67 @@ async fn one_network_number_reaches_only_the_devices_on_it() {
     assert_eq!(instances(&everywhere), vec![3618, 3619, 3705]);
 }
 
+/// Networks 36 and 38 of three behind one router, each asked by its own Who-Is.
+#[tokio::test]
+async fn two_networks_reach_only_the_devices_on_them() {
+    let mut behind = trunks();
+    behind.push(Behind {
+        network: 38,
+        station: 7,
+        instance: 3807,
+    });
+    let _router = simulated_router(48651, behind).await;
+    let connection = connect_via(48652, Some(at(48651))).await.unwrap();
+
+    let report = scan::run_search(
+        &connection.client,
+        WHO_IS_WAIT,
+        Vec::new(),
+        &narrowed(Reach::Networks(vec![36, 38])),
+        &|_| {},
+    )
+    .await
+    .unwrap();
+
+    connection.close().await.unwrap();
+    assert_eq!(instances(&report), vec![3618, 3619, 3807]);
+    assert_eq!(report.routers.len(), 1);
+    assert_eq!(report.routers[0].networks, vec![36, 37, 38]);
+}
+
+/// The default search finds the devices and their names, then stops: no object list is read
+/// unless `object_lists` is true (concept-search-stages.md 2.1).
+#[tokio::test]
+async fn a_search_ends_without_the_object_lists_unless_asked() {
+    let mut device = simulated_device(1920, "Boiler", 48653, Segmentation::NONE, Vec::new()).await;
+    let state = on_loopback();
+    let network =
+        r#""interface":"127.0.0.1","port":48654,"address":"127.0.0.1:48653","sweep":false"#;
+
+    let plain = search(&state, &format!("{{{network}}}")).await;
+    let with_lists = search(&state, &format!(r#"{{{network},"object_lists":true}}"#)).await;
+
+    device.stop().await.unwrap();
+    assert_eq!(plain["state"], "done", "{plain}");
+    let found = &plain["devices"][0];
+    assert_eq!(found["name"], "Boiler", "{plain}");
+    assert_eq!(found["objects"]["done"], false, "{plain}");
+    assert_eq!(found["objects"]["read"], 0);
+    assert_eq!(found["objects"]["error"], Value::Null);
+    assert_eq!(
+        with_lists["devices"][0]["objects"]["done"], true,
+        "{with_lists}"
+    );
+}
+
 /// The devices a narrowed search did not ask stay in the site; requests must reach them right
 /// after it, not only once bacnetio asks the known devices again minutes later.
 #[tokio::test]
 async fn devices_outside_a_narrowed_search_stay_reachable() {
     let _router = simulated_router(48629, trunks()).await;
     let connection = connect_via(48630, Some(at(48629))).await.unwrap();
-    for narrow in [narrowed(Reach::Network(36)), ids(3618, 3619)] {
-        for search in [narrowed(Reach::Everywhere), narrow] {
+    for narrow in [narrowed(Reach::Networks(vec![36])), ids(3618, 3619)] {
+        for search in [narrowed(Reach::Everywhere), narrow.clone()] {
             scan::run_search(
                 &connection.client,
                 WHO_IS_WAIT,
@@ -143,7 +196,7 @@ async fn devices_outside_a_narrowed_search_stay_reachable() {
 async fn a_narrowed_search_that_cannot_ask_keeps_the_devices_known() {
     let _router = simulated_router(48631, trunks()).await;
     let connection = connect_via(48632, Some(at(48631))).await.unwrap();
-    for reach in [Reach::Everywhere, Reach::Network(36)] {
+    for reach in [Reach::Everywhere, Reach::Networks(vec![36])] {
         scan::run_search(
             &connection.client,
             WHO_IS_WAIT,
@@ -160,7 +213,7 @@ async fn a_narrowed_search_that_cannot_ask_keeps_the_devices_known() {
         &connection.client,
         WHO_IS_WAIT,
         Vec::new(),
-        &narrowed(Reach::Network(65535)),
+        &narrowed(Reach::Networks(vec![65535])),
         &|_| {},
     )
     .await;
@@ -354,6 +407,42 @@ async fn a_search_of_one_network_adds_to_the_site() {
 
 /// The maintainer's decision of 28 November: a search of a device ID range adds to the site like
 /// the other narrowings; a search of everything replaces the list.
+/// A search of a list of networks adds to the site as the search of one network does.
+#[tokio::test]
+async fn a_search_of_several_networks_adds_to_the_site() {
+    let router = simulated_router(48655, trunks()).await;
+    let state = on_loopback();
+    let network = r#""interface":"127.0.0.1","port":48656,"bbmd":"127.0.0.1:48655","sweep":false"#;
+
+    let first = search(&state, &format!(r#"{{{network},"networks":[36]}}"#)).await;
+    assert_eq!(listed(&first).len(), 2, "{first}");
+    router.set_behind(vec![
+        Behind {
+            network: 36,
+            station: 28,
+            instance: 3618,
+        },
+        Behind {
+            network: 37,
+            station: 5,
+            instance: 3705,
+        },
+    ]);
+    let both = search(&state, &format!(r#"{{{network},"networks":[37,36]}}"#)).await;
+
+    assert_eq!(both["state"], "done", "{both}");
+    assert_eq!(
+        listed(&both),
+        vec![
+            (3618, "1C".to_string()),
+            (3619, "13".to_string()),
+            (3705, "05".to_string()),
+        ]
+    );
+    assert_eq!(codes(&both)[0], "search_adds");
+    assert_eq!(both["notes"][0]["network"], "36, 37");
+}
+
 #[tokio::test]
 async fn a_search_of_an_id_range_adds_to_the_site() {
     let router = simulated_router(48639, trunks()).await;
@@ -424,11 +513,28 @@ fn codes(scan: &Value) -> Vec<&str> {
 #[tokio::test]
 async fn a_narrowed_search_is_checked_before_it_starts() {
     let state = on_loopback();
+    let too_many = format!(r#"{{"networks":{:?}}}"#, (100..165).collect::<Vec<u16>>());
     for (body, error) in [
         (r#"{"network":0}"#, "0 is no network number: 1 to 65534"),
         (
             r#"{"network":5,"address":"127.0.0.1"}"#,
-            "search one network or one address, not both",
+            "search networks or one address, not both",
+        ),
+        (
+            r#"{"networks":[5],"address":"127.0.0.1"}"#,
+            "search networks or one address, not both",
+        ),
+        (
+            r#"{"network":5,"networks":[6]}"#,
+            "give network or networks, not both",
+        ),
+        (
+            r#"{"networks":[36,65535]}"#,
+            "65535 is no network number: 1 to 65534",
+        ),
+        (
+            too_many.as_str(),
+            "65 networks are too many for one search: at most 64",
         ),
         (
             r#"{"address":"plant"}"#,

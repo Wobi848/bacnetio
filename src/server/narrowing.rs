@@ -1,6 +1,6 @@
-//! Narrowing a search for large or slow sites: device IDs, one network number, one address, and
-//! no object lists. A search of device IDs, one network or one address adds what it finds to the
-//! site searched before; the devices it does not ask stay as they were.
+//! Narrowing a search for large or slow sites: device IDs, network numbers, one address, and
+//! whether the object lists are read too. A search of device IDs, networks or one address adds
+//! what it finds to the site searched before; the devices it does not ask stay as they were.
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -13,7 +13,7 @@ use super::session::AppState;
 use super::site::kept_site;
 use crate::address::Address;
 use crate::diagnosis::Note;
-use crate::scan::{Device, Reach, Search};
+use crate::scan::{Device, Reach, Search, networks_text};
 
 /// What every search request may add to narrow the search, over IP, MS/TP or BACnet/SC.
 #[derive(Deserialize, Default)]
@@ -21,21 +21,31 @@ pub struct NarrowRequest {
     /// Only devices with an ID from `id_from` to `id_to`.
     id_from: Option<u32>,
     id_to: Option<u32>,
-    /// Only the devices on this network number, behind a router.
+    /// Only the devices on this network number, behind a router; `networks` with one number.
     network: Option<u16>,
-    /// Read each device's object list during the search; on unless false.
+    /// Only the devices on these network numbers, behind routers.
+    networks: Option<Vec<u16>>,
+    /// Read each device's object list during the search; off unless true, so that a search finds
+    /// what is there and stops (concept-search-stages.md 2.1).
     object_lists: Option<bool>,
 }
 
 impl NarrowRequest {
     /// The search asked for, checked; `address` is the one address to ask instead of everyone.
     pub(super) fn search(&self, address: Option<Address>) -> Result<Search, ApiError> {
+        let networks = match (self.network, &self.networks) {
+            (Some(_), Some(_)) => {
+                return Err(ApiError::bad_request("give network or networks, not both"));
+            }
+            (Some(network), None) => vec![network],
+            (None, networks) => networks.clone().unwrap_or_default(),
+        };
         Search::checked(
             self.id_from,
             self.id_to,
-            self.network,
+            networks,
             address,
-            self.object_lists.unwrap_or(true),
+            self.object_lists.unwrap_or(false),
         )
         .map_err(ApiError::bad_request)
     }
@@ -45,11 +55,11 @@ impl NarrowRequest {
 pub(super) fn adds_note(search: &Search) -> Note {
     Note::SearchAdds {
         ids: search.instances,
-        network: match search.reach {
-            Reach::Network(network) => Some(network),
+        network: match &search.reach {
+            Reach::Networks(networks) => Some(networks_text(networks)),
             _ => None,
         },
-        address: match search.reach {
+        address: match &search.reach {
             Reach::Address(address) => Some(address.shown()),
             _ => None,
         },
@@ -153,27 +163,54 @@ mod tests {
         let address = Address::Ip(SocketAddrV4::new(Ipv4Addr::new(10, 0, 0, 5), 47808));
         let everything = request("{}").search(None).ok().unwrap();
         assert_eq!(everything.reach, Reach::Everywhere);
-        assert!(everything.read_lists && everything.instances.is_none());
+        assert!(!everything.read_lists && everything.instances.is_none());
+        assert!(
+            request(r#"{"object_lists": true}"#)
+                .search(None)
+                .ok()
+                .unwrap()
+                .read_lists
+        );
 
         let network = request(r#"{"network": 36, "object_lists": false, "id_from": 18}"#)
             .search(None)
             .ok()
             .unwrap();
-        assert_eq!(network.reach, Reach::Network(36));
+        assert_eq!(network.reach, Reach::Networks(vec![36]));
         assert_eq!(network.instances, Some((18, scan::MAX_INSTANCE)));
         assert!(!network.read_lists);
+        let networks = request(r#"{"networks": [170, 166, 171]}"#)
+            .search(None)
+            .ok()
+            .unwrap();
+        assert_eq!(networks.reach, Reach::Networks(vec![166, 170, 171]));
+        assert_eq!(
+            adds_note(&networks),
+            Note::SearchAdds {
+                ids: None,
+                network: Some("166, 170, 171".to_string()),
+                address: None
+            }
+        );
         let at = request("{}").search(Some(address)).ok().unwrap();
         assert_eq!(at.reach, Reach::Address(address));
 
         for refused in [
             r#"{"network": 0}"#,
             r#"{"network": 65535}"#,
+            r#"{"networks": [36, 0]}"#,
+            r#"{"network": 36, "networks": [37]}"#,
             r#"{"id_from": 20, "id_to": 10}"#,
             r#"{"id_to": 4194303}"#,
         ] {
             assert!(request(refused).search(None).is_err(), "{refused}");
         }
         assert!(request(r#"{"network": 5}"#).search(Some(address)).is_err());
+        assert!(
+            request(r#"{"networks": [5]}"#)
+                .search(Some(address))
+                .is_err()
+        );
     }
 
     #[test]

@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, readListsInSearch, searchInUi } from "./helpers.mjs";
 
 // The device's request log shows every request of the last reading with its duration: first the
 // device's limits, then the object list and the values, none failed against the simulator.
@@ -6,6 +6,7 @@ export default {
   name: "Request log of a reading",
   async run({ page, base, api }) {
     await open(page, base);
+    await readListsInSearch(page);
     await searchInUi(page);
     await openDevice(page, "DDC4000_#21");
     await page.click("button[data-act=requests]");

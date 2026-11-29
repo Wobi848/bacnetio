@@ -36,7 +36,7 @@ mod locate;
 mod objects;
 mod reach;
 mod sweep;
-pub use reach::{Reach, Search};
+pub use reach::{Reach, Search, networks_text, parse_networks};
 pub use sweep::WILDCARD_INSTANCE;
 
 use live::Live;
@@ -191,7 +191,7 @@ pub async fn run_search(
     // a new ID, or several sharing one, would stay where the last search found them
     let before = client.discovered_devices().await;
     client.clear_devices().await;
-    let found_routers = match reach::ask(client, search.reach, range, who_is_wait).await {
+    let found_routers = match reach::ask(client, &search.reach, range, who_is_wait).await {
         Ok(routers) => {
             listen(
                 client,

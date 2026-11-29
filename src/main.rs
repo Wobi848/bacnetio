@@ -38,6 +38,10 @@ struct Cli {
     test_loopback: bool,
 }
 
+/// The networks of `scan --network`, parsed as one list; under this name clap takes the whole list
+/// as one value instead of one network per value.
+type NetworkList = Vec<u16>;
+
 #[derive(Subcommand)]
 enum Command {
     /// Find BACnet devices on the network
@@ -56,9 +60,10 @@ enum Command {
         /// Ask every address of this subnet instead of the adapter's, e.g. a plant behind a VPN
         #[arg(long, value_name = "NET/BITS", value_parser = Subnet::parse, conflicts_with_all = ["network", "address"])]
         subnet: Option<Subnet>,
-        /// Only the devices on this network number behind a router (1 to 65534), e.g. an MS/TP trunk
-        #[arg(long, value_name = "NUMBER")]
-        network: Option<u16>,
+        /// Only the devices on these networks behind a router (1 to 65534, at most 64), e.g. MS/TP
+        /// trunks: 166 or 166,170-175
+        #[arg(long, value_name = "LIST", value_parser = scan::parse_networks)]
+        network: Option<NetworkList>,
         /// Ask only this address, a device or a router (IP or IP:PORT), instead of everyone
         #[arg(long, value_name = "ADDRESS", value_parser = connection::parse_address)]
         address: Option<SocketAddrV4>,
@@ -168,7 +173,7 @@ async fn main() -> anyhow::Result<()> {
             let search = Search::checked(
                 range.map(|(from, _)| from),
                 range.map(|(_, to)| to),
-                network,
+                network.unwrap_or_default(),
                 address.map(Address::Ip),
                 false,
             )
@@ -232,8 +237,8 @@ async fn scan(
 ) -> anyhow::Result<()> {
     let (adapter, connection) = connect(network).await?;
     let (sweep, targets) =
-        diagnosis::plan_search_sweep(search.reach, &adapter, subnet, !no_sweep, network.port);
-    print!("Searching: {}", what_is_asked(search.reach));
+        diagnosis::plan_search_sweep(&search.reach, &adapter, subnet, !no_sweep, network.port);
+    print!("Searching: {}", what_is_asked(&search.reach));
     if let Some((from, to)) = search.instances {
         print!(" for the IDs {from}-{to}");
     }
@@ -272,10 +277,13 @@ async fn scan(
 }
 
 /// Where the search of `scan` goes, for the line before it starts.
-fn what_is_asked(reach: Reach) -> String {
+fn what_is_asked(reach: &Reach) -> String {
     match reach {
         Reach::Everywhere => "Who-Is broadcast".to_string(),
-        Reach::Network(network) => format!("Who-Is to network {network}"),
+        Reach::Networks(networks) => match networks.as_slice() {
+            [network] => format!("Who-Is to network {network}"),
+            _ => format!("Who-Is to the networks {}", scan::networks_text(networks)),
+        },
         Reach::Address(address) => format!("Who-Is to {address}"),
     }
 }

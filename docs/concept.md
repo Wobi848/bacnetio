@@ -82,7 +82,7 @@ follows mbusio's interface, which the maintainer sets as the standard: `~/Coding
 
 - **Sidebar:** one card with the site as a select field (its name, or its network while it has
   none; the known sites and *All sites …*), below it the network once and the state of the search,
-  beside them *Search settings* (adapter, plant subnet, BBMD, port, ID range, network number,
+  beside them *Search settings* (adapter, plant subnet, BBMD, port, ID range, networks,
   one address, object lists during the search, timeout and retries); then the search
   across the site, the areas, Settings at the bottom. Dark in both themes.
 - **Overview:** what the network and the open device look like, with the next step.
@@ -106,10 +106,12 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Choose the network adapter | sidebar, *Search settings*: the adapter by name and address; an empty device list offers it too | `ui/14-details`, `ui/33-adapters`, `interfaces.rs` |
 | Search: Who-Is and every address asked directly, at the same time | workspace, next step; while values are held a tool beside it, on a phone in the toolbar | `ui/01-search`, `ui/03-write`, `scan.rs` |
 | Devices appear while the search runs, names read at once | table of the site | `scan.rs` (`devices_show_while_the_scan_runs`) |
-| Object lists read during the search, count and progress per device | table of the site, *Objects*; tree | `ui/01-search`, `ui/16-requests`, `scan.rs` (`reads_every_object_list_during_the_search_when_asked`) |
+| Search for devices: Who-Is, sweep, names, vendors, models, networks and routers, then it stops; no object lists by default | table of the site | `narrowed_search.rs` (`a_search_ends_without_the_object_lists_unless_asked`), `ui/52-narrow-search` |
+| Object lists read during the search, count and progress per device: switch *Read the object lists during the search*, off by default; a stored on from the earlier default does not count | table of the site, *Objects*; tree; *Search settings* | `ui/01-search`, `ui/16-requests`, `ui/52-narrow-search`, `scan.rs` (`reads_every_object_list_during_the_search_when_asked`), `web/narrowing.test.js` |
+| A list not read by the search shows *not read* in *Objects* and is not offline, neither in the tree nor in the problems | table of the site, *Objects*; tree; *Site problems* | `ui/52-narrow-search`, `web/narrowing.test.js` |
 | Plant subnet (VPN), BBMD, port, device ID range (BACnet/IP) | sidebar, *Search settings* | `ui/04-reload`, `bbmd.rs`, `scan.rs` (range) |
 | Timeout and retries for every search and per device, kept with the site | sidebar, *Search settings*; device details, *Waiting for answers* | `ui/52-timeouts`, `read.rs` (`a_slow_device_is_read_with_a_longer_timeout_of_its_own`, retries), `web/waiting.test.js` |
-| Narrowed search: one network number, one IP or router, a device ID range, without object lists; it adds to the site | sidebar, *Search settings*; the strip above the list | `ui/52-narrow-search`, `narrowed_search.rs` |
+| Narrowed search: networks (numbers and ranges such as `166, 170-175`, up to 64, one Who-Is each; `network` with one number stays), one IP or router, a device ID range; it adds to the site | sidebar, *Search settings*, *Only networks*; the strip above the list | `ui/52-narrow-search`, `narrowed_search.rs` (`two_networks_reach_only_the_devices_on_them`, `a_search_of_several_networks_adds_to_the_site`, `a_narrowed_search_is_checked_before_it_starts`), `web/narrowing.test.js` |
 | Choose BACnet/IP or MS/TP (RS-485) | sidebar, *Search settings*, first row (not on Android) | `ui/37-mstp` |
 | Serial ports, USB adapters first with their name | *Search settings* with MS/TP | `mstp.rs` (`usb_adapters_come_first`), `ui/37-mstp`, `api.rs` |
 | Listen to an MS/TP trunk without sending: speed, stations, a free address | *Search settings* with MS/TP, *Listen to the trunk* | `tests/mstp.rs`, `mstp.rs`, `ui/37-mstp` |
@@ -183,7 +185,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Last search and points read stay after a restart, marked as remembered | devices, data points | `ui/17-site-memory`, `site.rs` (test) |
 | Only pages of this bacnetio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
 | Layout: nothing clipped in any language, width or theme | every page | `ui/27-layout` |
-| Command line: `scan` (also narrowed: `--network`, `--address`, `--range`), `read`, `write`, `release`, `interfaces` | terminal | `scan.rs`, `scan_narrowed.rs`, `read.rs`, `write.rs` |
+| Command line: `scan` (also narrowed: `--network` with a list such as `166,170-175`, `--address`, `--range`), `read`, `write`, `release`, `interfaces` | terminal | `scan.rs`, `scan_narrowed.rs` (`the_command_line_takes_a_list_of_networks`), `read.rs`, `write.rs` |
 | Warning before a write or release that would not act | point details | `ui/19-priorities` |
 | Problems across the devices read: faults, alarms, overrides, out of service, object lists incomplete or not read; read all devices | *Site problems* | `ui/20-site`, `ui/53-object-list-scan` |
 | Search across the site | sidebar | `ui/20-site` |

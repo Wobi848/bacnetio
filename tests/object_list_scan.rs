@@ -214,7 +214,7 @@ async fn a_complete_list_stays_while_it_is_read_again_or_read_with_the_points() 
     let state = on_loopback();
     let found = search(
         &state,
-        r#"{"interface":"127.0.0.1","port":48071,"address":"127.0.0.1:48070","sweep":false}"#,
+        r#"{"interface":"127.0.0.1","port":48071,"address":"127.0.0.1:48070","sweep":false,"object_lists":true}"#,
     )
     .await;
     assert_eq!(found["state"], "done", "{found}");
@@ -309,7 +309,7 @@ async fn a_reading_takes_a_complete_list_every_time() {
     let state = on_loopback();
     let found = search(
         &state,
-        r#"{"interface":"127.0.0.1","port":48081,"address":"127.0.0.1:48080","sweep":false}"#,
+        r#"{"interface":"127.0.0.1","port":48081,"address":"127.0.0.1:48080","sweep":false,"object_lists":true}"#,
     )
     .await;
     assert_eq!(found["state"], "done", "{found}");
@@ -360,7 +360,7 @@ async fn a_stopped_reading_keeps_the_entries_it_added_to_the_list() {
         &state,
         Method::POST,
         "/api/scan",
-        r#"{"interface":"127.0.0.1","port":48084,"address":"127.0.0.1:48083","sweep":false,"timeout_ms":1000,"retries":0}"#,
+        r#"{"interface":"127.0.0.1","port":48084,"address":"127.0.0.1:48083","sweep":false,"timeout_ms":1000,"retries":0,"object_lists":true}"#,
     )
     .await;
     assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
@@ -423,7 +423,7 @@ async fn a_scan_or_reading_of_a_site_left_writes_nothing_into_the_next() {
     let state = std::sync::Arc::new(state);
     let found = search(
         &state,
-        r#"{"interface":"127.0.0.1","port":48087,"address":"127.0.0.1:48086","sweep":false}"#,
+        r#"{"interface":"127.0.0.1","port":48087,"address":"127.0.0.1:48086","sweep":false,"object_lists":true}"#,
     )
     .await;
     assert_eq!(found["state"], "done", "{found}");

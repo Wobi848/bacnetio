@@ -23,11 +23,13 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
 - **Workspace**: the tree of the site beside the table of what is chosen in it, and its details. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
   device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. Large or
-  slow sites are searched in parts: *Only network number* (one network behind a router), *Only this IP or router* (on
-  BACnet/IP only), and *Read the object lists during the search* switched off, which leaves each list for when its
-  device is opened. A search of a device ID range, one network, IP or router adds to the site's devices: those it finds
+  slow sites are searched in parts: *Only networks* (numbers and ranges such as `166, 170-175`, up to 64 networks behind
+  routers, one Who-Is each) and *Only this IP or router* (on BACnet/IP only). The search finds the devices, their names
+  and networks and stops: the column *Objects* says *not read* until a device is opened, which reads its list, and such
+  a device is not offline. *Read the object lists during the search* (off by default, remembered in the browser) reads
+  every list in the same search. A search of a device ID range, networks, an IP or a router adds to the site's devices: those it finds
   are updated, the others stay; a line above the list says so, and a search with all narrowing fields empty
-  searches anew and drops devices that are gone. Device IDs, network number and object lists work the same on MS/TP and BACnet/SC. The chosen
+  searches anew and drops devices that are gone. Device IDs, networks and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
   time. Each device's object count shows from the search on. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
@@ -111,6 +113,7 @@ bacnetio scan --csv devices.csv       also save the device list for Excel
 bacnetio scan --range 1000-1999       only devices with an ID in this range
 bacnetio scan --subnet 192.168.10.0/24  ask this subnet, e.g. a plant behind a VPN
 bacnetio scan --network 36            only the devices on network 36 behind a router (1 to 65534)
+bacnetio scan --network 166,170-175   only the devices on these networks (at most 64)
 bacnetio scan --address 192.168.10.2  ask only this address, a device or a router
 bacnetio read 1001                    read all data points of device 1001
 bacnetio read --address 192.168.10.20 read the device at that address
@@ -142,9 +145,10 @@ Direct answers get through the Windows firewall even when broadcast answers are 
 is the usual reason other tools find nothing without administrator rights.
 
 `scan --network`, `--address` and `--range` narrow the search like the web search does, for large or
-slow sites such as an MS/TP trunk behind a router: the Who-Is goes to that network or address only
-(a router at the address and the devices behind it are listed), and `--range` limits the device IDs.
-One network or one address, not both; the subnet sweep is then left out, so `--no-sweep` and
+slow sites such as an MS/TP trunk behind a router: the Who-Is goes to those networks, one after
+another, or to that address only (a router at the address and the devices behind it are listed),
+and `--range` limits the device IDs. `--network` takes numbers and ranges separated by commas, up to
+64 networks. Networks or one address, not both; the subnet sweep is then left out, so `--no-sweep` and
 `--subnet` are refused with them. `scan` never reads object lists, so there
 is no option for that; `read` does.
 

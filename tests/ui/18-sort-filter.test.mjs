@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, readListsInSearch, searchInUi } from "./helpers.mjs";
 
 const names = (page) => page.$$eval(".row[data-point] .name", (cells) => cells.map((cell) => cell.firstChild.textContent.trim()));
 
@@ -7,6 +7,8 @@ export default {
   name: "Sorting and filter by object type",
   async run({ page, base }) {
     await open(page, base);
+    // the object counts to sort by come from the search
+    await readListsInSearch(page);
     await searchInUi(page);
     const objects = () => page.$$eval(".row[data-device] .objects", (cells) => cells.map((cell) => Number(cell.textContent.replace(/\D/g, ""))));
     await page.click("button.sort[data-list=devices][data-key=objects]");

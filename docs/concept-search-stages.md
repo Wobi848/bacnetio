@@ -2,8 +2,8 @@
 
 Status: **approved** on 29 November 2026 with the recommendations of section 8, branch
 `search-stages`. Builds on the narrowed search (`guardian/narrow-search`) and the object list scan
-per device (`object-list-scan`) of docs/concept.md section 13 item 4. Both are being built on
-`slow-devices`.
+per device (`object-list-scan`) of docs/concept.md section 13 item 4, both merged (#87). Step 1
+of section 6 is built (`search-default`); step 2 is open.
 
 ## 1. Why
 
@@ -123,7 +123,7 @@ docs/concept.md section 3.3 gets these rows when they are built.
 
 After the tasks of section 13 item 4 on `slow-devices` are merged:
 
-1. **search-default:** the switch off by default, *not read* instead of offline, the networks
+1. **search-default (built):** the switch off by default, *not read* instead of offline, the networks
    list (server, UI, command line).
 2. **read-all-lists:** *Read object lists* over all or the selected devices, with progress, stop
    and resume, on top of the object list scan per device.

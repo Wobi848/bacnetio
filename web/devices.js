@@ -72,7 +72,7 @@ function toolbar(state, devices, also) {
     </div></div>`;
 }
 
-/** The device's object count, how far the search has read its list, or that opening reads it. */
+/** The device's object count, how far the search has read its list, or that it is not read yet. */
 function objectsCell(device, searching) {
   const objects = device.objects;
   if (!objects) return "";
@@ -80,8 +80,9 @@ function objectsCell(device, searching) {
   if (gap) return listGapChip(gap, objects.error);
   if (objects.done) return String(ownObjects(objects.total));
   if (objects.total) return `${ownObjects(objects.read)} / ${ownObjects(objects.total)}`;
-  // a search without object lists, or a device opened by its address, leaves the list to opening
-  return searching ? "…" : t("dev.objectsOnOpen");
+  // a search without object lists, or a device opened by its address, leaves the list to opening;
+  // the device answered all the same, so this is no warning
+  return searching ? "…" : `<span title="${t("dev.objectsOnOpenHint")}">${t("dev.objectsOnOpen")}</span>`;
 }
 
 function rowHtml(state, device) {

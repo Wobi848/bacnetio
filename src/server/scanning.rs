@@ -102,7 +102,7 @@ pub async fn start_scan(
         sweep: request.sweep.unwrap_or(true),
         port,
         port_unavailable,
-        search,
+        search: search.clone(),
     };
     spawn_scan(state, scope, search, |state| async move {
         scan_with(&state, &client, &adapter, plan).await
@@ -238,7 +238,7 @@ async fn scan_with(
     plan: ScanPlan,
 ) -> anyhow::Result<Found> {
     let (sweep, targets) = diagnosis::plan_search_sweep(
-        plan.search.reach,
+        &plan.search.reach,
         adapter,
         plan.subnet,
         plan.sweep,
