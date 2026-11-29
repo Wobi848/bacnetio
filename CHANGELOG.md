@@ -6,6 +6,9 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- An object list read on its own (*Object list* in a device's details, or *Read object lists …*) is now kept with the
+  site: its number of entries is still known after a restart. *Stop reading the list* now lets a request on its way
+  end and keeps its answer; in the pause between two requests it stops at once as before.
 - The search finds the devices and stops: *Read the object lists during the search* is now off by default, so a search
   ends after the names, vendors, models, networks and routers instead of waiting for every list. The column *Objects*
   says *not read* until the device is opened, which reads its list; such a device is not offline and not listed in
@@ -28,6 +31,13 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- *Read object lists …* above the device list: the object lists of all devices, or of the chosen one, read in the
+  background after the search, eight devices at a time over BACnet/IP and one at a time on each MS/TP trunk or behind
+  the same MS/TP router, each with the pause set under *Object list*. The status bar shows *Object lists 7 of 20* with
+  *Stop*, and the column *Objects* counts up. *Stop* ends it after the requests in flight; what was read stays, and
+  the next run goes on where each list stopped; complete lists are not read again. Opening a device during the run
+  reads its list with the points, from where the run got to. `POST /api/object-lists`, `GET /api/object-lists` and
+  `POST /api/object-lists/stop`.
 - `bacnetio scan --network LIST` (such as `166,170-175`) and `--address IP[:PORT]` search networks behind routers or
   one address, as the web search does, and `--range` now checks the same limits as the server. Wrong input is refused before anything is
   sent, and so are `--no-sweep` and `--subnet` with a network or address, as the sweep is then left out. The first line

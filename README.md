@@ -36,11 +36,15 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
   routers, one Who-Is each) and *Only this IP or router* (on BACnet/IP only). The search finds the devices, their names
   and networks and stops: the column *Objects* says *not read* until a device is opened, which reads its list, and such
   a device is not offline. *Read the object lists during the search* (off by default, remembered in the browser) reads
-  every list in the same search. A search of a device ID range, networks, an IP or a router adds to the site's devices: those it finds
+  every list in the same search. *Read object lists …* above the device list reads them after the search, in the
+  background: *Of all devices* or *Of the chosen device*, eight devices at a time over BACnet/IP and one at a time on
+  each MS/TP bus, with the pause set under *Object list*. The status bar says how far it is (*Object lists 7 of 20*)
+  and stops it; the column *Objects* counts up. A stop keeps what was read, and the next run goes on where each list
+  stopped; complete lists are not read again. Opening a device during the run reads its list first. A search of a device ID range, networks, an IP or a router adds to the site's devices: those it finds
   are updated, the others stay; a line above the list says so, and a search with all narrowing fields empty
   searches anew and drops devices that are gone. Device IDs, networks and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
-  time. Each device's object count shows once its list is read: from the search with the switch on, else when
+  time. Each device's object count shows once its list is read: from the search with the switch on, by *Read object lists …*, else when
   the device is opened. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
   take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
@@ -56,7 +60,8 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
   sentence (*List incomplete: 97 of 118*) and the reason as its tooltip; the details and *Site
   problems* say it in full. Reading a device takes a list that is already complete and reads only
   the values; only *Read object list again* asks the device for the whole list once more. A site
-  opened from memory keeps only the number of entries, so its first reading asks for the list.
+  opened from memory keeps only the number of entries, so its first reading asks for the list. The number of entries
+  of every list read is kept with the site.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as

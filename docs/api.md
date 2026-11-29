@@ -580,6 +580,42 @@ devices the scan writes into. Answers like
 next scan goes on from there; a complete list that was being read again stays as it was. Opening
 another remembered site stops every scan without writing into the new site.
 
+A stop ends a scan after the request in flight, so its answer is kept; in the pause between two
+requests it ends at once. The list as it ends up is kept with
+the site (`site.json`): how many entries of each type it has.
+
+## Object lists of many devices
+
+`POST /api/object-lists` `{ "devices": [2801, 2803], "pause_ms": 500 }` reads the object lists of
+these devices, or of all devices of the site when `devices` is left out, in one run in the
+background (docs/concept-search-stages.md section 2.2). Each list is read as by
+`POST /api/devices/{instance}/object-list`, with the same `pause_ms`: small on MS/TP, going on
+after the last entry of a list that stopped. A list that is complete already counts as read at once
+and is not asked for again. Eight devices are read at a time over BACnet/IP, and one at a time on
+each MS/TP bus: the trunk bacnetio is on, or behind the same router to MS/TP. `400` for a pause
+out of range or an empty `devices`, `404` for a device not in the site, `409` while a search or
+another run runs, or when the site has no devices. While the run runs, a new search answers `409`.
+Opening a device during the run (`POST /api/devices/{instance}/read`) ends the run's scan of its
+list after the request in flight and reads the rest of the list with the points. Answers like
+`GET /api/object-lists`, which tells how far it is:
+
+```json
+{
+  "state": "running", "total": 20, "ended": 7,
+  "devices": [ { … as in the scan, with "objects": { "read": 37, "total": 118, "done": false, … } … } ]
+}
+```
+
+- `state`: `idle` (no run yet), `running`, `done`, or `stopped` (by `stop`)
+- `ended` of `total` devices: lists that are complete, failed or stopped in this run, and those that
+  were complete before it
+- `devices`: the devices of the run as the device list shows them now; each list read also lands
+  in the `devices` of `GET /api/scan` and in the site
+
+`POST /api/object-lists/stop` stops the run (`204`): no further list starts, and each running one
+ends after its request in flight, or at once in a pause. What was read stays; the next run goes on where each list
+stopped. Opening another remembered site stops the run without writing into the new site.
+
 ## Waiting for one device
 
 `POST /api/devices/{instance}/timing` `{ "timeout_ms": 8000, "retries": 0 }` gives a device of the
