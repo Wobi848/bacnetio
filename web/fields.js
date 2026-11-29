@@ -19,6 +19,8 @@ export const FIELDS = {
   "search-retries": (value) => { state.settings.retries = value; },
   "device-timeout": (value) => { state.timingEdit.timeout = value; },
   "device-retries": (value) => { state.timingEdit.retries = value; },
+  "narrow-network": (value) => { state.settings.network = value; },
+  "narrow-address": (value) => { state.settings.address = value; },
   "mstp-station": (value) => { state.mstp.station = value; },
   "locate-address": (value) => { state.settings.locate = value; },
   "locate-network": (value) => { state.settings.locateNetwork = value; },
@@ -45,6 +47,10 @@ document.addEventListener("change", (event) => {
   }
   if (event.target.id.startsWith("sc-file-")) {
     chooseScFile(event.target.dataset.line, event.target.files[0]);
+    return;
+  }
+  if (event.target.id === "object-lists") {
+    state.settings.objectLists = event.target.checked;
     return;
   }
   if (event.target.id === "sc-remember") {

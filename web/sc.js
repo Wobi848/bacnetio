@@ -4,6 +4,7 @@
 import { h } from "./html.js";
 import { currentLocale, t } from "./i18n.js";
 import { releaseLabel } from "./log.js";
+import { narrowFieldsHtml } from "./narrowing.js";
 
 const LINES = ["ca", "own", "key"];
 const GOOD = new Set(["valid", "matches"]);
@@ -60,7 +61,8 @@ export function scFieldsHtml(state) {
     <dd class="hint">${t("sc.failoverHint")}</dd>
     ${LINES.map((name) => lineHtml(sc, name)).join("")}
     <dd class="hint">${t("sc.filesHint")}</dd>
-    ${remember}`;
+    ${remember}
+    ${narrowFieldsHtml(state.settings, false)}`;
 }
 
 /** Connecting needs a hub and the three files that belong together. */

@@ -151,3 +151,162 @@ async fn relay(
     });
     requests
 }
+
+/// A device behind [`simulated_router`]: its network, its station there and its device ID.
+#[derive(Clone, Copy)]
+pub struct Behind {
+    pub network: u16,
+    pub station: u8,
+    pub instance: u32,
+}
+
+/// A BACnet router on loopback, made by hand, that is a BBMD too: a client registered at it as a
+/// foreign device has its broadcasts reach it, as they would reach a router on its subnet. The
+/// devices behind it answer Who-Is for their network, or for every network, through it, and refuse
+/// every request with a Reject, so their details fail at once. It answers
+/// Who-Is-Router-To-Network with the networks it reaches.
+pub struct SimulatedRouter {
+    task: tokio::task::JoinHandle<()>,
+    behind: std::sync::Arc<std::sync::Mutex<Vec<Behind>>>,
+}
+
+impl SimulatedRouter {
+    /// Other devices behind it from now on, as when a station was readdressed.
+    pub fn set_behind(&self, behind: Vec<Behind>) {
+        *self.behind.lock().unwrap() = behind;
+    }
+}
+
+impl Drop for SimulatedRouter {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+const BVLC_RESULT: u8 = 0x00;
+const BVLC_FORWARDED: u8 = 0x04;
+const BVLC_REGISTER_FOREIGN_DEVICE: u8 = 0x05;
+const BVLC_UNICAST: u8 = 0x0A;
+const GLOBAL_NETWORK: u16 = 0xFFFF;
+
+pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter {
+    let socket = tokio::net::UdpSocket::bind(at(port)).await.unwrap();
+    let behind = std::sync::Arc::new(std::sync::Mutex::new(behind));
+    let shared = std::sync::Arc::clone(&behind);
+    let task = tokio::spawn(async move {
+        let mut packet = [0u8; 1500];
+        loop {
+            let Ok((length, from)) = socket.recv_from(&mut packet).await else {
+                return;
+            };
+            let answers = router_answers(&packet[..length], &shared.lock().unwrap());
+            for answer in answers {
+                // a lost answer is what the test then finds missing
+                let _ = socket.send_to(&answer, from).await;
+            }
+        }
+    });
+    SimulatedRouter { task, behind }
+}
+
+/// I-Am-Router-To-Network (Clause 6.4.2) for `networks`, as a BACnet/IP unicast.
+pub fn i_am_router(networks: &[u16]) -> Vec<u8> {
+    let mut npdu = vec![0x01, 0x80, 0x01];
+    for network in networks {
+        npdu.extend(network.to_be_bytes());
+    }
+    bvlc_unicast(npdu)
+}
+
+fn bvlc_unicast(npdu: Vec<u8>) -> Vec<u8> {
+    let length = u16::try_from(4 + npdu.len()).unwrap();
+    let mut packet = vec![0x81, BVLC_UNICAST];
+    packet.extend(length.to_be_bytes());
+    packet.extend(npdu);
+    packet
+}
+
+/// What the router sends back to one packet.
+fn router_answers(packet: &[u8], behind: &[Behind]) -> Vec<Vec<u8>> {
+    let (&[0x81, function, _, _], rest) = packet.split_at(4.min(packet.len())) else {
+        return Vec::new();
+    };
+    let npdu = match function {
+        // any registration is accepted
+        BVLC_REGISTER_FOREIGN_DEVICE => return vec![vec![0x81, BVLC_RESULT, 0, 6, 0, 0]],
+        BVLC_FORWARDED => rest.get(6..).unwrap_or_default(),
+        _ => rest,
+    };
+    let Some((destination, network_message, apdu)) = split_npdu(npdu) else {
+        return Vec::new();
+    };
+    if network_message {
+        // Who-Is-Router-To-Network: the networks behind it
+        let mut networks: Vec<u16> = behind.iter().map(|device| device.network).collect();
+        networks.dedup();
+        return if apdu.first() == Some(&0x00) {
+            vec![i_am_router(&networks)]
+        } else {
+            Vec::new()
+        };
+    }
+    match apdu {
+        // Who-Is, for one network behind the router or every network
+        [0x10, 0x08, ..] => behind
+            .iter()
+            .filter(|device| {
+                destination.as_ref().is_some_and(|(network, _)| {
+                    *network == GLOBAL_NETWORK || *network == device.network
+                })
+            })
+            .map(|device| routed(device, i_am(device.instance)))
+            .collect(),
+        // a confirmed request to a device behind it: refused
+        [first, _, invoke_id, ..] if first >> 4 == 0 => behind
+            .iter()
+            .filter(|device| destination == Some((device.network, vec![device.station])))
+            .map(|device| routed(device, vec![0x60, *invoke_id, 0x09]))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// A destination network and the station on it, empty for all of them.
+type Destination = (u16, Vec<u8>);
+
+/// The NPDU's destination, whether it is a network message, and what follows.
+fn split_npdu(npdu: &[u8]) -> Option<(Option<Destination>, bool, &[u8])> {
+    let control = *npdu.get(1)?;
+    let mut at = 2;
+    let mut destination = None;
+    if control & 0x20 != 0 {
+        let network = u16::from_be_bytes([*npdu.get(at)?, *npdu.get(at + 1)?]);
+        let length = usize::from(*npdu.get(at + 2)?);
+        destination = Some((network, npdu.get(at + 3..at + 3 + length)?.to_vec()));
+        at += 3 + length;
+    }
+    if control & 0x08 != 0 {
+        at += 3 + usize::from(*npdu.get(at + 2)?);
+    }
+    if control & 0x20 != 0 {
+        at += 1;
+    }
+    Some((destination, control & 0x80 != 0, npdu.get(at..)?))
+}
+
+/// An APDU from a device behind the router, with its network and station as the source.
+fn routed(device: &Behind, apdu: Vec<u8>) -> Vec<u8> {
+    let [high, low] = device.network.to_be_bytes();
+    let mut npdu = vec![0x01, 0x08, high, low, 0x01, device.station];
+    npdu.extend(apdu);
+    bvlc_unicast(npdu)
+}
+
+/// I-Am of a device that takes 480 octets and no segmentation, as on MS/TP.
+fn i_am(instance: u32) -> Vec<u8> {
+    let object = (8u32 << 22) | instance;
+    let mut apdu = vec![0x10, 0x00, 0xC4];
+    apdu.extend(object.to_be_bytes());
+    apdu.extend([0x22, 0x01, 0xE0, 0x91, 0x03, 0x21, 0x2A]);
+    apdu
+}

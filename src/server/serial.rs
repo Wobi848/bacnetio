@@ -9,12 +9,13 @@ use bacnet_types::primitives::ObjectIdentifier;
 use serde::Deserialize;
 
 use super::ApiError;
-use super::scanning::{ScanView, begin_scan, spawn_scan};
+use super::narrowing::NarrowRequest;
+use super::scanning::{begin_scan, search_link, spawn_scan};
 use super::session::{ScanStatus, Shared};
 use super::writing::record_command;
 use crate::connection::Trunk;
 use crate::mstp::{self, Heard, SerialPortChoice};
-use crate::scan::{self, WILDCARD_INSTANCE};
+use crate::scan::WILDCARD_INSTANCE;
 
 /// An MS/TP trunk answers Who-Is only as the token comes round: longer than on IP.
 const MSTP_WHO_IS_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -116,6 +117,8 @@ pub struct SearchRequest {
     baud: u32,
     station: u8,
     #[serde(flatten)]
+    narrow: NarrowRequest,
+    #[serde(flatten)]
     timing: crate::waiting::Timing,
 }
 
@@ -126,6 +129,7 @@ pub async fn search(
     Json(request): Json<SearchRequest>,
 ) -> Result<StatusCode, ApiError> {
     check_port(&state, &request.port)?;
+    let search = request.narrow.search(None)?;
     let timing = request.timing.checked().map_err(ApiError::bad_request)?;
     let trunk = Trunk {
         port: request.port,
@@ -159,19 +163,8 @@ pub async fn search(
     if !joined {
         log_trunk(&state, &trunk, "Joined");
     }
-    spawn_scan(state, scope, |state| async move {
-        let report = scan::run_in_range(
-            &client,
-            MSTP_WHO_IS_WAIT,
-            Vec::new(),
-            None,
-            true,
-            &|progress| state.set_scan(ScanStatus::Running(progress)),
-        )
-        .await?;
-        let view = ScanView::new(&report, Vec::new());
-        *crate::locked(&state.devices) = report.devices;
-        Ok(view)
+    spawn_scan(state, scope, search.reach, move |state| async move {
+        search_link(&state, &client, MSTP_WHO_IS_WAIT, search).await
     });
     Ok(StatusCode::ACCEPTED)
 }

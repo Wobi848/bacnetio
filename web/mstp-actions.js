@@ -2,7 +2,8 @@
 // ports, and listening to a trunk, which sends nothing.
 
 import { api } from "./api.js";
-import { searchTimingToSend, runSearch } from "./device-actions.js";
+import { narrowing, runSearch, searchTimingToSend } from "./device-actions.js";
+import { saveMemory } from "./memory.js";
 import { loadSc } from "./sc-actions.js";
 import { render, state, toast } from "./store.js";
 
@@ -54,10 +55,13 @@ export async function searchOnTrunk() {
   const mstp = state.mstp;
   const station = Number(mstp.station);
   if (!mstp.heard?.baud || mstp.station.trim() === "" || !Number.isInteger(station)) return;
+  const narrow = narrowing(false);
+  if (!narrow) return;
   const timing = searchTimingToSend();
   if (!timing) return;
   state.menu = null;
-  const joined = await runSearch(() => api.mstpSearch(mstp.port, mstp.heard.baud, station, timing));
+  saveMemory(state);
+  const joined = await runSearch(() => api.mstpSearch(mstp.port, mstp.heard.baud, station, { ...narrow, ...timing }));
   if (joined) await loadTrunk();
 }
 
@@ -71,9 +75,11 @@ export async function searchTrunkAgain() {
     chooseLink("mstp");
     return;
   }
+  const narrow = narrowing(false);
+  if (!narrow) return;
   const timing = searchTimingToSend();
   if (!timing) return;
-  await runSearch(() => api.mstpSearch(trunk.port, trunk.baud, trunk.station, timing));
+  await runSearch(() => api.mstpSearch(trunk.port, trunk.baud, trunk.station, { ...narrow, ...timing }));
 }
 
 /** Leaves the trunk; its port is free again for listening. */

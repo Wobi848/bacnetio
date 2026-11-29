@@ -13,14 +13,15 @@ use bacnet_types::primitives::ObjectIdentifier;
 use serde::{Deserialize, Serialize};
 
 use super::ApiError;
-use super::scanning::{ScanView, begin_scan, spawn_scan};
+use super::narrowing::NarrowRequest;
+use super::scanning::{begin_scan, search_link, spawn_scan};
 use super::session::{AppState, ScanStatus, Shared};
 use super::writing::record_command;
 use crate::sc_certificates::{Line, View};
 use crate::sc_connection::{HubStatus, Hubs};
 use crate::sc_identity::Identity;
 use crate::sc_store;
-use crate::scan::{self, WILDCARD_INSTANCE};
+use crate::scan::WILDCARD_INSTANCE;
 
 /// Answers to Who-Is come through the hub, from every device on the network.
 const SC_WHO_IS_WAIT: Duration = Duration::from_secs(3);
@@ -129,6 +130,8 @@ pub struct SearchRequest {
     #[serde(default)]
     remember_key: bool,
     #[serde(flatten)]
+    narrow: NarrowRequest,
+    #[serde(flatten)]
     timing: crate::waiting::Timing,
 }
 
@@ -146,6 +149,7 @@ pub async fn search(
             .map(hub_address)
             .transpose()?,
     };
+    let search = request.narrow.search(None)?;
     let hub = hubs.primary.clone();
     let timing = request.timing.checked().map_err(ApiError::bad_request)?;
     let tls = crate::locked(&state.sc)
@@ -173,19 +177,8 @@ pub async fn search(
         log_hub(&state, &hub, "Connected to");
     }
     keep_files(&state, &hubs, request.remember_key);
-    spawn_scan(state, scope, |state| async move {
-        let report = scan::run_in_range(
-            &client,
-            SC_WHO_IS_WAIT,
-            Vec::new(),
-            None,
-            true,
-            &|progress| state.set_scan(ScanStatus::Running(progress)),
-        )
-        .await?;
-        let view = ScanView::new(&report, Vec::new());
-        *crate::locked(&state.devices) = report.devices;
-        Ok(view)
+    spawn_scan(state, scope, search.reach, move |state| async move {
+        search_link(&state, &client, SC_WHO_IS_WAIT, search).await
     });
     Ok(StatusCode::ACCEPTED)
 }

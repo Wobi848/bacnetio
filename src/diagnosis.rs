@@ -5,6 +5,7 @@ use std::net::SocketAddrV4;
 
 use serde::Serialize;
 
+use crate::address::Address;
 use crate::connection::BACNET_PORT;
 
 use crate::interfaces::{Adapter, AdapterKind, MIN_SWEEP_PREFIX_LEN, Subnet};
@@ -15,7 +16,13 @@ use crate::scan::ScanReport;
 pub enum Sweep {
     Done,
     Disabled,
-    SubnetTooLarge { prefix_len: u8 },
+    SubnetTooLarge {
+        prefix_len: u8,
+    },
+    /// Nobody was asked directly: the search went to this one network behind a router.
+    OneNetwork(u16),
+    /// No broadcast: the search asked this one address, a device or a router, directly.
+    OneAddress(Address),
 }
 
 /// Whether and which addresses to ask one by one: those of `subnet`, such as a plant behind a VPN,
@@ -81,6 +88,12 @@ pub enum Note {
     NoAnswer,
     NoAnswerSweepDisabled,
     NoAnswerSubnetTooLarge,
+    NoAnswerOnNetwork {
+        network: u16,
+    },
+    NoAnswerAtAddress {
+        address: String,
+    },
     NoneIdentified,
     BroadcastBlocked {
         direct: usize,
@@ -139,6 +152,16 @@ impl fmt::Display for Note {
             Note::NoAnswerSubnetTooLarge => write!(
                 f,
                 "No device answered the Who-Is broadcast. Check the adapter, cable and VLAN."
+            ),
+            Note::NoAnswerOnNetwork { network } => write!(
+                f,
+                "No device on network {network} answered. Check the network number, and that a \
+                 router on this subnet reaches that network."
+            ),
+            Note::NoAnswerAtAddress { address } => write!(
+                f,
+                "Nothing answered at {address}, neither to Who-Is nor when asked directly. Check \
+                 the address and port, and that the device or router there is on."
             ),
             Note::NoneIdentified => write!(
                 f,
@@ -210,6 +233,8 @@ pub fn notes(report: &ScanReport, context: &Context) -> Vec<Note> {
     let direct = report.devices.len() - answered_who_is;
     if report.devices.is_empty() {
         notes.push(nothing_found(context.sweep, report.refused.is_empty()));
+    } else if let Sweep::OneAddress(_) = context.sweep {
+        // no broadcast was sent, so there is nothing to say about broadcast answers
     } else if answered_who_is == 0 && context.virtual_adapter {
         notes.push(Note::BroadcastNotPassed { direct });
     } else if answered_who_is == 0 {
@@ -278,6 +303,10 @@ fn nothing_found(sweep: Sweep, nothing_refused: bool) -> Note {
         Sweep::Done => Note::NoAnswer,
         Sweep::Disabled => Note::NoAnswerSweepDisabled,
         Sweep::SubnetTooLarge { .. } => Note::NoAnswerSubnetTooLarge,
+        Sweep::OneNetwork(network) => Note::NoAnswerOnNetwork { network },
+        Sweep::OneAddress(address) => Note::NoAnswerAtAddress {
+            address: address.shown(),
+        },
     }
 }
 
@@ -378,6 +407,38 @@ mod tests {
                 networks: vec![7, 9]
             }]
         );
+    }
+
+    #[test]
+    fn nothing_found_on_one_network_names_it() {
+        let context = Context {
+            sweep: Sweep::OneNetwork(36),
+            ..context()
+        };
+        assert_eq!(
+            notes(&ScanReport::default(), &context)[0],
+            Note::NoAnswerOnNetwork { network: 36 }
+        );
+    }
+
+    #[test]
+    fn a_search_at_one_address_speaks_of_that_address_not_of_a_broadcast() {
+        let address = Address::Ip(SocketAddrV4::new(Ipv4Addr::new(10, 0, 0, 9), BACNET_PORT));
+        let context = Context {
+            sweep: Sweep::OneAddress(address),
+            ..context()
+        };
+        assert_eq!(
+            notes(&ScanReport::default(), &context),
+            vec![Note::NoAnswerAtAddress {
+                address: "10.0.0.9".into()
+            }]
+        );
+        let only_direct = ScanReport {
+            devices: vec![device(9, false)],
+            ..ScanReport::default()
+        };
+        assert_eq!(notes(&only_direct, &context), Vec::new());
     }
 
     #[test]

@@ -6,6 +6,15 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- Narrower searches for large or slow sites, under *Search settings*: *Only network number* sends the Who-Is to that one
+  network behind a router, *Only this IP or router* asks one address instead of the broadcast and every address (a
+  router also for the devices behind it), and *Read the object lists during the search* can be switched off, so the
+  search ends after the names and each list is read when its device is opened. A search of one network, IP or router
+  adds to the site's devices: those it finds are updated, the others stay, and stay reachable. A search of one address
+  that finds nothing says so, not that a broadcast went unanswered. Device IDs, network number and object lists
+  are offered on MS/TP and BACnet/SC too. A device ID range the wrong way round, or an entry that is no whole number, is
+  now refused with a message instead of being ignored.
+
 - BACnet/SC (Secure Connect): *Search settings* offer *BACnet/SC* beside *BACnet/IP* and *MS/TP*. Enter the hub's
   address and choose the site's three files: its CA, bacnetio's certificate and its private key, as PEM or DER, in one
   PEM file, as a key with a password or as one PKCS#12 file (`.p12`, `.pfx`), which fills all three lines. Each line

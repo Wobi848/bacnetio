@@ -69,13 +69,15 @@ function toolbar(state, devices, also) {
     </div></div>`;
 }
 
-/** The device's object count, or how far the search has read its list. */
-function objectsCell(device) {
+/** The device's object count, how far the search has read its list, or that opening reads it. */
+function objectsCell(device, searching) {
   const objects = device.objects;
   if (!objects) return "";
   if (objects.error) return `<span class="chip warn" title="${h(errorText(objects.error))}">${t("dev.objectsFailed")}</span>`;
   if (objects.done) return String(ownObjects(objects.total));
-  return objects.total ? `${ownObjects(objects.read)} / ${ownObjects(objects.total)}` : "…";
+  if (objects.total) return `${ownObjects(objects.read)} / ${ownObjects(objects.total)}`;
+  // a search without object lists, or a device opened by its address, leaves the list to opening
+  return searching ? "…" : t("dev.objectsOnOpen");
 }
 
 function rowHtml(state, device) {
@@ -86,7 +88,7 @@ function rowHtml(state, device) {
   return `<div class="row devices${active}" data-device="${device.instance}" role="option" aria-selected="${Boolean(active)}">
     <span class="name">${h(deviceName(device))}${pluginMarksHtml(state, device.instance)}</span><span class="mono">#${device.instance}</span>
     ${where}<span class="cut">${h(deviceMaker(device) || t("unknownVendor"))}</span>
-    <span class="mono objects"><span class="label">${t("col.objects")}: </span>${objectsCell(device)}</span></div>`;
+    <span class="mono objects"><span class="label">${t("col.objects")}: </span>${objectsCell(device, state.scan.state === "running")}</span></div>`;
 }
 
 function emptyHtml(state) {
