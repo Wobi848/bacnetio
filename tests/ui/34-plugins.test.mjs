@@ -55,6 +55,7 @@ export default {
 
     // the priority grid takes the plugin's names before BACnet's own, and says whose they are
     await page.click(".row[data-point]:has-text('Heating valve')");
+    await page.click("button[data-act=priority-grid]");
     await page.waitForSelector(".slots .slot");
     assert.equal(await page.textContent(".slots .slot:nth-child(8) .who"), "Manual test");
     assert.equal(await page.textContent(".slots .slot:nth-child(9) .who"), "Free test");

@@ -15,6 +15,7 @@ const WATCH_KEY = "bacnetio.watch";
 
 const TREE_VIEW_KEY = "bacnetio.treeView";
 const PROPERTY_NAMES_KEY = "bacnetio.propertyNames";
+const PRIORITY_GRID_KEY = "bacnetio.priorityGrid";
 
 /** A choice kept in this browser: one of `allowed`, the first unless another was chosen. */
 function loadChoice(key, allowed) {
@@ -41,6 +42,10 @@ export const saveTreeView = (view) => saveChoice(TREE_VIEW_KEY, view);
 /** Whether the properties show plain words or the BACnet names. */
 export const loadPropertyNames = () => loadChoice(PROPERTY_NAMES_KEY, ["plain", "bacnet"]);
 export const savePropertyNames = (names) => saveChoice(PROPERTY_NAMES_KEY, names);
+
+/** Whether the details show all 16 priorities; folded unless the user opened them. */
+export const loadPriorityGrid = () => loadChoice(PRIORITY_GRID_KEY, ["hidden", "shown"]) === "shown";
+export const savePriorityGrid = (shown) => saveChoice(PRIORITY_GRID_KEY, shown ? "shown" : "hidden");
 
 export function loadWatch() {
   try {

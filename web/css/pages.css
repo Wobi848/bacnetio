@@ -32,6 +32,15 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 /* ---------------------------------------------------------------- Who sets the value: 16 priorities */
 
 .slots { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 0 8px; padding: 0; }
+.slot-rows { list-style: none; display: grid; gap: 4px; margin: 0 0 10px; padding: 0; }
+.slot-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+.slot-row.win { background: var(--accent-soft); border-color: var(--accent); }
+.slot-row .n { color: var(--muted); font-family: var(--mono); }
+.slot-row .name { overflow-wrap: anywhere; }
+.slot-row .v { text-align: right; overflow-wrap: anywhere; }
+.slot-row .who { grid-column: 2; color: var(--muted); font-size: 12px; }
+.slot-row.mine .who { color: var(--warn); font-weight: 650; }
+.slot-row button { grid-column: 3; grid-row: 2; justify-self: end; height: 28px; padding: 0 10px; }
 .slot { display: grid; gap: 1px; min-width: 0; min-height: 42px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; align-content: start; }
 .slot[role=button] { cursor: pointer; }
 .slot[role=button]:hover { border-color: var(--accent); }

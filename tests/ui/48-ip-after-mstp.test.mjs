@@ -29,7 +29,7 @@ export default {
     await page.click("text=Allow changes for this session");
     await page.fill("#new-value", "40");
     await page.click("button[data-act=write]");
-    await page.waitForSelector(".slots .slot.mine", { timeout: 15000 });
+    await page.waitForSelector(".slot-row.mine", { timeout: 15000 });
     await searchOverIp(page);
     assert.match(await page.textContent(".side-trunk"), /You still hold a value/);
     assert.ok(await api("mstp/trunk"), "still on the trunk");

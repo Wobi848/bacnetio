@@ -188,7 +188,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .times dt { font-weight: 600; }
 .time-change { display: inline-block; margin-right: 10px; white-space: nowrap; }
 .dates { margin: 0; padding-left: 18px; }
-.section-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; height: auto; }
+.section-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--text); font-size: 14px; font-weight: 650; cursor: pointer; height: auto; }
 .section-toggle:hover { color: var(--text); }
 .live-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .exports { display: grid; gap: 6px; min-width: 220px; }
@@ -203,9 +203,12 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 /* on the phone the details cover the page head and its next step, so they repeat it */
 .detail .phone-only { display: none; }
 .dhead { display: grid; gap: 2px; margin-bottom: 10px; }
-.dhead b { font-size: 17px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.dhead b { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
+/* the rest of the path: one line, cut in the middle by the script, the whole as tooltip; a click copies it */
+.dhead .path { display: block; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font: inherit; font-size: 12.5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: copy; }
+.dhead .path:hover { color: var(--text); }
 /* sections in the detail area: small heading on a line, so that you see the structure */
-.detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 650; }
 /* a table inside a section, such as the two BBMD tables: named, but without a line of its own */
 .detail h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 650; }
 .facts { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 10px; margin: 0; }
@@ -221,6 +224,9 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .detail .actions > .seg { display: flex; width: 100%; }
 .detail .actions > .seg button { flex: 1 1 auto; justify-content: center; padding: 0 8px; }
 .detail .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+/* the next step filled, the two switches beside it; they wrap under each other in a narrow column */
+.detail .actions.act-row { margin: 14px 0; }
+.detail .actions.act-row > .seg { display: flex; flex: 1 1 160px; width: auto; }
 .form.single-read, .facts.single-result { margin-top: 8px; }
 /* active alarms of a device: name and state in one line, the name gives way */
 .alarms { display: grid; gap: 2px; margin-bottom: 8px; }

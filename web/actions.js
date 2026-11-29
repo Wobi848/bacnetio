@@ -8,7 +8,7 @@ import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openS
 import { setLanguage, t } from "./i18n.js";
 import { toggleLiveList } from "./live-list.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
-import { savePropertyNames, saveTreeView } from "./memory.js";
+import { savePriorityGrid, savePropertyNames, saveTreeView } from "./memory.js";
 import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
@@ -166,6 +166,19 @@ export const actions = {
     state.liveModes[`${state.device.instance}:${state.object.type}:${state.object.instance}`] = element.dataset.mode;
     state.liveSource = null;
     render();
+  },
+  "priority-grid": () => {
+    state.priorityGrid = !state.priorityGrid;
+    savePriorityGrid(state.priorityGrid);
+    render();
+  },
+  "copy-name": async (element) => {
+    try {
+      await navigator.clipboard.writeText(element.dataset.name);
+      toast(t("copied"));
+    } catch (error) {
+      toast(error.message, true);
+    }
   },
   "toggle-commands": () => { state.commandsOpen = !state.commandsOpen; render(); },
   "read-winners": () => readWinners(),

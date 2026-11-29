@@ -19,11 +19,36 @@ const WRITABLE_WITHOUT_PRIORITY = [2, 5, 19, 40, 45, 46, 48, 54, 55];
 /** The point as read with the list: its state texts name multi-state values. */
 const listed = (state, object) => state.points?.find((point) => point.type === object.type && point.instance === object.instance);
 
-/** All 16 priorities at once: who holds what, what wins now. The lowest number wins. */
-function slotsHtml(state, object, stateTexts) {
-  const slots = object.priority_array ?? [];
-  const winner = slots.find((slot) => slot.value !== null);
-  const cells = slots.map((slot) => {
+/** The slot that wins: the lowest number holding a value. */
+const winningSlot = (object) => (object.priority_array ?? []).find((slot) => slot.value !== null);
+
+/** One sentence: which priority wins and what the point is without any. */
+function stackSentence(object, stateTexts) {
+  const winner = winningSlot(object);
+  const fallback = object.relinquish_default === null ? "?" : stateWord(object.relinquish_default, stateTexts);
+  if (!winner) return t("stack.free", { value: `<span class="value-word">${h(fallback)}</span>` });
+  return t("stack.wins", { priority: winner.priority, value: `<span class="value-word">${h(stateWord(winner.value, stateTexts))}</span>` });
+}
+
+/** The set slots, one row each: number, name, value, who holds it, and the way to release it. */
+function setSlotsHtml(state, object, stateTexts) {
+  const rows = (object.priority_array ?? []).filter((slot) => slot.value !== null).map((slot) => {
+    const label = priorityLabel(state, slot.priority);
+    const holder = slot.mine ? t("you") : t("stack.other");
+    // someone else's value is released only behind the unlock, and the click asks again
+    const release = slot.mine
+      ? `<button type="button" class="tonal" data-act="release" data-priority="${slot.priority}" title="${h(t("releaseMine", { priority: slot.priority }))}">${t("release")}</button>`
+      : state.writeUnlocked ? `<button type="button" class="tonal" data-act="release-other" data-priority="${slot.priority}" title="${h(t("releaseOther", { priority: slot.priority }))}">${t("release")}</button>` : "";
+    return `<li class="slot-row${slot === winningSlot(object) ? " win" : ""}${slot.mine ? " mine" : ""}"><span class="n">${slot.priority}</span>
+      <span class="name">${h(label.name)}</span><b class="v">${h(stateWord(slot.value, stateTexts))}</b><span class="who">${h(holder)}</span>${release}</li>`;
+  }).join("");
+  return rows ? `<ul class="slot-rows">${rows}</ul>` : "";
+}
+
+/** All 16 priorities at once: who holds what. The lowest number wins. */
+function slotGridHtml(state, object, stateTexts) {
+  const winner = winningSlot(object);
+  const cells = (object.priority_array ?? []).map((slot) => {
     const held = slot.value !== null;
     const classes = ["slot", held ? "held" : "", slot === winner ? "win" : "", slot.mine ? "mine" : "", state.writeUnlocked && state.writePriority === slot.priority ? "chosen" : ""].filter(Boolean).join(" ");
     const label = priorityLabel(state, slot.priority);
@@ -32,11 +57,37 @@ function slotsHtml(state, object, stateTexts) {
       <span class="n">${slot.priority}</span><span class="v">${held ? h(stateWord(slot.value, stateTexts)) : "–"}</span>
       <span class="who">${h(slot.mine ? t("you") : label.name)}</span></li>`;
   }).join("");
+  return `<ul class="slots">${cells}</ul>`;
+}
+
+/** Who sets the value: the winner in a sentence, the set slots, the full grid on request. */
+function stackHtml(state, object, stateTexts) {
+  const winner = winningSlot(object);
   const fallback = object.relinquish_default === null ? "?" : stateWord(object.relinquish_default, stateTexts);
-  const sentence = winner
-    ? t("stack.wins", { priority: winner.priority, value: `<span class="value-word">${h(stateWord(winner.value, stateTexts))}</span>` })
-    : t("stack.free", { value: `<span class="value-word">${h(fallback)}</span>` });
-  return `<ul class="slots">${cells}</ul><p class="stack-now">${sentence}</p>${winner ? `<p class="hint">${t("default")}: ${h(fallback)}</p>` : ""}`;
+  const shown = state.priorityGrid;
+  return `<h3>${t("stack.title")}</h3><p class="stack-now">${stackSentence(object, stateTexts)}</p>
+    ${winner ? `<p class="hint">${t("default")}: ${h(fallback)}</p>` : ""}${setSlotsHtml(state, object, stateTexts)}
+    <button type="button" class="tonal" data-act="priority-grid" aria-expanded="${shown}">${t(shown ? "stack.hideAll" : "stack.showAll")}</button>
+    ${shown ? `<p class="hint">${t("stack.lead")}</p>${slotGridHtml(state, object, stateTexts)}` : ""}`;
+}
+
+/** The object name's path and its last segment; a name without a path has no path. */
+function splitName(name) {
+  const cut = name.lastIndexOf("/");
+  return { path: cut > 0 ? name.slice(0, cut) : "", last: name.slice(cut + 1) };
+}
+
+/** The path cut in the middle where it does not fit on one line (the whole stays as the tooltip). */
+const PATH_ENDS = 22;
+const middleCut = (path) => (path.length > 2 * PATH_ENDS + 1 ? `${path.slice(0, PATH_ENDS)}…${path.slice(-PATH_ENDS)}` : path);
+
+/** The point's head: the last segment large, broken after underscores; the path small, copied with a click. */
+function headHtml(object) {
+  const name = object.name || objectText(object);
+  const { path, last } = splitName(name);
+  const large = h(last).replaceAll("_", "_<wbr>");
+  const shortPath = path ? `<button type="button" class="path" data-act="copy-name" data-name="${h(name)}" title="${h(name)} — ${h(t("copyName"))}">${h(middleCut(path))}</button>` : "";
+  return `<div class="dhead"><b>${large}</b>${shortPath}<span class="sub">${h(objectText(object))}</span></div>`;
 }
 
 function inputHtml(state, object, stateTexts) {
@@ -64,12 +115,9 @@ function confirmHtml(state, stateTexts) {
     <div class="actions"><button type="button" data-act="confirm-yes">${t(`confirm.${kind}Anyway`, values)}</button><button type="button" class="quiet" data-act="confirm-no">${t("cancel")}</button></div></div>`;
 }
 
+/** The unlock question, the form and the confirmation; the button that opens them is in the action row. */
 function writeHtml(state, object, stateTexts) {
-  const mine = (object.priority_array ?? []).filter((slot) => slot.mine);
-  const release = mine.map((slot) => `<button type="button" class="tonal" data-act="release" data-priority="${slot.priority}">${t("releaseMine", { priority: slot.priority })}</button>`).join("");
-  if (!state.writeUnlocked && state.asking !== true) {
-    return `<div class="actions"><button type="button" class="tonal" data-act="ask-write">${t("changeValue")}</button>${release}</div>`;
-  }
+  if (!state.writeUnlocked && state.asking !== true) return "";
   if (!state.writeUnlocked) {
     return `<div class="ask"><b>${t("unlock.title")}</b><span>${t("unlock.text")}</span>
       <div class="actions"><button type="button" data-act="unlock">${t("unlock.allow")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
@@ -82,7 +130,7 @@ function writeHtml(state, object, stateTexts) {
   const releaseOther = object.commandable && chosen && chosen.value !== null && !chosen.mine
     ? `<button type="button" class="quiet" data-act="release-other" data-priority="${chosen.priority}">${t("releaseOther", { priority: chosen.priority })}</button>` : "";
   return `<div class="form">${inputHtml(state, object, stateTexts)}${priority}</div>
-    <div class="actions"><button type="button" data-act="write">${t("writeValue")}</button>${release}${releaseOther}</div>`;
+    <div class="actions"><button type="button" data-act="write">${t("writeValue")}</button>${releaseOther}</div>`;
 }
 
 /** One logged point: its chart and its lowest, highest and mean value. */
@@ -175,10 +223,17 @@ function timesHtml(state) {
   return scheduleHtml(state, times);
 }
 
-function propertiesHtml(state, object) {
+/** How the live value is kept up to date: a setting of the point that few ever change. */
+function liveModeHtml(state, object) {
+  const mode = state.liveModes[`${state.device.instance}:${object.type}:${object.instance}`] ?? "auto";
+  return `<div class="live-mode"><span class="sub">${t("liveMode.title")}</span><span class="seg">${[["auto", "liveMode.auto"], ["read", "liveMode.read"]].map(([name, label]) => `<button type="button" data-act="live-mode" data-mode="${name}" aria-pressed="${mode === name}">${t(label)}</button>`).join("")}</span></div>`;
+}
+
+function propertiesHtml(state, object, isLog) {
   if (!state.technical) return "";
-  if (state.properties === null) return `<p class="hint">${t("properties.reading")}</p>`;
-  return `<div class="props-head">${propertiesBarHtml(state)}
+  const live = isLog ? "" : liveModeHtml(state, object);
+  if (state.properties === null) return `${live}<p class="hint">${t("properties.reading")}</p>`;
+  return `${live}<div class="props-head">${propertiesBarHtml(state)}
     <p class="hint">${t(state.writeUnlocked ? "properties.live" : "properties.liveLocked")}</p>${propertiesUnlockHtml(state)}</div>
     ${propertySectionsHtml(state, object)}`;
 }
@@ -205,8 +260,6 @@ export function detailHtml(state) {
   const isLog = isTrend || isEventLog || isFile;
   const held = state.held.some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   const live = state.liveSource === "cov" ? `<span class="chip ok" title="${h(t("chip.liveHint"))}">${t("chip.live")}</span>` : "";
-  const mode = state.liveModes[`${state.device.instance}:${object.type}:${object.instance}`] ?? "auto";
-  const modes = isLog ? "" : `<div class="live-mode"><span class="sub">${t("liveMode.title")}</span><span class="seg">${[["auto", "liveMode.auto"], ["read", "liveMode.read"]].map(([name, label]) => `<button type="button" data-act="live-mode" data-mode="${name}" aria-pressed="${mode === name}">${t(label)}</button>`).join("")}</span></div>`;
   const writable = object.commandable || WRITABLE_WITHOUT_PRIORITY.includes(object.type);
   const recorded = (state.recording?.points ?? []).some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   const watched = state.watch.some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
@@ -218,21 +271,25 @@ export function detailHtml(state) {
   if (object.units) facts.push([t("unit"), object.units]);
   if (object.error) facts.push([t("readProblem"), object.error]);
   const value = isLog ? "" : `<div class="big">${valueHtml(object, stateTexts)}</div>`;
-  const who = writable && object.commandable ? `<h3>${t("stack.title")}</h3><p class="hint">${t("stack.lead")}</p>${slotsHtml(state, object, stateTexts)}` : "";
+  const who = writable && object.commandable ? stackHtml(state, object, stateTexts) : "";
+  // the next step first, then the two switches; the form it opens stands under the row
+  const change = writable && !state.writeUnlocked && state.asking !== true ? `<button type="button" data-act="ask-write">${t("changeValue")}</button>` : "";
+  const switches = watch || record ? `<span class="seg">${watch}${record}</span>` : "";
+  const actions = change || switches ? `<div class="actions act-row">${change}${switches}</div>` : "";
   const direct = writable && !object.commandable ? `<h3>${t("direct.title")}</h3><p class="hint">${t("direct.lead")}</p>` : "";
   return `<aside class="detail${open}" data-keep="point-detail">${back}
-    <div class="dhead"><b>${h(object.name || objectText(object))}</b><span class="sub">${h(objectText(object))}</span></div>
-    ${value}<div class="chips">${chips(object, held)}${live}</div>${has(object, "overridden") ? `<p class="hint">${t("overridden.why")}</p>` : ""}${modes}
+    ${headHtml(object)}
+    ${value}<div class="chips">${chips(object, held)}${live}</div>${has(object, "overridden") ? `<p class="hint">${t("overridden.why")}</p>` : ""}
     ${errorStrip(state.error)}
+    ${actions}${writable ? writeHtml(state, object, stateTexts) : ""}
+    ${who}${direct}
     ${isTrend ? `<h3>${t("trend.title")}</h3>${trendHtml(state, object)}` : ""}
     ${isEventLog ? `<h3>${t("evlog.title")}</h3>${eventLogHtml(state, object)}` : ""}
     ${isFile ? `<h3>${t("file.title")}</h3>${fileHtml(state)}` : ""}
     ${TIME_TYPES.includes(object.type) ? timesHtml(state) : ""}
-    ${who}${direct}${writable ? writeHtml(state, object, stateTexts) : ""}
     <h3>${t("details")}</h3>
     <dl class="facts">${facts.map(([label, text]) => `<dt>${h(label)}</dt><dd>${h(text)}</dd>`).join("")}</dl>
-    ${watch || record ? `<div class="actions"><span class="seg">${watch}${record}</span></div>` : ""}
     <button type="button" class="quiet disclosure" data-act="technical" aria-expanded="${Boolean(state.technical)}" title="${t(state.technical ? "hideTechnical" : "showTechnical")}">${t("act.technical")}<span aria-hidden="true">${state.technical ? "▴" : "▾"}</span></button>
-    ${propertiesHtml(state, object)}
+    ${propertiesHtml(state, object, isLog)}
   </aside>`;
 }

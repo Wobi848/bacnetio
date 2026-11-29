@@ -8,8 +8,13 @@ export default {
     await searchInUi(page);
     await openDevice(page, "AHU-01");
     await page.click(".row[data-point]:has-text('Supply air temp')");
+    await page.waitForSelector(".detail .act-row");
+    // the toggles stand in the action row under the value, before the facts, and show their state
+    assert.equal(await page.$(".detail .act-row button[data-act=rec-add][aria-pressed=false]") !== null, true);
+    const rowBottom = await page.locator(".act-row").evaluate((row) => row.getBoundingClientRect().bottom);
+    assert.ok(rowBottom <= await page.locator(".detail dl.facts").evaluate((facts) => facts.getBoundingClientRect().top), "the actions come before the facts");
     await page.click(".detail button[data-act=rec-add]");
-    await page.waitForSelector(".detail button[data-act=rec-remove-here][aria-pressed=true]");
+    await page.waitForSelector(".detail .act-row button[data-act=rec-remove-here][aria-pressed=true]");
     await page.keyboard.press("4");
     await page.waitForSelector("button[data-act=rec-view]");
     // before the start the page says so, not that it waits for a value; the head says what it does

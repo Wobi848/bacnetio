@@ -6,6 +6,13 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- A point's details follow the order of the work: the last segment of the object name large (the rest of the path
+  small below it, copied with a click), then the value with its state chips, then one row of actions: *Change value …*
+  (filled, only for a writable point; the unlock and the confirmation are as before), *Watch* and *Record* (they stood
+  after the facts). *Who sets this value* names the winner in one sentence and lists only the set priorities, each with
+  its name, value, holder and *Release*; the grid of all 16 is behind *Show all 16 priorities* and stays as left in this
+  browser. *Value updates* (COV or every 2 s) moved into *Technical details* (formerly *Properties*); section heads in the
+  details are in sentence case.
 - The search finds the devices and stops: *Read the object lists during the search* is now off by default, so a search
   ends after the names, vendors, models, networks and routers instead of waiting for every list. The column *Objects*
   says *not read* until the device is opened, which reads its list; such a device is not offline and not listed in

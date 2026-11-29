@@ -10,11 +10,22 @@ export default {
     await openDevice(page, "AHU-01");
     await page.click(".row[data-point]:has-text('Heating valve')");
     await page.waitForSelector(".detail .big");
+    // the head: the last segment large, the next step filled before the facts, the toggles beside it
+    assert.equal(await page.textContent(".dhead b"), "Heating valve");
+    const order = await page.$$eval(".detail .big, .detail .act-row, .detail h3, .detail button[data-act=technical]", (nodes) => nodes.map((node) => node.className || node.tagName));
+    assert.deepEqual(order.slice(0, 2), ["big", "actions act-row"]);
+    assert.deepEqual(await page.$$eval(".act-row button", (buttons) => buttons.map((button) => button.dataset.act)), ["ask-write", "watch-add", "rec-add"]);
+    // nothing is set yet: no slot rows, the grid of 16 is folded, a click opens it
+    assert.equal(await page.$(".slot-row"), null);
+    assert.equal(await page.$(".slots"), null, "the full grid is folded");
+    assert.equal(await page.textContent("button[data-act=priority-grid]"), "Show all 16 priorities");
+    await page.click("button[data-act=priority-grid]");
+    assert.equal(await page.textContent("button[data-act=priority-grid]"), "Hide all 16 priorities");
     // every priority says what it is for, BACnet's names where the standard gives one
     assert.equal(await page.textContent(".slots .slot:nth-child(8) .who"), "Manual operator");
     assert.equal(await page.textContent(".slots .slot:nth-child(3) .who"), "");
     assert.equal(await page.$("#new-value"), null, "no input before the unlock");
-    await page.click("text=Change value");
+    await page.click("button[data-act=ask-write]");
     // in the narrowest details beside the list the question breaks into lines, it does not stick out
     const size = page.viewportSize();
     await page.setViewportSize({ width: 1200, height: size.height });
@@ -26,6 +37,9 @@ export default {
     await page.fill("#new-value", "42.5");
     await page.click("button[data-act=write]");
     await page.waitForSelector(".slots .slot.mine");
+    // the set slot is a row of its own with its release; the grid stays open as the user left it
+    assert.match(await page.textContent(".slot-row.mine"), /^8\s*Manual operator42\.5 %You\s*Release$/);
+    assert.equal(await page.isVisible(".slot-row button[data-act=release][data-priority='8']"), true);
     // the list shows the new value at once, not the one from before
     assert.match(await page.textContent(".row[data-point]:has-text('Heating valve') .value"), /42\.5/);
     assert.match(await page.textContent(".status .chips"), /1 held/);

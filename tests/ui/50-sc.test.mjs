@@ -63,7 +63,7 @@ export default {
     await page.click("text=Allow changes for this session");
     await page.fill("#new-value", "55");
     await page.click("button[data-act=write]");
-    await page.waitForSelector(".slots .slot.mine", { timeout: 15000 });
+    await page.waitForSelector(".slot-row.mine", { timeout: 15000 });
     // leaving the SC network asks first, as leaving bacnetio does
     await page.click("[data-act=sc-leave]");
     assert.match(await page.textContent(".side-trunk"), /You still hold a value/);

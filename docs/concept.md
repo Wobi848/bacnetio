@@ -165,16 +165,16 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Point list as CSV with the winning priority and set slots | table of a device, toolbar, *CSV with priorities* | `ui/13-exports`, `export.rs` |
 | Active alarms of a device (GetEventInformation) | device details | `ui/09-device`, `alarms.rs` (test) |
 | Save a reference, show what changed since | table of a device, toolbar | `ui/06-reference`, `reference.rs` |
-| Value live: COV where offered or asked every 2 s, chosen per point | point details | `ui/14-details`, `watch.rs` |
-| All 16 priorities: who holds what, what wins | point details | `ui/03-write`, `ui/19-priorities` |
-| Write and release with priority, after the session unlock | point details | `ui/03-write`, `write.rs`, `typed.rs` (what was typed) |
-| Every property of an object | point details, *Show technical details* | `ui/14-details`, `read.rs` |
+| Value live: COV where offered or asked every 2 s, chosen per point | point details, *Technical details* (the live chip stays beside the value) | `ui/14-details`, `watch.rs` |
+| All 16 priorities: who holds what, what wins | point details: the winner in a sentence, the set slots as rows, the grid behind *Show all 16 priorities* (remembered in the browser) | `ui/03-write`, `ui/19-priorities` |
+| Write and release with priority, after the session unlock | point details: *Change value …* in the action row, *Release* in the slot rows | `ui/03-write`, `write.rs`, `typed.rs` (what was typed) |
+| Every property of an object | point details, *Technical details* | `ui/14-details`, `read.rs` |
 | Trend logs of the device as chart and CSV | point details of a trend log | `ui/08-trend`, `trend.rs` |
 | Trend Log Multiple: a chart per point it logs, CSV with a column per point | point details of a trend log multiple | `ui/08-trend`, `trend.rs` |
 | Event Log: past alarms and events newest first, CSV | point details of an event log | `ui/08-trend`, `event_log.rs` |
 | File object saved whole on this computer, never written back | point details of a file | `ui/08-trend`, `file_object.rs` |
 | Recording compared: one time axis, a chart per unit, window and zoom, lowest, highest, mean, on-share, changes, gaps | *Recording* | `ui/05-recording`, `web/ui.test.js` |
-| Recording: add, interval, start, stop, remove, clear, CSV, backup | point details, *Recording* | `ui/05-recording`, `ui/13-exports`, `record.rs` |
+| Recording: add, interval, start, stop, remove, clear, CSV, backup | point details (*Record* in the action row), *Recording* | `ui/05-recording`, `ui/13-exports`, `record.rs` |
 | Values still held, release one or all, also after a restart | *Held by you*, status bar | `ui/03-write`, `storage.rs` |
 | Log of every write, release and clock setting; refused ones with the reason; as CSV | *Held by you*, *Export log (CSV)* | `ui/03-write`, `ui/09-device`, `ui/21-tools`, `export.rs` |
 | Warning before closing while values are held; *Leave the site* offers to release them | browser, *Held by you* | `ui/15-leaving`, `ui/20-site` |

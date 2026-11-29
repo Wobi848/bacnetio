@@ -184,6 +184,8 @@ export const state = {
   properties: null,
   /** The properties in plain words or by their BACnet names (properties.js). */
   propertyNames: "plain",
+  /** The details list all 16 priorities, not only the set ones; remembered in the browser. */
+  priorityGrid: false,
   propertyFilter: "",
   /** The properties outside the sections are shown. */
   propertiesOther: false,
