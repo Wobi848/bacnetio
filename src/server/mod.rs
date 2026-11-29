@@ -10,6 +10,7 @@ mod files;
 mod finished;
 mod guard;
 mod json;
+mod list_runs;
 mod logs;
 mod narrowing;
 mod object_lists;
@@ -117,6 +118,11 @@ pub fn router(state: Shared) -> Router {
             get(devices::last_points),
         )
         .route("/api/devices/{device}/read/stop", post(reading::stop))
+        .route(
+            "/api/object-lists",
+            get(list_runs::progress).post(list_runs::start),
+        )
+        .route("/api/object-lists/stop", post(list_runs::stop))
         .route(
             "/api/devices/{device}/object-list",
             get(object_lists::progress).post(object_lists::start),

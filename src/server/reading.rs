@@ -53,6 +53,7 @@ impl ReadJob {
 
     fn take(&mut self, event: Event<'_>) {
         match event {
+            Event::Asking => {}
             Event::Request(request) => self.log(request),
             Event::Listed { read, total } => {
                 self.listed = read;
@@ -153,6 +154,8 @@ pub async fn start(
     Path(device): Path<u32>,
 ) -> Result<Json<ReadView>, ApiError> {
     let client = state.client().await?;
+    // a device opened while a run reads its list reads the list itself, from where the run got to
+    super::object_lists::hand_over(&state, device).await;
     {
         // the scans lock first, as a starting scan takes them: neither starts while the other runs
         let scans = crate::locked(&state.list_scans);
