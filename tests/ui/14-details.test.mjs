@@ -14,6 +14,16 @@ export default {
     await openDevice(page, "AHU-01");
     await page.click(".row[data-point]:has-text('Supply air temp')");
     await page.waitForSelector(".detail .chip:has-text('Live')", { timeout: 15000 });
+    // the name is copied with a button that says so; where the browser has no clipboard (plain http
+    // on another address) it says that in words, not with a raw error
+    assert.equal(await page.textContent(".dhead button[data-act=copy-name]"), "Copy name");
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.copiedName = text; } } }));
+    await page.click(".dhead button[data-act=copy-name]");
+    assert.equal(await page.evaluate(() => window.copiedName), await page.evaluate(() => document.querySelector(".dhead button[data-act=copy-name]").dataset.name));
+    assert.equal(await page.textContent("#toast"), "Name copied.");
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+    await page.click(".dhead button[data-act=copy-name]");
+    assert.match(await page.textContent("#toast"), /^Copying is not possible here/);
     // how the value is updated is a technical setting: not in the details until they are opened
     assert.equal(await page.$("button[data-act=live-mode]"), null);
     await page.click(".detail button[data-act=technical]");

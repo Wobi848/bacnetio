@@ -1,10 +1,10 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, searchByApi, searchInUi } from "./helpers.mjs";
 
 // All 16 priorities show at once. A write that would not act, because a higher priority holds the
 // value, asks first; so does releasing a slot that does not win. A typed value survives redraws.
 export default {
   name: "Priority array: 16 slots, warning before a write that would not act",
-  async run({ page, base, api }) {
+  async run({ page, base, api, another }) {
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
@@ -51,5 +51,32 @@ export default {
     assert.equal(await page.$(".slots"), null);
     assert.equal(await page.evaluate(() => localStorage.getItem("bacnetio.priorityGrid")), "hidden", "folded again is remembered");
     await api("devices/1001/objects/1/1/release", "POST", { priority: 5 });
+
+    // another system holds priority 3, bacnetio holds 8; the page is locked again after a reload
+    const other = await another();
+    await searchByApi(other.api);
+    await other.api("devices/1001/objects/1/1/write", "POST", { value: "60", priority: 3 });
+    await api("devices/1001/objects/1/1/write", "POST", { value: "20", priority: 8 });
+    await page.reload();
+    await page.waitForSelector(".row[data-point]", { timeout: 30000 });
+    await page.click(".row[data-point]:has-text('Heating valve')");
+    await page.waitForSelector(".slot-row:not(.mine)");
+    assert.equal(await page.locator(".slot-row:not(.mine) button[data-act=release-other]").count(), 0, "locked: another system's value has no release");
+    // our own value is released without the unlock; the question stands where its button is
+    await page.click(".slot-row.mine button[data-act=release]");
+    assert.match(await page.textContent(".detail .ask"), /releasing 8 changes nothing/);
+    assert.equal(await page.locator("button[data-act=unlock]").count(), 0, "no unlock question for our own release");
+    await page.click("button[data-act=confirm-no]");
+    assert.equal(await page.locator(".ask").count(), 0);
+    // unlocked, the other system's value can be released, after a question and with a log entry
+    await page.click("button[data-act=ask-write]");
+    await page.click("text=Allow changes for this session");
+    await page.click(".slot-row:not(.mine) button[data-act=release-other][data-priority='3']");
+    assert.match(await page.textContent(".detail .ask"), /Priority 3 holds .* written by another system/);
+    await page.click("button[data-act=confirm-yes]");
+    await page.waitForFunction(() => ![...document.querySelectorAll(".slot-row .n")].some((n) => n.textContent === "3"));
+    const log = await api("log");
+    assert.ok(log.some((entry) => entry.device === 1001 && entry.type === 1 && entry.priority === 3 && entry.action === "release"), "the release is in the write log");
+    await api("devices/1001/objects/1/1/release", "POST", { priority: 8 });
   },
 };

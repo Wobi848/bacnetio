@@ -167,7 +167,7 @@ export default {
     "stack.title": "Qui fixe cette valeur",
     "stack.lead": "Le plus petit numéro l’emporte. Quand tout est libéré, la valeur par défaut s’applique.",
     "stack.other": "Autre appareil ou programme", "stack.showAll": "Afficher les 16 priorités", "stack.hideAll": "Masquer les 16 priorités",
-    copied: "Nom copié.", copyName: "Cliquer pour copier le nom entier",
+    copied: "Nom copié.", copyNameButton: "Copier le nom", copyFailed: "Copier est impossible ici : le navigateur ne l’autorise que sur une adresse sécurisée (https ou localhost).", copyName: "Cliquer pour copier le nom entier",
     you: "Vous", default: "Par défaut",
     releaseMine: "Libérer ma valeur (priorité {priority})",
     changeValue: "Modifier la valeur",

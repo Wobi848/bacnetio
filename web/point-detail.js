@@ -65,8 +65,10 @@ function stackHtml(state, object, stateTexts) {
   const winner = winningSlot(object);
   const fallback = object.relinquish_default === null ? "?" : stateWord(object.relinquish_default, stateTexts);
   const shown = state.priorityGrid;
+  // a release that would not act asks here, where its button is, whether or not the form is open
+  const ask = state.confirm && state.confirm.kind !== "write" ? confirmHtml(state, stateTexts) : "";
   return `<h3>${t("stack.title")}</h3><p class="stack-now">${stackSentence(object, stateTexts)}</p>
-    ${winner ? `<p class="hint">${t("default")}: ${h(fallback)}</p>` : ""}${setSlotsHtml(state, object, stateTexts)}
+    ${winner ? `<p class="hint">${t("default")}: ${h(fallback)}</p>` : ""}${ask}${setSlotsHtml(state, object, stateTexts)}
     <button type="button" class="tonal" data-act="priority-grid" aria-expanded="${shown}">${t(shown ? "stack.hideAll" : "stack.showAll")}</button>
     ${shown ? `<p class="hint">${t("stack.lead")}</p>${slotGridHtml(state, object, stateTexts)}` : ""}`;
 }
@@ -86,8 +88,9 @@ function headHtml(object) {
   const name = object.name || objectText(object);
   const { path, last } = splitName(name);
   const large = h(last).replaceAll("_", "_<wbr>");
-  const shortPath = path ? `<button type="button" class="path" data-act="copy-name" data-name="${h(name)}" title="${h(name)} — ${h(t("copyName"))}">${h(middleCut(path))}</button>` : "";
-  return `<div class="dhead"><b>${large}</b>${shortPath}<span class="sub">${h(objectText(object))}</span></div>`;
+  const shortPath = path ? `<span class="path" title="${h(name)}">${h(middleCut(path))}</span>` : "";
+  const copy = `<button type="button" class="tonal copy-name" data-act="copy-name" data-name="${h(name)}" title="${h(t("copyName"))}">${t("copyNameButton")}</button>`;
+  return `<div class="dhead"><b>${large}</b>${shortPath}<span class="sub">${h(objectText(object))}</span>${copy}</div>`;
 }
 
 function inputHtml(state, object, stateTexts) {
@@ -117,6 +120,7 @@ function confirmHtml(state, stateTexts) {
 
 /** The unlock question, the form and the confirmation; the button that opens them is in the action row. */
 function writeHtml(state, object, stateTexts) {
+  if (state.writeUnlocked && state.confirm?.kind === "write") return confirmHtml(state, stateTexts);
   if (!state.writeUnlocked && state.asking !== true) return "";
   if (!state.writeUnlocked) {
     return `<div class="ask"><b>${t("unlock.title")}</b><span>${t("unlock.text")}</span>
@@ -124,7 +128,6 @@ function writeHtml(state, object, stateTexts) {
   }
   const priorities = PRIORITIES.map((priority) => `<option value="${priority}"${priority === state.writePriority ? " selected" : ""}>${[priority, priorityLabel(state, priority).name].filter(Boolean).join(" · ")}</option>`).join("");
   const priority = object.commandable ? `<label>${t("priority")}<select id="priority">${priorities}</select></label>` : "";
-  if (state.confirm) return confirmHtml(state, stateTexts);
   // someone else's value, chosen in the grid: the plant may depend on it, hence the question
   const chosen = (object.priority_array ?? []).find((slot) => slot.priority === state.writePriority);
   const releaseOther = object.commandable && chosen && chosen.value !== null && !chosen.mine

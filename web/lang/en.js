@@ -174,7 +174,7 @@ export default {
     "stack.title": "Who sets this value",
     "stack.lead": "The lowest number wins. When everything is released, the default applies.",
     "stack.other": "Another device or program", "stack.showAll": "Show all 16 priorities", "stack.hideAll": "Hide all 16 priorities",
-    copied: "Name copied.", copyName: "Click to copy the whole name",
+    copied: "Name copied.", copyNameButton: "Copy name", copyFailed: "Copying is not possible here: the browser allows it only on a secure address (https or localhost).", copyName: "Click to copy the whole name",
     you: "You", default: "Default",
     releaseMine: "Release my value (priority {priority})",
     changeValue: "Change value",

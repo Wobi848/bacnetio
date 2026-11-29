@@ -174,7 +174,7 @@ export default {
     "stack.title": "Wer diesen Wert setzt",
     "stack.lead": "Die kleinste Nummer gewinnt. Ist alles freigegeben, gilt der Standardwert.",
     "stack.other": "Anderes Gerät oder Programm", "stack.showAll": "Alle 16 Prioritäten zeigen", "stack.hideAll": "Alle 16 Prioritäten ausblenden",
-    copied: "Name kopiert.", copyName: "Klicken, um den ganzen Namen zu kopieren",
+    copied: "Name kopiert.", copyNameButton: "Name kopieren", copyFailed: "Kopieren geht hier nicht: Der Browser erlaubt es nur auf einer sicheren Adresse (https oder localhost).", copyName: "Klicken, um den ganzen Namen zu kopieren",
     you: "Du", default: "Standard",
     releaseMine: "Meinen Wert freigeben (Priorität {priority})",
     changeValue: "Wert ändern",

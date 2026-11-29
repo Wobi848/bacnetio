@@ -167,7 +167,7 @@ export default {
     "stack.title": "Quién fija este valor",
     "stack.lead": "Gana el número más bajo. Cuando todo está liberado, rige el valor por defecto.",
     "stack.other": "Otro dispositivo o programa", "stack.showAll": "Mostrar las 16 prioridades", "stack.hideAll": "Ocultar las 16 prioridades",
-    copied: "Nombre copiado.", copyName: "Clic para copiar el nombre completo",
+    copied: "Nombre copiado.", copyNameButton: "Copiar nombre", copyFailed: "Aquí no se puede copiar: el navegador solo lo permite en una dirección segura (https o localhost).", copyName: "Clic para copiar el nombre completo",
     you: "Usted", default: "Por defecto",
     releaseMine: "Liberar mi valor (prioridad {priority})",
     changeValue: "Cambiar el valor",

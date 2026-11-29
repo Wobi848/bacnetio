@@ -205,8 +205,8 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .dhead { display: grid; gap: 2px; margin-bottom: 10px; }
 .dhead b { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
 /* the rest of the path: one line, cut in the middle by the script, the whole as tooltip; a click copies it */
-.dhead .path { display: block; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font: inherit; font-size: 12.5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: copy; }
-.dhead .path:hover { color: var(--text); }
+.dhead .path { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhead .copy-name { justify-self: start; margin-top: 6px; }
 /* sections in the detail area: small heading on a line, so that you see the structure */
 .detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 650; }
 /* a table inside a section, such as the two BBMD tables: named, but without a line of its own */

@@ -173,11 +173,12 @@ export const actions = {
     render();
   },
   "copy-name": async (element) => {
+    // the clipboard exists only on https and localhost; elsewhere, or when refused, say so in words
     try {
       await navigator.clipboard.writeText(element.dataset.name);
       toast(t("copied"));
-    } catch (error) {
-      toast(error.message, true);
+    } catch {
+      toast(t("copyFailed"), true);
     }
   },
   "toggle-commands": () => { state.commandsOpen = !state.commandsOpen; render(); },
