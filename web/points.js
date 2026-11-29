@@ -310,9 +310,9 @@ export function viewPoints(state, also = null) {
   const device = state.device;
   // while the list is read there is nothing to choose yet: the device facts say where it is read from
   const lead = `${h(deviceMaker(device))} · <span class="mono">#${device.instance} · ${h(device.address)}</span>`;
-  if (!state.points) return { title: deviceName(device), lead, html: `<section class="listwrap">${listBorders()}${readingHtml(state)}</section>${deviceDetailHtml(state)}` };
+  if (!state.points) return { title: deviceName(device), lead, phoneHead: true, html: `<section class="listwrap">${listBorders()}${readingHtml(state)}</section>${deviceDetailHtml(state)}` };
   const points = state.points.filter((point) => point.type !== DEVICE_TYPE);
-  const facts = { title: deviceName(device), lead: pointsFacts(state, points), bar: pointsBar(state) };
+  const facts = { title: deviceName(device), lead: pointsFacts(state, points), phoneHead: true, bar: pointsBar(state) };
   const notes = state.pointNotes.filter((item) => SHOWN_NOTES.includes(item.code)).map((item) => noteStrip(item)).join("");
   const strips = notes || state.error ? `<div class="strips">${errorStrip(state.error)}${notes}</div>` : "";
   const detail = state.selectedPoint ? detailHtml(state) : deviceDetailHtml(state);

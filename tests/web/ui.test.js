@@ -10,8 +10,8 @@ const { axisTexts, linePath, scale } = chartModule;
 const { viewRecording } = await import("../../web/recording.js");
 const { viewDevices } = await import("../../web/devices.js");
 const { chooseAdapter, deviceMaker, stateWord } = await import("../../web/format.js");
-const { groupPoints } = await import("../../web/grouping.js");
-const { viewPoints } = await import("../../web/points.js");
+const { groupByObjectType, groupPoints } = await import("../../web/grouping.js");
+const { shownGroups, viewPoints } = await import("../../web/points.js");
 const { nextSort, sortRows } = await import("../../web/sorting.js");
 const { byUnit, figures, inWindow, thinned } = await import("../../web/analysis.js");
 const { OUTSIDE, nodePoints, outsidePoints, plantNodes } = await import("../../web/structure.js");
@@ -607,4 +607,16 @@ test("a device told to stay silent is held, with the way to let it talk again", 
   const sendingHtml = viewLog({ ...state, held: [sending], log: [sending] }).html;
   assert.match(sendingHtml, /<span class="chip warn">Sending off<\/span>/);
   assert.match(sendingHtml, /<li>Device 1001 · Sending off<\/li>/);
+});
+
+test("grouped by type, a plant part chosen in the navigation narrows each type group to its points", () => {
+  const points = [
+    point(0, 1, "Z.01/TT01"), point(0, 2, "A.02/TT01"), point(4, 3, "Z.01/BO01"),
+    point(4, 4, "A.02/BO01"), point(3, 5, "A.02/BI01"),
+  ];
+  assert.deepEqual(groupByObjectType(points).map((group) => group.items.length), [2, 1, 2]);
+  const state = { ...baseState(), groupBy: "type", device: { instance: 9 }, points, node: "part:Z.01" };
+  const instances = (groups) => groups.map((group) => group.items.map(({ point: found }) => found.instance));
+  assert.deepEqual(instances(shownGroups(state, points, points)), [[1], [3]]);
+  assert.deepEqual(instances(shownGroups({ ...state, node: null }, points, points)), [[1, 2], [5], [3, 4]]);
 });

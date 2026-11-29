@@ -47,7 +47,7 @@ export function helpText(text) {
 
 /** The keys and what they do, in the order of the keyboard's use. */
 function keysHtml() {
-  const keys = [["1 – 5", t("keys.areas")], ["6", t("tab.settings")], ["?", t("help.title")], ["/", t("keys.search")], ["f", t("keys.filter")], ["↑ ↓", t("keys.move")], ["Home End ⇞ ⇟", t("keys.jump")], ["Enter", t("keys.open")], ["Esc", t("keys.close")]];
+  const keys = [["1 – 5", t("keys.areas")], ["6", t("tab.settings")], ["?", t("help.title")], ["/", t("keys.search")], ["f", t("keys.filter")], ["Ctrl + F", t("keys.findInList")], ["↑ ↓", t("keys.move")], ["Home End ⇞ ⇟", t("keys.jump")], ["Enter", t("keys.open")], ["Esc", t("keys.close")]];
   return `<dl class="facts">${keys.map(([key, what]) => `<dt><kbd>${key}</kbd></dt><dd>${what}</dd>`).join("")}</dl>`;
 }
 

@@ -80,6 +80,13 @@ export const actions = {
     state.object = null;
     showDevice(Number(element.dataset.device));
   },
+  "tree-type": async (element) => {
+    leaveArea();
+    await showDevice(Number(element.dataset.device));
+    state.node = null;
+    state.pointTypes = [Number(element.dataset.type)];
+    render();
+  },
   "tree-node": (element) => { leaveArea(); chooseNode(element); },
   "tree-toggle": (element) => {
     const device = element.dataset.device;

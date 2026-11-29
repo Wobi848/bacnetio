@@ -17,7 +17,9 @@ export default {
     // a device not opened shows no parts yet, and opening the tree does not open the device
     await page.click(".node:has-text('DDC4000') [data-act=tree-toggle]");
     assert.match(await page.textContent(".tree"), /Plant parts show once the device is read/);
-    assert.equal(await page.$("h1:has-text('DDC4000')"), null, "showing the parts does not open the device");
+    // the types are known from the search, without opening the device
+    assert.match(await page.textContent(".tree"), /Binary output/);
+    assert.equal(await page.$("h1:has-text('DDC4000')"), null, "showing the parts and types does not open the device");
     await openDevice(page, "DDC4000_#21");
     assert.equal(await page.textContent(".pagehead h1"), "DDC4000_#21");
     // a plant part from the names: the table shows only its points, the details the device's facts

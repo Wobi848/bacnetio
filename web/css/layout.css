@@ -29,6 +29,12 @@
   .side .update-note { grid-column: 1 / -1; }
   .side .settings-link .nav-i { display: block; color: inherit; }
   .pagehead { display: none; }
+  /* a device keeps its name, facts and time of reading: two short lines above the list */
+  .pagehead.keep { display: block; }
+  .pagehead.keep h1 { max-width: 100%; font-size: 15px; }
+  .pagehead.keep p { white-space: normal; font-size: 12.5px; }
+  .nextbar:has(.pagehead.keep) { flex-wrap: wrap; padding-block: 6px; }
+  .nextbar .pagehead.keep { flex-basis: 100%; }
   .nextbar { padding: 6px 12px; }
   .nextbar:not(:has(#next, .head-tool.stays, .bar-acts)) { display: none; }
   #next { flex: 1; justify-content: center; }

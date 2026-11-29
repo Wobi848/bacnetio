@@ -199,7 +199,8 @@ export function nextbarHtml(view) {
   // a tool beside the next step moves into the toolbar on a phone, unless it stays (no toolbar copy)
   const also = view.also ? `<button type="button" class="quiet head-tool${view.also.stays ? " stays" : ""}" data-act="${view.also.act}">${h(view.also.label)}</button>` : "";
   const acts = `${also}${view.bar ?? ""}${next}`;
-  return `<div class="pagehead"><h1>${h(view.title)}</h1><p class="lead">${view.lead ?? ""}</p></div>${acts ? `<span class="next-acts">${acts}</span>` : ""}`;
+  // a device's name, address and time of reading stay on a phone, where the other titles are the tabs'
+  return `<div class="pagehead${view.phoneHead ? " keep" : ""}"><h1>${h(view.title)}</h1><p class="lead">${view.lead ?? ""}</p></div>${acts ? `<span class="next-acts">${acts}</span>` : ""}`;
 }
 
 function activity(state) {

@@ -108,6 +108,16 @@ export default {
     if (bar.height > 48) found.push(`1366 px: the title bar ${bar.height} px high`);
     const toolbarRows = await page.$$eval(".toolbar > *", (items) => new Set(items.filter((item) => item.offsetParent).map((item) => Math.round(item.getBoundingClientRect().top))).size);
     if (toolbarRows !== 1) found.push(`1366 px: the bar above the list has ${toolbarRows} lines`);
+    // the phone: the device's name, address and time of reading show above the list
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(`${base}/?phone-device#/workspace`);
+    await page.waitForSelector(".row[data-point], .row.group");
+    // a page loaded from the memory has no time of reading yet: read the device again
+    await page.click("button[data-act=reload]");
+    await page.waitForFunction(() => /Read \d/.test(document.querySelector(".pagehead.keep")?.textContent ?? ""));
+    const head = await page.locator(".pagehead.keep").innerText().catch(() => "");
+    if (!/Read \d/.test(head)) found.push(`390 px: no time of the last reading above the list: ${head}`);
+    if (!/\d+\.\d+\.\d+\.\d+/.test(head)) found.push(`390 px: no address of the device above the list: ${head}`);
     assert.deepEqual([...new Set(found)], []);
   },
 };

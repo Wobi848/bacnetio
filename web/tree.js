@@ -2,11 +2,11 @@
 // parts. Faults and overrides show on a closed device too.
 
 import { DEVICE_TYPE, deviceName, isFault, isHeldEntry, isOverridden, ownObjects } from "./format.js";
-import { groupPoints, sitePattern } from "./grouping.js";
+import { groupPoints, sitePattern, typeShort } from "./grouping.js";
 import { h } from "./html.js";
 import { listGap, listGapChip } from "./list-scan.js";
 import { pluginMarksHtml } from "./plugins.js";
-import { t } from "./i18n.js";
+import { objectTypeName, t } from "./i18n.js";
 import { openSiteOf } from "./sites.js";
 import { OUTSIDE, nodePoints, outsidePoints, plantNodes } from "./structure.js";
 
@@ -75,6 +75,19 @@ function childrenHtml(state, device, points) {
   return parts || plantNoteHtml(t(points ? "tree.plantNone" : "tree.plantEmpty"));
 }
 
+/** The types of a device not opened yet, from the search or its object list; choosing one opens the
+ * device narrowed to that type. The open device has them in the list's Object types menu. */
+function typesHtml(device, points) {
+  const counts = new Map();
+  if (points) for (const point of points) counts.set(point.type, (counts.get(point.type) ?? 0) + 1);
+  else for (const [type, count] of Object.entries(device.objects?.types ?? {})) counts.set(Number(type), count);
+  counts.delete(DEVICE_TYPE);
+  if (!counts.size) return "";
+  const rows = [...counts].sort(([first], [second]) => first - second).map(([type, count]) =>
+    nodeHtml(3, false, `data-act="tree-type" data-device="${device.instance}" data-type="${type}"`, `<span class="type mono">${typeShort(type)}</span> ${h(objectTypeName(type))}`, `<span class="count">${count}</span>`));
+  return headingHtml(t("filter.types")) + rows.join("");
+}
+
 function deviceHtml(state, device) {
   const isOpen = state.device?.instance === device.instance;
   const points = knownPoints(state, device);
@@ -86,7 +99,7 @@ function deviceHtml(state, device) {
   const count = ownObjects(device.objects?.total) ?? null;
   const row = `<div class="node level-1${isOpen && !state.node ? " active" : ""}" role="treeitem" aria-selected="${isOpen && !state.node}" data-act="tree-device" data-device="${device.instance}">
     ${arrow}<span class="label">${h(deviceName(device))}</span><span class="end">${pluginMarksHtml(state, device.instance)}${marksHtml(state, device, points)}${count === null ? "" : `<span class="count">${count}</span>`}</span></div>`;
-  return row + (expanded ? childrenHtml(state, device, points) : "");
+  return row + (expanded ? childrenHtml(state, device, points) + (isOpen ? "" : typesHtml(device, points)) : "");
 }
 
 export function treeHtml(state) {
