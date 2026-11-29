@@ -293,4 +293,5 @@ since they share the list and layout files.
 6. **Native window:** bacnetio runs in the browser today. Should the Windows build open it in a
    window of its own without address bar and tabs (an app window of Edge/Chrome with `--app`, or a
    webview)? Recommended: first the `--app` window, which needs no new library; it is what makes it
-   feel like a program at first glance. A concept of its own if wanted.
+   feel like a program at first glance. Its own concept:
+   [concept-app-window.md](concept-app-window.md).
