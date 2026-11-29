@@ -42,6 +42,7 @@ pub mod sc_store;
 pub mod scan;
 pub mod schedule;
 pub mod server;
+pub mod single_read;
 pub mod storage;
 pub mod structure;
 pub mod table;

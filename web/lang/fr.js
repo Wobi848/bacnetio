@@ -243,6 +243,15 @@ export default {
     "wait.edit": "Régler timeout et répétitions", "wait.save": "Garder pour cet appareil", "wait.clear": "Utiliser les réglages de recherche",
     "wait.invalid": "Le timeout va de 0,5 à 60 s, les répétitions de 0 à 5.",
     "wait.nextSearch": "Gardé. La connexion ouverte attend moins longtemps : recherchez à nouveau pour que le timeout s’applique entièrement.",
+    // one ReadProperty by hand
+    "one.open": "Envoyer un seul ReadProperty", "one.title": "Un ReadProperty",
+    "one.hint": "Lit une propriété d'un objet et montre la réponse et sa durée. Rien n'est modifié. Un appareil qui répond à ceci mais pas à la liste des points n'accepte peut-être pas ReadPropertyMultiple, ou a besoin de plus de temps.",
+    "one.type": "Type d'objet", "one.instance": "Instance", "one.property": "Propriété (nom ou numéro)", "one.index": "Index de tableau (facultatif)",
+    "one.send": "Envoyer ReadProperty", "one.close": "Fermer le formulaire", "one.waiting": "En attente de la réponse …",
+    "one.invalid": "Indiquez l'instance et l'index de tableau en nombres entiers, et une propriété.",
+    "one.value": "Réponse reçue", "one.refused": "Refusé par l'appareil", "one.silent": "Pas de réponse", "one.failed": "Non lu",
+    "one.answer": "Réponse", "one.took": "Durée",
+    "one.silentHint": "L'appareil n'a pas répondu à temps, répétitions comprises. Un délai plus long se règle sous « Attente des réponses ».",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -324,6 +333,7 @@ export default {
     releaseFirst: "Libérez d’abord les valeurs que vous maintenez sur cet appareil.",
     routedNeedsId: "Un appareil derrière un routeur a besoin de son ID.",
     stopMinute: "Un arrêt dure au moins une minute.",
+    noProperty: "$1 n'est pas une propriété : indiquez son nom, par exemple object-name, ou son numéro.",
     noName: "Indiquez un nom.",
     notSiteFile: "Ce n’est pas un fichier de site bacnetio.",
     readAllFirst: "Lisez d’abord les points de données des appareils.",

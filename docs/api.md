@@ -337,7 +337,8 @@ already runs) and answers like `GET /api/devices/{instance}/read`, which tells h
 - `phase` while running: `limits` (asking the device for its largest answer and segmentation),
   `list` (object list, `listed` of `total`), `values` (`read` of `total`)
 - `requests`: the request log, every request of the reading with its time since the start, its
-  duration and why it failed; the last 500 are kept. Request sizes follow the device's limits.
+  duration and why it failed, and the requests sent by hand (`read-property`; without a reading the
+  time counts from the first of them); the last 500 are kept. Request sizes follow the device's limits.
 
 `GET /api/devices/{instance}/points/last` answers the last reading of the device without asking
 it again, with empty `notes`. After a restart it answers the points remembered in `site.json`;
@@ -532,6 +533,25 @@ new search of the same network, and listed by `GET /api/sites` as `timings`
 when the open connection waits less than this timeout, which then applies in full from the next
 search. `400` out of the limits of `POST /api/scan`, `404` for a device not in the site, `409`
 before a search.
+
+## One ReadProperty by hand
+
+`POST /api/devices/{instance}/read-property` `{ "type": 8, "instance": 1001, "property": "object-name" }`
+sends one ReadProperty to the device, for one property of one object, to tell a device that does not
+answer from one that refuses or does not take ReadPropertyMultiple. `property` is the name or the
+number (`"object-name"` or `"77"`), `array_index` is optional. It only reads. The timeout and retries
+of the device and the search apply. It answers `200` whatever the device did:
+
+```json
+{ "outcome": "value", "value": "AHU-01", "error": null, "took_ms": 12 }
+```
+
+`outcome` is `value` (`value` in words, lists cut after 20 entries), `refused` (the device answered
+with an Error, Reject or Abort, in `error`), `silent` (no answer, retries included) or `failed` (not
+sent, or the answer not readable, in `error`). `took_ms` counts the whole request with its retries.
+The request goes into the device's request log (`requests` of `GET /api/devices/{instance}/read`);
+the next reading of the device starts the log anew. `400` for a property, type or instance that is
+none, `409` before a search.
 
 ## Device clock
 

@@ -255,6 +255,15 @@ export default {
     "wait.edit": "Timeout und Wiederholungen setzen", "wait.save": "Für dieses Gerät behalten", "wait.clear": "Sucheinstellungen verwenden",
     "wait.invalid": "Das Timeout geht von 0,5 bis 60 s, die Wiederholungen von 0 bis 5.",
     "wait.nextSearch": "Behalten. Die offene Verbindung wartet weniger lang: suche neu, damit das Timeout ganz gilt.",
+    // one ReadProperty by hand
+    "one.open": "Einzelnes ReadProperty senden", "one.title": "Ein ReadProperty",
+    "one.hint": "Liest eine Eigenschaft eines Objekts und zeigt die Antwort und wie lange sie dauerte. Es ändert nichts. Ein Gerät, das darauf antwortet, aber nicht auf die Datenpunktliste, kann vielleicht kein ReadPropertyMultiple oder braucht länger.",
+    "one.type": "Objekttyp", "one.instance": "Instanz", "one.property": "Eigenschaft (Name oder Nummer)", "one.index": "Array-Index (freiwillig)",
+    "one.send": "ReadProperty senden", "one.close": "Formular schliessen", "one.waiting": "Warte auf die Antwort …",
+    "one.invalid": "Instanz und Array-Index als ganze Zahlen angeben, dazu eine Eigenschaft.",
+    "one.value": "Beantwortet", "one.refused": "Vom Gerät abgelehnt", "one.silent": "Keine Antwort", "one.failed": "Nicht gelesen",
+    "one.answer": "Antwort", "one.took": "Dauer",
+    "one.silentHint": "Das Gerät hat nicht rechtzeitig geantwortet, auch nicht nach den Wiederholungen. Ein längeres Timeout lässt sich unter «Warten auf Antworten» einstellen.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -336,6 +345,7 @@ export default {
     releaseFirst: "Gib zuerst die Werte frei, die du auf diesem Gerät hältst.",
     routedNeedsId: "Ein Gerät hinter einem Router braucht seine Geräte-ID.",
     stopMinute: "Ein Stopp dauert mindestens eine Minute.",
+    noProperty: "$1 ist keine Eigenschaft: den Namen angeben, etwa object-name, oder die Nummer.",
     noName: "Bitte einen Namen angeben.",
     notSiteFile: "Das ist keine bacnetio-Anlagendatei.",
     readAllFirst: "Zuerst die Datenpunkte der Geräte lesen.",
