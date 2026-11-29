@@ -224,7 +224,9 @@ fail. A list that stops part way keeps its entries; *Object list* in the device'
 after the last one, with a pause between requests (0 to 10 s) for a bus that cannot take them one
 after another, and a complete list read again stays until the new one is complete. A device that
 answered the search is no longer offline because of its list: the tree and the device list show
-the entries read (97 / 118) or "not read" (`docs/api.md`, *Object list of one device*).
+the entries read (97 / 118) or "not read" (`docs/api.md`, *Object list of one device*). A reading
+takes a complete list as it is and asks the trunk only for the values; only *Read object list
+again* asks the device for the list once more (`docs/concept.md`, section 13, item 4).
 
 ## Decided (7 November 2026)
 

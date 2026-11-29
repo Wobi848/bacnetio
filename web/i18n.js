@@ -18,6 +18,7 @@ const ERROR_PATTERNS = [
   [/^search for devices first$/, "searchFirst"],
   [/^a search is already running$/, "searching"],
   [/^the scan of the object list was stopped$/, "listStopped"],
+  [/^the reading of the device was stopped$/, "readingStopped"],
   [/^the pause between requests is 0 to (\d+) ms, not (\d+)$/, "listPause"],
   [/^the object list of device (\d+) is being read; stop it or wait for it$/, "listBusy"],
   [/^device (\d+) is being read; its object list comes with the reading$/, "readingBusy"],

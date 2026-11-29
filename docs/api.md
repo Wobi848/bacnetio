@@ -227,7 +227,8 @@ interface, port or BBMD change, or when the timeouts set need the client to wait
 - `objects`: how far the object list of the device is read, with the device object itself, as
   identifiers only. `error` says why it could not be read; the search goes on without it. Every
   reading of the device takes a complete list as it is and reads only the values; a partial one
-  it reads on after its last entry. Only a scan of the list (`POST
+  it reads on after its last entry; a list remembered with the site (`remembered`) has no entries,
+  so the reading asks the device for it. Otherwise only a scan of the list (`POST
   /api/devices/{instance}/object-list`) asks the device for a complete list again.
 
 When `done`, the result is added:

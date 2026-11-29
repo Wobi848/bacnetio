@@ -589,7 +589,8 @@ Open:
      or a scan) and reads only the values, every time; a partial one it reads on from its last
      entry, and a stopped reading keeps the entries it added. The whole list is asked for again
      only by *Read object list again*, without a setting (maintainer, 2026-11-29). A site opened
-     from memory keeps the number of entries, not the list, and says so until the list is read.
+     from memory keeps the number of entries, not the list, and says so until the list is read; its
+     first reading or *Read object list* asks the device for the list.
    - *Device ID range:* adds to the site like the other narrowings, instead of replacing the list
      (planned).
    - *Command line:* `bacnetio scan` gets the same narrowing (network, address, no object lists)

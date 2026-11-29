@@ -290,6 +290,7 @@ export default {
   errors: {
     listPause: "La pausa tra le richieste va da 0 a $1 ms, non $2.",
     listStopped: "La lettura della lista oggetti è stata interrotta.",
+    readingStopped: "La lettura del dispositivo è stata interrotta.",
     listBusy: "La lista degli oggetti del dispositivo $1 è in lettura. Interromperla o attenderla.",
     readingBusy: "Il dispositivo $1 è in lettura; la sua lista degli oggetti arriva con la lettura.",
     searchListBusy: "Una lista degli oggetti è in lettura. Interromperla o attenderla prima di cercare.",

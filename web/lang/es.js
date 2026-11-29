@@ -290,6 +290,7 @@ export default {
   errors: {
     listPause: "La pausa entre peticiones va de 0 a $1 ms, no $2.",
     listStopped: "La lectura de la lista de objetos se detuvo.",
+    readingStopped: "La lectura del dispositivo se detuvo.",
     listBusy: "La lista de objetos del dispositivo $1 se está leyendo. Deténgala o espérela.",
     readingBusy: "El dispositivo $1 se está leyendo; su lista de objetos llega con la lectura.",
     searchListBusy: "Se está leyendo una lista de objetos. Deténgala o espérela antes de buscar.",

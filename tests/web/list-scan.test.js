@@ -66,3 +66,13 @@ test("the pause is a whole number of milliseconds up to ten seconds", () => {
   assert.equal(parsePause("10000"), 10000);
   for (const typed of ["10001", "-1", "0.5", "abc"]) assert.equal(parsePause(typed), null, typed);
 });
+
+test("a list left part way by a stopped reading says why in the user's language", () => {
+  setLanguage("de");
+  const byReading = { read: 41, total: 119, done: false, error: "the reading of the device was stopped", types: {} };
+  const state = { scan: { devices: [device(byReading)] }, device: null, sitePoints: {}, treeOpen: {}, structure: {}, held: [], marks: {}, plugins: [], treeView: "type", settings: { subnet: "10.0.0.0/24", bbmd: "" }, sites: [] };
+  const html = treeHtml(state);
+  assert.match(html, /Das Lesen des Geräts wurde abgebrochen\./);
+  assert.doesNotMatch(html, /the reading of the device was stopped/);
+  setLanguage("en");
+});
