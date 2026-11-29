@@ -302,6 +302,17 @@ impl ScanView {
         self
     }
 
+    /// The device as it is now, in place of how the search found it.
+    pub(super) fn replace_device(&mut self, view: DeviceView) {
+        for device in self
+            .devices
+            .iter_mut()
+            .filter(|device| device.instance == view.instance)
+        {
+            *device = view.clone();
+        }
+    }
+
     pub(super) fn new(report: &ScanReport, notes: Vec<Note>) -> Self {
         ScanView {
             devices: report.devices.iter().map(DeviceView::new).collect(),

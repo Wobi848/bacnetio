@@ -243,6 +243,12 @@ export default {
     "wait.edit": "Régler timeout et répétitions", "wait.save": "Garder pour cet appareil", "wait.clear": "Utiliser les réglages de recherche",
     "wait.invalid": "Le timeout va de 0,5 à 60 s, les répétitions de 0 à 5.",
     "wait.nextSearch": "Gardé. La connexion ouverte attend moins longtemps : recherchez à nouveau pour que le timeout s’applique entièrement.",
+    // the object list of one device, scanned on its own (docs/api.md)
+    "list.title": "Liste d’objets", "list.read": "Lire la liste d’objets", "list.continue": "Continuer la liste d’objets",
+    "list.again": "Relire la liste d’objets", "list.stop": "Arrêter la lecture de la liste", "list.pause": "Pause entre les requêtes (ms)",
+    "list.pauseHint": "Pour un bus lent, comme MS/TP à 9600 bauds. 0 interroge sans pause.", "list.pauseInvalid": "La pause va de 0 à 10000 ms.", "list.running": "Lecture de la liste d’objets : {read} sur {total} entrées",
+    "list.runningStart": "Lecture de la liste d’objets : demande de sa longueur", "list.done": "Lue entièrement : {total} entrées", "list.notRead": "Liste non lue",
+    "list.incomplete": "Liste incomplète : {read} sur {total}", "list.goesOn": "Reprend après l’entrée {read} au lieu de recommencer.", "list.filter": "Liste d’objets incomplète",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -271,6 +277,8 @@ export default {
   },
   /** Known server errors by key (patterns in i18n.js); others stay English. */
   errors: {
+    listPause: "La pause entre les requêtes va de 0 à $1 ms, pas $2.",
+    listStopped: "La lecture de la liste d’objets a été arrêtée.",
     scheduleKind: "Impossible de savoir quel type de valeur ce programme horaire accepte : ni sa valeur par défaut ni sa semaine n'en donnent.",
     choosePriority: "Cet objet a un tableau de priorités : choisissez une priorité.",
     patternTooLong: "Un modèle de regroupement a au plus $1 caractères.",

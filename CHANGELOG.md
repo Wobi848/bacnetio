@@ -6,6 +6,15 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- *Object list* in a device's details: reads the device's object list on its own, with the entries read of all, a
+  settable pause between requests for slow buses (0 to 10 s, default none), *Stop reading the list*, and *Continue
+  object list*, which goes on after the last entry read when the device stopped answering, instead of starting again.
+  On MS/TP, with bacnetio on the trunk or a device behind a router on an MS/TP network, the list is asked for entry by
+  entry from the start, instead of first waiting for a large request to fail. A device that answered the search but
+  whose object list timed out or stopped part way is no longer shown offline: the tree, the device list and the site
+  problems say *List incomplete: 97 of 118* or *List not read*, and the entries read are kept; opening the device goes
+  on from there too.
+
 - Narrower searches for large or slow sites, under *Search settings*: *Only network number* sends the Who-Is to that one
   network behind a router, *Only this IP or router* asks one address instead of the broadcast and every address (a
   router also for the devices behind it), and *Read the object lists during the search* can be switched off, so the

@@ -253,6 +253,12 @@ is also kept as a site of its own (see below); searching the same site again rep
   `network` and `mac` (hex) then say where the device sits.
 - `found_by`: `who_is` or `direct` (only found by asking its address)
 - `error`: some details (name, vendor, model) could not be read
+- `objects`: how far its object list is read: `read` of `total` entries, `done` when complete.
+  `error` says why it stopped; `read` and `total` then tell how far it got, and the entries read
+  are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
+  search is not offline because its list failed. On MS/TP (bacnetio on the trunk, or a device
+  behind a router with a one-octet MAC) the list is asked for small from the start:
+  object-list[0], then entry by entry.
 - `notes`: diagnosis, worth showing prominently when no device was found. Each note has a `code`,
   its values (e.g. `direct`, `addresses`) and `text`, the English sentence. A UI in another
   language translates by `code` and falls back to `text`. Codes: `link_local`, `port_in_use`
@@ -521,6 +527,31 @@ UTF-8 with BOM). `409` if the points were not read yet.
 `kind` is `value`, `status` (both with `was`), `added` or `removed`. `drift` marks analog values,
 which change by themselves; a UI shows them but does not count them as changes. `time_ms` is
 `null` when the device has no reference. Both need the points read first (`409` otherwise).
+
+## Object list of one device
+
+`POST /api/devices/{instance}/object-list` `{ "pause_ms": 500 }` scans the object list of a device
+of the last search in the background, unless that already runs. A list that stopped part way, in
+the search, in an earlier scan or in a reading, goes on after its last entry; a complete one is
+read again from the start. `pause_ms` (default `0`, at most `10000`) is waited before each request
+for entries, for a slow bus. On MS/TP it starts small, as in the search. `400` for a pause out of
+range, `404` for a device not in the last search, `409` before a search or while one runs. Answers like
+`GET /api/devices/{instance}/object-list`, which tells how far it is:
+
+```json
+{
+  "state": "stopped", "read": 97, "total": 118, "pause_ms": 500, "error": null,
+  "device": { … as in the scan, with "objects": { "read": 97, "total": 118, "done": false, "error": "the scan of the object list was stopped" } … }
+}
+```
+
+- `state`: `idle`, `running`, `done`, `stopped` (by `stop`) or `failed` (`error` says why, such as
+  a timeout); `read` of `total` entries
+- `device`: the device as the device list shows it now; the scan's result also lands in the
+  `devices` of `GET /api/scan`. Opening the device afterwards reads the points of this list.
+
+`POST /api/devices/{instance}/object-list/stop` stops the scan (`204`). What was read stays, and the
+next scan goes on from there.
 
 ## Waiting for one device
 

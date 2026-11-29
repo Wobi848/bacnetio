@@ -243,6 +243,12 @@ export default {
     "wait.edit": "Poner timeout y reintentos", "wait.save": "Guardar para este dispositivo", "wait.clear": "Usar los ajustes de búsqueda",
     "wait.invalid": "El timeout va de 0,5 a 60 s, los reintentos de 0 a 5.",
     "wait.nextSearch": "Guardado. La conexión abierta espera menos: busca de nuevo para que el timeout valga por completo.",
+    // the object list of one device, scanned on its own (docs/api.md)
+    "list.title": "Lista de objetos", "list.read": "Leer la lista de objetos", "list.continue": "Continuar la lista de objetos",
+    "list.again": "Volver a leer la lista de objetos", "list.stop": "Detener la lectura de la lista", "list.pause": "Pausa entre peticiones (ms)",
+    "list.pauseHint": "Para un bus lento, como MS/TP a 9600 baudios. 0 pregunta sin pausa.", "list.pauseInvalid": "La pausa va de 0 a 10000 ms.", "list.running": "Leyendo la lista de objetos: {read} de {total} entradas",
+    "list.runningStart": "Leyendo la lista de objetos: preguntando su longitud", "list.done": "Leída por completo: {total} entradas", "list.notRead": "Lista no leída",
+    "list.incomplete": "Lista incompleta: {read} de {total}", "list.goesOn": "Sigue tras la entrada {read} en vez de empezar de nuevo.", "list.filter": "Lista de objetos incompleta",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -271,6 +277,8 @@ export default {
   },
   /** Known server errors by key (patterns in i18n.js); others stay English. */
   errors: {
+    listPause: "La pausa entre peticiones va de 0 a $1 ms, no $2.",
+    listStopped: "La lectura de la lista de objetos se detuvo.",
     scheduleKind: "No se puede saber qué tipo de valor acepta este horario: ni su valor por defecto ni su semana indican uno.",
     choosePriority: "Este objeto tiene una matriz de prioridades: elija una prioridad.",
     patternTooLong: "Un patrón de agrupación tiene como máximo $1 caracteres.",

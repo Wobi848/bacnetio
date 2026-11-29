@@ -255,6 +255,12 @@ export default {
     "wait.edit": "Timeout und Wiederholungen setzen", "wait.save": "Für dieses Gerät behalten", "wait.clear": "Sucheinstellungen verwenden",
     "wait.invalid": "Das Timeout geht von 0,5 bis 60 s, die Wiederholungen von 0 bis 5.",
     "wait.nextSearch": "Behalten. Die offene Verbindung wartet weniger lang: suche neu, damit das Timeout ganz gilt.",
+    // the object list of one device, scanned on its own (docs/api.md)
+    "list.title": "Objektliste", "list.read": "Objektliste lesen", "list.continue": "Objektliste weiterlesen",
+    "list.again": "Objektliste neu lesen", "list.stop": "Lesen der Liste abbrechen", "list.pause": "Pause zwischen Anfragen (ms)",
+    "list.pauseHint": "Für einen langsamen Bus wie MS/TP mit 9600 Baud. 0 fragt ohne Pause.", "list.pauseInvalid": "Die Pause geht von 0 bis 10000 ms.", "list.running": "Objektliste wird gelesen: {read} von {total} Einträgen",
+    "list.runningStart": "Objektliste wird gelesen: ihre Länge wird abgefragt", "list.done": "Vollständig gelesen: {total} Einträge", "list.notRead": "Liste nicht gelesen",
+    "list.incomplete": "Liste unvollständig: {read} von {total}", "list.goesOn": "Geht nach Eintrag {read} weiter, statt neu zu beginnen.", "list.filter": "Objektliste unvollständig",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -283,6 +289,8 @@ export default {
   },
   /** Known server errors by key (patterns in i18n.js); others stay English. */
   errors: {
+    listPause: "Die Pause zwischen Anfragen geht von 0 bis $1 ms, nicht $2.",
+    listStopped: "Das Lesen der Objektliste wurde abgebrochen.",
     scheduleKind: "Welche Art von Wert dieser Zeitplan nimmt, lässt sich nicht erkennen: Weder sein Standardwert noch seine Woche nennen einen.",
     choosePriority: "Dieses Objekt hat eine Prioritätenliste: Wähle eine Priorität.",
     patternTooLong: "Ein Gruppierungsmuster hat höchstens $1 Zeichen.",

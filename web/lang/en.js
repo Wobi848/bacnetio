@@ -255,6 +255,12 @@ export default {
     "wait.edit": "Set timeout and retries", "wait.save": "Keep for this device", "wait.clear": "Use the search settings",
     "wait.invalid": "The timeout goes from 0.5 to 60 s, the retries from 0 to 5.",
     "wait.nextSearch": "Kept. The connection open now waits less long: search again so the timeout applies in full.",
+    // the object list of one device, scanned on its own (docs/api.md)
+    "list.title": "Object list", "list.read": "Read object list", "list.continue": "Continue object list",
+    "list.again": "Read object list again", "list.stop": "Stop reading the list", "list.pause": "Pause between requests (ms)",
+    "list.pauseHint": "For a slow bus, such as MS/TP at 9600 baud. 0 asks without a pause.", "list.pauseInvalid": "The pause goes from 0 to 10000 ms.", "list.running": "Reading the object list: {read} of {total} entries",
+    "list.runningStart": "Reading the object list: asking for its length", "list.done": "Read completely: {total} entries", "list.notRead": "List not read",
+    "list.incomplete": "List incomplete: {read} of {total}", "list.goesOn": "Goes on after entry {read} instead of starting again.", "list.filter": "Object list incomplete",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -262,6 +268,7 @@ export default {
   },
   /** Known server errors by key (patterns in i18n.js) where English says it better than the server. */
   errors: {
+    listStopped: "The scan of the object list was stopped.",
     scheduleKind: "Which kind of value this schedule takes cannot be told: its default value and its week give none.",
     choosePriority: "This object has a priority array: choose a priority.",
     mstpPermission: "No permission to open $1: add yourself to the group dialout (sudo usermod -aG dialout $USER) and log in again.",

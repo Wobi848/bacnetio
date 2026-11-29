@@ -113,6 +113,9 @@ export const state = {
   groupingEdit: null,
   /** The timeout and retries of a device being typed in its details, `{ device, timeout, retries }`, or null (waiting.js). */
   timingEdit: null,
+  /** The scan of one device's object list followed in its details, `{ device, view }`, and the pause typed for it (list-scan.js). */
+  listScan: null,
+  listPause: "0",
   /** The priority that wins on each object of the open device, once asked for. */
   winners: {},
   /** Whether the priorities of the open device were read: a point without an entry then has none held. */

@@ -13,6 +13,7 @@ import { headToolHtml, searchScope } from "./shell.js";
 import { openSiteOf } from "./sites.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { deviceTimingHtml } from "./waiting.js";
+import { listGap, listGapChip, listScanHtml } from "./list-scan.js";
 
 const DEVICE_COLUMNS = {
   name: deviceName,
@@ -73,7 +74,8 @@ function toolbar(state, devices, also) {
 function objectsCell(device, searching) {
   const objects = device.objects;
   if (!objects) return "";
-  if (objects.error) return `<span class="chip warn" title="${h(errorText(objects.error))}">${t("dev.objectsFailed")}</span>`;
+  const gap = listGap(objects);
+  if (gap) return listGapChip(gap, objects.error);
   if (objects.done) return String(ownObjects(objects.total));
   if (objects.total) return `${ownObjects(objects.read)} / ${ownObjects(objects.total)}`;
   // a search without object lists, or a device opened by its address, leaves the list to opening
@@ -211,9 +213,10 @@ export function deviceDetailHtml(state) {
   return `<aside class="detail${state.detailOpen ? " open" : ""}" data-keep="device-detail">
     <button type="button" class="quiet back" data-act="close-detail">← ${t("back")}</button>
     <div class="dhead"><b>${h(deviceName(device))}</b><span class="sub">${h(deviceMaker(device))}</span></div>
-        <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${device.objects?.error ? `<dt>${t("col.objects")}</dt><dd>${h(errorText(device.objects.error))}</dd>` : ""}${facts}</dl>
+        <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${facts}</dl>
     ${state.deviceFacts === null ? `<p class="hint">${t("properties.reading")}</p>` : ""}
     ${alarmsHtml(state)}
+    ${listScanHtml(state, device)}
     ${deviceTimingHtml(state, openSiteOf(state)?.timings?.[device.instance])}
     <div class="actions"><button type="button" class="quiet" data-act="requests">${t(state.requestLog ? "req.hide" : "req.show")}</button></div>
     <button type="button" class="section-toggle" data-act="toggle-commands" aria-expanded="${commandsOpen}">${t("cmd.title")} <span aria-hidden="true">${commandsOpen ? "▾" : "▸"}</span></button>

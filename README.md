@@ -31,6 +31,11 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
   time. Each device's object count shows from the search on. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
   take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
+  *Object list* in a device's details reads its list on its own: entries read of all, a pause
+  between requests for a slow bus, *Stop reading the list*, and *Continue object list* goes on
+  after the last entry read instead of starting again. On MS/TP the list is asked for entry by
+  entry from the start. A device that answered the search but whose list stopped shows *List
+  incomplete* or *List not read*, never offline.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as

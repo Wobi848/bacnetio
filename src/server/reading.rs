@@ -12,8 +12,10 @@ use serde::Serialize;
 use super::ApiError;
 use super::json::{NoteView, PointView};
 use super::session::Shared;
+use crate::object_list::{Pace, Partial};
 use crate::observe::{Event, Request};
 use crate::points::{self, Point, ReadNote};
+use crate::scan::{self, ObjectList};
 
 /// Requests kept per device in the request log.
 const LOGGED_REQUESTS: usize = 500;
@@ -136,7 +138,7 @@ pub async fn start(
                 started: Some(Instant::now()),
                 ..ReadJob::default()
             };
-            let known_list = take_searched_list(&state, device);
+            let (mut known_list, pace) = take_searched_list(&state, device);
             let state = std::sync::Arc::clone(&state);
             let task = tokio::spawn(async move {
                 let observe = |event: Event<'_>| {
@@ -147,11 +149,20 @@ pub async fn start(
                 let result = points::read_device_observed(
                     &client,
                     device,
-                    known_list,
+                    &mut known_list,
+                    pace,
                     &observe,
                     &state.precedence,
                 )
                 .await;
+                match &result {
+                    // what was read of the list stays, for the next reading or scan to go on from
+                    Err(error) => {
+                        let kept = ObjectList::of(known_list, Some(format!("{error:#}")));
+                        super::object_lists::set_object_list(&state, device, kept);
+                    }
+                    Ok(_) => close_gap(&state, device, known_list),
+                }
                 finish(&state, device, result);
             });
             job.task = Some(task.abort_handle());
@@ -187,17 +198,28 @@ pub async fn stop(State(state): State<Shared>, Path(device): Path<u32>) -> Statu
     StatusCode::NO_CONTENT
 }
 
-/// The object list the search read for this device, once: reading again asks the device itself.
-fn take_searched_list(
-    state: &Shared,
-    device: u32,
-) -> Option<(Vec<bacnet_types::primitives::ObjectIdentifier>, bool)> {
+/// What the search or a scan read of the device's object list, once: reading again asks the
+/// device itself. And how to ask it, small on MS/TP.
+fn take_searched_list(state: &Shared, device: u32) -> (Partial, Pace) {
     let mut devices = crate::locked(&state.devices);
-    let list = &mut devices
-        .iter_mut()
-        .find(|found| found.instance == device)?
-        .objects;
-    Some((list.objects.take()?, list.in_parts))
+    let Some(found) = devices.iter_mut().find(|found| found.instance == device) else {
+        return (Partial::default(), Pace::default());
+    };
+    let known = found.objects.known();
+    found.objects.objects = None;
+    found.objects.partial.clear();
+    (known, scan::pace_of(found))
+}
+
+/// A list that had stopped part way and came complete in the reading: the device list no longer
+/// says it is incomplete.
+fn close_gap(state: &Shared, device: u32, list: Partial) {
+    let gap = crate::locked(&state.devices)
+        .iter()
+        .any(|found| found.instance == device && found.objects.error.is_some());
+    if gap {
+        super::object_lists::set_object_list(state, device, ObjectList::of(list, None));
+    }
 }
 
 fn finish(state: &Shared, device: u32, result: anyhow::Result<points::DeviceReading>) {

@@ -15,7 +15,7 @@ use serde::Serialize;
 
 use crate::connection::{Client, decode_value, decode_values, is_timeout};
 use crate::limits::{self, Limits};
-use crate::object_list;
+use crate::object_list::{self, Pace, Partial};
 use crate::observe::{Event, Observer, Request, timed};
 use crate::precedence::Precedence;
 use crate::present;
@@ -114,17 +114,27 @@ impl fmt::Display for ReadNote {
 }
 
 pub async fn read_device(client: &Client, instance: u32) -> anyhow::Result<DeviceReading> {
-    read_device_observed(client, instance, None, &|_| {}, &Precedence::default()).await
+    read_device_observed(
+        client,
+        instance,
+        &mut Partial::default(),
+        Pace::default(),
+        &|_| {},
+        &Precedence::default(),
+    )
+    .await
 }
 
 /// Like [`read_device`], reporting each request and how far it is to `observe`. Request sizes
-/// follow the limits the device tells (limits.rs). `known_list` is an object list the search read
-/// already, and whether it took parts; it is not asked for again. Between two requests the reading
-/// gives way to what a user waits for (`precedence`).
+/// follow the limits the device tells (limits.rs). `known_list` is what the search or a scan of the
+/// list read already: a complete list is not asked for again, one that stopped part way goes on
+/// after its last entry, as `pace` says. Between two requests the reading gives way to what a user
+/// waits for (`precedence`). When the list fails, `known_list` keeps what was read of it.
 pub async fn read_device_observed(
     client: &Client,
     instance: u32,
-    known_list: Option<(Vec<ObjectIdentifier>, bool)>,
+    known_list: &mut Partial,
+    pace: Pace,
     observe: Observer<'_>,
     precedence: &Precedence,
 ) -> anyhow::Result<DeviceReading> {
@@ -139,17 +149,18 @@ pub async fn read_device_observed(
     }));
     let limits = told.unwrap_or(Limits::ASSUMED);
     let mut notes = Vec::new();
-    let (objects, in_parts) = match known_list {
-        Some(known) => {
-            observe(Event::Request(Request {
-                what: format!("Object list from the search, {} entries", known.0.len()),
-                took: Duration::ZERO,
-                failed: None,
-            }));
-            known
-        }
-        None => object_list::read(client, instance, limits, observe).await?,
-    };
+    if !known_list.objects.is_empty() {
+        observe(Event::Request(Request {
+            what: format!(
+                "Object list from the search, {} entries",
+                known_list.objects.len()
+            ),
+            took: Duration::ZERO,
+            failed: None,
+        }));
+    }
+    object_list::read_on(client, instance, limits, pace, known_list, observe).await?;
+    let (objects, in_parts) = (known_list.objects.clone(), known_list.in_parts);
     if in_parts {
         notes.push(ReadNote::ObjectListEntryByEntry);
     }

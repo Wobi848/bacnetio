@@ -41,7 +41,7 @@ pub use sweep::WILDCARD_INSTANCE;
 
 use live::Live;
 pub use locate::{aim_at, ask_again, find_one, find_routed, locate, parse_station};
-pub use objects::read_object_list;
+pub use objects::{pace_of, read_object_list};
 
 /// Where a device behind a BACnet router sits.
 #[derive(Debug, Clone, PartialEq)]
@@ -71,6 +71,8 @@ pub struct ObjectList {
     pub in_parts: bool,
     /// Why it could not be read. The search goes on without it.
     pub error: Option<String>,
+    /// The entries of a list that stopped part way, for going on where it stopped.
+    pub partial: Vec<ObjectIdentifier>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -288,12 +290,13 @@ async fn listen(
                     None => {
                         let (client, permits, listed) =
                             (Arc::clone(client), Arc::clone(&list_permits), listed_sender.clone());
+                        let pace = live.pace(instance);
                         lists.spawn(async move {
                             let _permit = permits
                                 .acquire_owned()
                                 .await
                                 .expect("semaphore is never closed");
-                            (instance, read_object_list(&client, instance, &listed).await)
+                            (instance, read_object_list(&client, instance, pace, &listed).await)
                         });
                     }
                 }

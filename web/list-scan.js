@@ -1,0 +1,71 @@
+// The object list of one device, scanned on its own: how far it is, a pause between requests for a
+// slow bus, and stopping and going on where it stopped. A device whose list did not come complete
+// answered the search all the same, so it is never called offline for that.
+
+import { ownObjects } from "./format.js";
+import { h } from "./html.js";
+import { errorText, t } from "./i18n.js";
+
+/** The longest pause between requests the server takes. */
+export const MOST_PAUSE_MS = 10000;
+
+/**
+ * Whether the device's list stopped part way (`incomplete`, with how far it got) or was not read
+ * at all (`notRead`); null when it is complete or nothing went wrong with it.
+ */
+export function listGap(objects) {
+  if (!objects?.error) return null;
+  if (objects.read && objects.total) return { kind: "incomplete", read: ownObjects(objects.read), total: ownObjects(objects.total) };
+  return { kind: "notRead" };
+}
+
+/** The words for a gap in the list, in the details and the problems. */
+export const listGapText = (gap) => (gap.kind === "incomplete" ? t("list.incomplete", { read: gap.read, total: gap.total }) : t("list.notRead"));
+
+/**
+ * The gap as a chip beside a device's name or in its object count, short so the name keeps its
+ * room: how far it got, or "not read"; the whole sentence and the reason as its title.
+ */
+export function listGapChip(gap, reason) {
+  const short = gap.kind === "incomplete" ? `${gap.read} / ${gap.total}` : t("dev.objectsFailed");
+  return `<span class="chip warn list-gap" title="${h(`${listGapText(gap)}: ${errorText(reason)}`)}">${short}</span>`;
+}
+
+/** The pause typed, in milliseconds, or null when it is no whole number in range. */
+export function parsePause(text) {
+  const typed = String(text ?? "").trim();
+  if (!typed) return 0;
+  if (!/^\d+$/.test(typed)) return null;
+  const pause = Number(typed);
+  return pause <= MOST_PAUSE_MS ? pause : null;
+}
+
+function statusHtml(scan, objects) {
+  if (scan?.state === "running") {
+    const text = scan.total ? t("list.running", { read: ownObjects(scan.read), total: ownObjects(scan.total) }) : t("list.runningStart");
+    return `<p class="hint list-status" data-state="running"><span class="dot busy"></span> ${text}</p>`;
+  }
+  const gap = listGap(objects);
+  if (gap) {
+    // the entry's index in the list, the device object counted, as in the request log
+    const goesOn = gap.kind === "incomplete" ? ` ${t("list.goesOn", { read: objects.read })}` : "";
+    return `<p class="hint list-status" data-state="${gap.kind}"><span class="chip warn">${listGapText(gap)}</span> ${h(errorText(objects.error))}${goesOn}</p>`;
+  }
+  if (objects?.done) return `<p class="hint list-status" data-state="done">${t("list.done", { total: ownObjects(objects.total) })}</p>`;
+  return "";
+}
+
+/** The device's object list in its details: its state, the pause, and the button for the next step. */
+export function listScanHtml(state, device) {
+  const scan = state.listScan?.device === device.instance ? state.listScan.view : null;
+  const objects = device.objects;
+  const running = scan?.state === "running";
+  const label = listGap(objects)?.kind === "incomplete" ? "list.continue" : objects?.done ? "list.again" : "list.read";
+  const button = running
+    ? `<button type="button" class="quiet" data-act="list-stop">${t("list.stop")}</button>`
+    : `<button type="button" class="quiet" data-act="list-scan">${t(label)}</button>`;
+  return `<h3>${t("list.title")}</h3>${statusHtml(scan, objects)}
+    <label class="form-field">${t("list.pause")}<input id="list-pause" class="mono" inputmode="numeric" value="${h(state.listPause)}"${running ? " disabled" : ""}></label>
+    <p class="hint">${t("list.pauseHint")}</p>
+    <div class="actions">${button}</div>`;
+}

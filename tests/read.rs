@@ -206,7 +206,8 @@ async fn reads_a_device_without_segmentation_without_a_failed_request() {
     let reading = points::read_device_observed(
         &connection.client,
         instance,
-        None,
+        &mut Default::default(),
+        Default::default(),
         &|event| {
             if let observe::Event::Request(request) = event {
                 requests.lock().unwrap().push(request);
@@ -257,11 +258,13 @@ async fn reading_a_list_gives_way_to_a_user_request() {
             read.store(count, std::sync::atomic::Ordering::SeqCst);
         }
     };
+    let mut list = Default::default();
     let reading = {
         let reading = points::read_device_observed(
             &connection.client,
             instance,
-            None,
+            &mut list,
+            Default::default(),
             &observer,
             &precedence,
         );

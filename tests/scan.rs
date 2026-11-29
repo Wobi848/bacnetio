@@ -328,7 +328,13 @@ async fn a_device_that_stays_silent_gets_a_reason_instead_of_a_list() {
         .unwrap();
     let (listed, _progress) = tokio::sync::mpsc::unbounded_channel();
 
-    let list = scan::read_object_list(&connection.client, 999, &listed).await;
+    let list = scan::read_object_list(
+        &connection.client,
+        999,
+        bacnetio::object_list::Pace::default(),
+        &listed,
+    )
+    .await;
 
     connection.close().await.unwrap();
     assert!(list.error.is_some());
