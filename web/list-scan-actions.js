@@ -51,3 +51,52 @@ export async function stopList() {
     toast(error.message, true);
   }
 }
+
+const RUN_POLL_MS = 700;
+
+/** Reads the object lists of these devices, or of all with none given, and follows the run. */
+export async function readLists(devices = null) {
+  const pauseMs = parsePause(state.listPause);
+  if (pauseMs === null) {
+    toast(t("list.pauseInvalid"), true);
+    return;
+  }
+  state.menu = null;
+  try {
+    state.listRun = await api.readLists(devices ? { devices, pause_ms: pauseMs } : { pause_ms: pauseMs });
+    render();
+    await followRun();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+/** Shows how far the run is, in the status bar and the column Objects, until it ends. */
+export async function followRun() {
+  for (;;) {
+    const run = await api.listsProgress();
+    state.listRun = run;
+    for (const device of run.devices) showDevice(device);
+    render();
+    if (run.state !== "running") return;
+    await pause(RUN_POLL_MS);
+  }
+}
+
+export async function stopLists() {
+  try {
+    await api.stopLists();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+/** After a reload: follows a run that is still running. */
+export async function resumeRun() {
+  try {
+    const run = await api.listsProgress();
+    if (run.state === "running") await followRun();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}

@@ -24,6 +24,9 @@ const ERROR_PATTERNS = [
   [/^the object list of device (\d+) is being read; stop it or wait for it$/, "listBusy"],
   [/^device (\d+) is being read; its object list comes with the reading$/, "readingBusy"],
   [/^an object list is being read; stop it or wait for it before searching$/, "searchListBusy"],
+  [/^the object lists are already being read$/, "listsBusy"],
+  [/^no device chosen$/, "listsNoDevice"],
+  [/^the site has no devices$/, "listsNoDevices"],
   // opening a serial port without the rights for it (Linux: the group dialout)
   [/^(.+) is not a serial port of this computer$/, "notSerialPort"],
   [/^(\d+) baud is no MS\/TP speed: .*$/, "noMstpSpeed"],

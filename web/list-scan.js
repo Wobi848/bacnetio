@@ -31,6 +31,26 @@ export function listGapChip(gap, reason) {
   return `<span class="chip warn list-gap" title="${h(`${listGapText(gap)}: ${errorText(reason)}`)}">${short}</span>`;
 }
 
+/** Whether the run over the object lists of many devices is running. */
+export const listRunRunning = (state) => state.listRun?.state === "running";
+
+/** How far the run over the object lists is, for the status bar. */
+export const listRunText = (run) => t("lists.status", { ended: run.ended, total: run.total });
+
+/**
+ * The command above the device list: the object lists of all devices, or of the chosen one, read
+ * in the background (concept-search-stages.md section 2.2).
+ */
+export function listRunMenuHtml(state, devices, deviceName) {
+  const busy = state.scan.state === "running" || listRunRunning(state);
+  const chosen = devices.find((device) => device.instance === state.selectedDevice);
+  const menu = state.menu !== "lists" ? "" : `<div class="menu end list-run" role="menu">
+    <p class="hint">${t("lists.hint")}</p>
+    <button type="button" class="quiet" role="menuitem" data-act="lists-all">${t("lists.all", { n: devices.length })}</button>
+    ${chosen ? `<button type="button" class="quiet" role="menuitem" data-act="lists-chosen">${h(t("lists.chosen", { name: deviceName(chosen) }))}</button>` : ""}</div>`;
+  return `<span class="menu-host"><button type="button" class="quiet" data-act="lists-menu" aria-haspopup="menu" aria-expanded="${state.menu === "lists"}"${busy ? " disabled" : ""}>${t("lists.read")}</button>${menu}</span>`;
+}
+
 /** The pause typed, in milliseconds, or null when it is no whole number in range. */
 export function parsePause(text) {
   const typed = String(text ?? "").trim();

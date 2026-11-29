@@ -52,7 +52,7 @@ export default {
     assert.deepEqual(await listed(page), ["AHU-01"]);
     // the list is left for when the device is opened, and the cell says so, without a warning
     assert.match(await page.textContent(".row[data-device] .objects"), /not read$/);
-    assert.equal(await page.getAttribute(".row[data-device] .objects [title]", "title"), "Not read by the search: the object list is read when the device is opened.");
+    assert.equal(await page.getAttribute(".row[data-device] .objects [title]", "title"), "Not read by the search: the object list is read when the device is opened, or with Read object lists.");
     assert.equal(await page.$$eval(".row[data-device] .objects .chip", (chips) => chips.length), 0);
     await page.click(".tabs a[data-area=problems]");
     await page.waitForSelector("[data-keep=problems]");
