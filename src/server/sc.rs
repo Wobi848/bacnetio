@@ -177,7 +177,7 @@ pub async fn search(
         log_hub(&state, &hub, "Connected to");
     }
     keep_files(&state, &hubs, request.remember_key);
-    spawn_scan(state, scope, search.reach, move |state| async move {
+    spawn_scan(state, scope, search, move |state| async move {
         search_link(&state, &client, SC_WHO_IS_WAIT, search).await
     });
     Ok(StatusCode::ACCEPTED)

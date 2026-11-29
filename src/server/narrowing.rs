@@ -1,6 +1,6 @@
 //! Narrowing a search for large or slow sites: device IDs, one network number, one address, and
-//! no object lists. A search to one network or address adds what it finds to the site searched
-//! before; the devices it does not reach stay as they were.
+//! no object lists. A search of device IDs, one network or one address adds what it finds to the
+//! site searched before; the devices it does not ask stay as they were.
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -12,6 +12,7 @@ use super::scanning::{Refusal, RouterView, ScanView};
 use super::session::AppState;
 use super::site::kept_site;
 use crate::address::Address;
+use crate::diagnosis::Note;
 use crate::scan::{self, Device, Reach, Search};
 
 /// The highest number a remote network can have; 65535 is the global broadcast.
@@ -70,6 +71,21 @@ impl NarrowRequest {
             instances,
             read_lists: self.object_lists.unwrap_or(true),
         })
+    }
+}
+
+/// The note that says what a search asked when it only adds to the site.
+pub(super) fn adds_note(search: &Search) -> Note {
+    Note::SearchAdds {
+        ids: search.instances,
+        network: match search.reach {
+            Reach::Network(network) => Some(network),
+            _ => None,
+        },
+        address: match search.reach {
+            Reach::Address(address) => Some(address.shown()),
+            _ => None,
+        },
     }
 }
 

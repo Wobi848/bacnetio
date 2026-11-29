@@ -208,7 +208,7 @@ pub async fn run_search(
     };
     // a narrowed search adds to the site: the devices it did not ask stay listed, and stay
     // reachable too, even when its Who-Is could not be sent
-    if search.reach != Reach::Everywhere {
+    if search.adds_to_site() {
         keep_known(client, before).await;
     }
     Ok(report(live, found_routers?, wanted))
@@ -314,7 +314,9 @@ async fn listen(
             Some((instance, read, total)) = listed.recv() => live.listing(instance, read, total),
             _ = tick.tick() => live.merge(client.discovered_devices().await),
         }
-        for device in live.undetailed() {
+        // the sweep of an ID range hears devices outside it too: they are not listed, so not made
+        // known with stand-in limits or asked anything more
+        for device in live.undetailed().into_iter().filter(wanted) {
             if spawn_details(client, &permits, &mut details, &device).await? {
                 live.added(&device);
             }

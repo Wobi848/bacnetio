@@ -209,6 +209,16 @@ export function t(key, values = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
 }
 
+/** What a narrowed search asked, as "IDs 18–19, network 36" or with the address. */
+function searchScope(note) {
+  const [from, to] = note.ids ?? [];
+  return [
+    note.ids ? t("narrow.scopeIds", { from, to }) : "",
+    note.network ? t("narrow.scopeNetwork", { network: note.network }) : "",
+    note.address ?? "",
+  ].filter(Boolean).join(", ");
+}
+
 /** A note from the server ({code, ...values, text}) in the current language. */
 export function noteText(note) {
   const own = file().notes[note.code];
@@ -217,6 +227,7 @@ export function noteText(note) {
     const value = note[name];
     const taken = name === "reason" && /^another program uses (.+)$/.exec(value ?? "");
     if (taken) return t("port.taken", { address: taken[1] });
+    if (name === "scope") return searchScope(note);
     return Array.isArray(value) ? value.join(", ") : value ?? "";
   });
 }

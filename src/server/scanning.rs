@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use super::ApiError;
 use super::finished::finish;
 use super::json::{AdapterView, DeviceView, NoteView, phase_name};
-use super::narrowing::{NarrowRequest, added_to};
+use super::narrowing::{NarrowRequest, added_to, adds_note};
 use super::session::{AppState, NetworkRequest, ScanStatus, Shared};
 use crate::address::Address;
 use crate::connection::{self, Client};
@@ -104,7 +104,7 @@ pub async fn start_scan(
         port_unavailable,
         search,
     };
-    spawn_scan(state, scope, search.reach, |state| async move {
+    spawn_scan(state, scope, search, |state| async move {
         scan_with(&state, &client, &adapter, plan).await
     });
     Ok(StatusCode::ACCEPTED)
@@ -130,21 +130,24 @@ pub(super) fn begin_scan(state: &AppState) -> Result<(), ApiError> {
 pub(super) type Found = (ScanReport, Vec<Note>);
 
 /// Runs a search in the background until it ends or is stopped, and remembers the site it found
-/// under `scope`, the network or trunk it searched. A search that reaches one network or address
-/// only adds to that site: the devices it finds are updated, the others stay.
-pub(super) fn spawn_scan<F, W>(state: Shared, scope: String, reach: Reach, work: W)
+/// under `scope`, the network or trunk it searched. A narrowed search only adds to that site: the
+/// devices it finds are updated, the others stay.
+pub(super) fn spawn_scan<F, W>(state: Shared, scope: String, search: Search, work: W)
 where
     W: FnOnce(Shared) -> F + Send + 'static,
     F: std::future::Future<Output = anyhow::Result<Found>> + Send,
 {
-    let earlier = (reach != Reach::Everywhere).then(|| state.earlier_search(&scope));
+    let earlier = search.adds_to_site().then(|| state.earlier_search(&scope));
     tokio::spawn(async move {
         let found = tokio::select! {
             result = work(Arc::clone(&state)) => result,
             () = state.scan_stop.notified() => Ok(found_so_far(&state)),
         };
         match found {
-            Ok((report, notes)) => {
+            Ok((report, mut notes)) => {
+                if search.adds_to_site() {
+                    notes.insert(0, adds_note(&search));
+                }
                 let view = finish(&state, scope, report, notes, earlier).await;
                 state.set_scan(ScanStatus::Done(view));
             }
@@ -252,7 +255,10 @@ async fn scan_with(
         &|progress| state.set_scan(ScanStatus::Running(progress)),
     )
     .await?;
-    let context = diagnosis::Context::new(sweep, adapter, plan.port_unavailable);
+    let context = diagnosis::Context {
+        instances: plan.search.instances,
+        ..diagnosis::Context::new(sweep, adapter, plan.port_unavailable)
+    };
     let notes = diagnosis::notes(&report, &context);
     Ok((report, notes))
 }

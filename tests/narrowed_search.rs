@@ -1,5 +1,5 @@
-//! A search narrowed for large or slow sites: one network number, one address or router, and no
-//! object lists; a narrowed search adds to the site found before.
+//! A search narrowed for large or slow sites: device IDs, one network number, one address or
+//! router, and no object lists; a narrowed search adds to the site found before.
 
 mod common;
 
@@ -43,6 +43,14 @@ fn narrowed(reach: Reach) -> Search {
     Search {
         reach,
         instances: None,
+        read_lists: false,
+    }
+}
+
+fn ids(from: u32, to: u32) -> Search {
+    Search {
+        reach: Reach::Everywhere,
+        instances: Some((from, to)),
         read_lists: false,
     }
 }
@@ -96,36 +104,38 @@ async fn one_network_number_reaches_only_the_devices_on_it() {
 async fn devices_outside_a_narrowed_search_stay_reachable() {
     let _router = simulated_router(48629, trunks()).await;
     let connection = connect_via(48630, Some(at(48629))).await.unwrap();
-    for reach in [Reach::Everywhere, Reach::Network(36)] {
-        scan::run_search(
-            &connection.client,
-            WHO_IS_WAIT,
-            Vec::new(),
-            &narrowed(reach),
-            &|_| {},
-        )
-        .await
-        .unwrap();
+    for narrow in [narrowed(Reach::Network(36)), ids(3618, 3619)] {
+        for search in [narrowed(Reach::Everywhere), narrow] {
+            scan::run_search(
+                &connection.client,
+                WHO_IS_WAIT,
+                Vec::new(),
+                &search,
+                &|_| {},
+            )
+            .await
+            .unwrap();
+        }
+
+        let kept = connection.client.get_device(3705).await;
+        let read = connection
+            .client
+            .read_property_from_device(
+                3705,
+                ObjectIdentifier::new(ObjectType::DEVICE, 3705).unwrap(),
+                PropertyIdentifier::OBJECT_NAME,
+                None,
+            )
+            .await;
+
+        let kept = kept.expect("device 3705 is still known");
+        assert_eq!(kept.source_network, Some(37), "{narrow:?}");
+        assert_eq!(kept.source_address.as_deref(), Some([5u8].as_slice()));
+        // the simulated router refuses every request: a Reject means the request reached the device
+        let refused = read.expect_err("the simulated device refuses");
+        assert!(refused.reject_reason().is_some(), "{refused}");
     }
-
-    let kept = connection.client.get_device(3705).await;
-    let read = connection
-        .client
-        .read_property_from_device(
-            3705,
-            ObjectIdentifier::new(ObjectType::DEVICE, 3705).unwrap(),
-            PropertyIdentifier::OBJECT_NAME,
-            None,
-        )
-        .await;
-
     connection.close().await.unwrap();
-    let kept = kept.expect("device 3705 is still known");
-    assert_eq!(kept.source_network, Some(37));
-    assert_eq!(kept.source_address.as_deref(), Some([5u8].as_slice()));
-    // the simulated router refuses every request: a Reject means the request reached the device
-    let refused = read.expect_err("the simulated device refuses");
-    assert!(refused.reject_reason().is_some(), "{refused}");
 }
 
 /// A narrowed search whose Who-Is cannot be sent still leaves the devices found before reachable.
@@ -164,28 +174,32 @@ async fn a_narrowed_search_that_cannot_ask_keeps_the_devices_known() {
     );
 }
 
-/// A local device kept by a narrowed search is asked again, so its own limits (here segmentation)
-/// replace the client's stand-ins soon, not minutes later.
-#[tokio::test]
-async fn a_kept_local_device_announces_its_own_limits_again() {
-    let mut kept = simulated_device(1910, "Boiler", 48633, Segmentation::BOTH, Vec::new()).await;
-    let mut asked = simulated_device(1911, "Chiller", 48634, Segmentation::NONE, Vec::new()).await;
-    let connection = connect(48635).await;
+/// Searches everything, then narrowed, sweeping the given addresses of two local devices; whether
+/// the first one, kept by the narrowed search, gets its own segmentation (not the client's
+/// stand-in) back soon.
+async fn announces_its_own_limits_again(
+    ports: [u16; 3],
+    narrow: Search,
+    narrow_sweep: &[u16],
+) -> Option<Segmentation> {
+    let [kept_port, asked_port, port] = ports;
+    let mut kept =
+        simulated_device(1910, "Boiler", kept_port, Segmentation::BOTH, Vec::new()).await;
+    let mut asked =
+        simulated_device(1911, "Chiller", asked_port, Segmentation::NONE, Vec::new()).await;
+    let connection = connect(port).await;
     // the sweep finds both, and notes them with the client's stand-ins
     let searches = [
-        (Reach::Everywhere, vec![at(48633), at(48634)]),
-        (Reach::Address(Address::Ip(at(48634))), vec![at(48634)]),
+        (
+            narrowed(Reach::Everywhere),
+            vec![at(kept_port), at(asked_port)],
+        ),
+        (narrow, narrow_sweep.iter().map(|port| at(*port)).collect()),
     ];
-    for (reach, sweep) in searches {
-        scan::run_search(
-            &connection.client,
-            WHO_IS_WAIT,
-            sweep,
-            &narrowed(reach),
-            &|_| {},
-        )
-        .await
-        .unwrap();
+    for (search, sweep) in searches {
+        scan::run_search(&connection.client, WHO_IS_WAIT, sweep, &search, &|_| {})
+            .await
+            .unwrap();
     }
 
     let mut segmentation = None;
@@ -204,6 +218,26 @@ async fn a_kept_local_device_announces_its_own_limits_again() {
     connection.close().await.unwrap();
     kept.stop().await.unwrap();
     asked.stop().await.unwrap();
+    segmentation
+}
+
+/// A local device kept by a narrowed search is asked again, so its own limits (here segmentation)
+/// replace the client's stand-ins soon, not minutes later.
+#[tokio::test]
+async fn a_kept_local_device_announces_its_own_limits_again() {
+    let at_one_address = narrowed(Reach::Address(Address::Ip(at(48634))));
+    let segmentation =
+        announces_its_own_limits_again([48633, 48634, 48635], at_one_address, &[48634]).await;
+    assert_eq!(segmentation, Some(Segmentation::BOTH));
+}
+
+/// A search of an ID range still asks every address: a device outside the range that answers
+/// there is not listed, and keeps its own limits like one the search did not reach.
+#[tokio::test]
+async fn a_device_outside_the_id_range_keeps_its_limits_when_the_sweep_reaches_it() {
+    let segmentation =
+        announces_its_own_limits_again([48636, 48637, 48638], ids(1911, 1911), &[48636, 48637])
+            .await;
     assert_eq!(segmentation, Some(Segmentation::BOTH));
 }
 
@@ -316,6 +350,75 @@ async fn a_search_of_one_network_adds_to_the_site() {
             (3705, "05".to_string()),
         ]
     );
+}
+
+/// The maintainer's decision of 28 November: a search of a device ID range adds to the site like
+/// the other narrowings; a search of everything replaces the list.
+#[tokio::test]
+async fn a_search_of_an_id_range_adds_to_the_site() {
+    let router = simulated_router(48639, trunks()).await;
+    let state = on_loopback();
+    let network = r#""interface":"127.0.0.1","port":48640,"bbmd":"127.0.0.1:48639","sweep":false"#;
+
+    let first = search(&state, &format!("{{{network}}}")).await;
+    assert_eq!(first["state"], "done", "{first}");
+    assert_eq!(listed(&first).len(), 3);
+    // 3618 is readdressed, 3619 is switched off, and 3705, outside the range, moves too
+    router.set_behind(vec![
+        Behind {
+            network: 36,
+            station: 28,
+            instance: 3618,
+        },
+        Behind {
+            network: 37,
+            station: 6,
+            instance: 3705,
+        },
+    ]);
+    let ranged = search(
+        &state,
+        &format!(r#"{{{network},"id_from":3618,"id_to":3619,"object_lists":false}}"#),
+    )
+    .await;
+
+    assert_eq!(ranged["state"], "done", "{ranged}");
+    assert_eq!(
+        listed(&ranged),
+        vec![
+            (3618, "1C".to_string()),
+            (3619, "13".to_string()),
+            (3705, "05".to_string()),
+        ]
+    );
+    assert_eq!(codes(&ranged)[0], "search_adds");
+    assert_eq!(ranged["notes"][0]["ids"], serde_json::json!([3618, 3619]));
+    // nobody in the range answers: the note says so and that the devices found before stay
+    let nobody = search(
+        &state,
+        &format!(r#"{{{network},"id_from":4000000,"id_to":4000001,"object_lists":false}}"#),
+    )
+    .await;
+    assert_eq!(
+        &codes(&nobody)[..2],
+        ["search_adds", "no_answer_in_id_range"]
+    );
+    assert_eq!(listed(&nobody), listed(&ranged));
+    let everything = search(&state, &format!("{{{network}}}")).await;
+    assert_eq!(
+        listed(&everything),
+        vec![(3618, "1C".to_string()), (3705, "06".to_string())]
+    );
+    assert!(!codes(&everything).contains(&"search_adds"), "{everything}");
+}
+
+fn codes(scan: &Value) -> Vec<&str> {
+    scan["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| note["code"].as_str().unwrap())
+        .collect()
 }
 
 #[tokio::test]

@@ -4,6 +4,13 @@ All notable changes for users of bacnetio.
 
 ## Unreleased
 
+### Changed
+
+- A search of a device ID range (*From device ID*, *To device ID*) now adds to the site's devices, as a search of one
+  network, IP or router does: the devices it finds are updated, the others stay. Before, it replaced the device list.
+  Leave all narrowing fields (device IDs, network number, address) empty to search anew and drop devices that are gone. Devices outside the range that answer when
+  asked directly are no longer asked for their name and object list.
+
 ### Added
 
 - A device that answered the search but whose requests run into the timeout gets a hint in its details and in the
@@ -36,8 +43,8 @@ All notable changes for users of bacnetio.
 - Narrower searches for large or slow sites, under *Search settings*: *Only network number* sends the Who-Is to that one
   network behind a router, *Only this IP or router* asks one address instead of the broadcast and every address (a
   router also for the devices behind it), and *Read the object lists during the search* can be switched off, so the
-  search ends after the names and each list is read when its device is opened. A search of one network, IP or router
-  adds to the site's devices: those it finds are updated, the others stay, and stay reachable. A search of one address
+  search ends after the names and each list is read when its device is opened. A search of one network, IP, router or
+  device ID range adds to the site's devices: those it finds are updated, the others stay, and stay reachable. A search of one address
   that finds nothing says so, not that a broadcast went unanswered. Device IDs, network number and object lists
   are offered on MS/TP and BACnet/SC too. A device ID range the wrong way round, or an entry that is no whole number, is
   now refused with a message instead of being ignored.

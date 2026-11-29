@@ -544,7 +544,7 @@ Open:
      for slow buses, cancel, and resume at the last index after a timeout instead of starting again.
      Start small on routed MS/TP devices (index 0, then entry by entry, small APDU), as the fallback
      already does, but without first waiting for the large request to fail.
-   - **Narrow the search:** a range of device instances (Who-Is with limits), one network number
+   - **Narrow the search (built):** a range of device instances (Who-Is with limits), one network number
      (DNET) only, one IP or router; and the search without reading object lists, which are read when a
      device is opened.
    - **Say why (built):** the request log shows how long each request waited, and a device that
@@ -568,7 +568,7 @@ Open:
      other devices at their default for the whole answer would break long segmented answers that
      work today. A timeout per request in rusty-bacnet is not built here; it becomes an issue there
      (text in the report of the task `settable-timeouts`), opened by the maintainer.
-   - *Narrowed search (built):* a search narrowed to one network, one IP or one router adds to the
+   - *Narrowed search (built):* a search narrowed to one network, one IP, one router or a device ID range adds to the
      remembered site: devices found are updated, the others stay and stay reachable; they are asked
      again right after the search so their own limits from I-Am return. "Only this router": the
      library cannot send Who-Is through one router alone, so it goes to each network of the router
@@ -593,7 +593,8 @@ Open:
      from memory keeps the number of entries, not the list, and says so until the list is read; its
      first reading or *Read object list* asks the device for the list.
    - *Device ID range:* adds to the site like the other narrowings, instead of replacing the list
-     (planned).
+     (built). It says above the list what it asked and that the list is added to (note
+     `search_adds`), and an empty answer names the range (`no_answer_in_id_range`).
    - *Command line:* `bacnetio scan` gets the same narrowing (network, address, no object lists)
      (planned).
    - *Say why (built):* the hint stands in the device's details and in Site problems, for a device
