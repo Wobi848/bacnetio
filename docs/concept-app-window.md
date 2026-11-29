@@ -1,6 +1,7 @@
 # Concept: bacnetio in a window of its own
 
-Status: **proposal**, 29 November 2026, branch `app-window`. Follows decision 6 of
+Status: **approved** on 29 November 2026 with every recommendation of section 8, branch
+`app-window`. Follows decision 6 of
 [concept-design-2.md](concept-design-2.md).
 
 ## 1. Why
@@ -44,7 +45,7 @@ taskbar. It has no address bar, no tabs and no bookmarks. Inside is the page as 
   browser.
 - **Closing the window** works as closing the tab does today. If values are held, the browser asks
   first (the warning in `web/app.js`, function list "Warning before closing while values are
-  held"). Whether bacnetio then also quits is decision 8.2.
+  held"). bacnetio keeps running; it quits when its console is closed (decision 8.2).
 
 ### 2.2 How it works
 
@@ -109,7 +110,7 @@ Host/Origin guard (`src/server/guard.rs`) sees the same origin `http://127.0.0.1
 | A tab in the own browser | the default | `--tab` | unit test |
 | Warning before closing while values are held | tab | tab and app window (same `beforeunload`) | `ui/15-leaving`; the app window checked by hand on Windows |
 | Settings kept in the browser | per browser | unchanged (same profile, same origin) | checked by hand: tab first, then app window |
-| Quit | close the console | decision 8.2 | by hand on Windows |
+| Quit | close the console | close the console, now minimised in the taskbar (8.2 b) | by hand on Windows |
 
 docs/concept.md section 3.3 gets the rows "The start opens the interface in a window of its own"
 and "`--tab`". In section 4, the drawback "needs a browser tab on desktop" gets a pointer to this
@@ -140,10 +141,12 @@ concept.
 1. Find the browser and build the command line (pure function with tests), and start the app
    window on the first and the second start, with the fallback to the default browser. Add `--tab`.
 2. README, CHANGELOG, concept.md 3.3 and 4.
-3. Hand check on Windows (the maintainer), then decision 8.2 if it is still open.
-4. Only after decision 8.2: the console and quitting by closing the window.
+3. On a start by double click (the console belongs to bacnetio alone), minimise the console to the
+   taskbar after the app window opened (decision 8.2 b). Started from a terminal, leave it alone.
+4. Hand check on Windows 10 and 11 (the maintainer).
+5. Later, its own step and only if b is not enough: quit when the last window is gone (8.2 c).
 
-## 8. Open for the decision
+## 8. Decisions (29 November 2026: each as recommended)
 
 1. **Which browser profile?** The user's normal one, or one of bacnetio's own in the data folder
    (`--user-data-dir`)? *Recommended: the normal one.* An own profile would lose every setting kept
