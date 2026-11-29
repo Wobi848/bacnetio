@@ -49,5 +49,15 @@ export default {
     // the search settings stay in this browser
     await page.click("#search-settings");
     assert.equal(await page.inputValue("#search-timeout"), "4");
+    // the button's long German label stays inside the details beside the list at 1366 px
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.evaluate(() => localStorage.setItem("bacnetio.language", "de"));
+    await page.goto(`${base}/?de#/workspace`);
+    await showSite(page);
+    await page.click(".row[data-device]:has-text('AHU-01')");
+    await page.waitForSelector("button[data-act=timing-edit]");
+    const inside = await page.$eval("button[data-act=timing-edit]", (button) => button.getBoundingClientRect().right <= button.closest(".detail").getBoundingClientRect().right + 1);
+    assert.ok(inside, "Timeout und Wiederholungen setzen stays inside the details");
   },
 };

@@ -327,3 +327,5 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .many-table thead th { position: sticky; top: 0; background: var(--sunken); font-size: 12px; }
 .many-table tr.left-out td { color: var(--muted); }
 .many-panel .acts, .many-panel .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* a long label in a narrow panel, as German at 1366 px, wraps instead of running out of it */
+.detail .actions > button { max-width: 100%; height: auto; min-height: 32px; padding-block: 5px; white-space: normal; text-align: left; }
