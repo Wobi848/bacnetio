@@ -169,6 +169,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | All 16 priorities: who holds what, what wins | point details: the winner in a sentence, the set slots as rows, the grid behind *Show all 16 priorities* (remembered in the browser) | `ui/03-write`, `ui/19-priorities` |
 | Write and release with priority, after the session unlock | point details: *Change value …* in the action row, *Release* in the slot rows | `ui/03-write`, `write.rs`, `typed.rs` (what was typed) |
 | Every property of an object | point details, *Technical details* | `ui/14-details`, `read.rs` |
+| Copy an object's whole name (*Copy name* in the head of its details); says so where the browser has no clipboard | point details | `ui/14-details` |
 | Trend logs of the device as chart and CSV | point details of a trend log | `ui/08-trend`, `trend.rs` |
 | Trend Log Multiple: a chart per point it logs, CSV with a column per point | point details of a trend log multiple | `ui/08-trend`, `trend.rs` |
 | Event Log: past alarms and events newest first, CSV | point details of an event log | `ui/08-trend`, `event_log.rs` |
@@ -202,7 +203,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Ask the network who has an object of a name (Who-Has) | search, *Ask the network …* | `ui/22-commands` |
 | Alarm messages from devices (event notifications), and GetAlarmSummary for older devices | *Site problems*, device details | `alarms.rs` (test), the field checklist |
 | Device behind a router by network and MAC | *Device by IP …* | `ui/21-tools` (input), `locate.rs`; the field checklist for the real thing |
-| Properties with data type, updated every 10 s, changes marked | point details, *Show technical details* | `ui/21-tools` |
+| Properties with data type, updated every 10 s, changes marked | point details, *Technical details* | `ui/21-tools` |
 | Change any property with a plain value, logged; the device decides | technical details, after the unlock | `ui/21-tools`, `ui/22-commands`, `storage.rs` |
 | The priority that wins on each point | table of a device, *Read priorities* | `ui/21-tools` |
 | Values reported unasked (unconfirmed COV) count as live | point details | `watch.rs` |

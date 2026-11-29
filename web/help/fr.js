@@ -58,7 +58,7 @@ export default {
     steps: [
       "Choisissez l'appareil dans la liste et appuyez sur {btn:dev.openPoints}. bacnetio lit ses points et indique l'avancement.",
       "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}.",
-      "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet suivent en dessous.",
+      "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet sont sous {btn:act.technical}.",
       "{btn:more} contient ce qui sert de temps en temps : les exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} et {btn:ref.save}.",
     ],
     causes: [
@@ -120,7 +120,7 @@ export default {
     title: "Garder un œil sur des valeurs",
     intro: "La liste de suivi montre ensemble des points de plusieurs appareils, avec leurs valeurs en direct.",
     steps: [
-      "Choisissez un point dans l'espace de travail et appuyez sur {btn:watch.add}, ou activez l'œil dans sa ligne de la liste.",
+      "Choisissez un point dans l'espace de travail et appuyez sur {btn:act.watch}, ou activez l'œil dans sa ligne de la liste.",
       "Ouvrez {btn:tab.watch} dans la barre latérale : les valeurs suivent en direct.",
       "Choisissez une ligne pour ouvrir le point dans son appareil.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Enregistrer des valeurs",
     intro: "Un enregistrement mesure les valeurs choisies à intervalle régulier ou à chaque changement, en graphiques et en CSV ou Excel. Il est sauvegardé chaque minute et survit à un redémarrage.",
     steps: [
-      "Choisissez des points avec l'interrupteur d'enregistrement dans leur ligne de la liste, ou avec {btn:rec.add} dans les détails.",
+      "Choisissez des points avec l'interrupteur d'enregistrement dans leur ligne de la liste, ou avec {btn:act.record} dans les détails.",
       "Ouvrez {btn:tab.recording}, choisissez l'intervalle sous {btn:rec.interval} et appuyez sur {btn:rec.start}.",
       "Regardez les graphiques, un par un ou ensemble, et zoomez sur une période.",
       "Enregistrez les valeurs avec {btn:rec.export} ou {btn:xlsx.recExport}.",

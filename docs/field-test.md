@@ -46,7 +46,7 @@ happens over the VPN; *Device by IP* still finds it.
 | --- | --- | --- |
 | Object count and names | Same as the K&P browser or YABE | |
 | Values, units, state texts, status flags | Same as the K&P browser or YABE | |
-| *Show technical details* | All properties, none shown as unreadable by mistake | |
+| *Technical details* in a point's details | All properties, none shown as unreadable by mistake | |
 | Active alarms (device details) | The same alarms as the K&P browser, or a clear sentence that the device gives none | |
 | Live value | Says *Live*, changes when the plant changes; COV where the controller offers it | |
 | Trend log | Same records as the K&P browser | |

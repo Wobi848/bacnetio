@@ -57,7 +57,7 @@ export default {
     steps: [
       "Das Gerät in der Liste wählen und {btn:dev.openPoints} drücken. bacnetio liest seine Punkte und zeigt, wie weit es ist.",
       "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}.",
-      "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und darunter stehen alle Eigenschaften des Objekts.",
+      "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und unter {btn:act.technical} stehen alle Eigenschaften des Objekts.",
       "Unter {btn:more} steht, was man ab und zu braucht: die Exporte, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} und {btn:ref.save}.",
     ],
     causes: [
@@ -119,7 +119,7 @@ export default {
     title: "Werte im Blick behalten",
     intro: "Die Merkliste zeigt Punkte mehrerer Geräte zusammen, mit ihren Werten live.",
     steps: [
-      "Im Arbeitsplatz einen Punkt wählen und {btn:watch.add} drücken, oder das Auge in seiner Zeile der Liste einschalten.",
+      "Im Arbeitsplatz einen Punkt wählen und {btn:act.watch} drücken, oder das Auge in seiner Zeile der Liste einschalten.",
       "In der Seitenleiste {btn:tab.watch} öffnen: Die Werte folgen live.",
       "Eine Zeile wählen, um den Punkt in seinem Gerät zu öffnen.",
     ],
@@ -131,7 +131,7 @@ export default {
     title: "Werte aufzeichnen",
     intro: "Eine Aufzeichnung misst gewählte Werte in einem Intervall oder bei jeder Änderung, als Kurven und als CSV oder Excel. Sie wird jede Minute gesichert und übersteht einen Neustart.",
     steps: [
-      "Punkte mit dem Aufzeichnungs-Schalter in ihrer Zeile der Liste wählen oder mit {btn:rec.add} in den Details.",
+      "Punkte mit dem Aufzeichnungs-Schalter in ihrer Zeile der Liste wählen oder mit {btn:act.record} in den Details.",
       "{btn:tab.recording} öffnen, unter {btn:rec.interval} das Intervall wählen und {btn:rec.start} drücken.",
       "Die Kurven einzeln oder zusammen ansehen und in einen Zeitraum hineinzoomen.",
       "Die Werte mit {btn:rec.export} oder {btn:xlsx.recExport} speichern.",

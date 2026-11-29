@@ -58,7 +58,7 @@ export default {
     steps: [
       "Choose the device in the list and press {btn:dev.openPoints}. bacnetio reads its points and shows how far it is.",
       "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}.",
-      "Choose a point: its value follows live, its priorities show who holds it, and every property of the object stands below.",
+      "Choose a point: its value follows live, its priorities show who holds it, and every property of the object stands under {btn:act.technical}.",
       "{btn:more} holds what is used now and then: the exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} and {btn:ref.save}.",
     ],
     causes: [
@@ -120,7 +120,7 @@ export default {
     title: "Keep an eye on values",
     intro: "The watch list shows points of several devices together, with their values live.",
     steps: [
-      "Choose a point in the workspace and press {btn:watch.add}, or switch on the eye in its row of the list.",
+      "Choose a point in the workspace and press {btn:act.watch}, or switch on the eye in its row of the list.",
       "Open {btn:tab.watch} in the sidebar: the values follow live.",
       "Choose a row to open the point in its device.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Record values",
     intro: "A recording measures chosen values at an interval or on every change, as charts and as CSV or Excel. It is backed up every minute and survives a restart.",
     steps: [
-      "Choose points with the record switch in their row of the list, or with {btn:rec.add} in the details.",
+      "Choose points with the record switch in their row of the list, or with {btn:act.record} in the details.",
       "Open {btn:tab.recording}, choose the interval under {btn:rec.interval} and press {btn:rec.start}.",
       "Look at the charts, one by one or together, and zoom into a time.",
       "Save the values with {btn:rec.export} or {btn:xlsx.recExport}.",

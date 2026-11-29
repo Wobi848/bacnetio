@@ -58,7 +58,7 @@ export default {
     steps: [
       "Elija el dispositivo en la lista y pulse {btn:dev.openPoints}. bacnetio lee sus puntos y muestra cuánto lleva.",
       "Encuentre puntos con {btn:filter}, o muestre solo algunos con las vistas, como {btn:view.faults} o {btn:view.overridden}.",
-      "Elija un punto: su valor se actualiza en vivo, sus prioridades muestran quién lo mantiene, y debajo están todas las propiedades del objeto.",
+      "Elija un punto: su valor se actualiza en vivo, sus prioridades muestran quién lo mantiene, y en {btn:act.technical} están todas las propiedades del objeto.",
       "{btn:more} contiene lo que se usa de vez en cuando: las exportaciones, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} y {btn:ref.save}.",
     ],
     causes: [
@@ -120,7 +120,7 @@ export default {
     title: "Vigilar valores",
     intro: "La lista de seguimiento muestra juntos puntos de varios dispositivos, con sus valores en vivo.",
     steps: [
-      "Elija un punto en el área de trabajo y pulse {btn:watch.add}, o active el ojo en su fila de la lista.",
+      "Elija un punto en el área de trabajo y pulse {btn:act.watch}, o active el ojo en su fila de la lista.",
       "Abra {btn:tab.watch} en la barra lateral: los valores se actualizan en vivo.",
       "Elija una fila para abrir el punto en su dispositivo.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Registrar valores",
     intro: "Un registro mide los valores elegidos a intervalos o en cada cambio, como gráficos y como CSV o Excel. Se guarda cada minuto y sobrevive a un reinicio.",
     steps: [
-      "Elija puntos con el interruptor de registro en su fila de la lista, o con {btn:rec.add} en los detalles.",
+      "Elija puntos con el interruptor de registro en su fila de la lista, o con {btn:act.record} en los detalles.",
       "Abra {btn:tab.recording}, elija el intervalo en {btn:rec.interval} y pulse {btn:rec.start}.",
       "Mire los gráficos, uno a uno o juntos, y amplíe un periodo.",
       "Guarde los valores con {btn:rec.export} o {btn:xlsx.recExport}.",

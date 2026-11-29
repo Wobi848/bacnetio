@@ -58,7 +58,7 @@ export default {
     steps: [
       "Scegliete il dispositivo nell'elenco e premete {btn:dev.openPoints}. bacnetio legge i suoi punti e mostra a che punto è.",
       "Trovate i punti con {btn:filter}, oppure mostratene solo alcuni con le viste, come {btn:view.faults} o {btn:view.overridden}.",
-      "Scegliete un punto: il suo valore si aggiorna in tempo reale, le priorità mostrano chi lo mantiene, e sotto compaiono tutte le proprietà dell'oggetto.",
+      "Scegliete un punto: il suo valore si aggiorna in tempo reale, le priorità mostrano chi lo mantiene, e sotto {btn:act.technical} compaiono tutte le proprietà dell'oggetto.",
       "{btn:more} contiene ciò che serve ogni tanto: le esportazioni, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} e {btn:ref.save}.",
     ],
     causes: [
@@ -120,7 +120,7 @@ export default {
     title: "Tenere d'occhio dei valori",
     intro: "La lista di controllo mostra insieme punti di più dispositivi, con i loro valori in tempo reale.",
     steps: [
-      "Scegliete un punto nell'area di lavoro e premete {btn:watch.add}, oppure attivate l'occhio nella sua riga dell'elenco.",
+      "Scegliete un punto nell'area di lavoro e premete {btn:act.watch}, oppure attivate l'occhio nella sua riga dell'elenco.",
       "Aprite {btn:tab.watch} nella barra laterale: i valori si aggiornano in tempo reale.",
       "Scegliete una riga per aprire il punto nel suo dispositivo.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Registrare valori",
     intro: "Una registrazione misura i valori scelti a intervalli o a ogni variazione, come grafici e come CSV o Excel. Viene salvata ogni minuto e sopravvive a un riavvio.",
     steps: [
-      "Scegliete i punti con l'interruttore di registrazione nella loro riga dell'elenco, oppure con {btn:rec.add} nei dettagli.",
+      "Scegliete i punti con l'interruttore di registrazione nella loro riga dell'elenco, oppure con {btn:act.record} nei dettagli.",
       "Aprite {btn:tab.recording}, scegliete l'intervallo in {btn:rec.interval} e premete {btn:rec.start}.",
       "Guardate i grafici, uno per uno o insieme, e ingrandite un periodo.",
       "Salvate i valori con {btn:rec.export} o {btn:xlsx.recExport}.",
