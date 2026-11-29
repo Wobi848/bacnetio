@@ -8,7 +8,7 @@ export default {
     steps: [
       "Collegate questo computer alla rete dell'impianto.",
       "Aprite {btn:side.searchSettings} nella barra laterale e scegliete la {btn:adapter.title} che porta all'impianto.",
-      "Premete {btn:searchWithSettings}. I dispositivi compaiono nell'elenco man mano che rispondono.",
+      "Premete {btn:searchWithSettings}. I dispositivi compaiono nell'elenco man mano che rispondono. Le loro liste di oggetti vengono lette all'apertura di un dispositivo, o per tutti i dispositivi con {btn:lists.read}; fino ad allora la colonna indica «non letta».",
       "Scegliete un dispositivo: i suoi dati compaiono accanto all'elenco. {btn:dev.openPoints} legge i suoi punti dati.",
     ],
     causes: [

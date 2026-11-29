@@ -561,7 +561,8 @@ request for entries, for a slow bus. On MS/TP it starts small, as in the search.
 out of range, `404` for a device not in the last search (so also before any search), `409` while a
 search runs or the device is being read (`POST /api/devices/{instance}/read`). While a scan runs, a
 reading of the same device and a new search answer `409` as well: the search would replace the
-devices the scan writes into. Answers like
+devices the scan writes into. During a run of `POST /api/object-lists` it starts a scan of its own
+when the run has not reached the device yet; the run then skips that device. Answers like
 `GET /api/devices/{instance}/object-list`, which tells how far it is:
 
 ```json
@@ -582,7 +583,8 @@ another remembered site stops every scan without writing into the new site.
 
 A stop ends a scan after the request in flight, so its answer is kept; in the pause between two
 requests it ends at once. The list as it ends up is kept with
-the site (`site.json`): how many entries of each type it has.
+the site (`site.json`, and the kept site of that name under `sites/`): how many entries of each type
+it has.
 
 ## Object lists of many devices
 
@@ -601,7 +603,7 @@ list after the request in flight and reads the rest of the list with the points.
 
 ```json
 {
-  "state": "running", "total": 20, "ended": 7,
+  "state": "running", "total": 20, "ended": 7, "skipped": [2805],
   "devices": [ { … as in the scan, with "objects": { "read": 37, "total": 118, "done": false, … } … } ]
 }
 ```
@@ -609,6 +611,8 @@ list after the request in flight and reads the rest of the list with the points.
 - `state`: `idle` (no run yet), `running`, `done`, or `stopped` (by `stop`)
 - `ended` of `total` devices: lists that are complete, failed or stopped in this run, and those that
   were complete before it
+- `skipped`: the device instances whose list was being read on its own or with a reading of the
+  device when the run reached it; they do not count in `ended`
 - `devices`: the devices of the run as the device list shows them now; each list read also lands
   in the `devices` of `GET /api/scan` and in the site
 

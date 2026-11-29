@@ -6,9 +6,6 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
-- An object list read on its own (*Object list* in a device's details, or *Read object lists …*) is now kept with the
-  site: its number of entries is still known after a restart. *Stop reading the list* now lets a request on its way
-  end and keeps its answer; in the pause between two requests it stops at once as before.
 - The search finds the devices and stops: *Read the object lists during the search* is now off by default, so a search
   ends after the names, vendors, models, networks and routers instead of waiting for every list. The column *Objects*
   says *not read* until the device is opened, which reads its list; such a device is not offline and not listed in
@@ -33,9 +30,10 @@ All notable changes for users of bacnetio.
 
 - *Read object lists …* above the device list: the object lists of all devices, or of the chosen one, read in the
   background after the search, eight devices at a time over BACnet/IP and one at a time on each MS/TP trunk or behind
-  the same MS/TP router, each with the pause set under *Object list*. The status bar shows *Object lists 7 of 20* with
+  the same MS/TP router, each with the pause between requests set in the menu (the same as under *Object list*). The status bar shows *Object lists 7 of 20* with
   *Stop*, and the column *Objects* counts up. *Stop* ends it after the requests in flight; what was read stays, and
-  the next run goes on where each list stopped; complete lists are not read again. Opening a device during the run
+  the next run goes on where each list stopped; complete lists are not read again, and a list already being read on its
+  own is skipped and counted as such. Opening a device during the run
   reads its list with the points, from where the run got to. `POST /api/object-lists`, `GET /api/object-lists` and
   `POST /api/object-lists/stop`.
 - `bacnetio scan --network LIST` (such as `166,170-175`) and `--address IP[:PORT]` search networks behind routers or
@@ -51,9 +49,11 @@ All notable changes for users of bacnetio.
   answer or the refusal, or that none came, and how long it took. It only reads and is in the request log. It tells a
   device that does not answer from one that refuses it or does not take ReadPropertyMultiple.
 - *Object list* in a device's details: reads the device's object list on its own, with the entries read of all, a
-  settable pause between requests for slow buses (0 to 10 s, default none), *Stop reading the list*, and *Continue
-  object list*, which goes on after the last entry read when the device stopped answering, instead of starting again.
-  *Read object list again* keeps the complete list until the new one is complete. While a list is scanned, the same
+  settable pause between requests for slow buses (0 to 10 s, default none), *Stop reading the list* (it lets a request
+  on its way end and keeps its answer, *Stopping …* meanwhile; in the pause it stops at once), and *Continue object
+  list*, which goes on after the last entry read when the device stopped answering, instead of starting again.
+  *Read object list again* keeps the complete list until the new one is complete. The list read is kept with the site,
+  so its number of entries is still known after a restart. While a list is scanned, the same
   device cannot be read and no new search starts. On MS/TP, with bacnetio on the trunk or a device behind a router on
   an MS/TP network, the list is asked for entry by entry from the start, instead of first waiting for a large request
   to fail. A device that answered the search but whose object list timed out or stopped part way is no longer shown

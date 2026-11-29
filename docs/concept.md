@@ -139,14 +139,13 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Set the device clock to this computer's time, logged | device details, behind the unlock | `ui/09-device`, `storage.rs` |
 | Read all points, with fallbacks (object list in parts, no RPM), sized to the device's limits, in the background with progress | table of a device | `read.rs`, `fallback.rs`, `limits.rs`, `ui/02-points` |
 | Request log of a reading | device details, *Show request log* | `ui/16-requests`, `read.rs` |
-| Object list of one device on its own: progress, pause, stop, go on after the last entry, read again | device details, *Object list* | `ui/53-object-list-scan`, `object_list_scan.rs`, `web/list-scan.test.js` |
 | Send one ReadProperty by hand: answer, refusal or none, time taken | device details, *Send one ReadProperty* | `ui/53-read-one-property`, `api.rs` (`one_read_property_by_hand_says_what_the_device_did`), `web/single-read.test.js` |
 | Hint for a device that answers the search but not requests: longer timeout, smaller requests, the router | device details, *Site problems* | `ui/54-no-answer-hint`, `web/no-answer.test.js`, `object_list_scan.rs`, `details.rs` |
 | Group points by module (path names) or kind; plant parts and types in the tree | table of a device, tree | `ui/02-points`, `web/ui.test.js` |
 | Plant view from the device's own Structured View objects (type 29, Subordinate_List), nested, with what no view holds; names group where a device has none | tree, table of a device | `ui/23-plant`, `web/ui.test.js`, `tests/structure.rs`, `structure.rs` (decoding) |
 | Search points; filter faults, overrides, changes, object type | table of a device, toolbar | `ui/02-points`, `ui/18-sort-filter`, `web/ui.test.js` |
 | Object list with description and ID in columns of their own, search marked | table of a device | `ui/25-object-list` |
-| Object list of one device read on its own: progress, pause between requests, stop, continue after the last entry; a complete list stays while it is read again; small from the start on MS/TP | device details | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
+| Object list of one device read on its own: progress, pause between requests, stop (after the request in flight), continue after the last entry, read again; a complete list stays while it is read again; small from the start on MS/TP | device details, *Object list* | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
 | Live values in the list, only for the rows on screen | table of a device, *Live values* | `ui/25-object-list` |
 | Tree by type or by plant, remembered | above the tree | `ui/12-workspace`, `ui/23-plant` |
 | Open or close all groups | table of a device, *More …* | `ui/25-object-list` |
@@ -608,6 +607,10 @@ Open:
      only by *Read object list again*, without a setting (maintainer, 2026-11-29). A site opened
      from memory keeps the number of entries, not the list, and says so until the list is read; its
      first reading or *Read object list* asks the device for the list.
+   - *Read object lists … (built):* the lists of all devices, or of the chosen one, in the
+     background after the search ([concept-search-stages.md](concept-search-stages.md) section
+     2.2). A run excludes a new search and a reading of its devices the same way; a list already
+     scanned on its own is skipped.
    - *Device ID range:* adds to the site like the other narrowings, instead of replacing the list
      (built). It says above the list what it asked and that the list is added to (note
      `search_adds`), and an empty answer names the range (`no_answer_in_id_range`).
