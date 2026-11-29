@@ -24,6 +24,7 @@ export const FIELDS = {
   "device-timeout": (value) => { state.timingEdit.timeout = value; },
   "device-retries": (value) => { state.timingEdit.retries = value; },
   "list-pause": (value) => { state.listPause = value; },
+  "lists-pause": (value) => { state.listPause = value; },
   "narrow-network": (value) => { state.settings.network = value; },
   "narrow-address": (value) => { state.settings.address = value; },
   "mstp-station": (value) => { state.mstp.station = value; },

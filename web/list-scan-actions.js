@@ -45,9 +45,15 @@ async function followList(instance) {
 }
 
 export async function stopList() {
+  if (state.listScan?.device === state.selectedDevice) {
+    state.listScan.stopping = true;
+    render();
+  }
   try {
     await api.stopList(state.selectedDevice);
   } catch (error) {
+    if (state.listScan) state.listScan.stopping = false;
+    render();
     toast(error.message, true);
   }
 }
@@ -71,14 +77,28 @@ export async function readLists(devices = null) {
   }
 }
 
-/** Shows how far the run is, in the status bar and the column Objects, until it ends. */
+/**
+ * Shows how far the run is, in the status bar and the column Objects, until it ends. When the
+ * server cannot be asked, the run is no longer shown: the status bar would claim it goes on.
+ */
 export async function followRun() {
   for (;;) {
-    const run = await api.listsProgress();
+    let run;
+    try {
+      run = await api.listsProgress();
+    } catch (error) {
+      state.listRun = null;
+      render();
+      toast(error.message, true);
+      return;
+    }
     state.listRun = run;
     for (const device of run.devices) showDevice(device);
     render();
-    if (run.state !== "running") return;
+    if (run.state !== "running") {
+      if (run.skipped.length) toast(t("lists.skippedDone", { n: run.skipped.length }));
+      return;
+    }
     await pause(RUN_POLL_MS);
   }
 }
