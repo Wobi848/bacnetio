@@ -86,6 +86,8 @@ export const actions = {
     render();
   },
   "device-details": () => {
+    // chosen in the menu "More …" at phone width: the menu would lie over the details
+    state.menu = null;
     state.selectedPoint = null;
     state.object = null;
     state.detailOpen = true;

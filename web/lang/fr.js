@@ -297,6 +297,7 @@ export default {
     listPause: "La pause entre les requêtes va de 0 à $1 ms, pas $2.",
     listStopped: "La lecture de la liste d’objets a été arrêtée.",
     readingStopped: "La lecture de l’appareil a été arrêtée.",
+    listLength: "Impossible de lire la longueur de la liste d’objets : $1",
     listBusy: "La liste d’objets de l’appareil $1 est en cours de lecture. Arrêtez-la ou attendez-la.",
     readingBusy: "L’appareil $1 est en cours de lecture ; sa liste d’objets vient avec la lecture.",
     searchListBusy: "Une liste d’objets est en cours de lecture. Arrêtez-la ou attendez-la avant de rechercher.",

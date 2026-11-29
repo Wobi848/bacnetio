@@ -309,6 +309,7 @@ export default {
     listPause: "Die Pause zwischen Anfragen geht von 0 bis $1 ms, nicht $2.",
     listStopped: "Das Lesen der Objektliste wurde abgebrochen.",
     readingStopped: "Das Lesen des Geräts wurde abgebrochen.",
+    listLength: "Die Länge der Objektliste lässt sich nicht lesen: $1",
     listBusy: "Die Objektliste von Gerät $1 wird gerade gelesen. Abbrechen oder abwarten.",
     readingBusy: "Gerät $1 wird gerade gelesen; seine Objektliste kommt mit dem Lesen.",
     searchListBusy: "Eine Objektliste wird gerade gelesen. Vor dem Suchen abbrechen oder abwarten.",

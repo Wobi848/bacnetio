@@ -285,6 +285,7 @@ export default {
   errors: {
     listStopped: "The scan of the object list was stopped.",
     readingStopped: "The reading of the device was stopped.",
+    listLength: "Cannot read the length of the object list: $1",
     listBusy: "The object list of device $1 is being read. Stop it or wait for it.",
     readingBusy: "Device $1 is being read; its object list comes with the reading.",
     searchListBusy: "An object list is being read. Stop it or wait for it before searching.",

@@ -76,3 +76,11 @@ test("a list left part way by a stopped reading says why in the user's language"
   assert.doesNotMatch(html, /the reading of the device was stopped/);
   setLanguage("en");
 });
+
+test("a list whose length could not be read says so in the user's language", () => {
+  setLanguage("de");
+  const noLength = { read: 0, total: null, done: false, error: "cannot read the length of the object list: BACnet abort: reason=10", types: {} };
+  const html = listScanHtml({ listScan: null, listPause: "0" }, device(noLength));
+  assert.match(html, /Die Länge der Objektliste lässt sich nicht lesen: BACnet abort: reason=10/);
+  setLanguage("en");
+});
