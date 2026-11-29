@@ -124,7 +124,9 @@
   .side .tabs { flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; }
   .side .tabs a { flex: none; height: 32px; color: var(--text); font-weight: 500; }
   .side .tree + a { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
-  .side-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* Settings and Help share the line by their words, and stack where a language makes them longer */
+  .side-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+  .side-foot .settings-link { flex: 1 1 auto; width: auto; }
   /* the page you are on: a bar, a light ground and the icon in the accent, seen at once but not
      filled, so the page's next step stays the one filled thing (SidebarNav, concept-hierarchy.md) */
   .side .tabs a[aria-current="page"], .side .tabs a[aria-current="page"]:hover { color: var(--text); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); font-weight: 650; }
