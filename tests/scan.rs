@@ -5,7 +5,7 @@ use std::time::Duration;
 use bacnet_types::enums::{ObjectType, PropertyIdentifier, Segmentation};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use bacnetio::{connection, scan};
-use common::{at, connect, simulated_device};
+use common::{at, connect, i_am_router, simulated_device};
 
 const WHO_IS_WAIT: Duration = Duration::from_millis(200);
 
@@ -132,19 +132,6 @@ async fn falls_back_to_another_port_when_the_port_is_taken() {
     assert!(connection.port_unavailable.is_some());
     assert_eq!(connection.local_port, 0);
     connection.close().await.unwrap();
-}
-
-/// I-Am-Router-To-Network (Clause 6.4.2) for `networks`, as a BACnet/IP unicast.
-fn i_am_router(networks: &[u16]) -> Vec<u8> {
-    let mut npdu = vec![0x01, 0x80, 0x01];
-    for network in networks {
-        npdu.extend(network.to_be_bytes());
-    }
-    let length = u16::try_from(4 + npdu.len()).unwrap();
-    let mut packet = vec![0x81, 0x0A];
-    packet.extend(length.to_be_bytes());
-    packet.extend(npdu);
-    packet
 }
 
 #[tokio::test]
@@ -341,7 +328,13 @@ async fn a_device_that_stays_silent_gets_a_reason_instead_of_a_list() {
         .unwrap();
     let (listed, _progress) = tokio::sync::mpsc::unbounded_channel();
 
-    let list = scan::read_object_list(&connection.client, 999, &listed).await;
+    let list = scan::read_object_list(
+        &connection.client,
+        999,
+        bacnetio::object_list::Pace::default(),
+        &listed,
+    )
+    .await;
 
     connection.close().await.unwrap();
     assert!(list.error.is_some());

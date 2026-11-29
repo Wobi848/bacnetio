@@ -3,7 +3,7 @@
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::interfaces::{Adapter, AdapterKind};
 use crate::object::ObjectDetail;
@@ -58,7 +58,7 @@ impl AdapterView {
     }
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct DeviceView {
     pub instance: u32,
     pub address: String,
@@ -68,18 +68,23 @@ pub struct DeviceView {
     pub name: Option<String>,
     pub vendor: Option<String>,
     pub model: Option<String>,
-    pub found_by: &'static str,
+    #[serde(default)]
+    pub found_by: String,
     pub error: Option<String>,
+    #[serde(default)]
     pub objects: ObjectsView,
 }
 
 /// How far the search has read the device's object list.
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Default)]
 pub struct ObjectsView {
     pub read: usize,
     pub total: Option<usize>,
     pub done: bool,
     pub error: Option<String>,
+    /// No request for the list got any answer: the device stayed silent.
+    #[serde(default)]
+    pub silent: bool,
     /// How many objects of each type, by type number.
     pub types: BTreeMap<u32, usize>,
 }
@@ -101,13 +106,15 @@ impl DeviceView {
                 "who_is"
             } else {
                 "direct"
-            },
+            }
+            .to_string(),
             error: device.details.error.clone(),
             objects: ObjectsView {
                 read: device.objects.read,
                 total: device.objects.total,
                 done: device.objects.objects.is_some(),
                 error: device.objects.error.clone(),
+                silent: device.objects.silent,
                 types: device.objects.objects.iter().flatten().fold(
                     BTreeMap::new(),
                     |mut types, object| {

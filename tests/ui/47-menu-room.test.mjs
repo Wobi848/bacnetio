@@ -28,5 +28,10 @@ export default {
       await page.keyboard.press("Escape");
       await page.waitForFunction(() => !document.querySelector(".menu.exports"));
     }
+    // at phone width the device's details are an entry of the menu, which closes when it is chosen
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.click("button[data-act=more-menu]");
+    await page.click(".menu.exports button[data-act=device-details]");
+    await page.waitForFunction(() => !document.querySelector(".menu.exports"));
   },
 };

@@ -4,11 +4,13 @@ import { captureChipHtml } from "./capture.js";
 import { h } from "./html.js";
 import { t } from "./i18n.js";
 import { heardHtml, linkChoiceHtml, mstpActsHtml, mstpFieldsHtml, trunkHtml } from "./mstp.js";
+import { narrowFieldsHtml } from "./narrowing.js";
 import { resizeHandle } from "./panels.js";
 import { pluginTabsHtml } from "./plugins.js";
 import { hubHost, linkState, scActsHtml, scFieldsHtml, scNetworkHtml } from "./sc.js";
 import { siteProblems } from "./problems.js";
 import { openSiteOf, siteName } from "./sites.js";
+import { searchTimingFields } from "./waiting.js";
 
 const ICON = (path) => `<svg class="nav-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 export const AREA_ICONS = {
@@ -85,6 +87,7 @@ export function searchDialog(state) {
     <dl class="facts">
       ${linkChoiceHtml(state)}
       ${fields}
+      ${searchTimingFields(state)}
     </dl>
     ${mstp ? heardHtml(state) : ""}
     <div class="acts"><button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button>${next}</div>
@@ -100,9 +103,7 @@ function ipFields(state) {
       ${field("subnet", t("subnet"), `<input id="subnet" class="mono" placeholder="192.168.10.0/24" value="${value("subnet")}">`)}
       ${field("bbmd", t("bbmd"), `<input id="bbmd" class="mono" placeholder="10.20.0.10" value="${value("bbmd")}">`)}
       ${field("port", t("port"), `<input id="port" class="mono" inputmode="numeric" value="${value("port")}">`)}
-      ${field("id-from", t("range.from"), `<input id="id-from" class="mono" inputmode="numeric" placeholder="0" value="${value("idFrom")}">`)}
-      ${field("id-to", t("range.to"), `<input id="id-to" class="mono" inputmode="numeric" placeholder="4194302" value="${value("idTo")}">`)}
-      <dd class="hint">${t("range.hint")}</dd>`;
+      ${narrowFieldsHtml(state.settings, true)}`;
 }
 
 /** The site as a select field: the known sites, the open one marked, the page of all sites last. */

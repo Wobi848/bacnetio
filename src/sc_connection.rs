@@ -10,8 +10,9 @@ use bacnet_transport::any::AnyTransport;
 use bacnet_transport::sc::{ScActiveHub, ScConnectionState, ScReconnectConfig, ScTransport};
 use bacnet_transport::sc_tls::{ScNodeTlsConfig, TlsWebSocket};
 
-use crate::connection::{APDU_RETRIES, APDU_TIMEOUT_MS, Client, Connection};
+use crate::connection::{Client, Connection};
 use crate::sc_identity::Identity;
+use crate::waiting::{IP_TIMEOUT_MS, RETRIES, Timings};
 
 /// How long the TLS and WebSocket handshake with an SC hub may take.
 const SC_CONNECT_WAIT: Duration = Duration::from_secs(10);
@@ -43,11 +44,13 @@ pub struct HubStatus {
 
 /// Connects to the hub of a BACnet/SC network (docs/concept-sc.md) as `identity`, with the
 /// certificates in `tls`: the primary hub, or the failover hub when the primary does not answer.
-/// The reason given is the primary's.
+/// The reason given is the primary's. It waits for answers as `timings` say, as long as over IP
+/// without a value set.
 pub async fn open_sc(
     hubs: &Hubs,
     tls: ScNodeTlsConfig,
     identity: Identity,
+    timings: Timings,
 ) -> anyhow::Result<Connection> {
     let (socket, initial) = match dial(&hubs.primary, &tls).await {
         Ok(socket) => (socket, ScActiveHub::Primary),
@@ -69,13 +72,13 @@ pub async fn open_sc(
     }
     let client = BACnetClient::generic_builder()
         .transport(AnyTransport::Sc(Box::new(transport)))
-        .apdu_timeout_ms(APDU_TIMEOUT_MS)
-        .apdu_retries(APDU_RETRIES)
+        .apdu_timeout_ms(timings.client_timeout_ms(IP_TIMEOUT_MS))
+        .apdu_retries(RETRIES)
         .build()
         .await
         .with_context(|| format!("the hub at {} did not take bacnetio in", hubs.primary))?;
     Ok(Connection {
-        client: Arc::new(client),
+        client: Arc::new(Client::new(client, IP_TIMEOUT_MS, timings)),
         local_port: 0,
         port_unavailable: None,
     })

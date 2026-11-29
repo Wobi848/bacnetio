@@ -15,7 +15,7 @@ use serde::Serialize;
 
 use crate::connection::{Client, decode_value, decode_values, is_timeout};
 use crate::limits::{self, Limits};
-use crate::object_list;
+use crate::object_list::{self, Pace, Partial};
 use crate::observe::{Event, Observer, Request, timed};
 use crate::precedence::Precedence;
 use crate::present;
@@ -113,43 +113,70 @@ impl fmt::Display for ReadNote {
     }
 }
 
+/// The line in the request log for a list known before the reading: complete, or read part way
+/// and gone on from.
+fn known_list_text(list: &Partial) -> Option<String> {
+    let read = list.objects.len();
+    match list.count {
+        _ if read == 0 => None,
+        Some(count) if list.is_complete() => {
+            Some(format!("Object list from the search, {count} entries"))
+        }
+        Some(count) => Some(format!(
+            "Partial object list from the search, {read} of {count} entries; going on after entry {read}"
+        )),
+        None => Some(format!(
+            "Partial object list from the search, {read} entries"
+        )),
+    }
+}
+
 pub async fn read_device(client: &Client, instance: u32) -> anyhow::Result<DeviceReading> {
-    read_device_observed(client, instance, None, &|_| {}, &Precedence::default()).await
+    read_device_observed(
+        client,
+        instance,
+        &mut Partial::default(),
+        Pace::default(),
+        &|_| {},
+        &Precedence::default(),
+    )
+    .await
 }
 
 /// Like [`read_device`], reporting each request and how far it is to `observe`. Request sizes
-/// follow the limits the device tells (limits.rs). `known_list` is an object list the search read
-/// already, and whether it took parts; it is not asked for again. Between two requests the reading
-/// gives way to what a user waits for (`precedence`).
+/// follow the limits the device tells (limits.rs). `known_list` is what the search or a scan of the
+/// list read already: a complete list is not asked for again, one that stopped part way goes on
+/// after its last entry, as `pace` says. Between two requests the reading gives way to what a user
+/// waits for (`precedence`). When the list fails, `known_list` keeps what was read of it.
 pub async fn read_device_observed(
     client: &Client,
     instance: u32,
-    known_list: Option<(Vec<ObjectIdentifier>, bool)>,
+    known_list: &mut Partial,
+    pace: Pace,
     observe: Observer<'_>,
     precedence: &Precedence,
 ) -> anyhow::Result<DeviceReading> {
     let started = Instant::now();
-    let told = limits::read_limits(client, instance).await;
+    let told = limits::ask_limits(client, instance).await;
     observe(Event::Request(Request {
         what: "ReadPropertyMultiple, max-apdu-length-accepted and segmentation-supported".into(),
         took: started.elapsed(),
         failed: told
-            .is_none()
-            .then(|| "not told; assuming 1476 bytes with segmentation".into()),
+            .as_ref()
+            .err()
+            .map(|reason| format!("not told ({reason}); assuming 1476 bytes with segmentation")),
     }));
     let limits = told.unwrap_or(Limits::ASSUMED);
     let mut notes = Vec::new();
-    let (objects, in_parts) = match known_list {
-        Some(known) => {
-            observe(Event::Request(Request {
-                what: format!("Object list from the search, {} entries", known.0.len()),
-                took: Duration::ZERO,
-                failed: None,
-            }));
-            known
-        }
-        None => object_list::read(client, instance, limits, observe).await?,
-    };
+    if let Some(what) = known_list_text(known_list) {
+        observe(Event::Request(Request {
+            what,
+            took: Duration::ZERO,
+            failed: None,
+        }));
+    }
+    object_list::read_on(client, instance, limits, pace, known_list, observe).await?;
+    let (objects, in_parts) = (known_list.objects.clone(), known_list.in_parts);
     if in_parts {
         notes.push(ReadNote::ObjectListEntryByEntry);
     }
@@ -468,6 +495,26 @@ mod tests {
 
     fn analog_input(instance: u32) -> Point {
         Point::new(ObjectIdentifier::new(ObjectType::ANALOG_INPUT, instance).unwrap())
+    }
+
+    #[test]
+    fn a_list_known_part_way_is_logged_as_partial() {
+        let objects = |count| (1..=count).map(|n| analog_input(n).object).collect();
+        let list = |count, read| Partial {
+            count: Some(count),
+            objects: objects(read),
+            in_parts: true,
+            silent: false,
+        };
+        assert_eq!(known_list_text(&Partial::default()), None);
+        assert_eq!(
+            known_list_text(&list(118, 118)).as_deref(),
+            Some("Object list from the search, 118 entries")
+        );
+        assert_eq!(
+            known_list_text(&list(118, 97)).as_deref(),
+            Some("Partial object list from the search, 97 of 118 entries; going on after entry 97")
+        );
     }
 
     #[test]

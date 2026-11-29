@@ -15,6 +15,17 @@ export const FIELDS = {
   subnet: (value) => { state.settings.subnet = value; },
   "id-from": (value) => { state.settings.idFrom = value; },
   "id-to": (value) => { state.settings.idTo = value; },
+  "search-timeout": (value) => { state.settings.timeout = value; },
+  "search-retries": (value) => { state.settings.retries = value; },
+  "one-type": (value) => { state.singleRead.type = value; },
+  "one-instance": (value) => { state.singleRead.instance = value; },
+  "one-property": (value) => { state.singleRead.property = value; },
+  "one-index": (value) => { state.singleRead.index = value; },
+  "device-timeout": (value) => { state.timingEdit.timeout = value; },
+  "device-retries": (value) => { state.timingEdit.retries = value; },
+  "list-pause": (value) => { state.listPause = value; },
+  "narrow-network": (value) => { state.settings.network = value; },
+  "narrow-address": (value) => { state.settings.address = value; },
   "mstp-station": (value) => { state.mstp.station = value; },
   "locate-address": (value) => { state.settings.locate = value; },
   "locate-network": (value) => { state.settings.locateNetwork = value; },
@@ -41,6 +52,10 @@ document.addEventListener("change", (event) => {
   }
   if (event.target.id.startsWith("sc-file-")) {
     chooseScFile(event.target.dataset.line, event.target.files[0]);
+    return;
+  }
+  if (event.target.id === "object-lists") {
+    state.settings.objectLists = event.target.checked;
     return;
   }
   if (event.target.id === "sc-remember") {

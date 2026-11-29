@@ -1,21 +1,35 @@
-//! The HTTP API without network: answers that do not need a BACnet connection.
+//! The HTTP API: answers that need no BACnet connection, and requests sent by hand to a simulated
+//! device on loopback.
+
+mod common;
 
 use std::sync::Arc;
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode};
+use bacnet_types::enums::Segmentation;
 use bacnetio::server::{self, AppState};
+use common::simulated_device;
 use serde_json::Value;
 use tower::ServiceExt;
 
 async fn call(method: Method, path: &str, body: &str) -> (StatusCode, Value) {
+    call_on(&Arc::new(AppState::default()), method, path, body).await
+}
+
+async fn call_on(
+    state: &Arc<AppState>,
+    method: Method,
+    path: &str,
+    body: &str,
+) -> (StatusCode, Value) {
     let request = Request::builder()
         .method(method)
         .uri(path)
         .header("content-type", "application/json")
         .body(Body::from(body.to_string()))
         .unwrap();
-    let response = server::router(Arc::new(AppState::default()))
+    let response = server::router(Arc::clone(state))
         .oneshot(request)
         .await
         .unwrap();
@@ -76,6 +90,27 @@ async fn bad_input_is_refused_in_words() {
 
     let (status, _) = call(Method::POST, "/api/scan", r#"{"bbmd":"nowhere"}"#).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+/// The pause between the requests of an object list scan is checked at the server, and the
+/// device must be one of the site.
+#[tokio::test]
+async fn an_object_list_scan_takes_a_sane_pause_and_a_known_device() {
+    let path = "/api/devices/1/object-list";
+    let (status, body) = call(Method::POST, path, r#"{"pause_ms":20000}"#).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["error"],
+        "the pause between requests is 0 to 10000 ms, not 20000"
+    );
+    let (status, body) = call(Method::POST, path, r#"{"pause_ms":0}"#).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "device 1 is not in this site");
+    let (status, body) = call(Method::GET, path, "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["state"], "idle");
+    let (status, _) = call(Method::POST, &format!("{path}/stop"), "").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
 #[tokio::test]
@@ -214,4 +249,100 @@ async fn excel_files_check_what_the_page_sends() {
     assert_eq!(body["error"], "read the device's points first");
     let (status, _) = call(Method::GET, "/api/site.xlsx", "").await;
     assert_eq!(status, StatusCode::CONFLICT);
+}
+
+const READ_ONE: &str = "/api/devices/1920/read-property";
+
+/// One ReadProperty by hand tells a value from a refusal and from silence, with the time each took,
+/// and every one of them is in the device's request log.
+#[tokio::test]
+async fn one_read_property_by_hand_says_what_the_device_did() {
+    let mut device = simulated_device(1920, "Boiler", 48700, Segmentation::BOTH, Vec::new()).await;
+    let mut state = AppState::default();
+    state.loopback = true;
+    let state = Arc::new(state);
+    let (status, found) = call_on(
+        &state,
+        Method::POST,
+        "/api/devices/locate",
+        r#"{"interface":"127.0.0.1","port":48701,"address":"127.0.0.1:48700","timeout_ms":500,"retries":0}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{found}");
+    let read = |body: &'static str| {
+        let state = Arc::clone(&state);
+        async move {
+            let (status, answer) = call_on(&state, Method::POST, READ_ONE, body).await;
+            assert_eq!(status, StatusCode::OK, "{answer}");
+            answer
+        }
+    };
+
+    let name = read(r#"{"type":8,"instance":1920,"property":"object-name"}"#).await;
+    let by_number = read(r#"{"type":8,"instance":1920,"property":"77"}"#).await;
+    // entry 0 of an array is its length: the device object alone
+    let length =
+        read(r#"{"type":8,"instance":1920,"property":"object-list","array_index":0}"#).await;
+    let refused = read(r#"{"type":8,"instance":1920,"property":"present-value"}"#).await;
+    device.stop().await.unwrap();
+    let silent = read(r#"{"type":8,"instance":1920,"property":"object-name"}"#).await;
+
+    assert_eq!(name["outcome"], "value", "{name}");
+    assert_eq!(name["value"], "Boiler");
+    assert!(name["took_ms"].is_u64());
+    assert_eq!(by_number["value"], "Boiler");
+    assert_eq!(length["value"], "1", "{length}");
+    assert_eq!(refused["outcome"], "refused", "{refused}");
+    assert!(
+        refused["error"]
+            .as_str()
+            .unwrap()
+            .ends_with("unknown-property"),
+        "{refused}"
+    );
+    assert_eq!(silent["outcome"], "silent", "{silent}");
+    assert!(silent["took_ms"].as_u64().unwrap() >= 500, "{silent}");
+    let (_, progress) = call_on(&state, Method::GET, "/api/devices/1920/read", "").await;
+    assert_eq!(progress["state"], "idle", "no reading was started");
+    let requests = progress["requests"].as_array().unwrap();
+    assert_eq!(requests.len(), 5, "{progress}");
+    assert_eq!(
+        requests[2]["what"],
+        "ReadProperty object-list[0] of Device 1920, by hand"
+    );
+    assert!(requests[0]["failed"].is_null());
+    assert!(!requests[4]["failed"].is_null());
+}
+
+#[tokio::test]
+async fn a_read_property_by_hand_is_checked_at_the_server() {
+    for (body, error) in [
+        (
+            r#"{"type":8,"instance":1,"property":"colour of it"}"#,
+            "colour of it is no property: give its name, such as object-name, or its number",
+        ),
+        (
+            r#"{"type":8,"instance":1,"property":"4194304"}"#,
+            "4194304 is no property: give its name, such as object-name, or its number",
+        ),
+    ] {
+        let (status, answer) = call(Method::POST, READ_ONE, body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert_eq!(answer["error"], error);
+    }
+    for body in [
+        r#"{"type":1024,"instance":1,"property":"object-name"}"#,
+        r#"{"type":8,"instance":4194304,"property":"object-name"}"#,
+    ] {
+        let (status, answer) = call(Method::POST, READ_ONE, body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}: {answer}");
+    }
+    let (status, answer) = call(
+        Method::POST,
+        READ_ONE,
+        r#"{"type":8,"instance":1,"property":"object-name"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(answer["error"], "search for devices first");
 }

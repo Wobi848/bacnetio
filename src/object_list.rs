@@ -2,16 +2,57 @@
 //! entries per request as its limits allow (limits.rs). Devices without segmentation cannot send a
 //! long list at once.
 
+use std::time::Duration;
+
 use anyhow::{Context, bail};
 use bacnet_types::constructed::{PropertyReference, ReadAccessSpecification};
 use bacnet_types::enums::{ObjectType, PropertyIdentifier};
 use bacnet_types::error::{Error, RemoteError};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
-use crate::connection::{Client, decode_value, decode_values, read_value};
+use crate::connection::{Client, ReadError, decode_value, decode_values, read_value};
 use crate::limits::Limits;
 use crate::observe::{Event, Observer, timed};
 use crate::present::value_kind_text;
+use crate::waiting::is_timeout;
+
+/// How the list is asked for: small from the start on slow links, and with a pause between
+/// requests for a bus that cannot take them one after another.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Pace {
+    /// No request for the whole list: object-list[0], then entry by entry, each answer a few bytes.
+    /// For devices on MS/TP, where a long answer runs into the timeout before it fails.
+    pub small: bool,
+    /// Waited before each request of the list after the first.
+    pub pause: Duration,
+}
+
+impl Pace {
+    /// The pause before a request that follows another.
+    async fn wait(&self) {
+        if !self.pause.is_zero() {
+            tokio::time::sleep(self.pause).await;
+        }
+    }
+}
+
+/// What is known of a list so far: its length once told and the entries from index 1 on. A
+/// reading that stops keeps this, and the next one goes on after the last entry.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Partial {
+    pub count: Option<u32>,
+    pub objects: Vec<ObjectIdentifier>,
+    /// It had to be read in parts, which the reading of the points reports.
+    pub in_parts: bool,
+    /// The last reading asked for the length of the list and got no answer at all.
+    pub silent: bool,
+}
+
+impl Partial {
+    pub fn is_complete(&self) -> bool {
+        self.count == Some(self.objects.len() as u32)
+    }
+}
 
 /// The object list, and whether it had to be read in parts. A device that segments is asked for
 /// the whole list first; one that does not only when the list fits into one answer.
@@ -21,23 +62,123 @@ pub async fn read(
     limits: Limits,
     observe: Observer<'_>,
 ) -> anyhow::Result<(Vec<ObjectIdentifier>, bool)> {
+    let mut list = Partial::default();
+    read_on(
+        client,
+        instance,
+        limits,
+        Pace::default(),
+        &mut list,
+        observe,
+    )
+    .await?;
+    Ok((list.objects, list.in_parts))
+}
+
+/// Reads what `list` still lacks, going on after its last entry. On an error `list` keeps what
+/// was read, for going on later.
+pub async fn read_on(
+    client: &Client,
+    instance: u32,
+    limits: Limits,
+    pace: Pace,
+    list: &mut Partial,
+    observe: Observer<'_>,
+) -> anyhow::Result<()> {
     let device = ObjectIdentifier::new(ObjectType::DEVICE, instance)
         .with_context(|| format!("{instance} is not a valid device ID"))?;
-    let mut whole_failed = None;
-    if limits.segments {
-        match read_whole(client, instance, device, observe).await {
-            Ok(objects) if complete(client, instance, device, &objects, observe).await => {
-                return Ok((objects, false));
-            }
-            Ok(objects) => {
-                whole_failed = Some(format!(
-                    "the whole list came with only {} entries",
-                    objects.len()
-                ));
-            }
-            Err(reason) => whole_failed = Some(reason),
-        }
+    list.silent = false;
+    if list.is_complete() {
+        return Ok(());
     }
+    if list.count.is_none() {
+        let whole_failed = match read_start(client, instance, device, limits, pace, observe).await {
+            Ok(whole) => {
+                *list = whole;
+                return Ok(());
+            }
+            Err(reason) => reason,
+        };
+        if whole_failed.is_some() {
+            pace.wait().await;
+        }
+        list.count = Some(
+            read_count(
+                client,
+                instance,
+                device,
+                whole_failed,
+                &mut list.silent,
+                observe,
+            )
+            .await?,
+        );
+        list.objects.clear();
+    }
+    let count = list.count.unwrap_or_default();
+    observe(Event::Listed {
+        read: list.objects.len(),
+        total: Some(count as usize),
+    });
+    let whole_fits =
+        !pace.small && !limits.segments && list.objects.is_empty() && limits.whole_list_fits(count);
+    if whole_fits {
+        pace.wait().await;
+    }
+    if whole_fits
+        && let Ok(objects) = read_whole(client, instance, device, observe).await
+        && objects.len() == count as usize
+    {
+        *list = whole(objects, false);
+        return Ok(());
+    }
+    list.in_parts = true;
+    read_in_parts(client, instance, device, limits, pace, list, observe).await
+}
+
+fn whole(objects: Vec<ObjectIdentifier>, in_parts: bool) -> Partial {
+    Partial {
+        count: Some(objects.len() as u32),
+        objects,
+        in_parts,
+        silent: false,
+    }
+}
+
+/// The whole list from a device that segments, when it comes complete. Else it is read in parts,
+/// with why the whole list failed, if it was asked for.
+async fn read_start(
+    client: &Client,
+    instance: u32,
+    device: ObjectIdentifier,
+    limits: Limits,
+    pace: Pace,
+    observe: Observer<'_>,
+) -> Result<Partial, Option<String>> {
+    if pace.small || !limits.segments {
+        return Err(None);
+    }
+    match read_whole(client, instance, device, observe).await {
+        Ok(objects) if complete(client, instance, device, &objects, observe).await => {
+            Ok(whole(objects, false))
+        }
+        Ok(objects) => Err(Some(format!(
+            "the whole list came with only {} entries",
+            objects.len()
+        ))),
+        Err(reason) => Err(Some(reason)),
+    }
+}
+
+/// The number of entries, from object-list[0]; `silent` is set when no answer came.
+async fn read_count(
+    client: &Client,
+    instance: u32,
+    device: ObjectIdentifier,
+    whole_failed: Option<String>,
+    silent: &mut bool,
+    observe: Observer<'_>,
+) -> anyhow::Result<u32> {
     let count = timed(
         observe,
         || "ReadProperty object-list[0]".into(),
@@ -50,32 +191,24 @@ pub async fn read(
         ),
     )
     .await;
-    let count = match count {
+    match count {
         Ok(PropertyValue::Unsigned(count)) => {
-            u32::try_from(count).with_context(|| format!("the device reports {count} objects"))?
+            u32::try_from(count).with_context(|| format!("the device reports {count} objects"))
         }
         Ok(other) => bail!(
             "the device reports the object count as {}, not as a whole number",
             value_kind_text(&other)
         ),
-        Err(error) => match whole_failed {
-            Some(whole) => bail!("cannot read the object list ({whole}), nor its length ({error})"),
-            None => bail!("cannot read the length of the object list: {error}"),
-        },
-    };
-    observe(Event::Listed {
-        read: 0,
-        total: Some(count as usize),
-    });
-    if !limits.segments
-        && limits.whole_list_fits(count)
-        && let Ok(objects) = read_whole(client, instance, device, observe).await
-        && objects.len() == count as usize
-    {
-        return Ok((objects, false));
+        Err(error) => {
+            *silent = matches!(&error, ReadError::Request(error) if is_timeout(error));
+            match whole_failed {
+                Some(whole) => {
+                    bail!("cannot read the object list ({whole}), nor its length ({error})")
+                }
+                None => bail!("cannot read the length of the object list: {error}"),
+            }
+        }
     }
-    let entries = read_in_parts(client, instance, device, count, limits, observe).await?;
-    Ok((entries, true))
 }
 
 /// Whether a list read in one piece has as many entries as the device says it holds. A device might
@@ -119,29 +252,31 @@ async fn read_whole(
     decode(&answer.property_value)
 }
 
-/// Entries 1 to `count`, as many per request as fit; one by one where the device knows no
-/// ReadPropertyMultiple.
+/// The entries after those in `list`, as many per request as fit; one by one where the device knows
+/// no ReadPropertyMultiple, or from the start when `pace` says so.
 async fn read_in_parts(
     client: &Client,
     instance: u32,
     device: ObjectIdentifier,
-    count: u32,
     limits: Limits,
+    pace: Pace,
+    list: &mut Partial,
     observe: Observer<'_>,
-) -> anyhow::Result<Vec<ObjectIdentifier>> {
-    let mut objects = Vec::new();
+) -> anyhow::Result<()> {
+    let count = list.count.unwrap_or_default();
     let mut batch = limits.list_entries_per_request();
-    let mut multiple_usable = true;
-    let mut next = 1;
+    let mut multiple_usable = !pace.small;
+    let mut next = list.objects.len() as u32 + 1;
     while next <= count {
+        pace.wait().await;
         if multiple_usable {
             let last = (next + batch - 1).min(count);
             match read_entries(client, instance, device, next, last, observe).await {
                 Ok(Ok(entries)) => {
-                    objects.extend(entries);
+                    list.objects.extend(entries);
                     next = last + 1;
                     observe(Event::Listed {
-                        read: objects.len(),
+                        read: list.objects.len(),
                         total: Some(count as usize),
                     });
                     continue;
@@ -154,10 +289,15 @@ async fn read_in_parts(
                 Err(_) => multiple_usable = false,
             }
         }
-        objects.push(read_entry(client, instance, device, next, count, observe).await?);
+        list.objects
+            .push(read_entry(client, instance, device, next, count, observe).await?);
         next += 1;
+        observe(Event::Listed {
+            read: list.objects.len(),
+            total: Some(count as usize),
+        });
     }
-    Ok(objects)
+    Ok(())
 }
 
 /// Entries `first` to `last` in one ReadPropertyMultiple. The outer error is the request

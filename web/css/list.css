@@ -99,6 +99,9 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row.problem { grid-template-columns: minmax(110px, 1fr) minmax(160px, 3fr) 120px 200px; cursor: pointer; }
 .row.problem.watch { grid-template-columns: minmax(110px, 1fr) minmax(160px, 3fr) 120px 150px 104px; }
 .row.problem.head { cursor: default; }
+/* the hint makes the row two lines high: with room above and below as the other rows have */
+.row.problem:has(> .no-answer) { padding-block: 8px; }
+.row.problem > .no-answer { grid-column: 1 / -1; margin: 0; }
 .row.problem .chips { flex-wrap: wrap; justify-content: flex-start; align-items: center; }
 .row.problem.watch > button { justify-self: end; }
 /* Held by you (PageHeld): the name first in 600, place and time below in muted; the value right
@@ -218,6 +221,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .detail .actions > .seg { display: flex; width: 100%; }
 .detail .actions > .seg button { flex: 1 1 auto; justify-content: center; padding: 0 8px; }
 .detail .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.form.single-read, .facts.single-result { margin-top: 8px; }
 /* active alarms of a device: name and state in one line, the name gives way */
 .alarms { display: grid; gap: 2px; margin-bottom: 8px; }
 .alarm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 30px; padding: 3px 0; border-bottom: 1px solid var(--line); }
@@ -323,3 +327,5 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .many-table thead th { position: sticky; top: 0; background: var(--sunken); font-size: 12px; }
 .many-table tr.left-out td { color: var(--muted); }
 .many-panel .acts, .many-panel .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* a long label in a narrow panel, as German at 1366 px, wraps instead of running out of it */
+.detail .actions > button { max-width: 100%; height: auto; min-height: 32px; padding-block: 5px; white-space: normal; text-align: left; }

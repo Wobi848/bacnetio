@@ -95,9 +95,14 @@ async fn plant(ca: &Ca) -> (ScHub, BACnetServer<ScTransport<TlsWebSocket>>, Stri
 async fn finds_and_reads_a_device_through_the_hub() {
     let ca = Ca::new();
     let (_hub, _device, url) = plant(&ca).await;
-    let connection = open_sc(&alone(&url), ca.node(), Identity::new().unwrap())
-        .await
-        .unwrap();
+    let connection = open_sc(
+        &alone(&url),
+        ca.node(),
+        Identity::new().unwrap(),
+        Default::default(),
+    )
+    .await
+    .unwrap();
 
     let report = scan::run(&connection.client, WHO_IS_WAIT, Vec::new(), &|_| {})
         .await
@@ -131,10 +136,15 @@ async fn finds_and_reads_a_device_through_the_hub() {
 async fn a_certificate_of_another_ca_is_refused() {
     let ca = Ca::new();
     let (_hub, _device, url) = plant(&ca).await;
-    let error = open_sc(&alone(&url), Ca::new().node(), Identity::new().unwrap())
-        .await
-        .err()
-        .expect("refused");
+    let error = open_sc(
+        &alone(&url),
+        Ca::new().node(),
+        Identity::new().unwrap(),
+        Default::default(),
+    )
+    .await
+    .err()
+    .expect("refused");
     assert!(
         format!("{error:#}").starts_with("the hub's certificate is not signed by the site CA"),
         "{error:#}"
@@ -149,10 +159,15 @@ async fn why_a_hub_cannot_be_reached_in_words() {
     let other = Ca::new();
     let (chain, key) = other.issue();
     let tls = ScNodeTlsConfig::from_der(vec![ca.certificate.clone()], chain, key).unwrap();
-    let error = open_sc(&alone(&url), tls, Identity::new().unwrap())
-        .await
-        .err()
-        .unwrap();
+    let error = open_sc(
+        &alone(&url),
+        tls,
+        Identity::new().unwrap(),
+        Default::default(),
+    )
+    .await
+    .err()
+    .unwrap();
     assert!(
         error
             .to_string()
@@ -163,6 +178,7 @@ async fn why_a_hub_cannot_be_reached_in_words() {
         &alone("wss://localhost:1/"),
         ca.node(),
         Identity::new().unwrap(),
+        Default::default(),
     )
     .await
     .err()
@@ -174,10 +190,15 @@ async fn why_a_hub_cannot_be_reached_in_words() {
         "{error:#}"
     );
     let ip_url = url.replace("localhost", "127.0.0.1");
-    let error = open_sc(&alone(&ip_url), ca.node(), Identity::new().unwrap())
-        .await
-        .err()
-        .unwrap();
+    let error = open_sc(
+        &alone(&ip_url),
+        ca.node(),
+        Identity::new().unwrap(),
+        Default::default(),
+    )
+    .await
+    .err()
+    .unwrap();
     assert!(
         error.to_string().contains("is made out to another name"),
         "{error:#}"
@@ -192,9 +213,14 @@ async fn the_failover_hub_takes_over_when_the_primary_does_not_answer() {
         primary: "wss://localhost:1/".to_string(),
         failover: Some(url),
     };
-    let connection = open_sc(&hubs, ca.node(), Identity::new().unwrap())
-        .await
-        .unwrap();
+    let connection = open_sc(
+        &hubs,
+        ca.node(),
+        Identity::new().unwrap(),
+        Default::default(),
+    )
+    .await
+    .unwrap();
     // the device is reached through the failover hub as through the primary
     let report = scan::run(&connection.client, WHO_IS_WAIT, Vec::new(), &|_| {})
         .await
