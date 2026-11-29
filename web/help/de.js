@@ -7,7 +7,7 @@ export default {
     steps: [
       "Den Computer mit dem Netz der Anlage verbinden.",
       "In der Seitenleiste {btn:side.searchSettings} öffnen und den {btn:adapter.title} wählen, der zur Anlage führt.",
-      "{btn:searchWithSettings} drücken. Die Geräte erscheinen in der Liste, sobald sie antworten.",
+      "{btn:searchWithSettings} drücken. Die Geräte erscheinen in der Liste, sobald sie antworten. Ihre Objektlisten werden gelesen, wenn ein Gerät geöffnet wird, oder für alle Geräte mit {btn:lists.read}; bis dahin steht in der Spalte „nicht gelesen“.",
       "Ein Gerät wählen: Seine Angaben stehen neben der Liste. {btn:dev.openPoints} liest seine Datenpunkte.",
     ],
     causes: [

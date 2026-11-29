@@ -45,8 +45,77 @@ async function followList(instance) {
 }
 
 export async function stopList() {
+  if (state.listScan?.device === state.selectedDevice) {
+    state.listScan.stopping = true;
+    render();
+  }
   try {
     await api.stopList(state.selectedDevice);
+  } catch (error) {
+    if (state.listScan) state.listScan.stopping = false;
+    render();
+    toast(error.message, true);
+  }
+}
+
+const RUN_POLL_MS = 700;
+
+/** Reads the object lists of these devices, or of all with none given, and follows the run. */
+export async function readLists(devices = null) {
+  const pauseMs = parsePause(state.listPause);
+  if (pauseMs === null) {
+    toast(t("list.pauseInvalid"), true);
+    return;
+  }
+  state.menu = null;
+  try {
+    state.listRun = await api.readLists(devices ? { devices, pause_ms: pauseMs } : { pause_ms: pauseMs });
+    render();
+    await followRun();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+/**
+ * Shows how far the run is, in the status bar and the column Objects, until it ends. When the
+ * server cannot be asked, the run is no longer shown: the status bar would claim it goes on.
+ */
+export async function followRun() {
+  for (;;) {
+    let run;
+    try {
+      run = await api.listsProgress();
+    } catch (error) {
+      state.listRun = null;
+      render();
+      toast(error.message, true);
+      return;
+    }
+    state.listRun = run;
+    for (const device of run.devices) showDevice(device);
+    render();
+    if (run.state !== "running") {
+      if (run.skipped.length) toast(t("lists.skippedDone", { n: run.skipped.length }));
+      return;
+    }
+    await pause(RUN_POLL_MS);
+  }
+}
+
+export async function stopLists() {
+  try {
+    await api.stopLists();
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+/** After a reload: follows a run that is still running. */
+export async function resumeRun() {
+  try {
+    const run = await api.listsProgress();
+    if (run.state === "running") await followRun();
   } catch (error) {
     toast(error.message, true);
   }

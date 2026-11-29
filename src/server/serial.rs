@@ -163,7 +163,7 @@ pub async fn search(
     if !joined {
         log_trunk(&state, &trunk, "Joined");
     }
-    spawn_scan(state, scope, search, move |state| async move {
+    spawn_scan(state, scope, search.clone(), move |state| async move {
         search_link(&state, &client, MSTP_WHO_IS_WAIT, search).await
     });
     Ok(StatusCode::ACCEPTED)

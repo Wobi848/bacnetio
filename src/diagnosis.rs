@@ -9,18 +9,18 @@ use crate::address::Address;
 use crate::connection::BACNET_PORT;
 
 use crate::interfaces::{Adapter, AdapterKind, MIN_SWEEP_PREFIX_LEN, Subnet};
-use crate::scan::{Reach, ScanReport};
+use crate::scan::{Reach, ScanReport, networks_text};
 
 /// How the subnet was asked address by address.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Sweep {
     Done,
     Disabled,
     SubnetTooLarge {
         prefix_len: u8,
     },
-    /// Nobody was asked directly: the search went to this one network behind a router.
-    OneNetwork(u16),
+    /// Nobody was asked directly: the search went to these networks behind routers.
+    Networks(Vec<u16>),
     /// No broadcast: the search asked this one address, a device or a router, directly.
     OneAddress(Address),
 }
@@ -56,7 +56,7 @@ pub fn plan_sweep(
 /// because the sweep would ask everyone else, and the one address is asked directly as the sweep
 /// asks each.
 pub fn plan_search_sweep(
-    reach: Reach,
+    reach: &Reach,
     adapter: &Adapter,
     subnet: Option<Subnet>,
     enabled: bool,
@@ -64,9 +64,9 @@ pub fn plan_search_sweep(
 ) -> (Sweep, Vec<SocketAddrV4>) {
     match reach {
         Reach::Everywhere => plan_sweep(adapter, subnet, enabled, port),
-        Reach::Network(network) => (Sweep::OneNetwork(network), Vec::new()),
+        Reach::Networks(networks) => (Sweep::Networks(networks.clone()), Vec::new()),
         Reach::Address(address) => (
-            Sweep::OneAddress(address),
+            Sweep::OneAddress(*address),
             address.ip().into_iter().collect(),
         ),
     }
@@ -111,8 +111,9 @@ pub enum Note {
     NoAnswer,
     NoAnswerSweepDisabled,
     NoAnswerSubnetTooLarge,
+    /// `network`: the networks searched as text, such as `166, 170–175`.
     NoAnswerOnNetwork {
-        network: u16,
+        network: String,
     },
     NoAnswerAtAddress {
         address: String,
@@ -124,7 +125,8 @@ pub enum Note {
     /// What the search asked, when it only adds to the site: devices not asked stay listed.
     SearchAdds {
         ids: Option<(u32, u32)>,
-        network: Option<u16>,
+        /// The networks searched as text, such as `166, 170–175`.
+        network: Option<String>,
         address: Option<String>,
     },
     NoneIdentified,
@@ -212,7 +214,7 @@ impl fmt::Display for Note {
                  start anew.",
                 [
                     ids.map(|(from, to)| format!("IDs {from}–{to}")),
-                    network.map(|network| format!("network {network}")),
+                    network.as_ref().map(|network| format!("network {network}")),
                     address.clone(),
                 ]
                 .into_iter()
@@ -279,9 +281,9 @@ pub fn notes(report: &ScanReport, context: &Context) -> Vec<Note> {
     if let Some(reason) = &context.port_unavailable {
         notes.push(port_note(reason));
     }
-    if let Sweep::SubnetTooLarge { prefix_len } = context.sweep {
+    if let Sweep::SubnetTooLarge { prefix_len } = &context.sweep {
         notes.push(Note::SubnetTooLarge {
-            prefix_len,
+            prefix_len: *prefix_len,
             max_prefix_len: MIN_SWEEP_PREFIX_LEN,
         });
     }
@@ -356,15 +358,17 @@ fn nothing_found(context: &Context, nothing_refused: bool) -> Note {
     if !nothing_refused {
         return Note::NoneIdentified;
     }
-    let one_place = matches!(context.sweep, Sweep::OneNetwork(_) | Sweep::OneAddress(_));
+    let one_place = matches!(context.sweep, Sweep::Networks(_) | Sweep::OneAddress(_));
     if let (Some((id_from, id_to)), false) = (context.instances, one_place) {
         return Note::NoAnswerInIdRange { id_from, id_to };
     }
-    match context.sweep {
+    match &context.sweep {
         Sweep::Done => Note::NoAnswer,
         Sweep::Disabled => Note::NoAnswerSweepDisabled,
         Sweep::SubnetTooLarge { .. } => Note::NoAnswerSubnetTooLarge,
-        Sweep::OneNetwork(network) => Note::NoAnswerOnNetwork { network },
+        Sweep::Networks(networks) => Note::NoAnswerOnNetwork {
+            network: networks_text(networks),
+        },
         Sweep::OneAddress(address) => Note::NoAnswerAtAddress {
             address: address.shown(),
         },
@@ -474,12 +478,14 @@ mod tests {
     #[test]
     fn nothing_found_on_one_network_names_it() {
         let context = Context {
-            sweep: Sweep::OneNetwork(36),
+            sweep: Sweep::Networks(vec![36]),
             ..context()
         };
         assert_eq!(
             notes(&ScanReport::default(), &context)[0],
-            Note::NoAnswerOnNetwork { network: 36 }
+            Note::NoAnswerOnNetwork {
+                network: "36".to_string()
+            }
         );
     }
 
@@ -497,12 +503,14 @@ mod tests {
             }]
         );
         let on_network = Context {
-            sweep: Sweep::OneNetwork(36),
+            sweep: Sweep::Networks(vec![36]),
             ..context
         };
         assert_eq!(
             notes(&ScanReport::default(), &on_network),
-            vec![Note::NoAnswerOnNetwork { network: 36 }]
+            vec![Note::NoAnswerOnNetwork {
+                network: "36".to_string()
+            }]
         );
     }
 

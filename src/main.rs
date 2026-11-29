@@ -10,8 +10,9 @@ use bacnetio::diagnosis;
 use bacnetio::interfaces::{self, Adapter, Subnet};
 use bacnetio::points::{self, DeviceReading};
 use bacnetio::scan::{self, Device, Reach, ScanReport, Search};
+use bacnetio::server::{self, Open};
 use bacnetio::waiting::Timings;
-use bacnetio::{export, present, server, storage, table};
+use bacnetio::{export, present, storage, table};
 use clap::{Args, Parser, Subcommand};
 
 mod write_cli;
@@ -19,7 +20,7 @@ mod write_cli;
 #[derive(Parser)]
 #[command(
     version,
-    about = "BACnet browser. Without a command it opens in the browser."
+    about = "BACnet browser. Without a command it opens in a window of its own."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -30,6 +31,9 @@ struct Cli {
     /// Do not open the browser
     #[arg(long)]
     no_browser: bool,
+    /// Open a tab in the default browser instead of a window of its own
+    #[arg(long, conflicts_with = "no_browser")]
+    tab: bool,
     /// Folder for the write log (default: the user's local application data)
     #[arg(long, value_name = "DIR", global = true)]
     data_dir: Option<PathBuf>,
@@ -37,6 +41,10 @@ struct Cli {
     #[arg(long, hide = true)]
     test_loopback: bool,
 }
+
+/// The networks of `scan --network`, parsed as one list; under this name clap takes the whole list
+/// as one value instead of one network per value.
+type NetworkList = Vec<u16>;
 
 #[derive(Subcommand)]
 enum Command {
@@ -56,9 +64,10 @@ enum Command {
         /// Ask every address of this subnet instead of the adapter's, e.g. a plant behind a VPN
         #[arg(long, value_name = "NET/BITS", value_parser = Subnet::parse, conflicts_with_all = ["network", "address"])]
         subnet: Option<Subnet>,
-        /// Only the devices on this network number behind a router (1 to 65534), e.g. an MS/TP trunk
-        #[arg(long, value_name = "NUMBER")]
-        network: Option<u16>,
+        /// Only the devices on these networks behind a router (1 to 65534, at most 64), e.g. MS/TP
+        /// trunks: 166 or 166,170-175
+        #[arg(long, value_name = "LIST", value_parser = scan::parse_networks)]
+        network: Option<NetworkList>,
         /// Ask only this address, a device or a router (IP or IP:PORT), instead of everyone
         #[arg(long, value_name = "ADDRESS", value_parser = connection::parse_address)]
         address: Option<SocketAddrV4>,
@@ -131,6 +140,19 @@ struct NetworkArgs {
     bbmd: Option<SocketAddrV4>,
 }
 
+impl Cli {
+    /// How the start without a command shows the page; `None` with `--no-browser`.
+    fn open(&self) -> Option<Open> {
+        if self.no_browser {
+            None
+        } else if self.tab {
+            Some(Open::Tab)
+        } else {
+            Some(Open::Window)
+        }
+    }
+}
+
 fn parse_range(text: &str) -> Result<(u32, u32), String> {
     let invalid = || format!("{text} is not a range like 1000-1999");
     let (from, to) = text.split_once('-').ok_or_else(invalid)?;
@@ -145,10 +167,10 @@ fn parse_range(text: &str) -> Result<(u32, u32), String> {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
+    let open = cli.open();
     let data_dir = cli.data_dir.or_else(storage::default_dir);
     let Some(command) = cli.command else {
-        let served =
-            server::serve(cli.web_port, !cli.no_browser, data_dir, cli.test_loopback).await;
+        let served = server::serve(cli.web_port, open, data_dir, cli.test_loopback).await;
         if let Err(error) = &served {
             eprintln!("Error: {error:#}");
             wait_for_enter();
@@ -168,7 +190,7 @@ async fn main() -> anyhow::Result<()> {
             let search = Search::checked(
                 range.map(|(from, _)| from),
                 range.map(|(_, to)| to),
-                network,
+                network.unwrap_or_default(),
                 address.map(Address::Ip),
                 false,
             )
@@ -232,8 +254,8 @@ async fn scan(
 ) -> anyhow::Result<()> {
     let (adapter, connection) = connect(network).await?;
     let (sweep, targets) =
-        diagnosis::plan_search_sweep(search.reach, &adapter, subnet, !no_sweep, network.port);
-    print!("Searching: {}", what_is_asked(search.reach));
+        diagnosis::plan_search_sweep(&search.reach, &adapter, subnet, !no_sweep, network.port);
+    print!("Searching: {}", what_is_asked(&search.reach));
     if let Some((from, to)) = search.instances {
         print!(" for the IDs {from}-{to}");
     }
@@ -272,10 +294,13 @@ async fn scan(
 }
 
 /// Where the search of `scan` goes, for the line before it starts.
-fn what_is_asked(reach: Reach) -> String {
+fn what_is_asked(reach: &Reach) -> String {
     match reach {
         Reach::Everywhere => "Who-Is broadcast".to_string(),
-        Reach::Network(network) => format!("Who-Is to network {network}"),
+        Reach::Networks(networks) => match networks.as_slice() {
+            [network] => format!("Who-Is to network {network}"),
+            _ => format!("Who-Is to the networks {}", scan::networks_text(networks)),
+        },
         Reach::Address(address) => format!("Who-Is to {address}"),
     }
 }
@@ -424,5 +449,20 @@ fn print_points(reading: &DeviceReading) {
     }
     for note in &reading.notes {
         println!("Note: {note}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_flags_say_how_the_start_shows_the_page() {
+        let open = |args: &[&str]| Cli::try_parse_from(args).map(|cli| cli.open()).ok();
+        assert_eq!(open(&["bacnetio"]), Some(Some(Open::Window)));
+        assert_eq!(open(&["bacnetio", "--tab"]), Some(Some(Open::Tab)));
+        assert_eq!(open(&["bacnetio", "--no-browser"]), Some(None));
+        // one says where to open the page, the other not to
+        assert_eq!(open(&["bacnetio", "--tab", "--no-browser"]), None);
     }
 }

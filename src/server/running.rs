@@ -1,4 +1,4 @@
-//! One bacnetio per data folder: a second start opens the running one in the browser instead of
+//! One bacnetio per data folder: a second start opens the running one instead of
 //! starting a second server, which would write the same files and, without BACnet port 47808,
 //! find fewer devices.
 

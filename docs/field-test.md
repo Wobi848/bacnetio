@@ -11,9 +11,9 @@ release what you wrote before you leave.
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Search on the plant subnet, with a stopwatch | Device shows within 1 s; devices and object count within 10 s, as fast as the K&P browser | |
+| Search on the plant subnet, with a stopwatch | Device shows within 1 s; devices within 10 s, their object counts *not read*; with *Read the object lists during the search* on, devices and object count within 10 s, as fast as the K&P browser | |
 | Compare the object types with the K&P browser | Same counts. **Done 1.11.2026 at the DDC4000: all 11 types and the sum of 170 match** | yes |
-| Open the device, then *Show request log* in its details | No line says timeout; the first line after the limits says the list came from the search | |
+| Open the device, then *Show request log* in its details | No line says timeout; the object list is read when the device is opened (with *Read the object lists during the search* on, the first line after the limits says the list came from the search) | |
 | *Read again*, then the request log | The object list is read from the device, without a timeout | |
 | A trend log: chart and CSV | Reads without "abort reason=10" | |
 | Open every group | Names and values complete, grouped by plant part as in the K&P browser | |
@@ -56,10 +56,11 @@ happens over the VPN; *Device by IP* still finds it.
 | Check | Expected | Result |
 | --- | --- | --- |
 | Search | Routers and their networks are listed; devices show with network number and MAC | |
-| Object lists during the search | Several slow devices do not stall the list; the count fills in device by device | |
+| Object lists during the search (*Read the object lists during the search* on) | Several slow devices do not stall the list; the count fills in device by device | |
 | Time for a search with many MS/TP devices | Note the time; a device that stays silent shows *not read* and does not stop the search | |
+| *Read object lists …* of all devices after the search, with a pause | The status bar counts up (*Object lists 7 of 20*), one device at a time on each MS/TP trunk; *Stop* ends it after the requests in flight, and a new run goes on where each list stopped | |
 | Open a device behind a router, read and search its points | Complete, without timeouts | |
-| Traffic while the search reads object lists | The MS/TP trunk stays usable for the plant; note it if not | |
+| Traffic while the search reads object lists (*Read the object lists during the search* on) | The MS/TP trunk stays usable for the plant; note it if not | |
 | Devices 18 and 19 on network 36 (`docs/field/2026-11-26-mstp-net36-devices-18-19.md`), and the WRF06/07 at 9600 baud | With a longer timeout under *Waiting for answers* and, if needed, *Object list* with a pause, both read completely; the request log shows no timeout | |
 | *Device by IP …* with router address, network, MAC and device ID | The device opens and reads; this has only been tested on its input so far | |
 

@@ -44,6 +44,8 @@ pub struct AppState {
     pub reads: Mutex<HashMap<u32, super::reading::ReadJob>>,
     /// Scans of a device's object list on its own, running or finished.
     pub(super) list_scans: Mutex<HashMap<u32, super::object_lists::ListScan>>,
+    /// The run over the object lists of many devices, running or finished.
+    pub(super) list_run: Mutex<super::list_runs::ListRun>,
     pub journal: Mutex<Journal>,
     /// Values the devices report by COV.
     pub watch: Mutex<Watch>,

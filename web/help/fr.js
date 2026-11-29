@@ -8,7 +8,7 @@ export default {
     steps: [
       "Raccordez cet ordinateur au réseau de l'installation.",
       "Ouvrez {btn:side.searchSettings} dans la barre latérale et choisissez l'{btn:adapter.title} qui mène à l'installation.",
-      "Appuyez sur {btn:searchWithSettings}. Les appareils apparaissent dans la liste au fur et à mesure qu'ils répondent.",
+      "Appuyez sur {btn:searchWithSettings}. Les appareils apparaissent dans la liste au fur et à mesure qu'ils répondent. Leurs listes d'objets sont lues à l'ouverture d'un appareil, ou pour tous les appareils avec {btn:lists.read} ; jusque-là, la colonne indique « non lue ».",
       "Choisissez un appareil : ses informations s'affichent à côté de la liste. {btn:dev.openPoints} lit ses points de données.",
     ],
     causes: [

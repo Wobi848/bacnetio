@@ -4,6 +4,7 @@ import { captureChipHtml } from "./capture.js";
 import { h } from "./html.js";
 import { t } from "./i18n.js";
 import { heardHtml, linkChoiceHtml, mstpActsHtml, mstpFieldsHtml, trunkHtml } from "./mstp.js";
+import { listRunRunning, listRunText } from "./list-scan.js";
 import { narrowFieldsHtml } from "./narrowing.js";
 import { resizeHandle } from "./panels.js";
 import { pluginTabsHtml } from "./plugins.js";
@@ -198,6 +199,7 @@ function activity(state) {
     return scan.phase === "details" ? t("phase.details") : t("phase.whoIs");
   }
   if (state.reading) return readingText(state.readProgress);
+  if (listRunRunning(state)) return listRunText(state.listRun);
   return t("status.ready");
 }
 
@@ -211,6 +213,7 @@ export function readingText(progress) {
 
 export function statusHtml(state) {
   const busy = state.scan.state === "running" || state.reading;
+  const listing = listRunRunning(state);
   const trunk = state.mstp?.trunk;
   const hub = state.sc?.view?.hub;
   const scState = linkState(state.sc?.view);
@@ -219,8 +222,10 @@ export function statusHtml(state) {
     : `${t("port")} ${state.settings.port.trim() || "47808"}`;
   const held = state.held.length ? `<button type="button" class="chip warn" data-area-go="log">${t("held", { n: state.held.length })}</button>` : "";
   const recording = state.recording?.running ? `<button type="button" class="chip accent" data-area-go="recording">● ${t("rec.on")}</button>` : "";
-  return `<span class="state"><span class="dot ${busy ? "busy" : "on"}"></span>${h(activity(state))}</span>
-    ${busy ? `<button type="button" class="quiet" data-act="stop-running">${t("stop")}</button>` : ""}
+  // the object lists are read on behind a reading, which their Stop must not end
+  const stop = busy ? "stop-running" : listing ? "lists-stop" : null;
+  return `<span class="state"><span class="dot ${busy || listing ? "busy" : "on"}"></span>${h(activity(state))}</span>
+    ${stop ? `<button type="button" class="quiet" data-act="${stop}">${t("stop")}</button>` : ""}
     <span class="cut">${h(link)}</span>
     <span class="chips">${held}${recording}${captureChipHtml(state)}</span>`;
 }

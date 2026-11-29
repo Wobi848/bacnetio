@@ -3,12 +3,14 @@
 
 mod capturing;
 mod commands;
+mod console;
 mod devices;
 mod exports;
 mod files;
 mod finished;
 mod guard;
 mod json;
+mod list_runs;
 mod logs;
 mod narrowing;
 mod object_lists;
@@ -28,6 +30,7 @@ mod single_read;
 mod site;
 mod site_file;
 mod waiting;
+mod window;
 mod workbooks;
 mod writing;
 
@@ -46,6 +49,7 @@ use serde_json::json;
 use tokio::net::TcpListener;
 
 pub use session::{AppState, Shared};
+pub use window::Open;
 
 pub const DEFAULT_PORT: u16 = 8081;
 
@@ -114,6 +118,11 @@ pub fn router(state: Shared) -> Router {
             get(devices::last_points),
         )
         .route("/api/devices/{device}/read/stop", post(reading::stop))
+        .route(
+            "/api/object-lists",
+            get(list_runs::progress).post(list_runs::start),
+        )
+        .route("/api/object-lists/stop", post(list_runs::stop))
         .route(
             "/api/devices/{device}/object-list",
             get(object_lists::progress).post(object_lists::start),
@@ -247,21 +256,21 @@ pub fn router(state: Shared) -> Router {
 }
 
 /// Serves until the process ends. Takes the next free port if `port` is taken. The write log is
-/// kept in `data_dir`; without one, it lasts only as long as the process. Started to open the
-/// browser while a bacnetio already serves `data_dir`, it opens that one and ends (running.rs).
+/// kept in `data_dir`; without one, it lasts only as long as the process. Started to `open` the
+/// page while a bacnetio already serves `data_dir`, it opens that one and ends (running.rs).
 pub async fn serve(
     port: u16,
-    open_in_browser: bool,
+    open: Option<Open>,
     data_dir: Option<PathBuf>,
     loopback: bool,
 ) -> anyhow::Result<()> {
-    if open_in_browser
+    if let Some(open) = open
         && let Some(dir) = &data_dir
         && let Some(running) = running::already_running(dir).await
     {
         let url = local_url(running);
         println!("bacnetio is already running at {url}; opening it there.");
-        open_browser(&url);
+        window::open_page(open, &url);
         return Ok(());
     }
     let mut state = match &data_dir {
@@ -284,35 +293,19 @@ pub async fn serve(
     let url = local_url(address);
     println!("bacnetio is running at {url}");
     println!("Close this window to quit.");
-    if open_in_browser {
-        open_browser(&url);
+    let mut app = router(Arc::new(state));
+    if let Some(open) = open
+        && window::open_page(open, &url)
+    {
+        app = console::minimise_when_loaded(app);
     }
-    axum::serve(listener, router(Arc::new(state)))
+    axum::serve(listener, app)
         .await
         .context("the web server stopped")
 }
 
 fn local_url(address: SocketAddr) -> String {
     format!("http://127.0.0.1:{}/", address.port())
-}
-
-fn open_browser(url: &str) {
-    let started = if cfg!(windows) {
-        // "start" is a cmd built-in; the empty title keeps the URL from being taken as title
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", url])
-            .spawn()
-    } else if cfg!(target_os = "macos") {
-        std::process::Command::new("open").arg(url).spawn()
-    } else if std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some()
-    {
-        std::process::Command::new("xdg-open").arg(url).spawn()
-    } else {
-        return;
-    };
-    if started.is_err() {
-        println!("Open {url} in your browser.");
-    }
 }
 
 /// The version, for the About line.

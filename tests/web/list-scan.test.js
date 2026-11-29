@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
-const { listGap, listScanHtml, parsePause } = await import("../../web/list-scan.js");
+const { listGap, listRunMenuHtml, listRunText, listScanHtml, parsePause } = await import("../../web/list-scan.js");
 const { treeHtml } = await import("../../web/tree.js");
 const { setLanguage } = await import("../../web/i18n.js");
 
@@ -39,6 +39,19 @@ test("the details offer to go on where the list stopped", () => {
   const running = listScanHtml({ listScan: { device: 18, view: { state: "running", read: 11, total: 119 } }, listPause: "500" }, device(stopped));
   assert.match(running, /data-act="list-stop">Stop reading the list</);
   assert.match(running, /10 of 118 entries/);
+  // a stop waits for the request in flight, and says so meanwhile
+  const stopping = listScanHtml({ listScan: { device: 18, stopping: true, view: { state: "running", read: 11, total: 119 } }, listPause: "500" }, device(stopped));
+  assert.match(stopping, /data-act="list-stop" disabled>Stopping after the request in flight …</);
+});
+
+test("the menu over many lists sets the same pause as the details, and the run tells what it skipped", () => {
+  setLanguage("en");
+  const state = { scan: { state: "done" }, listRun: null, menu: "lists", selectedDevice: null, listPause: "750" };
+  const menu = listRunMenuHtml(state, [device(stopped)], (shown) => shown.name);
+  assert.match(menu, /Pause between requests \(ms\)<input id="lists-pause" class="mono" inputmode="numeric" value="750">/);
+  assert.match(listScanHtml(state, device(stopped)), /id="list-pause" class="mono" inputmode="numeric" value="750"/);
+  assert.equal(listRunText({ ended: 3, total: 5, skipped: [] }), "Object lists 3 of 5");
+  assert.equal(listRunText({ ended: 3, total: 5, skipped: [18] }), "Object lists 3 of 5 · 1 skipped, being read already");
 });
 
 test("a complete list read again that stopped stays, and the details say so", () => {

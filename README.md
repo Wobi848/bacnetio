@@ -8,28 +8,44 @@ words why when it cannot. Work in progress; see [docs/concept.md](docs/concept.m
 ## Download
 
 [Releases](https://github.com/Wobi848/bacnetio/releases/latest): `bacnetio-windows-x86_64.exe`,
-`bacnetio-linux-x86_64` and `bacnetio-android.apk`. Nothing to install: start the program, and the
-browser opens. On Android, allow installing from this source.
+`bacnetio-linux-x86_64` and `bacnetio-android.apk`. Nothing to install: start the program, and its
+window opens. On Android, allow installing from this source.
 
 ## Usage
 
 `bacnetio` without a command starts the local web server on http://127.0.0.1:8081/ and opens the
-browser (`--web-port`, `--no-browser`, `--data-dir` for the write log, recording backup and
-references). The interface follows mbusio's: a sidebar with the adapter, the search settings and
-the areas and a search across the site, a page head with the one next step, a tree, table and
-details side by side, a status bar,
-light and dark theme, the system's language (English or German), keys `1`–`6`, `/`, `?` (help), arrows.
+page in a window of its own, without address bar and tabs: with Microsoft Edge or Google Chrome on
+Windows, with Google Chrome or Chromium on Linux (`google-chrome`, `chromium` or `chromium-browser`
+on the PATH), in the browser's normal profile, so the settings stay as in a tab. Without one of
+them, on macOS, or when the browser does not start, the page opens in a tab of the default browser,
+and the console says so. `--tab` always opens a tab in the default browser, `--no-browser` opens
+nothing. A second start opens the running bacnetio again. Closing the window leaves bacnetio
+running; it quits when its console is closed. Started by double click on Windows, the console is
+minimised to the taskbar once the window shows the page. Further flags: `--web-port`, and
+`--data-dir` for the write log, recording backup and references.
+
+The interface follows mbusio's: a sidebar with the adapter, the search settings and the areas and a
+search across the site, a page head with the one next step, a tree, table and details side by side,
+a status bar, light and dark theme, the system's language (English, German, French, Italian or
+Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
 
 - **Workspace**: the tree of the site beside the table of what is chosen in it, and its details. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
   device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. Large or
-  slow sites are searched in parts: *Only network number* (one network behind a router), *Only this IP or router* (on
-  BACnet/IP only), and *Read the object lists during the search* switched off, which leaves each list for when its
-  device is opened. A search of a device ID range, one network, IP or router adds to the site's devices: those it finds
+  slow sites are searched in parts: *Only networks* (numbers and ranges such as `166, 170-175`, up to 64 networks behind
+  routers, one Who-Is each) and *Only this IP or router* (on BACnet/IP only). The search finds the devices, their names
+  and networks and stops: the column *Objects* says *not read* until a device is opened, which reads its list, and such
+  a device is not offline. *Read the object lists during the search* (off by default, remembered in the browser) reads
+  every list in the same search. *Read object lists …* above the device list reads them after the search, in the
+  background: *Of all devices* or *Of the chosen device*, eight devices at a time over BACnet/IP and one at a time on
+  each MS/TP bus, with the pause set under *Object list*. The status bar says how far it is (*Object lists 7 of 20*)
+  and stops it; the column *Objects* counts up. A stop keeps what was read, and the next run goes on where each list
+  stopped; complete lists are not read again. Opening a device during the run reads its list first. A search of a device ID range, networks, an IP or a router adds to the site's devices: those it finds
   are updated, the others stay; a line above the list says so, and a search with all narrowing fields empty
-  searches anew and drops devices that are gone. Device IDs, network number and object lists work the same on MS/TP and BACnet/SC. The chosen
+  searches anew and drops devices that are gone. Device IDs, networks and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
-  time. Each device's object count shows from the search on. A device the search does not reach
+  time. Each device's object count shows once its list is read: from the search with the switch on, by *Read object lists …*, else when
+  the device is opened. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
   take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
   *Send one ReadProperty* in the details reads one property of one object, by default the device's
@@ -44,7 +60,8 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
   sentence (*List incomplete: 97 of 118*) and the reason as its tooltip; the details and *Site
   problems* say it in full. Reading a device takes a list that is already complete and reads only
   the values; only *Read object list again* asks the device for the whole list once more. A site
-  opened from memory keeps only the number of entries, so its first reading asks for the list.
+  opened from memory keeps only the number of entries, so its first reading asks for the list. The number of entries
+  of every list read is kept with the site.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as
@@ -111,6 +128,7 @@ bacnetio scan --csv devices.csv       also save the device list for Excel
 bacnetio scan --range 1000-1999       only devices with an ID in this range
 bacnetio scan --subnet 192.168.10.0/24  ask this subnet, e.g. a plant behind a VPN
 bacnetio scan --network 36            only the devices on network 36 behind a router (1 to 65534)
+bacnetio scan --network 166,170-175   only the devices on these networks (at most 64)
 bacnetio scan --address 192.168.10.2  ask only this address, a device or a router
 bacnetio read 1001                    read all data points of device 1001
 bacnetio read --address 192.168.10.20 read the device at that address
@@ -142,9 +160,10 @@ Direct answers get through the Windows firewall even when broadcast answers are 
 is the usual reason other tools find nothing without administrator rights.
 
 `scan --network`, `--address` and `--range` narrow the search like the web search does, for large or
-slow sites such as an MS/TP trunk behind a router: the Who-Is goes to that network or address only
-(a router at the address and the devices behind it are listed), and `--range` limits the device IDs.
-One network or one address, not both; the subnet sweep is then left out, so `--no-sweep` and
+slow sites such as an MS/TP trunk behind a router: the Who-Is goes to those networks, one after
+another, or to that address only (a router at the address and the devices behind it are listed),
+and `--range` limits the device IDs. `--network` takes numbers and ranges separated by commas, up to
+64 networks. Networks or one address, not both; the subnet sweep is then left out, so `--no-sweep` and
 `--subnet` are refused with them. `scan` never reads object lists, so there
 is no option for that; `read` does.
 

@@ -24,7 +24,7 @@ pub const MAX_INSTANCE: u32 = 4_194_302;
 /// Parallel reads of device details; small controllers and routers get few at a time.
 const DETAILS_PARALLEL: usize = 8;
 /// Parallel reads of object lists, apart from the details so that names never wait for a long list.
-const LISTS_PARALLEL: usize = 8;
+pub const LISTS_PARALLEL: usize = 8;
 /// How long to wait for answers to Who-Is.
 pub const DEFAULT_WHO_IS_WAIT: Duration = Duration::from_secs(3);
 /// How often a running scan looks for new answers to Who-Is.
@@ -36,12 +36,12 @@ mod locate;
 mod objects;
 mod reach;
 mod sweep;
-pub use reach::{Reach, Search};
+pub use reach::{Reach, Search, networks_text, parse_networks};
 pub use sweep::WILDCARD_INSTANCE;
 
 use live::Live;
 pub use locate::{aim_at, ask_again, find_one, find_routed, locate, parse_station};
-pub use objects::{pace_of, read_object_list};
+pub use objects::{Bus, mstp_bus, pace_of, read_object_list};
 
 /// Where a device behind a BACnet router sits.
 #[derive(Debug, Clone, PartialEq)]
@@ -191,7 +191,7 @@ pub async fn run_search(
     // a new ID, or several sharing one, would stay where the last search found them
     let before = client.discovered_devices().await;
     client.clear_devices().await;
-    let found_routers = match reach::ask(client, search.reach, range, who_is_wait).await {
+    let found_routers = match reach::ask(client, &search.reach, range, who_is_wait).await {
         Ok(routers) => {
             listen(
                 client,

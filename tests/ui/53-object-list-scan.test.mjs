@@ -1,4 +1,4 @@
-import { assert, open, searchInUi, showSite } from "./helpers.mjs";
+import { assert, open, readListsInSearch, searchInUi, showSite } from "./helpers.mjs";
 
 // The object list of one device, scanned from its details: a pause for slow buses, stopped part
 // way, then read again. A complete list read again stays until the new one is complete, and a list
@@ -8,6 +8,8 @@ export default {
   name: "Object list scan: pause, stop, kept list, remembered list, state shown, read again",
   async run({ page, base, api }) {
     await open(page, base);
+    // the complete list comes from the search
+    await readListsInSearch(page);
     await searchInUi(page);
     const controller = ".row[data-device]:has-text('DDC4000_#21')";
     const { instance } = (await api("scan")).devices.find((device) => device.name === "DDC4000_#21");

@@ -65,11 +65,11 @@ export function searchTimingToSend() {
   return timing;
 }
 
-/** The narrowing of the search settings, or null after saying which entry is no whole number. */
+/** The narrowing of the search settings, or null after saying which entry is not what its field takes. */
 export function narrowing(withAddress) {
   const request = narrowRequest(state.settings, withAddress);
   if (request.invalid === undefined) return request;
-  toast(t("narrow.notNumber", { value: request.invalid }), true);
+  toast(t(request.key, { value: request.invalid }), true);
   return null;
 }
 

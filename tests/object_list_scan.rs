@@ -214,7 +214,7 @@ async fn a_complete_list_stays_while_it_is_read_again_or_read_with_the_points() 
     let state = on_loopback();
     let found = search(
         &state,
-        r#"{"interface":"127.0.0.1","port":48071,"address":"127.0.0.1:48070","sweep":false}"#,
+        r#"{"interface":"127.0.0.1","port":48071,"address":"127.0.0.1:48070","sweep":false,"object_lists":true}"#,
     )
     .await;
     assert_eq!(found["state"], "done", "{found}");
@@ -309,7 +309,7 @@ async fn a_reading_takes_a_complete_list_every_time() {
     let state = on_loopback();
     let found = search(
         &state,
-        r#"{"interface":"127.0.0.1","port":48081,"address":"127.0.0.1:48080","sweep":false}"#,
+        r#"{"interface":"127.0.0.1","port":48081,"address":"127.0.0.1:48080","sweep":false,"object_lists":true}"#,
     )
     .await;
     assert_eq!(found["state"], "done", "{found}");
@@ -360,7 +360,7 @@ async fn a_stopped_reading_keeps_the_entries_it_added_to_the_list() {
         &state,
         Method::POST,
         "/api/scan",
-        r#"{"interface":"127.0.0.1","port":48084,"address":"127.0.0.1:48083","sweep":false,"timeout_ms":1000,"retries":0}"#,
+        r#"{"interface":"127.0.0.1","port":48084,"address":"127.0.0.1:48083","sweep":false,"timeout_ms":1000,"retries":0,"object_lists":true}"#,
     )
     .await;
     assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
@@ -423,7 +423,7 @@ async fn a_scan_or_reading_of_a_site_left_writes_nothing_into_the_next() {
     let state = std::sync::Arc::new(state);
     let found = search(
         &state,
-        r#"{"interface":"127.0.0.1","port":48087,"address":"127.0.0.1:48086","sweep":false}"#,
+        r#"{"interface":"127.0.0.1","port":48087,"address":"127.0.0.1:48086","sweep":false,"object_lists":true}"#,
     )
     .await;
     assert_eq!(found["state"], "done", "{found}");
@@ -464,4 +464,61 @@ async fn a_scan_or_reading_of_a_site_left_writes_nothing_into_the_next() {
     assert_eq!(read["done"], true);
     assert_eq!(read["total"], ENTRIES);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A stop of the scan of one device while a request is on its way lets that request end and
+/// keeps its answer, and the scan says it is running until then.
+#[tokio::test]
+async fn a_stop_of_one_list_keeps_the_answer_of_the_request_in_flight() {
+    const DEVICE: u32 = 2707;
+    /// More than one answer holds, so the list comes in parts of 100.
+    const MANY: u32 = 400;
+    let many = (0..MANY - 1)
+        .map(|instance| {
+            Box::new(
+                AnalogInputObject::new(
+                    instance,
+                    format!("Sensor {instance}"),
+                    EngineeringUnits::PERCENT,
+                )
+                .unwrap(),
+            ) as Box<dyn BACnetObject>
+        })
+        .collect();
+    let _device = simulated_device(DEVICE, "Room 7", 48_088, Segmentation::NONE, many).await;
+    common::slow_link(48_089, 48_088, Duration::from_millis(600)).await;
+    let state = on_loopback();
+    let found = search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48090,"address":"127.0.0.1:48089","sweep":false}"#,
+    )
+    .await;
+    assert_eq!(found["state"], "done", "{found}");
+    let path = format!("/api/devices/{DEVICE}/object-list");
+    let (status, _) = call(&state, Method::POST, &path, r#"{"pause_ms":0}"#).await;
+    assert_eq!(status, StatusCode::OK);
+    // without a pause the request for the next entries is sent as the first part comes in
+    loop {
+        let (_, progress) = call(&state, Method::GET, &path, "").await;
+        assert_eq!(progress["state"], "running", "{progress}");
+        if progress["read"].as_u64().unwrap() >= 100 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    let (status, _) = call(&state, Method::POST, &format!("{path}/stop"), "").await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, waiting) = call(&state, Method::GET, &path, "").await;
+    let stopped = scan_ended(&state, DEVICE).await;
+
+    assert_eq!(
+        waiting["state"], "running",
+        "waits for the answer: {waiting}"
+    );
+    assert_eq!(stopped["state"], "stopped", "{stopped}");
+    assert_eq!(stopped["read"], 200, "{stopped}");
+    let kept = shown_list(&state).await;
+    assert_eq!(kept["read"], 200, "{kept}");
+    assert_eq!(kept["done"], false);
 }

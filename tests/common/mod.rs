@@ -214,9 +214,15 @@ pub struct Behind {
 pub struct SimulatedRouter {
     task: tokio::task::JoinHandle<()>,
     behind: std::sync::Arc<std::sync::Mutex<Vec<Behind>>>,
+    asked: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
 }
 
 impl SimulatedRouter {
+    /// The station of each confirmed request it was given for a device behind it, in order.
+    pub fn asked(&self) -> Vec<u8> {
+        self.asked.lock().unwrap().clone()
+    }
+
     /// Other devices behind it from now on, as when a station was readdressed.
     pub fn set_behind(&self, behind: Vec<Behind>) {
         *self.behind.lock().unwrap() = behind;
@@ -238,13 +244,20 @@ const GLOBAL_NETWORK: u16 = 0xFFFF;
 pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter {
     let socket = tokio::net::UdpSocket::bind(at(port)).await.unwrap();
     let behind = std::sync::Arc::new(std::sync::Mutex::new(behind));
-    let shared = std::sync::Arc::clone(&behind);
+    let asked: std::sync::Arc<std::sync::Mutex<Vec<u8>>> = std::sync::Arc::default();
+    let (shared, logged) = (
+        std::sync::Arc::clone(&behind),
+        std::sync::Arc::clone(&asked),
+    );
     let task = tokio::spawn(async move {
         let mut packet = [0u8; 1500];
         loop {
             let Ok((length, from)) = socket.recv_from(&mut packet).await else {
                 return;
             };
+            if let Some(station) = confirmed_to(&packet[..length]) {
+                logged.lock().unwrap().push(station);
+            }
             let answers = router_answers(&packet[..length], &shared.lock().unwrap());
             for answer in answers {
                 // a lost answer is what the test then finds missing
@@ -252,7 +265,11 @@ pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter
             }
         }
     });
-    SimulatedRouter { task, behind }
+    SimulatedRouter {
+        task,
+        behind,
+        asked,
+    }
 }
 
 /// I-Am-Router-To-Network (Clause 6.4.2) for `networks`, as a BACnet/IP unicast.
@@ -272,17 +289,36 @@ fn bvlc_unicast(npdu: Vec<u8>) -> Vec<u8> {
     packet
 }
 
-/// What the router sends back to one packet.
-fn router_answers(packet: &[u8], behind: &[Behind]) -> Vec<Vec<u8>> {
+/// The BVLC function of a packet and the NPDU it carries.
+fn bvlc_npdu(packet: &[u8]) -> Option<(u8, &[u8])> {
     let (&[0x81, function, _, _], rest) = packet.split_at(4.min(packet.len())) else {
-        return Vec::new();
+        return None;
     };
     let npdu = match function {
-        // any registration is accepted
-        BVLC_REGISTER_FOREIGN_DEVICE => return vec![vec![0x81, BVLC_RESULT, 0, 6, 0, 0]],
         BVLC_FORWARDED => rest.get(6..).unwrap_or_default(),
         _ => rest,
     };
+    Some((function, npdu))
+}
+
+/// The station a confirmed request to a device behind the router is for.
+fn confirmed_to(packet: &[u8]) -> Option<u8> {
+    let (_, npdu) = bvlc_npdu(packet)?;
+    let (destination, network_message, apdu) = split_npdu(npdu)?;
+    let (_, station) = destination?;
+    let confirmed = !network_message && apdu.first().is_some_and(|first| first >> 4 == 0);
+    confirmed.then(|| station.first().copied()).flatten()
+}
+
+/// What the router sends back to one packet.
+fn router_answers(packet: &[u8], behind: &[Behind]) -> Vec<Vec<u8>> {
+    let Some((function, npdu)) = bvlc_npdu(packet) else {
+        return Vec::new();
+    };
+    // any registration is accepted
+    if function == BVLC_REGISTER_FOREIGN_DEVICE {
+        return vec![vec![0x81, BVLC_RESULT, 0, 6, 0, 0]];
+    }
     let Some((destination, network_message, apdu)) = split_npdu(npdu) else {
         return Vec::new();
     };

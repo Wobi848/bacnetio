@@ -24,8 +24,14 @@ export default {
     await page.setViewportSize({ width: 1366, height: 768 });
     const cut = await page.$$eval(".row[data-device] .name", (cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).length);
     assert.equal(cut, 0);
-    // the search also knows each device's objects, without anyone opening a device
-    const objects = await page.$$eval(".row[data-device] .objects", (cells) => cells.map((cell) => cell.textContent));
-    assert.ok(objects.every((text) => /: [1-9]\d*$/.test(text)), `object counts: ${objects}`);
+    // the search finds the devices and stops: each list is read when its device is opened
+    const objects = () => page.$$eval(".row[data-device] .objects", (cells) => cells.map((cell) => cell.textContent));
+    assert.ok((await objects()).every((text) => /: not read$/.test(text)), `object counts: ${await objects()}`);
+    // switched on, the search also knows each device's objects, without anyone opening a device
+    await page.click("#search-settings");
+    await page.check("#object-lists");
+    await page.click(".search-settings [data-act=find]");
+    await page.waitForFunction(() => document.querySelectorAll(".row[data-device]").length === 2 && !document.querySelector(".progress") && [...document.querySelectorAll(".row[data-device] .objects")].every((cell) => /\d$/.test(cell.textContent)), null, { timeout: 30000 });
+    assert.ok((await objects()).every((text) => /: [1-9]\d*$/.test(text)), `object counts: ${await objects()}`);
   },
 };

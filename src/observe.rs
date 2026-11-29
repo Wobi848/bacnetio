@@ -18,6 +18,8 @@ pub struct Request {
 }
 
 pub enum Event<'a> {
+    /// A request is sent; [`Event::Request`] follows once it has ended.
+    Asking,
     Request(Request),
     /// Entries of the object list known so far, of all; `total` is `None` until the length is known.
     Listed {
@@ -40,6 +42,7 @@ pub async fn timed<T, E: Display>(
     what: impl FnOnce() -> String,
     request: impl Future<Output = Result<T, E>>,
 ) -> Result<T, E> {
+    observe(Event::Asking);
     let started = Instant::now();
     let result = request.await;
     observe(Event::Request(Request {

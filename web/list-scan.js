@@ -31,6 +31,36 @@ export function listGapChip(gap, reason) {
   return `<span class="chip warn list-gap" title="${h(`${listGapText(gap)}: ${errorText(reason)}`)}">${short}</span>`;
 }
 
+/** Whether the run over the object lists of many devices is running. */
+export const listRunRunning = (state) => state.listRun?.state === "running";
+
+/** How far the run over the object lists is, for the status bar. */
+export function listRunText(run) {
+  const text = t("lists.status", { ended: run.ended, total: run.total });
+  return run.skipped?.length ? `${text} · ${t("lists.skipped", { n: run.skipped.length })}` : text;
+}
+
+/** The pause between requests, shared by the menu and a device's details: one stored value. */
+function pauseFieldHtml(id, state, disabled) {
+  return `<label class="form-field">${t("list.pause")}<input id="${id}" class="mono" inputmode="numeric" value="${h(state.listPause)}"${disabled ? " disabled" : ""}></label>
+    <p class="hint">${t("list.pauseHint")}</p>`;
+}
+
+/**
+ * The command above the device list: the object lists of all devices, or of the chosen one, read
+ * in the background (concept-search-stages.md section 2.2).
+ */
+export function listRunMenuHtml(state, devices, deviceName) {
+  const busy = state.scan.state === "running" || listRunRunning(state);
+  const chosen = devices.find((device) => device.instance === state.selectedDevice);
+  const menu = state.menu !== "lists" ? "" : `<div class="menu end list-run" role="menu">
+    <p class="hint">${t("lists.hint")}</p>
+    ${pauseFieldHtml("lists-pause", state, false)}
+    <button type="button" class="quiet" role="menuitem" data-act="lists-all">${t("lists.all", { n: devices.length })}</button>
+    ${chosen ? `<button type="button" class="quiet" role="menuitem" data-act="lists-chosen">${h(t("lists.chosen", { name: deviceName(chosen) }))}</button>` : ""}</div>`;
+  return `<span class="menu-host"><button type="button" class="quiet" data-act="lists-menu" aria-haspopup="menu" aria-expanded="${state.menu === "lists"}"${busy ? " disabled" : ""}>${t("lists.read")}</button>${menu}</span>`;
+}
+
 /** The pause typed, in milliseconds, or null when it is no whole number in range. */
 export function parsePause(text) {
   const typed = String(text ?? "").trim();
@@ -68,11 +98,13 @@ export function listScanHtml(state, device) {
   const objects = device.objects;
   const running = scan?.state === "running";
   const label = objects?.remembered ? "list.read" : listGap(objects)?.kind === "incomplete" ? "list.continue" : objects?.done ? "list.again" : "list.read";
-  const button = running
-    ? `<button type="button" class="quiet" data-act="list-stop">${t("list.stop")}</button>`
-    : `<button type="button" class="quiet" data-act="list-scan">${t(label)}</button>`;
+  // a stop lets the request in flight end, which on a slow bus takes a while
+  const button = running && state.listScan.stopping
+    ? `<button type="button" class="quiet" data-act="list-stop" disabled>${t("list.stopping")}</button>`
+    : running
+      ? `<button type="button" class="quiet" data-act="list-stop">${t("list.stop")}</button>`
+      : `<button type="button" class="quiet" data-act="list-scan">${t(label)}</button>`;
   return `<h3>${t("list.title")}</h3>${statusHtml(scan, objects)}
-    <label class="form-field">${t("list.pause")}<input id="list-pause" class="mono" inputmode="numeric" value="${h(state.listPause)}"${running ? " disabled" : ""}></label>
-    <p class="hint">${t("list.pauseHint")}</p>
+    ${pauseFieldHtml("list-pause", state, running)}
     <div class="actions">${button}</div>`;
 }

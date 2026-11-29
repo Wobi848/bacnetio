@@ -51,6 +51,13 @@ export async function searchInUi(page, devices = 2) {
   await page.waitForFunction((count) => document.querySelectorAll(".row[data-device]").length === count && !document.querySelector(".progress"), devices, { timeout: 30000 });
 }
 
+/** Turns on *Read the object lists during the search*, off by default, for the next search. */
+export async function readListsInSearch(page) {
+  await page.click("#search-settings");
+  await page.check("#object-lists");
+  await page.click(".search-settings [data-act=close-menu]");
+}
+
 /** Opens the data points of a device by its name in the device list. */
 export async function openDevice(page, name) {
   await page.click(`.node[data-act=tree-device]:has-text("${name}")`);

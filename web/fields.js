@@ -24,6 +24,7 @@ export const FIELDS = {
   "device-timeout": (value) => { state.timingEdit.timeout = value; },
   "device-retries": (value) => { state.timingEdit.retries = value; },
   "list-pause": (value) => { state.listPause = value; },
+  "lists-pause": (value) => { state.listPause = value; },
   "narrow-network": (value) => { state.settings.network = value; },
   "narrow-address": (value) => { state.settings.address = value; },
   "mstp-station": (value) => { state.mstp.station = value; },
@@ -55,7 +56,7 @@ document.addEventListener("change", (event) => {
     return;
   }
   if (event.target.id === "object-lists") {
-    state.settings.objectLists = event.target.checked;
+    state.settings.listsInSearch = event.target.checked;
     return;
   }
   if (event.target.id === "sc-remember") {

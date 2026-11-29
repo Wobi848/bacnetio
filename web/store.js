@@ -37,7 +37,7 @@ export const state = {
   adapters: [],
   adapter: null,
   /** Search settings from the "Change" form in the sidebar. */
-  settings: { bbmd: "", port: "47808", locate: "", locateNetwork: "", locateMac: "", locateId: "", idFrom: "", idTo: "", subnet: "", timeout: "", retries: "", network: "", address: "", objectLists: true },
+  settings: { bbmd: "", port: "47808", locate: "", locateNetwork: "", locateMac: "", locateId: "", idFrom: "", idTo: "", subnet: "", timeout: "", retries: "", network: "", address: "", listsInSearch: false },
   /** How the search reaches devices: "ip", "mstp" over a serial port (docs/concept-mstp.md), or "sc" through a hub (docs/concept-sc.md). */
   link: "ip",
   /** Whether this bacnetio can use MS/TP at all (not on Android), from /api/info. */
@@ -118,6 +118,8 @@ export const state = {
   /** The scan of one device's object list followed in its details, `{ device, view }`, and the pause typed for it (list-scan.js). */
   listScan: null,
   listPause: "0",
+  /** The run over the object lists of many devices, as the server tells it, or null (list-scan.js). */
+  listRun: null,
   /** The priority that wins on each object of the open device, once asked for. */
   winners: {},
   /** Whether the priorities of the open device were read: a point without an entry then has none held. */

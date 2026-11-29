@@ -1,7 +1,8 @@
 # Concept: bacnetio in a window of its own
 
 Status: **approved** on 29 November 2026 with every recommendation of section 8, branch
-`app-window`. Follows decision 6 of
+`app-window`; steps 1 to 3 of section 7 built the same day, the hand check on Windows (step 4) is
+open. Follows decision 6 of
 [concept-design-2.md](concept-design-2.md).
 
 ## 1. Why
@@ -138,13 +139,23 @@ concept.
 
 ## 7. Order of building
 
-1. Find the browser and build the command line (pure function with tests), and start the app
+1. ✅ Find the browser and build the command line (pure function with tests), and start the app
    window on the first and the second start, with the fallback to the default browser. Add `--tab`.
-2. README, CHANGELOG, concept.md 3.3 and 4.
-3. On a start by double click (the console belongs to bacnetio alone), minimise the console to the
+2. ✅ README, CHANGELOG, concept.md 3.3 and 4.
+3. ✅ On a start by double click (the console belongs to bacnetio alone), minimise the console to the
    taskbar after the app window opened (decision 8.2 b). Started from a terminal, leave it alone.
 4. Hand check on Windows 10 and 11 (the maintainer).
 5. Later, its own step and only if b is not enough: quit when the last window is gone (8.2 c).
+
+As built (`src/server/window.rs`, `src/server/console.rs`):
+
+- The console is minimised when the page is first asked for, not when the browser process was
+  started: only then is the window there, and it cannot end up behind other windows because the
+  console left too early. If the page never loads, the console stays.
+- The size is left to the browser to fit on a smaller screen. Whether Edge and Chrome follow
+  `--window-size` when they already run, or after the user resized the window, is part of the hand
+  check (step 4).
+- `--tab` together with `--no-browser` is refused.
 
 ## 8. Decisions (29 November 2026: each as recommended)
 

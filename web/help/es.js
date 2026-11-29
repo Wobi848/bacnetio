@@ -8,7 +8,7 @@ export default {
     steps: [
       "Conecte este ordenador a la red de la instalación.",
       "Abra {btn:side.searchSettings} en la barra lateral y elija el {btn:adapter.title} que lleva a la instalación.",
-      "Pulse {btn:searchWithSettings}. Los dispositivos aparecen en la lista a medida que responden.",
+      "Pulse {btn:searchWithSettings}. Los dispositivos aparecen en la lista a medida que responden. Sus listas de objetos se leen al abrir un dispositivo, o para todos los dispositivos con {btn:lists.read}; hasta entonces la columna indica «no leída».",
       "Elija un dispositivo: sus datos aparecen junto a la lista. {btn:dev.openPoints} lee sus puntos de datos.",
     ],
     causes: [

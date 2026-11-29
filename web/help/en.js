@@ -8,7 +8,7 @@ export default {
     steps: [
       "Connect this computer to the plant's network.",
       "Open {btn:side.searchSettings} in the sidebar and choose the {btn:adapter.title} that leads to the plant.",
-      "Press {btn:searchWithSettings}. The devices appear in the list as they answer.",
+      "Press {btn:searchWithSettings}. The devices appear in the list as they answer. Their object lists are read when a device is opened, or for all devices with {btn:lists.read}; until then the column says “not read”.",
       "Choose a device: its facts stand beside the list. {btn:dev.openPoints} reads its data points.",
     ],
     causes: [
