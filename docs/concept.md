@@ -547,7 +547,7 @@ Open:
      device is opened.
    - **Say why:** the request log shows how long each request waited, and a device that answers
      Who-Is but not ReadProperty gets a hint: longer timeout, smaller requests.
-   - **Send one request by hand:** a single ReadProperty (one property of one object, such as the
+   - **Send one request by hand (built):** a single ReadProperty (one property of one object, such as the
      object name) to a device from its details, with the answer or the error and the time it took,
      to tell a device that does not answer from one that does not take ReadPropertyMultiple. Asked
      for in `docs/field/2026-11-26-mstp-net36-devices-18-19.md` (devices 18 and 19 behind a DDC in
@@ -572,6 +572,10 @@ Open:
      library cannot send Who-Is through one router alone, so it goes to each network of the router
      (DNET) and only answers through that router are listed; other routers to the same networks see
      it too. Accepted.
+   - *Send one ReadProperty (built):* it only reads, so it needs no unlock and makes no journal
+     entry; it goes into the device's request log (which starts again at the device's next read),
+     uses the device's timeout and retries, and answers 200 also when the device refuses or stays
+     silent.
    - *Device ID range:* adds to the site like the other narrowings, instead of replacing the list
      (planned).
    - *Command line:* `bacnetio scan` gets the same narrowing (network, address, no object lists)

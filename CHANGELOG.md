@@ -8,7 +8,7 @@ All notable changes for users of bacnetio.
 
 - *Send one ReadProperty* in a device's details: one property of one object, by default the device's name, with the
   answer or the refusal, or that none came, and how long it took. It only reads and is in the request log. It tells a
-  device that does not answer from one that only does not take larger requests.
+  device that does not answer from one that refuses it or does not take ReadPropertyMultiple.
 
 - Narrower searches for large or slow sites, under *Search settings*: *Only network number* sends the Who-Is to that one
   network behind a router, *Only this IP or router* asks one address instead of the broadcast and every address (a
