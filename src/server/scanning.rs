@@ -104,7 +104,7 @@ pub async fn start_scan(
         port_unavailable,
         search,
     };
-    spawn_scan(state, scope, search.reach, |state| async move {
+    spawn_scan(state, scope, search, |state| async move {
         scan_with(&state, &client, &adapter, plan).await
     });
     Ok(StatusCode::ACCEPTED)
@@ -130,14 +130,14 @@ pub(super) fn begin_scan(state: &AppState) -> Result<(), ApiError> {
 pub(super) type Found = (ScanReport, Vec<Note>);
 
 /// Runs a search in the background until it ends or is stopped, and remembers the site it found
-/// under `scope`, the network or trunk it searched. A search that reaches one network or address
-/// only adds to that site: the devices it finds are updated, the others stay.
-pub(super) fn spawn_scan<F, W>(state: Shared, scope: String, reach: Reach, work: W)
+/// under `scope`, the network or trunk it searched. A narrowed search only adds to that site: the
+/// devices it finds are updated, the others stay.
+pub(super) fn spawn_scan<F, W>(state: Shared, scope: String, search: Search, work: W)
 where
     W: FnOnce(Shared) -> F + Send + 'static,
     F: std::future::Future<Output = anyhow::Result<Found>> + Send,
 {
-    let earlier = (reach != Reach::Everywhere).then(|| state.earlier_search(&scope));
+    let earlier = search.adds_to_site().then(|| state.earlier_search(&scope));
     tokio::spawn(async move {
         let found = tokio::select! {
             result = work(Arc::clone(&state)) => result,

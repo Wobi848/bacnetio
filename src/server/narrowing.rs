@@ -1,6 +1,6 @@
 //! Narrowing a search for large or slow sites: device IDs, one network number, one address, and
-//! no object lists. A search to one network or address adds what it finds to the site searched
-//! before; the devices it does not reach stay as they were.
+//! no object lists. A search of device IDs, one network or one address adds what it finds to the
+//! site searched before; the devices it does not ask stay as they were.
 
 use serde::Deserialize;
 use serde_json::{Map, Value};

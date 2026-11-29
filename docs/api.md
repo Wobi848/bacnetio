@@ -198,10 +198,12 @@ it as `sc:22:00:00:00:00:01`.
   the search ends after the names, `objects` stays empty, and each list is read when its device is
   opened
 
-A search with `network` or `address` adds to the site of the same network searched before
-(`subnet`, `BBMD …` or the adapter): the devices it finds are updated, the others stay as they were,
+A search with `id_from`, `id_to`, `network` or `address` adds to the site of the same network
+searched before (`subnet`, `BBMD …` or the adapter; the trunk or hub for `POST /api/mstp/search`
+and `POST /api/sc/search`): the devices it finds are updated, the others stay as they were,
 with the points read of them. A device counts as the same by its ID. Routers and refused addresses
-are added the same way; the notes are those of the narrowed search.
+are added the same way; the notes are those of the narrowed search. A search without any of these
+replaces the list.
 - `timeout_ms`, `retries`: how long to wait for an answer (500 to 60000 ms) and how often to ask
   again (0 to 5), for every device without values of its own; missing is the client's own wait as
   before (2000 ms over IP and SC, 3000 ms on MS/TP, 1 retry, per answer part). A timeout set counts

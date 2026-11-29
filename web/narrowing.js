@@ -18,10 +18,10 @@ export function narrowFieldsHtml(settings, withAddress) {
   return `${field("narrow-network", t("narrow.network"), `<input id="narrow-network" class="mono" inputmode="numeric" placeholder="36" value="${value("network")}">`)}
       <dd class="hint">${t("narrow.networkHint")}</dd>
       ${address}
-      <dd class="hint">${t(withAddress ? "narrow.addsWithAddress" : "narrow.adds")}</dd>
       ${field("id-from", t("range.from"), `<input id="id-from" class="mono" inputmode="numeric" placeholder="0" value="${value("idFrom")}">`)}
       ${field("id-to", t("range.to"), `<input id="id-to" class="mono" inputmode="numeric" placeholder="4194302" value="${value("idTo")}">`)}
       <dd class="hint">${t("range.hint")}</dd>
+      <dd class="hint">${t(withAddress ? "narrow.addsWithAddress" : "narrow.adds")}</dd>
       <dd class="narrow-check"><label><input id="object-lists" type="checkbox"${settings.objectLists ? " checked" : ""}> ${t("narrow.objectLists")}</label></dd>
       <dd class="hint">${t("narrow.objectListsHint")}</dd>`;
 }

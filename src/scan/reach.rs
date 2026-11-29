@@ -60,6 +60,12 @@ impl Search {
         };
         in_range && reached
     }
+
+    /// Whether the search asks only part of the site: it then adds to the devices found before
+    /// instead of replacing them.
+    pub fn adds_to_site(&self) -> bool {
+        self.reach != Reach::Everywhere || self.instances.is_some()
+    }
 }
 
 /// The routers the search learns of, once the answers to Who-Is have had their time.

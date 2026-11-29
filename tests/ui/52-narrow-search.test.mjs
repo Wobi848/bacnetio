@@ -9,11 +9,29 @@ async function searchAddress(page, address) {
 
 const listed = (page) => page.$$eval(".row[data-device] .name", (cells) => cells.map((cell) => cell.textContent).sort());
 
-// A large or slow site is searched in parts: one IP at a time, without the object lists, each
-// search adding to the site's devices; a network number that is no number is refused.
+/** Searches the device IDs of one device only, with the other narrowing fields empty. */
+async function searchIds(page, id) {
+  await page.click("#search-settings");
+  await page.fill("#narrow-address", "");
+  await page.fill("#id-from", id);
+  await page.fill("#id-to", id);
+  await page.click(".search-settings [data-act=find]");
+}
+
+/** Waits for the search to end, and returns the device IDs of the site then. */
+async function searched(page, api) {
+  await page.waitForFunction(() => !document.querySelector(".progress"), null, { timeout: 30000 });
+  const scan = await api("scan");
+  assert.equal(scan.state, "done");
+  return scan.devices.map((device) => device.instance);
+}
+
+// A large or slow site is searched in parts: one IP or one device ID range at a time, without the
+// object lists, each search adding to the site's devices; a network number that is no number is
+// refused. That a search of everything replaces them is in tests/narrowed_search.rs.
 export default {
-  name: "Search narrowed: one IP without object lists, adding to the site",
-  async run({ page, base }) {
+  name: "Search narrowed: one IP or ID range without object lists, adding to the site",
+  async run({ page, base, api }) {
     await open(page, base);
     await page.click("#search-settings");
     for (const field of ["#narrow-network", "#narrow-address", "#id-from", "#id-to"]) await page.waitForSelector(`.search-settings ${field}`);
@@ -38,6 +56,25 @@ export default {
     assert.equal(await page.isChecked("#object-lists"), false);
     assert.equal(await page.inputValue("#narrow-address"), `127.0.0.3:${SIM_PORT}`);
 
+    assert.match(await page.textContent(".search-settings"), /router or device ID range adds to the site/);
+    await page.click(".search-settings [data-act=close-menu]");
+
+    // a device ID range adds too: each device is asked alone, and the other stays
+    const devices = (await api("scan")).devices;
+    assert.equal(devices.length, 2);
+    const both = devices.map((device) => device.instance);
+    for (const instance of both) {
+      await searchIds(page, String(instance));
+      assert.deepEqual(await searched(page, api), both, "the device outside the range stays");
+    }
+    // an ID range with nobody in it adds nothing and takes nothing
+    await searchIds(page, "4194000");
+    assert.deepEqual(await searched(page, api), both);
+    assert.equal(await page.$$eval(".row[data-device]", (rows) => rows.length), 2);
+
+    await page.click("#search-settings");
+    await page.fill("#id-from", "");
+    await page.fill("#id-to", "");
     await page.fill("#narrow-address", "");
     await page.fill("#narrow-network", "thirty");
     await page.click(".search-settings [data-act=find]");

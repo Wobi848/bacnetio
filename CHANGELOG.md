@@ -4,6 +4,13 @@ All notable changes for users of bacnetio.
 
 ## Unreleased
 
+### Changed
+
+- A search of a device ID range (*From device ID*, *To device ID*) now adds to the site's devices, as a search of one
+  network, IP or router does: the devices it finds are updated, the others stay. Before, it replaced the device list.
+  Leave both fields empty to search anew and drop devices that are gone. Devices outside the range that answer when
+  asked directly are no longer asked for their name and object list.
+
 ### Added
 
 - A device that answered the search but whose requests run into the timeout gets a hint in its details and in the
