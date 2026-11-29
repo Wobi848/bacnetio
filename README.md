@@ -26,7 +26,8 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
   slow sites are searched in parts: *Only network number* (one network behind a router), *Only this IP or router* (on
   BACnet/IP only), and *Read the object lists during the search* switched off, which leaves each list for when its
   device is opened. A search of a device ID range, one network, IP or router adds to the site's devices: those it finds
-  are updated, the others stay. Device IDs, network number and object lists work the same on MS/TP and BACnet/SC. The chosen
+  are updated, the others stay; a line above the list says so, and a search with all narrowing fields empty
+  searches anew and drops devices that are gone. Device IDs, network number and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
   time. Each device's object count shows from the search on. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings

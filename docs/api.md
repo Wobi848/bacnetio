@@ -202,8 +202,8 @@ A search with `id_from`, `id_to`, `network` or `address` adds to the site of the
 searched before (`subnet`, `BBMD …` or the adapter; the trunk or hub for `POST /api/mstp/search`
 and `POST /api/sc/search`): the devices it finds are updated, the others stay as they were,
 with the points read of them. A device counts as the same by its ID. Routers and refused addresses
-are added the same way; the notes are those of the narrowed search. A search without any of these
-replaces the list.
+are added the same way; the notes are those of the narrowed search, led by `search_adds`. A search
+without any of these replaces the list and removes devices that are gone.
 - `timeout_ms`, `retries`: how long to wait for an answer (500 to 60000 ms) and how often to ask
   again (0 to 5), for every device without values of its own; missing is the client's own wait as
   before (2000 ms over IP and SC, 3000 ms on MS/TP, 1 retry, per answer part). A timeout set counts
@@ -274,7 +274,10 @@ now.
   language translates by `code` and falls back to `text`. Codes: `link_local`, `port_in_use`
   (`reason`), `subnet_too_large` (`prefix_len`, `max_prefix_len`), `no_answer`,
   `no_answer_sweep_disabled`, `no_answer_subnet_too_large`, `no_answer_on_network` (`network`: a
-  search of one network found nothing), `no_answer_at_address` (`address`: a search of one
+  search of one network found nothing), `no_answer_in_id_range` (`id_from`, `id_to`: a search
+  of a device ID range found nothing; the devices found before stay), `search_adds` (`ids`,
+  `network`, `address`: first note of every search that adds to the site, see below),
+  `no_answer_at_address` (`address`: a search of one
   address found nothing; that search sends no broadcast, so it gives no `broadcast_blocked`,
   `broadcast_not_passed` or `some_only_direct`), `none_identified`, `broadcast_blocked`
   (`direct`), `broadcast_not_passed` (`direct`; the same on a VPN or other virtual adapter),

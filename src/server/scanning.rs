@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use super::ApiError;
 use super::finished::finish;
 use super::json::{AdapterView, DeviceView, NoteView, phase_name};
-use super::narrowing::{NarrowRequest, added_to};
+use super::narrowing::{NarrowRequest, added_to, adds_note};
 use super::session::{AppState, NetworkRequest, ScanStatus, Shared};
 use crate::address::Address;
 use crate::connection::{self, Client};
@@ -144,7 +144,10 @@ where
             () = state.scan_stop.notified() => Ok(found_so_far(&state)),
         };
         match found {
-            Ok((report, notes)) => {
+            Ok((report, mut notes)) => {
+                if search.adds_to_site() {
+                    notes.insert(0, adds_note(&search));
+                }
                 let view = finish(&state, scope, report, notes, earlier).await;
                 state.set_scan(ScanStatus::Done(view));
             }
@@ -252,7 +255,10 @@ async fn scan_with(
         &|progress| state.set_scan(ScanStatus::Running(progress)),
     )
     .await?;
-    let context = diagnosis::Context::new(sweep, adapter, plan.port_unavailable);
+    let context = diagnosis::Context {
+        instances: plan.search.instances,
+        ..diagnosis::Context::new(sweep, adapter, plan.port_unavailable)
+    };
     let notes = diagnosis::notes(&report, &context);
     Ok((report, notes))
 }

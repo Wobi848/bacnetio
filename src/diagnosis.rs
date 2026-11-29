@@ -60,11 +60,14 @@ pub struct Context {
     pub port_unavailable: Option<String>,
     /// The adapter is a VPN or another virtual adapter, which seldom passes broadcasts on.
     pub virtual_adapter: bool,
+    /// The search asked only devices with an ID in this range.
+    pub instances: Option<(u32, u32)>,
 }
 
 impl Context {
     pub fn new(sweep: Sweep, adapter: &Adapter, port_unavailable: Option<String>) -> Self {
         Self {
+            instances: None,
             sweep,
             link_local: adapter.ip.is_link_local(),
             port_unavailable,
@@ -93,6 +96,16 @@ pub enum Note {
     },
     NoAnswerAtAddress {
         address: String,
+    },
+    NoAnswerInIdRange {
+        id_from: u32,
+        id_to: u32,
+    },
+    /// What the search asked, when it only adds to the site: devices not asked stay listed.
+    SearchAdds {
+        ids: Option<(u32, u32)>,
+        network: Option<u16>,
+        address: Option<String>,
     },
     NoneIdentified,
     BroadcastBlocked {
@@ -163,6 +176,30 @@ impl fmt::Display for Note {
                 "Nothing answered at {address}, neither to Who-Is nor when asked directly. Check \
                  the address and port, and that the device or router there is on."
             ),
+            Note::NoAnswerInIdRange { id_from, id_to } => write!(
+                f,
+                "No device with an ID from {id_from} to {id_to} answered. The devices found \
+                 before stay in the list."
+            ),
+            Note::SearchAdds {
+                ids,
+                network,
+                address,
+            } => write!(
+                f,
+                "Search narrowed to {}: its result is added to the list, so devices that \
+                 are gone do not drop out. Search again with all narrowing fields empty to \
+                 start anew.",
+                [
+                    ids.map(|(from, to)| format!("IDs {from}–{to}")),
+                    network.map(|network| format!("network {network}")),
+                    address.clone(),
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(", ")
+            ),
             Note::NoneIdentified => write!(
                 f,
                 "No device could be identified, but some addresses answered (see below)."
@@ -232,7 +269,7 @@ pub fn notes(report: &ScanReport, context: &Context) -> Vec<Note> {
     let answered_who_is = report.devices.iter().filter(|d| d.answered_who_is).count();
     let direct = report.devices.len() - answered_who_is;
     if report.devices.is_empty() {
-        notes.push(nothing_found(context.sweep, report.refused.is_empty()));
+        notes.push(nothing_found(context, report.refused.is_empty()));
     } else if let Sweep::OneAddress(_) = context.sweep {
         // no broadcast was sent, so there is nothing to say about broadcast answers
     } else if answered_who_is == 0 && context.virtual_adapter {
@@ -295,11 +332,15 @@ pub fn port_note(reason: &str) -> Note {
     }
 }
 
-fn nothing_found(sweep: Sweep, nothing_refused: bool) -> Note {
+fn nothing_found(context: &Context, nothing_refused: bool) -> Note {
     if !nothing_refused {
         return Note::NoneIdentified;
     }
-    match sweep {
+    let one_place = matches!(context.sweep, Sweep::OneNetwork(_) | Sweep::OneAddress(_));
+    if let (Some((id_from, id_to)), false) = (context.instances, one_place) {
+        return Note::NoAnswerInIdRange { id_from, id_to };
+    }
+    match context.sweep {
         Sweep::Done => Note::NoAnswer,
         Sweep::Disabled => Note::NoAnswerSweepDisabled,
         Sweep::SubnetTooLarge { .. } => Note::NoAnswerSubnetTooLarge,
@@ -333,6 +374,7 @@ mod tests {
             link_local: false,
             port_unavailable: None,
             virtual_adapter: false,
+            instances: None,
         }
     }
 
@@ -418,6 +460,29 @@ mod tests {
         assert_eq!(
             notes(&ScanReport::default(), &context)[0],
             Note::NoAnswerOnNetwork { network: 36 }
+        );
+    }
+
+    #[test]
+    fn nothing_found_in_an_id_range_names_the_range_and_says_the_others_stay() {
+        let context = Context {
+            instances: Some((18, 19)),
+            ..context()
+        };
+        assert_eq!(
+            notes(&ScanReport::default(), &context),
+            vec![Note::NoAnswerInIdRange {
+                id_from: 18,
+                id_to: 19
+            }]
+        );
+        let on_network = Context {
+            sweep: Sweep::OneNetwork(36),
+            ..context
+        };
+        assert_eq!(
+            notes(&ScanReport::default(), &on_network),
+            vec![Note::NoAnswerOnNetwork { network: 36 }]
         );
     }
 

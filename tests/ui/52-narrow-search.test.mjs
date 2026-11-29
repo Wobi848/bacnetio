@@ -71,8 +71,13 @@ export default {
     await searchIds(page, "4194000");
     assert.deepEqual(await searched(page, api), both);
     assert.equal(await page.$$eval(".row[data-device]", (rows) => rows.length), 2);
+    // the result says that the list is added to, and why nothing new appeared
+    const strips = await page.textContent(".strips");
+    assert.match(strips, /Search narrowed to IDs 4194000–4194000: its result is added to the list/);
+    assert.match(strips, /No device with an ID from 4194000 to 4194000 answered/);
 
     await page.click("#search-settings");
+    assert.match(await page.textContent(".search-settings"), /Leave all narrowing fields empty to search anew/);
     await page.fill("#id-from", "");
     await page.fill("#id-to", "");
     await page.fill("#narrow-address", "");

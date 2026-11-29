@@ -391,11 +391,34 @@ async fn a_search_of_an_id_range_adds_to_the_site() {
             (3705, "05".to_string()),
         ]
     );
+    assert_eq!(codes(&ranged)[0], "search_adds");
+    assert_eq!(ranged["notes"][0]["ids"], serde_json::json!([3618, 3619]));
+    // nobody in the range answers: the note says so and that the devices found before stay
+    let nobody = search(
+        &state,
+        &format!(r#"{{{network},"id_from":4000000,"id_to":4000001,"object_lists":false}}"#),
+    )
+    .await;
+    assert_eq!(
+        &codes(&nobody)[..2],
+        ["search_adds", "no_answer_in_id_range"]
+    );
+    assert_eq!(listed(&nobody), listed(&ranged));
     let everything = search(&state, &format!("{{{network}}}")).await;
     assert_eq!(
         listed(&everything),
         vec![(3618, "1C".to_string()), (3705, "06".to_string())]
     );
+    assert!(!codes(&everything).contains(&"search_adds"), "{everything}");
+}
+
+fn codes(scan: &Value) -> Vec<&str> {
+    scan["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| note["code"].as_str().unwrap())
+        .collect()
 }
 
 #[tokio::test]
