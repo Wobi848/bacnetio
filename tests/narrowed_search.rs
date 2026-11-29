@@ -405,8 +405,6 @@ async fn a_search_of_one_network_adds_to_the_site() {
     );
 }
 
-/// The maintainer's decision of 28 November: a search of a device ID range adds to the site like
-/// the other narrowings; a search of everything replaces the list.
 /// A search of a list of networks adds to the site as the search of one network does.
 #[tokio::test]
 async fn a_search_of_several_networks_adds_to_the_site() {
@@ -443,6 +441,8 @@ async fn a_search_of_several_networks_adds_to_the_site() {
     assert_eq!(both["notes"][0]["network"], "36, 37");
 }
 
+/// The maintainer's decision of 28 November: a search of a device ID range adds to the site like
+/// the other narrowings; a search of everything replaces the list.
 #[tokio::test]
 async fn a_search_of_an_id_range_adds_to_the_site() {
     let router = simulated_router(48639, trunks()).await;

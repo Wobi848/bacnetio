@@ -26,8 +26,8 @@ minimised to the taskbar once the window shows the page. Further flags: `--web-p
 
 The interface follows mbusio's: a sidebar with the adapter, the search settings and the areas and a
 search across the site, a page head with the one next step, a tree, table and details side by side,
-a status bar, light and dark theme, the system's language (English or German), keys `1`–`6`, `/`,
-`?` (help), arrows.
+a status bar, light and dark theme, the system's language (English, German, French, Italian or
+Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
 
 - **Workspace**: the tree of the site beside the table of what is chosen in it, and its details. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
@@ -40,7 +40,8 @@ a status bar, light and dark theme, the system's language (English or German), k
   are updated, the others stay; a line above the list says so, and a search with all narrowing fields empty
   searches anew and drops devices that are gone. Device IDs, networks and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
-  time. Each device's object count shows from the search on. A device the search does not reach
+  time. Each device's object count shows once its list is read: from the search with the switch on, else when
+  the device is opened. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
   take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
   *Send one ReadProperty* in the details reads one property of one object, by default the device's
