@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, open, openDevice, readListsInSearch, searchInUi, showSite } from "./helpers.mjs";
 
 const rowNames = (page) => page.$$eval(".row[data-point] .name", (cells) => cells.map((cell) => cell.textContent));
 
@@ -9,6 +9,7 @@ export default {
     await open(page, base, { area: "overview" });
     assert.equal(await page.evaluate(() => location.hash), "#/overview");
     assert.equal(await page.textContent("#next"), "Find devices");
+    await readListsInSearch(page);
     await searchInUi(page);
     const devices = await page.$$eval(".node[data-act=tree-device] .label", (cells) => cells.map((cell) => cell.textContent));
     assert.deepEqual(devices.sort(), ["AHU-01", "DDC4000_#21"]);

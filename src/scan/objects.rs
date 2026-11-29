@@ -4,7 +4,7 @@
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::{Device, ObjectList};
-use crate::address::Link;
+use crate::address::{Address, Link};
 use crate::connection::Client;
 use crate::limits::{self, Limits};
 use crate::object_list::{self, Pace, Partial};
@@ -67,16 +67,31 @@ impl ObjectList {
     }
 }
 
-/// Small requests for a device on MS/TP: bacnetio on the trunk itself, or the device behind a
-/// router on an MS/TP network, told by its one-octet MAC. At 9600 baud a long answer runs into the
-/// timeout before it could fail, so the list is asked for entry by entry from the start.
-pub fn pace_of(device: &Device) -> Pace {
-    let routed_mstp = device
+/// The MS/TP bus a device's requests go over: the trunk bacnetio is on, or the one behind a router.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Bus {
+    Trunk,
+    /// Behind this router, told by the device's one-octet MAC.
+    Router(Address),
+}
+
+/// The MS/TP bus of a device, none on BACnet/IP.
+pub fn mstp_bus(device: &Device) -> Option<Bus> {
+    if device.address.link() == Link::Mstp {
+        return Some(Bus::Trunk);
+    }
+    device
         .remote
         .as_ref()
-        .is_some_and(|remote| remote.mac.len() == MSTP_MAC_LENGTH);
+        .filter(|remote| remote.mac.len() == MSTP_MAC_LENGTH)
+        .map(|_| Bus::Router(device.address))
+}
+
+/// Small requests for a device on MS/TP. At 9600 baud a long answer runs into the timeout before
+/// it could fail, so the list is asked for entry by entry from the start.
+pub fn pace_of(device: &Device) -> Pace {
     Pace {
-        small: device.address.link() == Link::Mstp || routed_mstp,
+        small: mstp_bus(device).is_some(),
         ..Pace::default()
     }
 }
@@ -106,7 +121,6 @@ pub async fn read_object_list(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::address::Address;
     use crate::scan::{Details, RemoteStation};
     use bacnet_types::enums::ObjectType;
     use bacnet_types::primitives::ObjectIdentifier;
@@ -130,6 +144,28 @@ mod tests {
         assert!(pace_of(&device(router, behind(vec![18]))).small);
         assert!(!pace_of(&device(router, behind(vec![10, 0, 1, 5, 0xBA, 0xC0]))).small);
         assert!(!pace_of(&device(router, None)).small);
+    }
+
+    #[test]
+    fn devices_share_a_bus_on_the_trunk_and_behind_the_same_router() {
+        let router: Address = "10.0.0.1:47808".parse().unwrap();
+        let other: Address = "10.0.0.2:47808".parse().unwrap();
+        let behind = |mac: Vec<u8>| Some(RemoteStation { network: 36, mac });
+        assert_eq!(mstp_bus(&device(Address::Mstp(18), None)), Some(Bus::Trunk));
+        assert_eq!(mstp_bus(&device(Address::Mstp(19), None)), Some(Bus::Trunk));
+        assert_eq!(
+            mstp_bus(&device(router, behind(vec![18]))),
+            Some(Bus::Router(router))
+        );
+        assert_ne!(
+            mstp_bus(&device(router, behind(vec![18]))),
+            mstp_bus(&device(other, behind(vec![18])))
+        );
+        assert_eq!(
+            mstp_bus(&device(router, behind(vec![10, 0, 1, 5, 0xBA, 0xC0]))),
+            None
+        );
+        assert_eq!(mstp_bus(&device(router, None)), None);
     }
 
     #[test]

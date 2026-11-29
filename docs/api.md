@@ -1,7 +1,8 @@
 # bacnetio HTTP API
 
 `bacnetio` without a command starts a local web server on `http://127.0.0.1:8081/` (next free
-port if taken, `--web-port` to choose) and opens the browser. The server serves the user interface
+port if taken, `--web-port` to choose) and opens the page in a window of its own (a tab with
+`--tab`, nothing with `--no-browser`). The server serves the user interface
 from `web/` and this JSON API under `/api/`.
 
 - Only `127.0.0.1` is served, because the API can write to the plant. There is no CORS: the UI
@@ -84,9 +85,9 @@ permission: the text says what to do) or bacnetio is on that trunk already.
 
 `POST /api/mstp/search` `{ "port": "/dev/ttyACM0", "baud": 38400, "station": 9 }`: joins the trunk
 as that station and searches it like `POST /api/scan` (Who-Is; no sweep, no BBMD); the progress
-and the result come from `GET /api/scan`. It takes `id_from`, `id_to`, `network` and `object_lists`
-as `POST /api/scan` does, checked the same way; on a slow trunk `"object_lists": false` ends the
-search after the names. bacnetio first waits until a master has taken it into the
+and the result come from `GET /api/scan`. It takes `id_from`, `id_to`, `network`, `networks` and
+`object_lists` as `POST /api/scan` does, checked the same way; without `"object_lists": true` the
+search ends after the names. bacnetio first waits until a master has taken it into the
 token ring. `202` when the search runs. `409` before listening to that port, at another speed than
 the one heard, or at an address that answered while listening: joining a trunk takes part in its
 timing (`docs/concept-mstp.md`). `502` when no master takes bacnetio into the ring. Joining is
@@ -150,7 +151,7 @@ the failover hub, where the primary did not answer. `link` is `null` on another 
 `POST /api/sc/search` `{ "hub": "wss://hub.example:443/", "failover_hub": null, "remember_key": false }`: connects to the
 hub with the certificates chosen and searches the SC network like `POST /api/scan` (Who-Is through
 the hub; no sweep, no BBMD); the progress and the result come from `GET /api/scan`. It takes
-`id_from`, `id_to`, `network` and `object_lists` as `POST /api/scan` does. `202` when the
+`id_from`, `id_to`, `network`, `networks` and `object_lists` as `POST /api/scan` does. `202` when the
 search runs. `400` for an address that is no `wss://` URL, `409` while a line is missing, `502` when
 the hub cannot be reached, with the reason in words (no hub answers, the hub's certificate is not
 from the CA chosen or made out to another name, the hub refuses bacnetio's certificate). The files
@@ -188,17 +189,19 @@ it as `sc:22:00:00:00:00:01`.
   `400` for an ID above 4194302 or `id_from` above `id_to`
 - `sweep`: also ask every address of the subnet directly (finds devices behind a firewall that
   drops broadcast answers); default `true`
-- `network`: only this network number, 1 to 65534: the Who-Is is a broadcast to that network
-  (DNET), so only the devices on it behind a router answer; no sweep. `400` for another number
+- `networks`: only these network numbers, a list such as `[166, 170, 171]`, each 1 to 65534, at
+  most 64 different ones: a Who-Is goes to each network (DNET), one after another, so only the
+  devices on them behind a router answer; no sweep. `400` for another number or more than 64
+- `network`: one network number, as `"networks": [number]`; `400` together with `networks`
 - `address`: only this IP or IP:PORT, instead of the broadcast and the sweep: a directed Who-Is and
   a direct question to that address. When a router answers Who-Is-Router-To-Network there, the
   Who-Is also goes to each of its networks, and only the devices behind that router are listed.
-  `400` with `network` as well
-- `object_lists`: read each device's object list during the search; default `true`. With `false`
-  the search ends after the names, `objects` stays empty, and each list is read when its device is
-  opened
+  `400` with `network` or `networks` as well
+- `object_lists`: read each device's object list during the search; default `false`: the search
+  ends after the names, `objects` stays empty (`read` 0, `done` false, no `error`), and each list
+  is read when its device is opened. With `true` the search waits for every list
 
-A search with `id_from`, `id_to`, `network` or `address` adds to the site of the same network
+A search with `id_from`, `id_to`, `network`, `networks` or `address` adds to the site of the same network
 searched before (`subnet`, `BBMD …` or the adapter; the trunk or hub for `POST /api/mstp/search`
 and `POST /api/sc/search`): the devices it finds are updated, the others stay as they were,
 with the points read of them. A device counts as the same by its ID. Routers and refused addresses
@@ -273,10 +276,10 @@ now.
   its values (e.g. `direct`, `addresses`) and `text`, the English sentence. A UI in another
   language translates by `code` and falls back to `text`. Codes: `link_local`, `port_in_use`
   (`reason`), `subnet_too_large` (`prefix_len`, `max_prefix_len`), `no_answer`,
-  `no_answer_sweep_disabled`, `no_answer_subnet_too_large`, `no_answer_on_network` (`network`: a
-  search of one network found nothing), `no_answer_in_id_range` (`id_from`, `id_to`: a search
+  `no_answer_sweep_disabled`, `no_answer_subnet_too_large`, `no_answer_on_network` (`network`: the
+  networks searched as text, such as `166, 170–175`; a search of networks found nothing), `no_answer_in_id_range` (`id_from`, `id_to`: a search
   of a device ID range found nothing; the devices found before stay), `search_adds` (`ids`,
-  `network`, `address`: first note of every search that adds to the site, see below),
+  `network`, the networks as text like `166, 170–175`, `address`: first note of every search that adds to the site, see below),
   `no_answer_at_address` (`address`: a search of one
   address found nothing; that search sends no broadcast, so it gives no `broadcast_blocked`,
   `broadcast_not_passed` or `some_only_direct`), `none_identified`, `broadcast_blocked`
@@ -558,7 +561,8 @@ request for entries, for a slow bus. On MS/TP it starts small, as in the search.
 out of range, `404` for a device not in the last search (so also before any search), `409` while a
 search runs or the device is being read (`POST /api/devices/{instance}/read`). While a scan runs, a
 reading of the same device and a new search answer `409` as well: the search would replace the
-devices the scan writes into. Answers like
+devices the scan writes into. During a run of `POST /api/object-lists` it starts a scan of its own
+when the run has not reached the device yet; the run then skips that device. Answers like
 `GET /api/devices/{instance}/object-list`, which tells how far it is:
 
 ```json
@@ -576,6 +580,45 @@ devices the scan writes into. Answers like
 `POST /api/devices/{instance}/object-list/stop` stops the scan (`204`). What was read stays, and the
 next scan goes on from there; a complete list that was being read again stays as it was. Opening
 another remembered site stops every scan without writing into the new site.
+
+A stop ends a scan after the request in flight, so its answer is kept; in the pause between two
+requests it ends at once. The list as it ends up is kept with
+the site (`site.json`, and the kept site of that name under `sites/`): how many entries of each type
+it has.
+
+## Object lists of many devices
+
+`POST /api/object-lists` `{ "devices": [2801, 2803], "pause_ms": 500 }` reads the object lists of
+these devices, or of all devices of the site when `devices` is left out, in one run in the
+background (docs/concept-search-stages.md section 2.2). Each list is read as by
+`POST /api/devices/{instance}/object-list`, with the same `pause_ms`: small on MS/TP, going on
+after the last entry of a list that stopped. A list that is complete already counts as read at once
+and is not asked for again. Eight devices are read at a time over BACnet/IP, and one at a time on
+each MS/TP bus: the trunk bacnetio is on, or behind the same router to MS/TP. `400` for a pause
+out of range or an empty `devices`, `404` for a device not in the site, `409` while a search or
+another run runs, or when the site has no devices. While the run runs, a new search answers `409`.
+Opening a device during the run (`POST /api/devices/{instance}/read`) ends the run's scan of its
+list after the request in flight and reads the rest of the list with the points. Answers like
+`GET /api/object-lists`, which tells how far it is:
+
+```json
+{
+  "state": "running", "total": 20, "ended": 7, "skipped": [2805],
+  "devices": [ { … as in the scan, with "objects": { "read": 37, "total": 118, "done": false, … } … } ]
+}
+```
+
+- `state`: `idle` (no run yet), `running`, `done`, or `stopped` (by `stop`)
+- `ended` of `total` devices: lists that are complete, failed or stopped in this run, and those that
+  were complete before it
+- `skipped`: the device instances whose list was being read on its own or with a reading of the
+  device when the run reached it; they do not count in `ended`
+- `devices`: the devices of the run as the device list shows them now; each list read also lands
+  in the `devices` of `GET /api/scan` and in the site
+
+`POST /api/object-lists/stop` stops the run (`204`): no further list starts, and each running one
+ends after its request in flight, or at once in a pause. What was read stays; the next run goes on where each list
+stopped. Opening another remembered site stops the run without writing into the new site.
 
 ## Waiting for one device
 

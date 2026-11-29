@@ -2,8 +2,8 @@
 
 Status: **approved** on 29 November 2026 with the recommendations of section 8, branch
 `search-stages`. Builds on the narrowed search (`guardian/narrow-search`) and the object list scan
-per device (`object-list-scan`) of docs/concept.md section 13 item 4. Both are being built on
-`slow-devices`.
+per device (`object-list-scan`) of docs/concept.md section 13 item 4, both merged (#87). Steps 1
+and 2 of section 6 are built (`search-default`, `read-all-lists`).
 
 ## 1. Why
 
@@ -55,7 +55,8 @@ Above the device list, next to the search:
 ```
 
 - *Read object lists* reads the lists of all devices, or of the selected ones (the selection of
-  concept-design-2.md section 3.1; until that is built, all devices or the open device only).
+  concept-design-2.md section 3.1; until that is built, all devices or the open device only: the
+  menu says *Of the chosen device: NAME*, see section 6).
 - It runs in the background. The status bar shows *Object lists 7 of 20*; the column *Objects* of
   each device counts up (`37 / 118`).
 - It uses the object list scan per device of the task `object-list-scan` for each device: the
@@ -123,10 +124,15 @@ docs/concept.md section 3.3 gets these rows when they are built.
 
 After the tasks of section 13 item 4 on `slow-devices` are merged:
 
-1. **search-default:** the switch off by default, *not read* instead of offline, the networks
+1. **search-default (built):** the switch off by default, *not read* instead of offline, the networks
    list (server, UI, command line).
-2. **read-all-lists:** *Read object lists* over all or the selected devices, with progress, stop
-   and resume, on top of the object list scan per device.
+2. **read-all-lists (built):** *Read object lists* over all or the selected devices, with progress, stop
+   and resume, on top of the object list scan per device. Until the selection of concept-design-2.md
+   exists, the second choice is *Of the chosen device* (the one whose details are shown). The
+   command sits in the bar above the device list, as *Read object lists …* beside *Export …*; the
+   status bar says *Object lists 7 of 20*. Lists already complete count as read and are not asked
+   for again; a list already being read on its own is skipped and counted as skipped. The pause
+   between requests is set in the menu, shared with *Object list* in the device details.
 
 ## 7. Calls made in the conversation (the maintainer: "mach nach deinen Empfehlungen")
 
@@ -137,10 +143,8 @@ After the tasks of section 13 item 4 on `slow-devices` are merged:
 
 ## 8. Open
 
-Nothing open for the maintainer.
+Nothing open for the maintainer. The two points left to the builder are decided (section 6): the
+command sits in the bar above the device list, and the status bar says *Object lists 7 of 20*.
 
-Left to the builder:
-
-- whether *Read object lists* sits in the list bar or under *More …* until concept-design-2.md
-  step 2 moves the commands into the title bar,
-- the wording of the status bar.
+Left for later: *Stop* of a whole run does not yet say *Stopping …* while the requests in flight
+end; the stop of one device's list does.

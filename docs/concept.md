@@ -82,7 +82,7 @@ follows mbusio's interface, which the maintainer sets as the standard: `~/Coding
 
 - **Sidebar:** one card with the site as a select field (its name, or its network while it has
   none; the known sites and *All sites …*), below it the network once and the state of the search,
-  beside them *Search settings* (adapter, plant subnet, BBMD, port, ID range, network number,
+  beside them *Search settings* (adapter, plant subnet, BBMD, port, ID range, networks,
   one address, object lists during the search, timeout and retries); then the search
   across the site, the areas, Settings at the bottom. Dark in both themes.
 - **Overview:** what the network and the open device look like, with the next step.
@@ -106,10 +106,14 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Choose the network adapter | sidebar, *Search settings*: the adapter by name and address; an empty device list offers it too | `ui/14-details`, `ui/33-adapters`, `interfaces.rs` |
 | Search: Who-Is and every address asked directly, at the same time | workspace, next step; while values are held a tool beside it, on a phone in the toolbar | `ui/01-search`, `ui/03-write`, `scan.rs` |
 | Devices appear while the search runs, names read at once | table of the site | `scan.rs` (`devices_show_while_the_scan_runs`) |
-| Object lists read during the search, count and progress per device | table of the site, *Objects*; tree | `ui/01-search`, `ui/16-requests`, `scan.rs` (`reads_every_object_list_during_the_search_when_asked`) |
+| Search for devices: Who-Is, sweep, names, vendors, models, networks and routers, then it stops; no object lists by default | table of the site | `narrowed_search.rs` (`a_search_ends_without_the_object_lists_unless_asked`), `ui/52-narrow-search` |
+| Object lists read during the search, count and progress per device: switch *Read the object lists during the search*, off by default; a stored on from the earlier default does not count | table of the site, *Objects*; tree; *Search settings* | `ui/01-search`, `ui/16-requests`, `ui/52-narrow-search`, `scan.rs` (`reads_every_object_list_during_the_search_when_asked`), `web/narrowing.test.js` |
+| A list not read by the search shows *not read* in *Objects* and is not offline, neither in the tree nor in the problems | table of the site, *Objects*; tree; *Site problems* | `ui/52-narrow-search`, `web/narrowing.test.js` |
+| Read the object lists of all devices or of the chosen one after the search, in the background: 8 at a time over BACnet/IP, one at a time on each MS/TP bus; progress in the status bar and in *Objects*; stop after the requests in flight; the next run goes on where each list stopped; kept with the site | table of the site, *Read object lists …*; status bar | `list_runs.rs` (`one_run_reads_every_list_and_the_site_keeps_them`, `behind_one_mstp_router_one_list_is_read_at_a_time`, `a_stopped_run_goes_on_where_each_list_stopped`, `a_stop_keeps_the_answer_of_the_request_in_flight`), `ui/55-read-object-lists` |
+| Opening a device while the run reads its list reads the list first, from where the run got to | table of the site | `list_runs.rs` (`a_device_opened_during_the_run_reads_its_list_first`) |
 | Plant subnet (VPN), BBMD, port, device ID range (BACnet/IP) | sidebar, *Search settings* | `ui/04-reload`, `bbmd.rs`, `scan.rs` (range) |
 | Timeout and retries for every search and per device, kept with the site | sidebar, *Search settings*; device details, *Waiting for answers* | `ui/52-timeouts`, `read.rs` (`a_slow_device_is_read_with_a_longer_timeout_of_its_own`, retries), `web/waiting.test.js` |
-| Narrowed search: one network number, one IP or router, a device ID range, without object lists; it adds to the site | sidebar, *Search settings*; the strip above the list | `ui/52-narrow-search`, `narrowed_search.rs` |
+| Narrowed search: networks (numbers and ranges such as `166, 170-175`, up to 64, one Who-Is each; `network` with one number stays), one IP or router, a device ID range; it adds to the site | sidebar, *Search settings*, *Only networks*; the strip above the list | `ui/52-narrow-search`, `narrowed_search.rs` (`two_networks_reach_only_the_devices_on_them`, `a_search_of_several_networks_adds_to_the_site`, `a_narrowed_search_is_checked_before_it_starts`), `web/narrowing.test.js` |
 | Choose BACnet/IP or MS/TP (RS-485) | sidebar, *Search settings*, first row (not on Android) | `ui/37-mstp` |
 | Serial ports, USB adapters first with their name | *Search settings* with MS/TP | `mstp.rs` (`usb_adapters_come_first`), `ui/37-mstp`, `api.rs` |
 | Listen to an MS/TP trunk without sending: speed, stations, a free address | *Search settings* with MS/TP, *Listen to the trunk* | `tests/mstp.rs`, `mstp.rs`, `ui/37-mstp` |
@@ -135,14 +139,13 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Set the device clock to this computer's time, logged | device details, behind the unlock | `ui/09-device`, `storage.rs` |
 | Read all points, with fallbacks (object list in parts, no RPM), sized to the device's limits, in the background with progress | table of a device | `read.rs`, `fallback.rs`, `limits.rs`, `ui/02-points` |
 | Request log of a reading | device details, *Show request log* | `ui/16-requests`, `read.rs` |
-| Object list of one device on its own: progress, pause, stop, go on after the last entry, read again | device details, *Object list* | `ui/53-object-list-scan`, `object_list_scan.rs`, `web/list-scan.test.js` |
 | Send one ReadProperty by hand: answer, refusal or none, time taken | device details, *Send one ReadProperty* | `ui/53-read-one-property`, `api.rs` (`one_read_property_by_hand_says_what_the_device_did`), `web/single-read.test.js` |
 | Hint for a device that answers the search but not requests: longer timeout, smaller requests, the router | device details, *Site problems* | `ui/54-no-answer-hint`, `web/no-answer.test.js`, `object_list_scan.rs`, `details.rs` |
 | Group points by module (path names) or kind; plant parts and types in the tree | table of a device, tree | `ui/02-points`, `web/ui.test.js` |
 | Plant view from the device's own Structured View objects (type 29, Subordinate_List), nested, with what no view holds; names group where a device has none | tree, table of a device | `ui/23-plant`, `web/ui.test.js`, `tests/structure.rs`, `structure.rs` (decoding) |
 | Search points; filter faults, overrides, changes, object type | table of a device, toolbar | `ui/02-points`, `ui/18-sort-filter`, `web/ui.test.js` |
 | Object list with description and ID in columns of their own, search marked | table of a device | `ui/25-object-list` |
-| Object list of one device read on its own: progress, pause between requests, stop, continue after the last entry; a complete list stays while it is read again; small from the start on MS/TP | device details | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
+| Object list of one device read on its own: progress, pause between requests, stop (after the request in flight), continue after the last entry, read again; a complete list stays while it is read again; small from the start on MS/TP | device details, *Object list* | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
 | Live values in the list, only for the rows on screen | table of a device, *Live values* | `ui/25-object-list` |
 | Tree by type or by plant, remembered | above the tree | `ui/12-workspace`, `ui/23-plant` |
 | Open or close all groups | table of a device, *More …* | `ui/25-object-list` |
@@ -183,7 +186,10 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Last search and points read stay after a restart, marked as remembered | devices, data points | `ui/17-site-memory`, `site.rs` (test) |
 | Only pages of this bacnetio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
 | Layout: nothing clipped in any language, width or theme | every page | `ui/27-layout` |
-| Command line: `scan` (also narrowed: `--network`, `--address`, `--range`), `read`, `write`, `release`, `interfaces` | terminal | `scan.rs`, `scan_narrowed.rs`, `read.rs`, `write.rs` |
+| Command line: `scan` (also narrowed: `--network` with a list such as `166,170-175`, `--address`, `--range`), `read`, `write`, `release`, `interfaces` | terminal | `scan.rs`, `scan_narrowed.rs` (`the_command_line_takes_a_list_of_networks`), `read.rs`, `write.rs` |
+| The start opens the interface in a window of its own (Edge, Chrome, Chromium), else in the default browser; a second start opens the running one the same way ([concept-app-window.md](concept-app-window.md)) | start without a command | `server/window.rs`, `running.rs`; the Windows window by hand |
+| `--tab`: a tab in the default browser; `--no-browser`: nothing opens | command line | `main.rs`, `server/window.rs`; every UI test starts with `--no-browser` |
+| Quit by closing the console; on Windows a double-click start minimises it once the window shows the page | console | `server/console.rs` (once, at the first page); minimising by hand on Windows |
 | Warning before a write or release that would not act | point details | `ui/19-priorities` |
 | Problems across the devices read: faults, alarms, overrides, out of service, object lists incomplete or not read; read all devices | *Site problems* | `ui/20-site`, `ui/53-object-list-scan` |
 | Search across the site | sidebar | `ui/20-site` |
@@ -258,7 +264,7 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 
 | Option | For | Against |
 | --- | --- | --- |
-| **Local web server + web UI** (chosen 2026-11-01) | same UI on desktop, from any phone, and in an Android WebView | needs a browser tab on desktop |
+| **Local web server + web UI** (chosen 2026-11-01) | same UI on desktop, from any phone, and in an Android WebView | needs a browser tab on desktop (removed by the app window, [concept-app-window.md](concept-app-window.md)) |
 | Tauri 2 | native window on desktop, also Android | Linux needs WebKitGTK, no access from a phone |
 | egui (native Rust UI) | one binary, no web stack | looks technical, poor on phones, no remote access |
 | Flutter | great mobile UI | second language (Dart) plus FFI to the core |
@@ -554,7 +560,8 @@ Open:
      already does, but without first waiting for the large request to fail.
    - **Narrow the search (built):** a range of device instances (Who-Is with limits), one network number
      (DNET) only, one IP or router; and the search without reading object lists, which are read when a
-     device is opened.
+     device is opened. Since then a list of networks, and the lists off by default
+     ([concept-search-stages.md](concept-search-stages.md)).
    - **Say why (built):** the request log shows how long each request waited, and a device that
      answers Who-Is but not ReadProperty gets a hint: longer timeout, smaller requests.
    - **Send one request by hand (built):** a single ReadProperty (one property of one object, such as the
@@ -600,11 +607,15 @@ Open:
      only by *Read object list again*, without a setting (maintainer, 2026-11-29). A site opened
      from memory keeps the number of entries, not the list, and says so until the list is read; its
      first reading or *Read object list* asks the device for the list.
+   - *Read object lists … (built):* the lists of all devices, or of the chosen one, in the
+     background after the search ([concept-search-stages.md](concept-search-stages.md) section
+     2.2). A run excludes a new search and a reading of its devices the same way; a list already
+     scanned on its own is skipped.
    - *Device ID range:* adds to the site like the other narrowings, instead of replacing the list
      (built). It says above the list what it asked and that the list is added to (note
      `search_adds`), and an empty answer names the range (`no_answer_in_id_range`).
-   - *Command line (built):* `bacnetio scan` gets the same narrowing: `--network`, `--address` and
-     `--range`, checked by the same function as the server; `--no-sweep` and `--subnet` are refused
+   - *Command line (built):* `bacnetio scan` gets the same narrowing: `--network` (since then a list),
+     `--address` and `--range`, checked by the same function as the server; `--no-sweep` and `--subnet` are refused
      with a network or address. `scan` never reads object lists, so it needs no option for that.
    - *Say why (built):* the hint stands in the device's details and in Site problems, for a device
      found by Who-Is whose object list got no answer at all (`objects.silent` of the API, set from

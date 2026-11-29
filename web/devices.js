@@ -14,7 +14,7 @@ import { openSiteOf } from "./sites.js";
 import { singleReadHtml } from "./single-read.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { deviceTimingHtml } from "./waiting.js";
-import { listGap, listGapChip, listScanHtml } from "./list-scan.js";
+import { listGap, listGapChip, listRunMenuHtml, listScanHtml } from "./list-scan.js";
 import { noAnswerHtml } from "./no-answer.js";
 
 const DEVICE_COLUMNS = {
@@ -68,11 +68,12 @@ function toolbar(state, devices, also) {
     <div class="end">
       ${state.selectedDevice !== null ? `<button type="button" class="tonal" data-act="find"${searching ? " disabled" : ""}>${t("searchAgain")}</button>` : headToolHtml(also)}
       ${state.link === "mstp" || state.link === "sc" ? "" : `<span class="menu-host"><button type="button" class="quiet" data-act="locate-menu" aria-expanded="${state.menu === "locate"}">${t("locate.short")}</button>${locateMenu(state)}</span>`}
+      ${devices.length ? listRunMenuHtml(state, devices, deviceName) : ""}
       ${devices.length ? exportMenu(state, searching) : ""}
     </div></div>`;
 }
 
-/** The device's object count, how far the search has read its list, or that opening reads it. */
+/** The device's object count, how far the search has read its list, or that it is not read yet. */
 function objectsCell(device, searching) {
   const objects = device.objects;
   if (!objects) return "";
@@ -80,8 +81,9 @@ function objectsCell(device, searching) {
   if (gap) return listGapChip(gap, objects.error);
   if (objects.done) return String(ownObjects(objects.total));
   if (objects.total) return `${ownObjects(objects.read)} / ${ownObjects(objects.total)}`;
-  // a search without object lists, or a device opened by its address, leaves the list to opening
-  return searching ? "…" : t("dev.objectsOnOpen");
+  // a search without object lists, or a device opened by its address, leaves the list to opening;
+  // the device answered all the same, so this is no warning
+  return searching ? "…" : `<span title="${t("dev.objectsOnOpenHint")}">${t("dev.objectsOnOpen")}</span>`;
 }
 
 function rowHtml(state, device) {

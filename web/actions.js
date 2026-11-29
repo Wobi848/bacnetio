@@ -7,7 +7,7 @@ import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggle
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
 import { toggleLiveList } from "./live-list.js";
-import { scanList, stopList } from "./list-scan-actions.js";
+import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { savePropertyNames, saveTreeView } from "./memory.js";
 import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
@@ -211,6 +211,10 @@ export const actions = {
     else enter(target);
   },
   "export-menu": () => { state.menu = state.menu === "export" ? null : "export"; render(); },
+  "lists-menu": () => { state.menu = state.menu === "lists" ? null : "lists"; render(); },
+  "lists-all": () => readLists(),
+  "lists-chosen": () => readLists([state.selectedDevice]),
+  "lists-stop": () => stopLists(),
   "stop-running": () => stopRunning(),
   "read-all": () => readAllDevices().then((failed) => { if (failed) toast(t("ede.siteFailed", { n: failed }), true); }),
   "choose-priority": (element) => { state.writePriority = Number(element.dataset.priority); render(); },
