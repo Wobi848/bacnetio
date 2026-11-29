@@ -117,7 +117,7 @@ each device repeated in the tree. A desktop program has one navigation, one list
 - **One navigation pane** (dark, as the sidebar today): the site field, the found devices and the
   search across the site at the top; then the devices as a tree (routers and the networks behind
   them, the plant parts of a device under it, problem counts beside it); the areas *Site
-  problems*, *Watch list*, *Recording*, *Held by you* at its foot; *Settings* and *Help* last.
+  problems*, *Watch list*, *Recording*, *Held by you* after the devices; *Settings* and *Help* at its foot.
   The separate tree column goes; the list gains about 210 px.
 - **The list is quiet:** normal weight for names and values; bold only for a point in fault,
   overridden or out of service. Groups are a line of muted text with their count, not grey bars.
@@ -222,7 +222,7 @@ Rows of [concept.md](concept.md) section 3.3 that change place, updated there wh
 | Filter by object type | toolbar, *Object types*; tree type nodes | *Object types ▾* above the list | `ui/18-sort-filter`, `ui/02-points` |
 | Tree by type or by plant, remembered | above the tree | navigation shows devices and plant parts; by type: *Object types ▾* and *More → Grouping …* (group by type) | `ui/12-workspace`, `ui/23-plant`, `ui/43-grouping` |
 | Routers and networks; devices with problem marks | tree column | navigation pane | `ui/12-workspace`, `scan.rs` (routers) |
-| Areas (problems, watch list, recording, held) | sidebar | foot of the navigation pane | `ui/11-keys`, `ui/20-site` |
+| Areas (problems, watch list, recording, held) | sidebar | navigation pane, after the devices; *Settings* and *Help* at its foot | `ui/11-keys`, `ui/20-site` |
 | Choose points and change several | toolbar, *Select* | Ctrl/Shift+click, Ctrl+A; *Change selected …* in details and context menu; phone: *More → Choose several* | `ui/44-change-many`, new test for the keys |
 | Time of the last reading | chip under the views | title bar | `ui/02-points` |
 | Read again, *More …* | toolbar of the list | title bar | `ui/14-details` |

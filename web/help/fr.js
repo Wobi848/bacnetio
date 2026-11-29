@@ -7,7 +7,7 @@ export default {
     intro: "bacnetio envoie un Who-Is et interroge aussi les adresses du réseau une par une, pour trouver même les appareils qui ne répondent pas à un Who-Is.",
     steps: [
       "Raccordez cet ordinateur au réseau de l'installation.",
-      "Ouvrez {btn:side.searchSettings} dans la barre latérale et choisissez l'{btn:adapter.title} qui mène à l'installation.",
+      "Ouvrez {btn:side.searchSettings} dans le volet de navigation et choisissez l'{btn:adapter.title} qui mène à l'installation.",
       "Appuyez sur {btn:searchWithSettings}. Les appareils apparaissent dans la liste au fur et à mesure qu'ils répondent. Leurs listes d'objets sont lues à l'ouverture d'un appareil, ou pour tous les appareils avec {btn:lists.read} ; jusque-là, la colonne indique « non lue ».",
       "Choisissez un appareil : ses informations s'affichent à côté de la liste. {btn:dev.openPoints} lit ses points de données.",
     ],
@@ -90,7 +90,7 @@ export default {
       "Ouvrez {btn:side.searchSettings} et choisissez {btn:link.mstp} sous {btn:link.title}. Choisissez l'adaptateur sous {btn:mstp.port}.",
       "Laissez {btn:mstp.speed} sur {btn:mstp.findSpeed} et appuyez sur {btn:mstp.listen}. bacnetio trouve la vitesse, les stations et une adresse libre pour lui-même.",
       "Appuyez sur {btn:mstp.join}. Les appareils du bus sont lus, écrits et enregistrés comme sur IP.",
-      "Quand vous avez terminé, appuyez sur {btn:mstp.leave} dans la barre latérale : cela libère le port.",
+      "Quand vous avez terminé, appuyez sur {btn:mstp.leave} dans le volet de navigation : cela libère le port.",
     ],
     causes: [
       "Aucun port trouvé : branchez l'adaptateur et appuyez sur {btn:mstp.lookAgain}. Sous Linux, votre utilisateur doit être une fois ajouté au groupe dialout.",
@@ -107,7 +107,7 @@ export default {
       "Pour {btn:sc.line.ca}, {btn:sc.line.own} et {btn:sc.line.key}, appuyez sur {btn:sc.choose} et choisissez le fichier. Un fichier PKCS#12 remplit les trois lignes d'un coup.",
       "Si un fichier a un mot de passe, saisissez-le et appuyez sur {btn:sc.open}. Chaque ligne dit ce que bacnetio a trouvé : valable jusqu'au, expiré, pas de cette CA, ne correspond pas.",
       "Appuyez sur {btn:sc.connect}. Les appareils du réseau SC sont lus, écrits et enregistrés comme sur IP.",
-      "Quand vous avez terminé, appuyez sur {btn:sc.leave} dans la barre latérale.",
+      "Quand vous avez terminé, appuyez sur {btn:sc.leave} dans le volet de navigation.",
     ],
     causes: [
       "Aucun hub ne répond : vérifiez l'adresse et que cet ordinateur atteint le hub (VPN, pare-feu, port).",
@@ -120,8 +120,8 @@ export default {
     title: "Garder un œil sur des valeurs",
     intro: "La liste de suivi montre ensemble des points de plusieurs appareils, avec leurs valeurs en direct.",
     steps: [
-      "Choisissez un point dans l'espace de travail et appuyez sur {btn:act.watch}, ou activez l'œil dans sa ligne de la liste.",
-      "Ouvrez {btn:tab.watch} dans la barre latérale : les valeurs suivent en direct.",
+      "Choisissez un point dans {btn:tab.devices} et appuyez sur {btn:act.watch}, ou activez l'œil dans sa ligne de la liste.",
+      "Ouvrez {btn:tab.watch} dans le volet de navigation : les valeurs suivent en direct.",
       "Choisissez une ligne pour ouvrir le point dans son appareil.",
     ],
     causes: [
@@ -187,7 +187,7 @@ export default {
     title: "Garder et rouvrir des sites",
     intro: "Chaque recherche garde son site : les appareils, ce qui a été lu et le regroupement. Vous le rouvrez plus tard, même sans l'installation, ou le transmettez sous forme de fichier.",
     steps: [
-      "Ouvrez {btn:side.allSites} sous le nom du site dans la barre latérale.",
+      "Ouvrez {btn:side.allSites} sous le nom du site dans le volet de navigation.",
       "{btn:sites.rename} donne à un site votre propre nom ; sans nom, il porte celui du réseau.",
       "{btn:sites.open} affiche à nouveau un site ; {btn:sites.file} l'enregistre, {btn:sites.import} en lit un.",
     ],
@@ -200,7 +200,7 @@ export default {
     intro: "Une extension ajoute un contrôle, un rapport ou une vue, un fichier chacune (….bacnetio-plugin.html). Elle lit ce que bacnetio lit, mais ne peut jamais écrire dans l'installation.",
     steps: [
       "Ouvrez {btn:tab.settings} et, dans {btn:plugins.title}, appuyez sur {btn:plugins.install}. Choisissez le fichier.",
-      "L'extension obtient une page dans la barre latérale et peut marquer des appareils et des points dans les listes.",
+      "L'extension obtient une page dans le volet de navigation et peut marquer des appareils et des points dans les listes.",
       "Désactivez-la ou supprimez-la au même endroit.",
     ],
     causes: [

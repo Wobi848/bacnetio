@@ -80,11 +80,13 @@ follows mbusio's interface, which the maintainer sets as the standard: `~/Coding
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Sidebar:** one card with the site as a select field (its name, or its network while it has
+- **Navigation pane:** one card with the site as a select field (its name, or its network while it has
   none; the known sites and *All sites …*), below it the network once and the state of the search,
   beside them *Search settings* (adapter, plant subnet, BBMD, port, ID range, networks,
   one address, object lists during the search, timeout and retries); then the search
-  across the site, the areas, Settings at the bottom. Dark in both themes.
+  across the site, the devices as a tree, the areas, Settings and Help at the bottom. Dark in both
+  themes. The pages have a title bar of one line (title, facts, commands); the layout as built is in
+  concept-design-2.md and docs/mockup/design-2.html, the diagram above is the one before it.
 - **Overview:** what the network and the open device look like, with the next step.
 - **Devices:** the search runs in place with progress; table of devices, details of the chosen one
   beside it (vendor facts, clock, reference), *Open data points* as the next step.
@@ -210,7 +212,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Change any property with a plain value, logged; the device decides | technical details, after the unlock | `ui/21-tools`, `ui/22-commands`, `storage.rs` |
 | The priority that wins on each point | table of a device, *Read priorities* | `ui/21-tools` |
 | Values reported unasked (unconfirmed COV) count as live | point details | `watch.rs` |
-| Several sites kept, opened again, named, removed, saved to and loaded from a file | the site field in the sidebar (known sites, *All sites …*); a site without a name: *All sites …* opens its name field | `ui/21-tools`, `site.rs`, `site_file.rs` (the file checked) |
+| Several sites kept, opened again, named, removed, saved to and loaded from a file | the site field in the navigation pane (known sites, *All sites …*); a site without a name: *All sites …* opens its name field | `ui/21-tools`, `site.rs`, `site_file.rs` (the file checked) |
 | Android app with the same UI | phone | not automated (concept section 9) |
 
 ## 4. Scope

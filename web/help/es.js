@@ -7,7 +7,7 @@ export default {
     intro: "bacnetio envía un Who-Is y además pregunta a las direcciones de la red una por una, así encuentra también los dispositivos que no responden a un Who-Is.",
     steps: [
       "Conecte este ordenador a la red de la instalación.",
-      "Abra {btn:side.searchSettings} en la barra lateral y elija el {btn:adapter.title} que lleva a la instalación.",
+      "Abra {btn:side.searchSettings} en el panel de navegación y elija el {btn:adapter.title} que lleva a la instalación.",
       "Pulse {btn:searchWithSettings}. Los dispositivos aparecen en la lista a medida que responden. Sus listas de objetos se leen al abrir un dispositivo, o para todos los dispositivos con {btn:lists.read}; hasta entonces la columna indica «no leída».",
       "Elija un dispositivo: sus datos aparecen junto a la lista. {btn:dev.openPoints} lee sus puntos de datos.",
     ],
@@ -90,7 +90,7 @@ export default {
       "Abra {btn:side.searchSettings} y elija {btn:link.mstp} en {btn:link.title}. Elija el adaptador en {btn:mstp.port}.",
       "Deje {btn:mstp.speed} en {btn:mstp.findSpeed} y pulse {btn:mstp.listen}. bacnetio encuentra la velocidad, las estaciones y una dirección libre para sí mismo.",
       "Pulse {btn:mstp.join}. Los dispositivos del bus se leen, se escriben y se registran como en IP.",
-      "Cuando termine, pulse {btn:mstp.leave} en la barra lateral: libera el puerto.",
+      "Cuando termine, pulse {btn:mstp.leave} en el panel de navegación: libera el puerto.",
     ],
     causes: [
       "No se encuentra ningún puerto: enchufe el adaptador y pulse {btn:mstp.lookAgain}. En Linux, su usuario debe estar una vez en el grupo dialout.",
@@ -107,7 +107,7 @@ export default {
       "Para {btn:sc.line.ca}, {btn:sc.line.own} y {btn:sc.line.key}, pulse {btn:sc.choose} y elija el archivo. Un archivo PKCS#12 rellena las tres líneas de una vez.",
       "Si un archivo tiene contraseña, escríbala y pulse {btn:sc.open}. Cada línea dice lo que bacnetio encontró: válido hasta, caducado, no es de esta CA, no corresponde.",
       "Pulse {btn:sc.connect}. Los dispositivos de la red SC se leen, se escriben y se registran como en IP.",
-      "Cuando termine, pulse {btn:sc.leave} en la barra lateral.",
+      "Cuando termine, pulse {btn:sc.leave} en el panel de navegación.",
     ],
     causes: [
       "Ningún hub responde: compruebe la dirección y que este ordenador alcance el hub (VPN, cortafuegos, puerto).",
@@ -120,8 +120,8 @@ export default {
     title: "Vigilar valores",
     intro: "La lista de seguimiento muestra juntos puntos de varios dispositivos, con sus valores en vivo.",
     steps: [
-      "Elija un punto en el área de trabajo y pulse {btn:act.watch}, o active el ojo en su fila de la lista.",
-      "Abra {btn:tab.watch} en la barra lateral: los valores se actualizan en vivo.",
+      "Elija un punto en {btn:tab.devices} y pulse {btn:act.watch}, o active el ojo en su fila de la lista.",
+      "Abra {btn:tab.watch} en el panel de navegación: los valores se actualizan en vivo.",
       "Elija una fila para abrir el punto en su dispositivo.",
     ],
     causes: [
@@ -187,7 +187,7 @@ export default {
     title: "Guardar y abrir instalaciones",
     intro: "Cada búsqueda guarda su instalación: los dispositivos, lo leído y la agrupación. La abre más tarde, también sin la instalación, o la pasa a otros como archivo.",
     steps: [
-      "Abra {btn:side.allSites} bajo el nombre de la instalación en la barra lateral.",
+      "Abra {btn:side.allSites} bajo el nombre de la instalación en el panel de navegación.",
       "{btn:sites.rename} da a una instalación un nombre propio; sin él lleva el nombre de la red.",
       "{btn:sites.open} muestra de nuevo una instalación; {btn:sites.file} la guarda, {btn:sites.import} lee una.",
     ],
@@ -200,7 +200,7 @@ export default {
     intro: "Una extensión añade una comprobación, un informe o una vista, un archivo cada una (….bacnetio-plugin.html). Lee lo que lee bacnetio, pero nunca puede escribir en la instalación.",
     steps: [
       "Abra {btn:tab.settings} y, en {btn:plugins.title}, pulse {btn:plugins.install}. Elija el archivo.",
-      "La extensión recibe una página en la barra lateral y puede marcar dispositivos y puntos en las listas.",
+      "La extensión recibe una página en el panel de navegación y puede marcar dispositivos y puntos en las listas.",
       "Desactívela o elimínela en el mismo lugar.",
     ],
     causes: [

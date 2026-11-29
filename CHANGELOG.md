@@ -14,7 +14,7 @@ All notable changes for users of bacnetio.
   can be grouped by object type under *More → Grouping …* (kept in this browser). The keys 1 to 6 are unchanged.
 - The page head of two lines is a title bar of one line: the title, the facts beside it in muted text (for a device the
   number of points, the time of its last reading, the address, vendor and model) and *Read again* and *More …* on the
-  right. The sentence of explanation left the head of the device list and the point list. Above the point list stand
+  right. The sentence of explanation left the head of the point list and, once searched, of the device list. Above the point list stand
   only its search (*Ctrl+F* focuses it, as `f` does), the views and *Object types ▾*; *Live values* moved into *More …*,
   next to *Device data* (the device's own data in the right column) and *Choose several* (formerly *Select*).
 - The point list is quieter: names and values in normal weight, bold only for a point in fault, overridden or out of
@@ -90,8 +90,8 @@ All notable changes for users of bacnetio.
   stopped while it read the list keeps the entries it added. A site opened from memory says *Remembered with the
   site: 118 entries* in the details instead of *Read completely*, as it keeps the number of entries, not the list.
 
-- Narrower searches for large or slow sites, under *Search settings*: *Only network number* sends the Who-Is to that one
-  network behind a router, *Only this IP or router* asks one address instead of the broadcast and every address (a
+- Narrower searches for large or slow sites, under *Search settings*: *Only networks* sends the Who-Is to the networks behind
+  routers, *Only this IP or router* asks one address instead of the broadcast and every address (a
   router also for the devices behind it), and *Read the object lists during the search* can be switched off, so the
   search ends after the names and each list is read when its device is opened. A search of one network, IP, router or
   device ID range adds to the site's devices: those it finds are updated, the others stay, and stay reachable. A search of one address
@@ -106,14 +106,14 @@ All notable changes for users of bacnetio.
   its password. *Connect to the hub and search* finds the devices on the SC network, shown as `SC 22:00:00:00:00:01`,
   and they are read, written and recorded as on IP. When the hub cannot be reached, bacnetio says why: no hub answers,
   the hub's certificate is not from this CA, the hub refuses bacnetio's certificate. *Leave the SC network* in the
-  sidebar asks first while you hold values. Connecting and leaving are in the log. The files are kept for the next
+  navigation pane asks first while you hold values. Connecting and leaving are in the log. The files are kept for the next
   start; the key only when it came without a password or *Remember the key on this computer* is ticked, readable only
   for you (on Windows encrypted for your user); *Settings → BACnet/SC key* deletes it again. A help guide *Open a
   BACnet/SC plant* in every language. The capture for Wireshark records nothing on SC, as its traffic is encrypted, and
   says so.
 - A simulated BACnet/SC hub with a device and its certificate files (`cargo run --example simulated_sc`).
 - BACnet/SC: an optional *Failover hub*, taken when the first does not answer and left again when it returns. When the
-  connection to the hub drops, bacnetio connects again by itself; the sidebar and the status bar say *connected*,
+  connection to the hub drops, bacnetio connects again by itself; the navigation pane and the status bar say *connected*,
   *connection lost, connecting again* or *on the failover hub*. A site found on SC remembers its hubs and opens with them
   in the search settings.
 

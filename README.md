@@ -29,11 +29,11 @@ site, the devices as a tree and the areas, a title bar of one line with the one 
 a status bar, light and dark theme, the system's language (English, German, French, Italian or
 Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
 
-- **Workspace**: the devices in the navigation pane beside the table of what is chosen in them, and its details. A device's
+- **Devices**: the devices in the navigation pane beside the table of what is chosen in them, and its details. A device's
   title bar names its points, the time of the last reading, address and vendor, with *Read again* and *More …*; the list
   has its search (Ctrl+F), the views and *Object types ▾*, and can be grouped by object type under *More → Grouping …*. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
-  device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. Large or
+  device ID range under *Search settings* in the navigation pane; routers and their networks, diagnosis in plain words. Large or
   slow sites are searched in parts: *Only networks* (numbers and ranges such as `166, 170-175`, up to 64 networks behind
   routers, one Who-Is each) and *Only this IP or router* (on BACnet/IP only). The search finds the devices, their names
   and networks and stops: the column *Objects* says *not read* until a device is opened, which reads its list, and such
@@ -67,13 +67,13 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as
-  on IP. *Leave the trunk* in the sidebar frees the port. On Linux the user must be in the group
+  on IP. *Leave the trunk* in the navigation pane frees the port. On Linux the user must be in the group
   `dialout` once.
 - **BACnet/SC** (every platform): a plant whose devices talk through a hub over TLS, chosen under
   *Search settings*. Enter the hub's address and the site's three files: its CA, bacnetio's
   certificate and its key, as PEM, DER or one PKCS#12 file, each checked in words (valid until,
   not from this CA, key does not match, needs its password). Then the devices on the SC network
-  are read, written and recorded as on IP; *Leave the SC network* in the sidebar ends it. The files
+  are read, written and recorded as on IP; *Leave the SC network* in the navigation pane ends it. The files
   are kept for the next start, the key readable only for you; *Settings* forgets it again.
 - **A device** in the workspace, its points: grouped by plant part where the names are paths (`/21/000/00/00/HZ_Kessel.01/temp`),
   otherwise by kind; search, filters for faults, overrides and changes since a saved reference,
@@ -85,7 +85,7 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
   installing anything; on MS/TP every frame on the trunk.
 - **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
   read, devices whose object list is incomplete or not read, and a search across the site in the
-  sidebar. A device that answered the search but not requests says so, with what to try: a longer
+  navigation pane. A device that answered the search but not requests says so, with what to try: a longer
   timeout, smaller requests, and behind a router that it may not pass directed requests.
 - **Watch list**: points across devices with their values live.
 - **Held by you**: values you still hold, also after a restart, with their unit and priority; every
@@ -96,10 +96,10 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
   list's filter.
 - **Sites**: each site searched is kept, named by you, opened again, saved to and read from a file;
   its points grouped by the paths in their names or by your own pattern.
-- **Help**: guides for the usual tasks in the program, under *Settings* in the sidebar or with the
+- **Help**: guides for the usual tasks in the program, under *Settings* in the navigation pane or with the
   key `?`; each names the buttons as the interface shows them and leads to the first step.
 - **Extensions**: plugins installed from one file each under *Settings → Extensions*; each gets a
-  page in the sidebar and can mark devices and points in the lists. A plugin reads only, it can
+  page in the navigation pane and can mark devices and points in the lists. A plugin reads only, it can
   never write to the plant. Writing a plugin: [docs/plugins.md](docs/plugins.md).
 
 A reload keeps the area, the search result, the open device and the search settings. A changed
@@ -172,7 +172,7 @@ is no option for that; `read` does.
 ### New versions
 
 Once a day bacnetio asks GitHub whether a newer release is out and, if so, shows a link to it in
-the sidebar. GitHub sees the computer's internet address, nothing else; bacnetio never downloads
+the navigation pane. GitHub sees the computer's internet address, nothing else; bacnetio never downloads
 or installs anything by itself. *Settings → Version* switches the check off, and then bacnetio
 does not go online at all. Without internet, as on most plants, nothing is shown.
 

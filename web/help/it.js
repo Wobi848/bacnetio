@@ -7,7 +7,7 @@ export default {
     intro: "bacnetio invia un Who-Is e interroga anche gli indirizzi della rete uno per uno, così trova anche i dispositivi che non rispondono a un Who-Is.",
     steps: [
       "Collegate questo computer alla rete dell'impianto.",
-      "Aprite {btn:side.searchSettings} nella barra laterale e scegliete la {btn:adapter.title} che porta all'impianto.",
+      "Aprite {btn:side.searchSettings} nel riquadro di navigazione e scegliete la {btn:adapter.title} che porta all'impianto.",
       "Premete {btn:searchWithSettings}. I dispositivi compaiono nell'elenco man mano che rispondono. Le loro liste di oggetti vengono lette all'apertura di un dispositivo, o per tutti i dispositivi con {btn:lists.read}; fino ad allora la colonna indica «non letta».",
       "Scegliete un dispositivo: i suoi dati compaiono accanto all'elenco. {btn:dev.openPoints} legge i suoi punti dati.",
     ],
@@ -90,7 +90,7 @@ export default {
       "Aprite {btn:side.searchSettings} e scegliete {btn:link.mstp} in {btn:link.title}. Scegliete l'adattatore in {btn:mstp.port}.",
       "Lasciate {btn:mstp.speed} su {btn:mstp.findSpeed} e premete {btn:mstp.listen}. bacnetio trova la velocità, le stazioni e un indirizzo libero per sé.",
       "Premete {btn:mstp.join}. I dispositivi del bus vengono letti, scritti e registrati come su IP.",
-      "Quando avete finito, premete {btn:mstp.leave} nella barra laterale: libera la porta.",
+      "Quando avete finito, premete {btn:mstp.leave} nel riquadro di navigazione: libera la porta.",
     ],
     causes: [
       "Nessuna porta trovata: inserite l'adattatore e premete {btn:mstp.lookAgain}. Su Linux il vostro utente deve essere aggiunto una volta al gruppo dialout.",
@@ -107,7 +107,7 @@ export default {
       "Per {btn:sc.line.ca}, {btn:sc.line.own} e {btn:sc.line.key} premete {btn:sc.choose} e scegliete il file. Un file PKCS#12 riempie tutte e tre le righe in una volta.",
       "Se un file ha una password, digitatela e premete {btn:sc.open}. Ogni riga dice cosa ha trovato bacnetio: valido fino al, scaduto, non di questa CA, non corrisponde.",
       "Premete {btn:sc.connect}. I dispositivi della rete SC vengono letti, scritti e registrati come su IP.",
-      "Quando avete finito, premete {btn:sc.leave} nella barra laterale.",
+      "Quando avete finito, premete {btn:sc.leave} nel riquadro di navigazione.",
     ],
     causes: [
       "Nessun hub risponde: controllate l'indirizzo e che questo computer raggiunga l'hub (VPN, firewall, porta).",
@@ -120,8 +120,8 @@ export default {
     title: "Tenere d'occhio dei valori",
     intro: "La lista di controllo mostra insieme punti di più dispositivi, con i loro valori in tempo reale.",
     steps: [
-      "Scegliete un punto nell'area di lavoro e premete {btn:act.watch}, oppure attivate l'occhio nella sua riga dell'elenco.",
-      "Aprite {btn:tab.watch} nella barra laterale: i valori si aggiornano in tempo reale.",
+      "Scegliete un punto in {btn:tab.devices} e premete {btn:act.watch}, oppure attivate l'occhio nella sua riga dell'elenco.",
+      "Aprite {btn:tab.watch} nel riquadro di navigazione: i valori si aggiornano in tempo reale.",
       "Scegliete una riga per aprire il punto nel suo dispositivo.",
     ],
     causes: [
@@ -187,7 +187,7 @@ export default {
     title: "Conservare e riaprire impianti",
     intro: "Ogni ricerca conserva il suo impianto: i dispositivi, ciò che è stato letto e il raggruppamento. Lo riaprite più tardi, anche senza l'impianto, o lo passate ad altri come file.",
     steps: [
-      "Aprite {btn:side.allSites} sotto il nome dell'impianto nella barra laterale.",
+      "Aprite {btn:side.allSites} sotto il nome dell'impianto nel riquadro di navigazione.",
       "{btn:sites.rename} dà a un impianto un nome vostro; senza nome prende quello della rete.",
       "{btn:sites.open} mostra di nuovo un impianto; {btn:sites.file} lo salva, {btn:sites.import} ne legge uno.",
     ],
@@ -200,7 +200,7 @@ export default {
     intro: "Un'estensione aggiunge un controllo, un rapporto o una vista, un file ciascuna (….bacnetio-plugin.html). Legge ciò che legge bacnetio, ma non può mai scrivere nell'impianto.",
     steps: [
       "Aprite {btn:tab.settings} e, in {btn:plugins.title}, premete {btn:plugins.install}. Scegliete il file.",
-      "L'estensione ottiene una pagina nella barra laterale e può segnare dispositivi e punti negli elenchi.",
+      "L'estensione ottiene una pagina nel riquadro di navigazione e può segnare dispositivi e punti negli elenchi.",
       "Disattivatela o rimuovetela nello stesso punto.",
     ],
     causes: [

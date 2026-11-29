@@ -7,7 +7,7 @@ export default {
     intro: "bacnetio sends a Who-Is and also asks the addresses of the network one by one, so devices that do not answer a Who-Is are found too.",
     steps: [
       "Connect this computer to the plant's network.",
-      "Open {btn:side.searchSettings} in the sidebar and choose the {btn:adapter.title} that leads to the plant.",
+      "Open {btn:side.searchSettings} in the navigation pane and choose the {btn:adapter.title} that leads to the plant.",
       "Press {btn:searchWithSettings}. The devices appear in the list as they answer. Their object lists are read when a device is opened, or for all devices with {btn:lists.read}; until then the column says “not read”.",
       "Choose a device: its facts stand beside the list. {btn:dev.openPoints} reads its data points.",
     ],
@@ -90,7 +90,7 @@ export default {
       "Open {btn:side.searchSettings} and choose {btn:link.mstp} under {btn:link.title}. Choose the adapter under {btn:mstp.port}.",
       "Leave {btn:mstp.speed} at {btn:mstp.findSpeed} and press {btn:mstp.listen}. bacnetio finds the speed, the stations and a free address for itself.",
       "Press {btn:mstp.join}. The devices on the trunk are read, written and recorded as on IP.",
-      "When you are done, press {btn:mstp.leave} in the sidebar: it frees the port.",
+      "When you are done, press {btn:mstp.leave} in the navigation pane: it frees the port.",
     ],
     causes: [
       "No port found: plug in the adapter and press {btn:mstp.lookAgain}. On Linux your user must be in the group dialout once.",
@@ -107,7 +107,7 @@ export default {
       "For {btn:sc.line.ca}, {btn:sc.line.own} and {btn:sc.line.key}, press {btn:sc.choose} and choose the file. A PKCS#12 file fills all three lines at once.",
       "If a file has a password, type it and press {btn:sc.open}. Each line says what bacnetio found: valid until, expired, not from this CA, does not match.",
       "Press {btn:sc.connect}. The devices on the SC network are read, written and recorded as on IP.",
-      "When you are done, press {btn:sc.leave} in the sidebar.",
+      "When you are done, press {btn:sc.leave} in the navigation pane.",
     ],
     causes: [
       "No hub answers: check the address and that this computer reaches the hub (VPN, firewall, port).",
@@ -120,8 +120,8 @@ export default {
     title: "Keep an eye on values",
     intro: "The watch list shows points of several devices together, with their values live.",
     steps: [
-      "Choose a point in the workspace and press {btn:act.watch}, or switch on the eye in its row of the list.",
-      "Open {btn:tab.watch} in the sidebar: the values follow live.",
+      "Choose a point in {btn:tab.devices} and press {btn:act.watch}, or switch on the eye in its row of the list.",
+      "Open {btn:tab.watch} in the navigation pane: the values follow live.",
       "Choose a row to open the point in its device.",
     ],
     causes: [
@@ -187,7 +187,7 @@ export default {
     title: "Keep and open sites",
     intro: "Every search keeps its site: the devices, what was read and the grouping. You open it again later, also without the plant, or hand it on as a file.",
     steps: [
-      "Open {btn:side.allSites} under the site's name in the sidebar.",
+      "Open {btn:side.allSites} under the site's name in the navigation pane.",
       "{btn:sites.rename} gives a site your own name; without one it is named after the network.",
       "{btn:sites.open} shows a site again; {btn:sites.file} saves it, {btn:sites.import} reads one.",
     ],
@@ -200,7 +200,7 @@ export default {
     intro: "An extension adds a check, a report or a view, one file each (….bacnetio-plugin.html). It reads what bacnetio reads, but it can never write to the plant.",
     steps: [
       "Open {btn:tab.settings} and, in {btn:plugins.title}, press {btn:plugins.install}. Choose the file.",
-      "The extension gets a page in the sidebar and can mark devices and points in the lists.",
+      "The extension gets a page in the navigation pane and can mark devices and points in the lists.",
       "Switch it off or remove it in the same place.",
     ],
     causes: [
