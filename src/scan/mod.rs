@@ -57,6 +57,8 @@ pub struct Details {
     pub model: Option<String>,
     /// Why some details could not be read.
     pub error: Option<String>,
+    /// No request for them got any answer.
+    pub unanswered: bool,
 }
 
 /// A device's object list as far as the search has read it: identifiers only, no names or values.
@@ -73,6 +75,8 @@ pub struct ObjectList {
     pub error: Option<String>,
     /// The entries of a list that stopped part way, for going on where it stopped.
     pub partial: Vec<ObjectIdentifier>,
+    /// It failed without any answer to a request for it.
+    pub silent: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -282,11 +286,13 @@ async fn listen(
             Some(joined) = details.join_next() => {
                 let (instance, found) = joined.expect("details task does not panic");
                 // a device that told nothing about itself would only run into more timeouts
-                let silent = found.error.clone().filter(|_| found.name.is_none());
+                let failed = found.error.clone().filter(|_| found.name.is_none()).map(|reason| {
+                    ObjectList { silent: found.unanswered, ..ObjectList::failed(reason) }
+                });
                 live.details(instance, found);
-                match silent {
+                match failed {
                     _ if !read_lists => {}
-                    Some(reason) => live.object_list(instance, ObjectList::failed(reason)),
+                    Some(list) => live.object_list(instance, list),
                     None => {
                         let (client, permits, listed) =
                             (Arc::clone(client), Arc::clone(&list_permits), listed_sender.clone());

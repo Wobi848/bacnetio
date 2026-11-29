@@ -10,10 +10,11 @@ use bacnet_types::enums::{ObjectType, PropertyIdentifier};
 use bacnet_types::error::{Error, RemoteError};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
-use crate::connection::{Client, decode_value, decode_values, read_value};
+use crate::connection::{Client, ReadError, decode_value, decode_values, read_value};
 use crate::limits::Limits;
 use crate::observe::{Event, Observer, timed};
 use crate::present::value_kind_text;
+use crate::waiting::is_timeout;
 
 /// How the list is asked for: small from the start on slow links, and with a pause between
 /// requests for a bus that cannot take them one after another.
@@ -43,6 +44,8 @@ pub struct Partial {
     pub objects: Vec<ObjectIdentifier>,
     /// It had to be read in parts, which the reading of the points reports.
     pub in_parts: bool,
+    /// The last reading asked for the length of the list and got no answer at all.
+    pub silent: bool,
 }
 
 impl Partial {
@@ -84,6 +87,7 @@ pub async fn read_on(
 ) -> anyhow::Result<()> {
     let device = ObjectIdentifier::new(ObjectType::DEVICE, instance)
         .with_context(|| format!("{instance} is not a valid device ID"))?;
+    list.silent = false;
     if list.is_complete() {
         return Ok(());
     }
@@ -98,7 +102,17 @@ pub async fn read_on(
         if whole_failed.is_some() {
             pace.wait().await;
         }
-        list.count = Some(read_count(client, instance, device, whole_failed, observe).await?);
+        list.count = Some(
+            read_count(
+                client,
+                instance,
+                device,
+                whole_failed,
+                &mut list.silent,
+                observe,
+            )
+            .await?,
+        );
         list.objects.clear();
     }
     let count = list.count.unwrap_or_default();
@@ -127,6 +141,7 @@ fn whole(objects: Vec<ObjectIdentifier>, in_parts: bool) -> Partial {
         count: Some(objects.len() as u32),
         objects,
         in_parts,
+        silent: false,
     }
 }
 
@@ -155,12 +170,13 @@ async fn read_start(
     }
 }
 
-/// The number of entries, from object-list[0].
+/// The number of entries, from object-list[0]; `silent` is set when no answer came.
 async fn read_count(
     client: &Client,
     instance: u32,
     device: ObjectIdentifier,
     whole_failed: Option<String>,
+    silent: &mut bool,
     observe: Observer<'_>,
 ) -> anyhow::Result<u32> {
     let count = timed(
@@ -183,10 +199,15 @@ async fn read_count(
             "the device reports the object count as {}, not as a whole number",
             value_kind_text(&other)
         ),
-        Err(error) => match whole_failed {
-            Some(whole) => bail!("cannot read the object list ({whole}), nor its length ({error})"),
-            None => bail!("cannot read the length of the object list: {error}"),
-        },
+        Err(error) => {
+            *silent = matches!(&error, ReadError::Request(error) if is_timeout(error));
+            match whole_failed {
+                Some(whole) => {
+                    bail!("cannot read the object list ({whole}), nor its length ({error})")
+                }
+                None => bail!("cannot read the length of the object list: {error}"),
+            }
+        }
     }
 }
 

@@ -65,7 +65,8 @@ light and dark theme, the system's language (English or German), keys `1`–`6`,
   installing anything; on MS/TP every frame on the trunk.
 - **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
   read, devices whose object list is incomplete or not read, and a search across the site in the
-  sidebar.
+  sidebar. A device that answered the search but not requests says so, with what to try: a longer
+  timeout, smaller requests, and behind a router that it may not pass directed requests.
 - **Watch list**: points across devices with their values live.
 - **Held by you**: values you still hold, also after a restart, with their unit and priority; every
   write, with the device's reason where it refused, also as CSV; leaving the site with what you

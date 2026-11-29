@@ -157,13 +157,14 @@ pub async fn read_device_observed(
     precedence: &Precedence,
 ) -> anyhow::Result<DeviceReading> {
     let started = Instant::now();
-    let told = limits::read_limits(client, instance).await;
+    let told = limits::ask_limits(client, instance).await;
     observe(Event::Request(Request {
         what: "ReadPropertyMultiple, max-apdu-length-accepted and segmentation-supported".into(),
         took: started.elapsed(),
         failed: told
-            .is_none()
-            .then(|| "not told; assuming 1476 bytes with segmentation".into()),
+            .as_ref()
+            .err()
+            .map(|reason| format!("not told ({reason}); assuming 1476 bytes with segmentation")),
     }));
     let limits = told.unwrap_or(Limits::ASSUMED);
     let mut notes = Vec::new();
@@ -503,6 +504,7 @@ mod tests {
             count: Some(count),
             objects: objects(read),
             in_parts: true,
+            silent: false,
         };
         assert_eq!(known_list_text(&Partial::default()), None);
         assert_eq!(

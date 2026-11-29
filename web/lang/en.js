@@ -272,6 +272,9 @@ export default {
     "list.incomplete": "List incomplete: {read} of {total}", "list.goesOn": "Goes on after entry {read} instead of starting again.", "list.filter": "Object list incomplete",
     "list.kept": "Reading it again did not finish; the complete list read before stays.",
     "list.remembered": "Remembered with the site: {total} entries. bacnetio keeps their number, not the list itself; reading the device or «Read object list» asks the device for it.",
+    // a device that answers the search but not requests
+    "noanswer.hint": "Answers the search, but not requests: the device answered Who-Is, yet its requests ran into the timeout. Try a longer timeout (under «{waiting}» in its details: «{timeout}») and smaller requests: «{scan}» under «{list}» asks for the object list entry by entry.",
+    "noanswer.router": "If the device is behind a router, the router may not pass directed requests (it passes the search, which is a broadcast).",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

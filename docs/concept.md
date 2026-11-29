@@ -129,6 +129,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Set the device clock to this computer's time, logged | device details, behind the unlock | `ui/09-device`, `storage.rs` |
 | Read all points, with fallbacks (object list in parts, no RPM), sized to the device's limits, in the background with progress | table of a device | `read.rs`, `fallback.rs`, `limits.rs`, `ui/02-points` |
 | Request log of a reading | device details, *Show request log* | `ui/16-requests`, `read.rs` |
+| Hint for a device that answers the search but not requests: longer timeout, smaller requests, the router | device details, *Site problems* | `ui/54-no-answer-hint`, `web/no-answer.test.js`, `object_list_scan.rs`, `details.rs` |
 | Group points by module (path names) or kind; plant parts and types in the tree | table of a device, tree | `ui/02-points`, `web/ui.test.js` |
 | Plant view from the device's own Structured View objects (type 29, Subordinate_List), nested, with what no view holds; names group where a device has none | tree, table of a device | `ui/23-plant`, `web/ui.test.js`, `tests/structure.rs`, `structure.rs` (decoding) |
 | Search points; filter faults, overrides, changes, object type | table of a device, toolbar | `ui/02-points`, `ui/18-sort-filter`, `web/ui.test.js` |
@@ -546,8 +547,8 @@ Open:
    - **Narrow the search:** a range of device instances (Who-Is with limits), one network number
      (DNET) only, one IP or router; and the search without reading object lists, which are read when a
      device is opened.
-   - **Say why:** the request log shows how long each request waited, and a device that answers
-     Who-Is but not ReadProperty gets a hint: longer timeout, smaller requests.
+   - **Say why (built):** the request log shows how long each request waited, and a device that
+     answers Who-Is but not ReadProperty gets a hint: longer timeout, smaller requests.
    - **Send one request by hand (built):** a single ReadProperty (one property of one object, such as the
      object name) to a device from its details, with the answer or the error and the time it took,
      to tell a device that does not answer from one that does not take ReadPropertyMultiple. Asked
@@ -595,6 +596,11 @@ Open:
      (planned).
    - *Command line:* `bacnetio scan` gets the same narrowing (network, address, no object lists)
      (planned).
+   - *Say why (built):* the hint stands in the device's details and in Site problems, for a device
+     found by Who-Is whose object list got no answer at all (`objects.silent` of the API, set from
+     the error itself, not from its text). A list that stopped part way has none, and neither has a
+     device only found by asking its address. The request log times every request, also one without
+     an answer, and says why the limits were not read.
    - *Tests:* browser tests of several worktrees at once use the same simulator ports and disturb
      each other; tasks with browser tests run one after another.
 

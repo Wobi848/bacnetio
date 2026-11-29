@@ -99,6 +99,9 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row.problem { grid-template-columns: minmax(110px, 1fr) minmax(160px, 3fr) 120px 200px; cursor: pointer; }
 .row.problem.watch { grid-template-columns: minmax(110px, 1fr) minmax(160px, 3fr) 120px 150px 104px; }
 .row.problem.head { cursor: default; }
+/* the hint makes the row two lines high: with room above and below as the other rows have */
+.row.problem:has(> .no-answer) { padding-block: 8px; }
+.row.problem > .no-answer { grid-column: 1 / -1; margin: 0; }
 .row.problem .chips { flex-wrap: wrap; justify-content: flex-start; align-items: center; }
 .row.problem.watch > button { justify-self: end; }
 /* Held by you (PageHeld): the name first in 600, place and time below in muted; the value right

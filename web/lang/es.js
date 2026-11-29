@@ -260,6 +260,9 @@ export default {
     "list.incomplete": "Lista incompleta: {read} de {total}", "list.goesOn": "Sigue tras la entrada {read} en vez de empezar de nuevo.", "list.filter": "Lista de objetos incompleta",
     "list.kept": "La nueva lectura no terminó; se mantiene la lista completa leída antes.",
     "list.remembered": "Guardada con la instalación: {total} entradas. bacnetio guarda su número, no la lista en sí; leer el dispositivo o «Leer la lista de objetos» la pide al dispositivo.",
+    // a device that answers the search but not requests
+    "noanswer.hint": "Responde a la búsqueda, pero no a las peticiones: el dispositivo respondió a Who-Is, pero sus peticiones agotaron el tiempo. Prueba un tiempo de espera más largo (en sus detalles, bajo «{waiting}»: «{timeout}») y peticiones más pequeñas: «{scan}» bajo «{list}» pide la lista de objetos entrada por entrada.",
+    "noanswer.router": "Si el dispositivo está detrás de un router, puede que el router no reenvíe las peticiones dirigidas (reenvía la búsqueda, que es un broadcast).",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

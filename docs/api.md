@@ -240,7 +240,7 @@ When `done`, the result is added:
     {
       "instance": 1001, "address": "192.168.10.20", "network": null, "mac": null,
       "name": "AHU-01", "vendor": "Siemens", "model": "PXC4", "found_by": "who_is", "error": null,
-      "objects": { "read": 170, "total": 170, "done": true, "error": null }
+      "objects": { "read": 170, "total": 170, "done": true, "error": null, "silent": false }
     }
   ],
   "notes": [{ "code": "broadcast_blocked", "direct": 1, "text": "No device answered the Who-Is broadcast, but 1 answered ..." }],
@@ -263,7 +263,8 @@ now.
 - `objects`: how far its object list is read: `read` of `total` entries, `done` when complete.
   `error` says why it stopped; `read` and `total` then tell how far it got, and the entries read
   are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
-  search is not offline because its list failed. On MS/TP (bacnetio on the trunk, or a device
+  search is not offline because its list failed. `silent` is true when no request for the list got
+  any answer; with `found_by` `who_is` the device answered the search, but not requests. On MS/TP (bacnetio on the trunk, or a device
   behind a router with a one-octet MAC) the list is asked for small from the start:
   object-list[0], then entry by entry.
 - `notes`: diagnosis, worth showing prominently when no device was found. Each note has a `code`,
@@ -335,7 +336,8 @@ partial object list stay with the device, for the next reading or scan to go on 
 another site stops every reading without writing into the new site.
 
 `POST /api/devices/{instance}/read` starts reading the device in the background (unless that
-already runs; `409` while its object list is scanned) and answers like `GET /api/devices/{instance}/read`, which tells how far it is:
+already runs; `409` while its object list is scanned) and answers like
+`GET /api/devices/{instance}/read`, which tells how far it is:
 
 ```json
 {
@@ -353,8 +355,9 @@ already runs; `409` while its object list is scanned) and answers like `GET /api
 - `phase` while running: `limits` (asking the device for its largest answer and segmentation),
   `list` (object list, `listed` of `total`), `values` (`read` of `total`)
 - `requests`: the request log, every request of the reading with its time since the start, its
-  duration and why it failed, and the requests sent by hand (`read-property`; without a reading the
-  time counts from the first of them); the last 500 are kept. Request sizes follow the device's limits.
+  duration (also of a request that got no answer: how long it waited) and why it failed, and the
+  requests sent by hand (`read-property`; without a reading the time counts from the first of them);
+  the last 500 are kept. Request sizes follow the device's limits.
 
 `GET /api/devices/{instance}/points/last` answers the last reading of the device without asking
 it again, with empty `notes`. After a restart it answers the points remembered in `site.json`;

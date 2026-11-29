@@ -90,6 +90,7 @@ async fn a_list_that_stopped_part_way_goes_on_at_its_last_entry() {
     assert!(first.is_err(), "the broken link fails the list");
     assert_eq!(list.count, Some(ENTRIES));
     assert_eq!(list.objects.len(), BEFORE_BREAK);
+    assert!(!list.silent, "it answered before the link broke");
     // small from the start: no request for the whole list, though the limits allow segments
     assert!(
         !asked
@@ -167,6 +168,22 @@ async fn the_search_keeps_a_list_that_stopped_part_way() {
     let known = list.known();
     assert_eq!(known.count, Some(ENTRIES));
     assert_eq!(known.objects, list.partial);
+}
+
+/// A device that answers nothing is told apart from one whose list stopped part way.
+#[tokio::test]
+async fn a_list_without_any_answer_is_marked_silent() {
+    const DEVICE: u32 = 2704;
+    let (_, cut) = common::breaking_link(48_191, 48_190).await;
+    cut.store(true, Ordering::SeqCst);
+    let connection = impatient(48_192, DEVICE, 48_191).await;
+    let (listed, _progress) = tokio::sync::mpsc::unbounded_channel();
+
+    let list = scan::read_object_list(&connection.client, DEVICE, Pace::default(), &listed).await;
+
+    connection.close().await.unwrap();
+    assert!(list.silent, "{:?}", list.error);
+    assert_eq!(list.read, 0);
 }
 
 /// The scan's state and the device as the finished search shows it, once the scan ended.

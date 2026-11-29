@@ -6,6 +6,11 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- A device that answered the search but whose requests run into the timeout gets a hint in its details and in the
+  problems: it answers the search, not requests; try a longer timeout (*Waiting for answers* in its details) and
+  smaller requests (*Read object list*); behind a router, the router may not pass directed requests. The request
+  log now also says why the device's limits were not read (e.g. no answer) and, as for every request, how long it
+  waited.
 - *Send one ReadProperty* in a device's details: one property of one object, by default the device's name, with the
   answer or the refusal, or that none came, and how long it took. It only reads and is in the request log. It tells a
   device that does not answer from one that refuses it or does not take ReadPropertyMultiple.
