@@ -22,10 +22,12 @@ and the console says so. `--tab` always opens a tab in the default browser, `--n
 nothing. A second start opens the running bacnetio again. Closing the window leaves bacnetio
 running; it quits when its console is closed. Started by double click on Windows, the console is
 minimised to the taskbar once the window shows the page. Further flags: `--web-port`, and
-`--data-dir` for the write log, recording backup and references. The interface follows mbusio's: a sidebar with the adapter, the search settings and
-the areas and a search across the site, a page head with the one next step, a tree, table and
-details side by side, a status bar,
-light and dark theme, the system's language (English or German), keys `1`–`6`, `/`, `?` (help), arrows.
+`--data-dir` for the write log, recording backup and references.
+
+The interface follows mbusio's: a sidebar with the adapter, the search settings and the areas and a
+search across the site, a page head with the one next step, a tree, table and details side by side,
+a status bar, light and dark theme, the system's language (English or German), keys `1`–`6`, `/`,
+`?` (help), arrows.
 
 - **Workspace**: the tree of the site beside the table of what is chosen in it, and its details. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a

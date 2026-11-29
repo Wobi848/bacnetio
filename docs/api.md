@@ -1,7 +1,8 @@
 # bacnetio HTTP API
 
 `bacnetio` without a command starts a local web server on `http://127.0.0.1:8081/` (next free
-port if taken, `--web-port` to choose) and opens the browser. The server serves the user interface
+port if taken, `--web-port` to choose) and opens the page in a window of its own (a tab with
+`--tab`, nothing with `--no-browser`). The server serves the user interface
 from `web/` and this JSON API under `/api/`.
 
 - Only `127.0.0.1` is served, because the API can write to the plant. There is no CORS: the UI
