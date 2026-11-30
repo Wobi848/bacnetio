@@ -217,7 +217,7 @@ export default {
     active: "actif", inactive: "inactif", state: "état {n}",
     notRunning: "bacnetio ne tourne plus. Le redémarrer.",
     "rec.add": "Enregistrer cette valeur", "rec.added": "Ajouté à l’enregistrement", "rec.removeHere": "Ne plus enregistrer cette valeur",
-    "rec.emptyTitle": "Rien d’enregistré pour l’instant", "rec.emptyText": "Activez l’interrupteur d’enregistrement d’un point dans la liste des points.",
+    "rec.emptyTitle": "Rien d’enregistré pour l’instant", "rec.emptyText": "Activez l’interrupteur d’enregistrement d’un point dans la liste des points.", "empty.openPoints": "Ouvrir la liste des points",
     "rec.running": "En cours", "rec.stopped": "Arrêté",
     "rec.every": "{seconds} s", "rec.start": "Démarrer l’enregistrement", "rec.stop": "Arrêter l’enregistrement",
     "rec.remove": "Retirer de l’enregistrement",

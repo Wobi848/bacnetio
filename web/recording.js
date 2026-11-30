@@ -144,7 +144,7 @@ export function viewRecording(state) {
       lead,
       next: null,
       // the same frame as the empty watch list and site problems
-      html: `<div class="split single"><section class="listwrap"><div class="rows"><div class="empty"><h2>${t("rec.emptyTitle")}</h2><span>${t("rec.emptyText")}</span></div></div></section></div>`,
+      html: `<div class="split single"><section class="listwrap"><div class="rows"><div class="empty"><h2>${t("rec.emptyTitle")}</h2><span>${t("rec.emptyText")}</span><button type="button" data-act="go" data-area="workspace">${t("empty.openPoints")}</button></div></div></section></div>`,
     };
   }
   const intervals = INTERVALS.map((seconds) => `<button type="button" data-act="rec-interval" data-seconds="${seconds}" aria-pressed="${seconds === interval}">${t("rec.every", { seconds })}</button>`).join("");

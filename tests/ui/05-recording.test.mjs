@@ -63,5 +63,6 @@ export default {
     await page.waitForFunction(() => /· 0 values$/.test(document.querySelector(".toolbar .rec-state")?.textContent ?? ""));
     await page.click("button[data-act=rec-remove]");
     await page.waitForSelector("text=Nothing recorded yet");
+    assert.ok(await page.$("button[data-act=go][data-area=workspace]:has-text('Open the point list')"));
   },
 };

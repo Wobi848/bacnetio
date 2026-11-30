@@ -114,10 +114,13 @@ export default {
     await page.click("button[data-act=write]");
     await page.waitForSelector(".slot-row.mine");
     await page.keyboard.press("5");
+    assert.equal(await page.$(".work button[data-act=leave]"), null, "Leave the site is in the site field, not on the page");
+    await page.click("button[data-act=site-menu]");
     await page.click("button[data-act=leave]");
     assert.match(await page.textContent(".modal-box"), /still hold one value/);
     await page.click("button[data-act=leave-stay]");
     assert.equal(await page.$(".modal"), null);
+    await page.click("button[data-act=site-menu]");
     await page.click("button[data-act=leave]");
     await page.click("button[data-act=leave-release]");
     await page.waitForFunction(() => /Nothing is held/.test(document.getElementById("toast").textContent));

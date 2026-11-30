@@ -254,6 +254,7 @@ export const actions = {
   "watch-remove-here": () => unwatchHere(),
   "watch-remove": (element) => unwatch(Number(element.dataset.index)),
   leave: () => {
+    state.menu = null;
     if (state.held.length) { state.leaving = true; render(); return; }
     leaveSite();
   },

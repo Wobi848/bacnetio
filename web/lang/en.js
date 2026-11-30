@@ -229,7 +229,7 @@ export default {
     notRunning: "bacnetio is not running any more. Start it again.",
 
     "rec.add": "Record this value", "rec.added": "Added to the recording", "rec.removeHere": "Stop recording this value",
-    "rec.emptyTitle": "Nothing recorded yet", "rec.emptyText": "Switch on the record switch of a point in the point list.",
+    "rec.emptyTitle": "Nothing recorded yet", "rec.emptyText": "Switch on the record switch of a point in the point list.", "empty.openPoints": "Open the point list",
     "rec.running": "Recording", "rec.stopped": "Stopped",
     "rec.every": "{seconds} s", "rec.start": "Start recording", "rec.stop": "Stop recording",
     "rec.remove": "Remove from recording",

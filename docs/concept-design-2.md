@@ -263,7 +263,7 @@ dark, then 390:
 4. ~~Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,
    `web/panels.js`, `web/css/layout.css`.~~ Built.
 5. ~~Notes in one line (3.4): diagnosis strips, texts.~~ Built: `web/notes.js`; notes whose whole text is technical (port, link-local, subnet, firewall, VPN, duplicate ID, refused addresses, silent networks) have a line of their own in every language (`noteLines`), the full text behind *Details*; the other notes were one sentence already and only gained *Hide*.
-6. Weight and words (3.5): settings, *Held by you*, sidebar site field, empty pages, section heads.
+6. ~~Weight and words (3.5): settings, *Held by you*, sidebar site field, empty pages, section heads.~~ Built.
 7. Phone (3.6), last.
 
 Steps 1, 5 and 6 touch different files and can run in one wave; 2, 3 and 4 one after the other,

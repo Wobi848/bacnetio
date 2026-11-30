@@ -229,7 +229,7 @@ export default {
     notRunning: "bacnetio läuft nicht mehr. Bitte neu starten.",
 
     "rec.add": "Diesen Wert aufzeichnen", "rec.added": "Zur Aufzeichnung hinzugefügt", "rec.removeHere": "Diesen Wert nicht mehr aufzeichnen",
-    "rec.emptyTitle": "Noch nichts aufgezeichnet", "rec.emptyText": "Schalte in der Punktliste den Aufzeichnen-Schalter eines Punkts ein.",
+    "rec.emptyTitle": "Noch nichts aufgezeichnet", "rec.emptyText": "Schalte in der Punktliste den Aufzeichnen-Schalter eines Punkts ein.", "empty.openPoints": "Punktliste öffnen",
     "rec.running": "Läuft", "rec.stopped": "Angehalten",
     "rec.every": "{seconds} s", "rec.start": "Aufzeichnung starten", "rec.stop": "Aufzeichnung anhalten",
     "rec.remove": "Aus der Aufzeichnung entfernen",
