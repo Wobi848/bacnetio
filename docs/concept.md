@@ -106,7 +106,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Function | Place | Test |
 | --- | --- | --- |
 | Choose the network adapter | navigation pane, *Search settings*: the adapter by name and address; an empty device list offers it too | `ui/14-details`, `ui/33-adapters`, `interfaces.rs` |
-| Search: Who-Is and every address asked directly, at the same time | workspace, next step; while values are held a tool beside it, on a phone in the toolbar | `ui/01-search`, `ui/03-write`, `scan.rs` |
+| Search: Who-Is and every address asked directly, at the same time | title bar, next step; while values are held a tool beside it, on a phone in the toolbar | `ui/01-search`, `ui/03-write`, `scan.rs` |
 | Devices appear while the search runs, names read at once | table of the site | `scan.rs` (`devices_show_while_the_scan_runs`) |
 | Search for devices: Who-Is, sweep, names, vendors, models, networks and routers, then it stops; no object lists by default | table of the site | `narrowed_search.rs` (`a_search_ends_without_the_object_lists_unless_asked`), `ui/52-narrow-search` |
 | Object lists read during the search, count and progress per device: switch *Read the object lists during the search*, off by default; a stored on from the earlier default does not count | table of the site, *Objects*; tree; *Search settings* | `ui/01-search`, `ui/16-requests`, `ui/52-narrow-search`, `scan.rs` (`reads_every_object_list_during_the_search_when_asked`), `web/narrowing.test.js` |
@@ -150,14 +150,14 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Object list with description and ID in columns of their own, search marked | table of a device | `ui/25-object-list` |
 | Object list of one device read on its own: progress, pause between requests, stop (after the request in flight), continue after the last entry, read again; a complete list stays while it is read again; small from the start on MS/TP | device data, *Object list* | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
 | Live values in the list, only for the rows on screen | table of a device, *More → Live values* | `ui/25-object-list` |
-| Object types: the choice of the tree *by type* or *by plant*, remembered, and the type nodes under a device | by type: *Object types ▾* above the list; by plant: the navigation pane; the list grouped by type: *More → Grouping …*, remembered | `ui/12-workspace`, `ui/23-plant`, `ui/43-grouping`, `ui/18-sort-filter` |
+| Object types: the menu *Object types ▾* with a tick box and a count per type, the plant parts of a device in the navigation pane, the list grouped by type, remembered | *Object types ▾* above the list; the plant parts: the navigation pane; the list grouped by type: *More → Grouping …*, remembered | `ui/12-workspace`, `ui/23-plant`, `ui/43-grouping`, `ui/18-sort-filter` |
 | Open or close all groups | table of a device, *More …* | `ui/25-object-list` |
 | Sort devices and points by any column | column heads | `ui/18-sort-filter`, `web/ui.test.js` |
 | Multi-state values by their state texts | table, details, write field | `ui/02-points`, `read.rs` |
 | Read the device again | title bar, *Read again* | `ui/14-details` |
-| Time of the last reading of the device | chip under the views | title bar, in the facts beside the device name | `ui/02-points`, `web/ui.test.js` |
-| Device data (facts, alarms, request log, commands, BBMD tables, clock, ID) | right column, on request, while no point is chosen | the right column only when something is chosen: in the point list it opens with a click on the device in the navigation pane, *More → Device data* or the context menu, and closes with *Close* (on a phone *← Back*) or Esc; a point replaces it; in the device list the column shows the chosen device and is absent while none is chosen; the width the user dragged returns when it opens | `ui/09-device`, `ui/16-requests`, `ui/21-tools`, `ui/22-commands`, `ui/24-bbmd`, `ui/29-panels`, `ui/14-details` |
-| Page title, facts of the page, the next step | page head of two lines | title bar of one line; the sentence of explanation stays in the empty states and the help | `ui/27-layout`, `ui/49-help` |
+| Time of the last reading of the device | title bar, in the facts beside the device name | `ui/02-points`, `web/ui.test.js` |
+| Device data (facts, alarms, request log, commands, BBMD tables, clock, ID); the right column only when something is chosen: in the point list it opens with a click on the device in the navigation pane, *More → Device data* or the context menu, and closes with *Close* (on a phone *← Back*) or Esc; a point replaces it; in the device list the column shows the chosen device and is absent while none is chosen; the width the user dragged returns when it opens | right column, on request | `ui/09-device`, `ui/16-requests`, `ui/21-tools`, `ui/22-commands`, `ui/24-bbmd`, `ui/29-panels`, `ui/14-details` |
+| Page title, facts of the page, the next step; the sentence of explanation stays in the empty states and the help | title bar of one line | `ui/27-layout`, `ui/49-help` |
 | Point list as CSV | table of a device, toolbar, *CSV* | `ui/13-exports`, `export.rs` |
 | Point list as EDE file | table of a device, toolbar, *EDE* | `ui/13-exports`, `ede.rs` |
 | EDE state text file, per device and for all | table of a device, toolbar, table of the site, toolbar | `ui/13-exports`, `ede.rs` |
@@ -192,7 +192,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Values still held, release one or all, also after a restart | *Held by you*, status bar | `ui/03-write`, `storage.rs` |
 | Log of every write, release and clock setting; refused ones with the reason; as CSV | *Held by you*, *Export log (CSV)* | `ui/03-write`, `ui/09-device`, `ui/21-tools`, `export.rs` |
 | Warning before closing while values are held; *Leave the site* offers to release them | browser; site field in the navigation pane (its menu, beside *All sites …*) | `ui/15-leaving`, `ui/20-site` |
-| The site at a glance: navigation pane with marks, next step | workspace | `ui/12-workspace` |
+| The site at a glance: navigation pane with marks, next step | navigation pane, title bar | `ui/12-workspace` |
 | Language and theme, following the system | settings | `ui/07-settings` |
 | Keys `1`–`6`, `/`, `?`, arrows, Enter, Escape (and the keys of a desktop program, see above) | everywhere; the overview in *Help → Keys*, reached from *Settings* too | `ui/11-keys`, `ui/49-help` |
 | Help: guides for the usual tasks with the interface's button names, each leading to its first step | navigation pane under *Settings*, key `?` (concept-help.md) | `web/help.test.js`, `ui/49-help` |

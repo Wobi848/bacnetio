@@ -27,7 +27,8 @@ minimised to the taskbar once the window shows the page. Further flags: `--web-p
 The interface follows mbusio's: a navigation pane with the site, the search settings, a search across the
 site, the devices as a tree and the areas, a title bar of one line with the one next step, the table with
 its details beside it once a point or a device is chosen,
-a status bar, light and dark theme, the system's language (English, German, French, Italian or
+a status bar (on a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current
+area's name, and the views of a point list into a select field), light and dark theme, the system's language (English, German, French, Italian or
 Spanish), keys `1`–`6`, `/`, `?` (help), arrows. Rows are chosen as in a file manager: click, Ctrl+click, Shift+click or
 Shift+arrow, Ctrl+A for all shown, Esc to clear; a right-click (or Shift+F10) opens the menu of what can be done there,
 F5 reads the open device again, F2 changes the value of the chosen point, Ctrl+C copies the chosen rows for a
@@ -83,7 +84,7 @@ spreadsheet. A double click or Enter opens a device or a point.
   not from this CA, key does not match, needs its password). Then the devices on the SC network
   are read, written and recorded as on IP; *Leave the SC network* in the navigation pane ends it. The files
   are kept for the next start, the key readable only for you; *Settings* forgets it again.
-- **A device** in the workspace, its points: grouped by plant part where the names are paths (`/21/000/00/00/HZ_Kessel.01/temp`),
+- **A device** under *Devices*, its points: grouped by plant part where the names are paths (`/21/000/00/00/HZ_Kessel.01/temp`),
   otherwise by kind; search, filters for faults, overrides and changes since a saved reference,
   CSV, a page to print, a comparison with another device by point name, one property changed at
   many points at once behind the unlock. The chosen point beside the list: value live (COV where offered), state texts, who holds it

@@ -105,7 +105,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | *EDE (all devices)* | Contains every device; names a number of devices if some could not be read | |
 | CSV in Excel | Umlauts and units read correctly, in your Excel's language | |
 
-## 6b. Workspace
+## 6b. Navigation and tree
 
 | Check | Expected | Result |
 | --- | --- | --- |
@@ -121,8 +121,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | --- | --- | --- |
 | Search and open a device, close bacnetio, start it again | Devices and points show at once, marked as remembered | |
 | *Search again* | The mark disappears, values are live | |
-
-| A second subnet, then *Settings → Sites* | Both listed; opening one shows it as remembered | |
+| A second subnet, then *All sites …* under the site's name | Both listed; opening one shows it as remembered | |
 | Save a site to a file, load it on another computer | The same devices and points, marked as remembered | |
 
 ## 8. Device clock, on a device whose clock you may set

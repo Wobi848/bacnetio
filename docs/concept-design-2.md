@@ -204,7 +204,8 @@ stands above the list), and the list about 770 px wide with the details open ins
 ### 3.6 Phone, second
 
 - The areas: one button *Areas* with the current one's name instead of tabs that scroll sideways.
-- The point list bar folds into search and *More …*; views as a select field.
+- The point list bar becomes two lines: the search, then the views as a select field and *Object
+  types ▾*; *More …* stays in the title bar.
 - The details as today full screen, in the order of 3.2, so *Change value* is near the top.
 
 ## 4. Writing to plants
