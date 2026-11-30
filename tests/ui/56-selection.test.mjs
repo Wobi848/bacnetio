@@ -51,7 +51,14 @@ export default {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.reload();
     const rowTop = () => page.$eval(".rows .row[data-device]", (row) => row.getBoundingClientRect().y);
-    await page.waitForFunction(() => document.querySelector(".rows .row[data-device]")?.getBoundingClientRect().height > 0);
+    // measure only once the page is laid out: the row stands below the bars and has not moved for a while
+    await page.waitForFunction(() => {
+      const box = document.querySelector(".rows .row[data-device]")?.getBoundingClientRect();
+      if (!box || box.height === 0 || box.y <= 0) return false;
+      const still = window.settledRowTop === box.y;
+      window.settledRowTop = box.y;
+      return still;
+    }, null, { polling: 150 });
     const before = await rowTop();
     await page.click(".row[data-device]:has-text('AHU-01')");
     await page.waitForSelector(".detail .dhead");
