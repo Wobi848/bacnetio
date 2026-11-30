@@ -70,6 +70,8 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
 }, true);
 document.addEventListener("mousedown", () => { swallowClick = false; }, true);
+// a key between two presses (Esc clears the choice) makes them two clicks, not a double click
+document.addEventListener("keydown", () => { lastRowClick = null; }, true);
 
 document.addEventListener("click", (event) => {
   const target = event.target;
