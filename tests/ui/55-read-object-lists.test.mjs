@@ -23,7 +23,7 @@ export default {
     // the pause is in the menu itself, the same value as in the device's details
     await page.fill(".menu.list-run #lists-pause", "4000");
     assert.equal((await page.textContent("[data-act=lists-all]")).trim(), "Of all devices (2)");
-    await page.click("[data-act=lists-chosen]:has-text('Of the chosen device: DDC4000_#21')");
+    await page.click("[data-act=lists-chosen]:has-text('Of the selected devices (1)')");
     await page.waitForSelector(".status .state:has-text('Object lists 0 of 1')");
     assert.equal(await page.isDisabled(menu), true, "one run at a time");
     assert.equal(await page.inputValue("#list-pause"), "4000", "one pause for the menu and the details");

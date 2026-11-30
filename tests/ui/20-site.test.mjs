@@ -78,8 +78,11 @@ export default {
     await page.waitForSelector(".detail .big");
     assert.equal(await page.inputValue("#site-search"), "");
     // on the watch list with its value, across restarts of the page
-    await page.click(".detail button[data-act=watch-add]");
-    await page.click(".row[data-point]:has-text('Supply air temp') button[data-act=quick-watch]");
+    assert.equal(await page.getAttribute(".detail .act-row button[data-act=watch-add]", "aria-pressed"), "false");
+    await page.click(".detail .act-row button[data-act=watch-add]");
+    await page.waitForSelector(".detail .act-row button[data-act=watch-remove-here][aria-pressed=true]");
+    await page.click(".row[data-point]:has-text('Supply air temp')");
+    await page.click(".detail .act-row button[data-act=watch-add]");
     await page.keyboard.press("3");
     await page.waitForFunction(() => /\d/.test(document.querySelector(".row.problem:not(.head) .value")?.textContent ?? ""));
     // the head says what a click does; the name is the data and is not cut beside an empty state
@@ -109,12 +112,15 @@ export default {
     await page.click("text=Allow changes for this session");
     await page.fill("#new-value", "41");
     await page.click("button[data-act=write]");
-    await page.waitForSelector(".slots .slot.mine");
+    await page.waitForSelector(".slot-row.mine");
     await page.keyboard.press("5");
+    assert.equal(await page.$(".work button[data-act=leave]"), null, "Leave the site is in the site field, not on the page");
+    await page.click("button[data-act=site-menu]");
     await page.click("button[data-act=leave]");
     assert.match(await page.textContent(".modal-box"), /still hold one value/);
     await page.click("button[data-act=leave-stay]");
     assert.equal(await page.$(".modal"), null);
+    await page.click("button[data-act=site-menu]");
     await page.click("button[data-act=leave]");
     await page.click("button[data-act=leave-release]");
     await page.waitForFunction(() => /Nothing is held/.test(document.getElementById("toast").textContent));

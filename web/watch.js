@@ -40,7 +40,7 @@ export function viewWatch(state) {
   const rows = shown.length ? sortRows(shown, state.watchSort, columns).map((row) => rowHtml(state, row)).join("") : `<div class="empty"><p>${t("table.none")}</p></div>`;
   const body = state.watch.length
     ? problemHead("watch", state.watchSort, "<span></span>") + rows
-    : `<div class="empty"><h2>${t("watch.emptyTitle")}</h2><p>${t("watch.emptyText")}</p></div>`;
+    : `<div class="empty"><h2>${t("watch.emptyTitle")}</h2><p>${t("watch.emptyText")}</p><button type="button" data-act="go" data-area="workspace">${t("empty.openPoints")}</button></div>`;
   return {
     title: t("tab.watch"),
     lead: t("watch.lead"),

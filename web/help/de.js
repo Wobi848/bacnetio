@@ -6,7 +6,7 @@ export default {
     intro: "bacnetio sendet ein Who-Is und fragt zusätzlich die Adressen des Netzes einzeln ab. So werden auch Geräte gefunden, die auf ein Who-Is nicht antworten.",
     steps: [
       "Den Computer mit dem Netz der Anlage verbinden.",
-      "In der Seitenleiste {btn:side.searchSettings} öffnen und den {btn:adapter.title} wählen, der zur Anlage führt.",
+      "Im Navigationsbereich {btn:side.searchSettings} öffnen und den {btn:adapter.title} wählen, der zur Anlage führt.",
       "{btn:searchWithSettings} drücken. Die Geräte erscheinen in der Liste, sobald sie antworten. Ihre Objektlisten werden gelesen, wenn ein Gerät geöffnet wird, oder für alle Geräte mit {btn:lists.read}; bis dahin steht in der Spalte „nicht gelesen“.",
       "Ein Gerät wählen: Seine Angaben stehen neben der Liste. {btn:dev.openPoints} liest seine Datenpunkte.",
     ],
@@ -42,7 +42,7 @@ export default {
       "In seinen Details {btn:changeValue} drücken, dann {btn:unlock.allow}. bacnetio fragt das einmal pro Sitzung.",
       "Den Wert eingeben und die {btn:priority} wählen; üblich ist 8 (manueller Bediener). {btn:writeValue} drücken.",
       "Wenn du fertig bist, den Wert freigeben: mit dem Freigabe-Button deiner Priorität in den Details oder mit {btn:release} unter {btn:tab.log}.",
-      "Bevor du die Anlage verlässt, bietet {btn:leave} unter {btn:tab.log} an, alles freizugeben, was du noch hältst.",
+      "Bevor du die Anlage verlässt, bietet {btn:leave} im Menü des Anlagenfelds im Navigationsbereich, neben {btn:side.allSites}, an, alles freizugeben, was du noch hältst.",
     ],
     causes: [
       "bacnetio fragt vor dem Schreiben nach: Eine höhere Priorität hält einen anderen Wert, deiner würde nicht wirken. Die Prioritäten in den Details zeigen, wer was hält.",
@@ -56,9 +56,9 @@ export default {
     intro: "Die Datenpunkte eines Geräts stehen in einer Liste, nach Anlageteil gruppiert, wo die Namen Pfade sind, sonst nach Art. Der gewählte Punkt steht daneben, mit seinem Wert live, wer ihn hält und allen Eigenschaften.",
     steps: [
       "Das Gerät in der Liste wählen und {btn:dev.openPoints} drücken. bacnetio liest seine Punkte und zeigt, wie weit es ist.",
-      "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}.",
-      "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und darunter stehen alle Eigenschaften des Objekts.",
-      "Unter {btn:more} steht, was man ab und zu braucht: die Exporte, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} und {btn:ref.save}.",
+      "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}, oder mit {btn:filter.types}. Strg+F springt in die Suche.",
+      "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und unter {btn:act.technical} stehen alle Eigenschaften des Objekts.",
+      "{btn:readAgain} und {btn:more} stehen oben rechts. Unter {btn:more} steht, was man ab und zu braucht: {btn:live.off}, {btn:dev.details}, {btn:many.select}, die Exporte, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} und {btn:ref.save}.",
     ],
     causes: [
       "Das Lesen dauert lange: Ein Gerät ohne ReadPropertyMultiple oder eines am MS/TP wird Wert für Wert gefragt.",
@@ -73,7 +73,7 @@ export default {
       "{btn:side.searchSettings} öffnen.",
       "Die Adresse des BBMD unter {btn:bbmd} eintragen, zum Beispiel 10.20.0.10, mit :Port, wenn er nicht 47808 nutzt.",
       "{btn:searchWithSettings} drücken.",
-      "Um zu sehen, wie die BBMDs eingerichtet sind, die Gerätedetails eines BBMD öffnen und {btn:bbmd.read} drücken. bacnetio liest seine Tabellen nur und ändert sie nie.",
+      "Um zu sehen, wie die BBMDs eingerichtet sind, die {btn:dev.details} eines BBMD öffnen (Klick darauf im Navigationsbereich oder {btn:more} → {btn:dev.details}) und {btn:bbmd.read} drücken. bacnetio liest seine Tabellen nur und ändert sie nie.",
     ],
     causes: [
       "Der BBMD hat die Anmeldung abgelehnt: Vielleicht nimmt er keine Fremdgeräte an, oder seine Tabelle dafür ist voll.",
@@ -89,7 +89,7 @@ export default {
       "{btn:side.searchSettings} öffnen und unter {btn:link.title} {btn:link.mstp} wählen. Unter {btn:mstp.port} den Adapter wählen.",
       "{btn:mstp.speed} auf {btn:mstp.findSpeed} lassen und {btn:mstp.listen} drücken. bacnetio findet die Geschwindigkeit, die Stationen und eine freie Adresse für sich.",
       "{btn:mstp.join} drücken. Die Geräte am Strang werden gelesen, geschrieben und aufgezeichnet wie über IP.",
-      "Wenn du fertig bist, in der Seitenleiste {btn:mstp.leave} drücken: Das gibt den Anschluss frei.",
+      "Wenn du fertig bist, im Navigationsbereich {btn:mstp.leave} drücken: Das gibt den Anschluss frei.",
     ],
     causes: [
       "Kein Anschluss gefunden: den Adapter einstecken und {btn:mstp.lookAgain} drücken. Unter Linux muss dein Benutzer einmal in die Gruppe dialout.",
@@ -106,7 +106,7 @@ export default {
       "Bei {btn:sc.line.ca}, {btn:sc.line.own} und {btn:sc.line.key} jeweils {btn:sc.choose} drücken und die Datei wählen. Eine PKCS#12-Datei füllt alle drei Zeilen auf einmal.",
       "Hat eine Datei ein Passwort, es eingeben und {btn:sc.open} drücken. Jede Zeile sagt, was bacnetio gefunden hat: gültig bis, abgelaufen, nicht von dieser CA, passt nicht.",
       "{btn:sc.connect} drücken. Die Geräte im SC-Netz werden gelesen, geschrieben und aufgezeichnet wie über IP.",
-      "Wenn du fertig bist, in der Seitenleiste {btn:sc.leave} drücken.",
+      "Wenn du fertig bist, im Navigationsbereich {btn:sc.leave} drücken.",
     ],
     causes: [
       "Kein Hub antwortet: die Adresse prüfen, und ob dieser Computer den Hub erreicht (VPN, Firewall, Port).",
@@ -119,8 +119,8 @@ export default {
     title: "Werte im Blick behalten",
     intro: "Die Merkliste zeigt Punkte mehrerer Geräte zusammen, mit ihren Werten live.",
     steps: [
-      "Im Arbeitsplatz einen Punkt wählen und {btn:watch.add} drücken, oder das Auge in seiner Zeile der Liste einschalten.",
-      "In der Seitenleiste {btn:tab.watch} öffnen: Die Werte folgen live.",
+      "In {btn:tab.devices} einen Punkt wählen und {btn:act.watch} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.watchAll} drücken.",
+      "Im Navigationsbereich {btn:tab.watch} öffnen: Die Werte folgen live.",
       "Eine Zeile wählen, um den Punkt in seinem Gerät zu öffnen.",
     ],
     causes: [
@@ -131,7 +131,7 @@ export default {
     title: "Werte aufzeichnen",
     intro: "Eine Aufzeichnung misst gewählte Werte in einem Intervall oder bei jeder Änderung, als Kurven und als CSV oder Excel. Sie wird jede Minute gesichert und übersteht einen Neustart.",
     steps: [
-      "Punkte mit dem Aufzeichnungs-Schalter in ihrer Zeile der Liste wählen oder mit {btn:rec.add} in den Details.",
+      "Einen Punkt wählen und in seinen Details {btn:act.record} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.recordAll} drücken.",
       "{btn:tab.recording} öffnen, unter {btn:rec.interval} das Intervall wählen und {btn:rec.start} drücken.",
       "Die Kurven einzeln oder zusammen ansehen und in einen Zeitraum hineinzoomen.",
       "Die Werte mit {btn:rec.export} oder {btn:xlsx.recExport} speichern.",
@@ -186,7 +186,7 @@ export default {
     title: "Anlagen behalten und öffnen",
     intro: "Jede Suche behält ihre Anlage: die Geräte, was gelesen wurde, und die Gruppierung. Du öffnest sie später wieder, auch ohne die Anlage, oder gibst sie als Datei weiter.",
     steps: [
-      "{btn:side.allSites} unter dem Namen der Anlage in der Seitenleiste öffnen.",
+      "{btn:side.allSites} unter dem Namen der Anlage im Navigationsbereich öffnen.",
       "{btn:sites.rename} gibt einer Anlage einen eigenen Namen; ohne heisst sie nach dem Netz.",
       "{btn:sites.open} zeigt eine Anlage wieder; {btn:sites.file} speichert sie, {btn:sites.import} liest eine ein.",
     ],
@@ -199,7 +199,7 @@ export default {
     intro: "Eine Erweiterung bringt eine Prüfung, einen Bericht oder eine Ansicht, je eine Datei (….bacnetio-plugin.html). Sie liest, was bacnetio liest, kann aber nie in die Anlage schreiben.",
     steps: [
       "{btn:tab.settings} öffnen und in {btn:plugins.title} {btn:plugins.install} drücken. Die Datei wählen.",
-      "Die Erweiterung bekommt eine Seite in der Seitenleiste und kann Geräte und Punkte in den Listen markieren.",
+      "Die Erweiterung bekommt eine Seite im Navigationsbereich und kann Geräte und Punkte in den Listen markieren.",
       "Am selben Ort wird sie ausgeschaltet oder entfernt.",
     ],
     causes: [

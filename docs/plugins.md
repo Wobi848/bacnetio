@@ -20,13 +20,13 @@ like this, as the first such script in the file:
 | Field | Rule |
 |---|---|
 | `id` | up to 40 small letters, digits and dashes; a second plugin with the same id replaces it |
-| `name` | 1 to 60 characters, shown in the sidebar and on marks |
+| `name` | 1 to 60 characters, shown in the navigation pane and on marks |
 | `version` | 1 to 20 characters, shown in the settings |
 | `api` | `1`, the plugin API below |
 | `description` | up to 300 characters, optional |
 
 The user installs it under *Settings → Extensions → Install extension …*. Once on, it has an
-entry in the sidebar, and its page fills the work area. The page keeps running while the user is
+entry in the navigation pane, and its page fills the work area. The page keeps running while the user is
 elsewhere in bacnetio, until the plugin is switched off.
 
 ## Asking bacnetio
@@ -58,7 +58,7 @@ Then, for example, `const devices = await ask("devices");`.
 
 | Question | Answer |
 |---|---|
-| `ask("context")` | `{ plugin, version, language, dark, tokens, device }`: the interface language (`en`, `de`, …), whether the dark look is on, bacnetio's colours as CSS values (`tokens["--accent"]`, …), the device open in the workspace or `null` |
+| `ask("context")` | `{ plugin, version, language, dark, tokens, device }`: the interface language (`en`, `de`, …), whether the dark look is on, bacnetio's colours as CSS values (`tokens["--accent"]`, …), the device open in *Devices* or `null` |
 | `ask("devices")` | the devices of the last search or the open site: `instance`, `name`, `address`, `network`, `mac`, `vendor`, `model` |
 | `ask("objects", device)` | reads the device's object list with names and values, as the point list does: `type`, `instance`, `name`, `description`, `value`, `units`, `status`, `state_texts`, `error` |
 | `ask("properties", device, type, instance)` | all properties of one object, as the details show them: `property` ("present-value"), `value` in words, `error`, `data_type`, and `items` for lists |

@@ -17,7 +17,8 @@ in a language or a key used in `web/` does not exist.
    every language.
 3. Words from the server:
    - a note (code from `src/diagnosis.rs` or `points.rs`): add under `notes` in every language
-     except English, which comes from the server
+     except English, which comes from the server; if it has a one-line form, also under `noteLines`
+     in all five languages, English included (a test fails otherwise)
    - a known error: add the pattern once to `ERROR_PATTERNS` in `web/i18n.js` and its text under
      `errors` in every language except English (English only where it says it better)
 4. Terms: follow the glossary in `docs/concept-languages.md` section 4. BACnet words stay as the

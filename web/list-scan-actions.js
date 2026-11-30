@@ -92,7 +92,7 @@ export async function followRun() {
       toast(error.message, true);
       return;
     }
-    state.listRun = run;
+    state.listRun = { ...run, stopping: Boolean(state.listRun?.stopping) && run.state === "running" };
     for (const device of run.devices) showDevice(device);
     render();
     if (run.state !== "running") {
@@ -103,10 +103,17 @@ export async function followRun() {
   }
 }
 
+/** Stops the run after the requests in flight, which on a slow bus takes a while: the status bar says so meanwhile. */
 export async function stopLists() {
+  if (state.listRun) {
+    state.listRun.stopping = true;
+    render();
+  }
   try {
     await api.stopLists();
   } catch (error) {
+    if (state.listRun) state.listRun.stopping = false;
+    render();
     toast(error.message, true);
   }
 }

@@ -181,7 +181,7 @@ Nothing moves out. Row of 3.3: "Recording: add, interval, start, stop, remove, c
 
 Built on 6 November 2026 after the design system's *PageRecording* and *Chart* (branch
 `hierarchy-recording`): the head says what the page does ("Chosen values every 10 s, as charts and
-CSV. Choose points with the record switch in the point list.") at the interval it runs at; *Start
+CSV. Choose points and press Record in their details.") at the interval it runs at; *Start
 recording* is the one filled button, and while it runs *Stop recording* is a tool button in the
 head, also on a phone; the note names the button in words. The toolbar: *Every* (German
 *Intervall*) with the interval, *Single · Compare*, the window, and on the right the state with a
@@ -194,7 +194,7 @@ share an axis (decided with the maintainer). Functions, each with its test:
 
 | Function | Where | Test |
 |---|---|---|
-| Add a point to the recording, take it out | point details, the record switch; *Remove from recording* | `ui/05-recording`, `ui/28-quick` |
+| Add a point to the recording, take it out | point details, *Record* (several: *Record all*), context menu; *Remove from recording* | `ui/05-recording`, `ui/28-quick` |
 | Interval 5 s to 1 min, also while running | *Every* | `ui/05-recording` |
 | Start, stop | head: *Start recording*, *Stop recording* | `ui/05-recording`, `ui/13-exports` |
 | Poll or COV per point, a refused COV said | *Poll · COV* under each chart and in the figures | `ui/05-recording` |

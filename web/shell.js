@@ -1,4 +1,4 @@
-// The frame around every page: sidebar (network, areas, settings), page head and status bar.
+// The frame around every page: the navigation pane (site, devices, areas, settings), title bar and status bar.
 
 import { captureChipHtml } from "./capture.js";
 import { h } from "./html.js";
@@ -6,11 +6,13 @@ import { t } from "./i18n.js";
 import { heardHtml, linkChoiceHtml, mstpActsHtml, mstpFieldsHtml, trunkHtml } from "./mstp.js";
 import { listRunRunning, listRunText } from "./list-scan.js";
 import { narrowFieldsHtml } from "./narrowing.js";
+import { hiddenNotesHtml } from "./notes.js";
 import { resizeHandle } from "./panels.js";
-import { pluginTabsHtml } from "./plugins.js";
+import { pluginOfArea, pluginTabsHtml } from "./plugins.js";
 import { hubHost, linkState, scActsHtml, scFieldsHtml, scNetworkHtml } from "./sc.js";
 import { siteProblems } from "./problems.js";
 import { openSiteOf, siteName } from "./sites.js";
+import { treeHtml } from "./tree.js";
 import { searchTimingFields } from "./waiting.js";
 
 const ICON = (path) => `<svg class="nav-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
@@ -37,7 +39,25 @@ function badge(state, area) {
 
 function tab(state, area, key) {
   const current = state.area === area ? ' aria-current="page"' : "";
-  return `<a href="#/${area}" data-area="${area}"${current} title="${t(`tab.${area}`)} (${key})">${AREA_ICONS[area]}<span>${t(`tab.${area}`)}</span>${badge(state, area)}</a>`;
+  // the device list is the root of the tree: from an open device this is the way back to it
+  const act = area === "workspace" ? ' data-act="tree-site"' : "";
+  const name = t(area === "workspace" ? "tab.devices" : `tab.${area}`);
+  return `<a href="#/${area}" data-area="${area}"${act}${current} title="${name} (${key})">${AREA_ICONS[area]}<span>${name}</span>${badge(state, area)}</a>`;
+}
+
+/** The name of the area the user is in, as its tab says it. */
+function areaName(state) {
+  if (state.area === "workspace") return t("tab.devices");
+  if (state.area === "settings") return t("tab.settings");
+  if (state.area === "help") return t("help.title");
+  if (state.area === "sites") return t("sites.title");
+  return pluginOfArea(state)?.name ?? t(`tab.${state.area}`);
+}
+
+/** On a phone the areas are one button with the current one's name; it opens the list of them. */
+function areasButton(state) {
+  const open = state.menu === "areas";
+  return `<button type="button" id="areas-button" class="quiet areas-button" data-act="areas-menu" aria-expanded="${open}" aria-controls="areas"><span class="areas-word">${t("areas")}</span><span class="cut">${h(areaName(state))}</span>${CHEVRON}</button>`;
 }
 
 function connection(state) {
@@ -116,7 +136,8 @@ function siteMenu(state) {
     return `<button type="button" id="site-choice-${index}" class="quiet" role="option" aria-checked="${Boolean(site.open)}" ${act} title="${h(site.name)}"><span class="cut">${h(name)}</span></button>`;
   }).join("");
   return `<div class="menu site-choices" role="listbox" aria-label="${t("side.site")}">${sites}
-    <hr role="separator"><button type="button" id="site-choice-all" class="quiet all-sites" role="option" aria-checked="false" data-act="sites-all">${t("side.allSites")}</button></div>`;
+    <hr role="separator"><button type="button" id="site-choice-all" class="quiet all-sites" role="option" aria-checked="false" data-act="sites-all">${t("side.allSites")}</button>
+    <button type="button" id="site-choice-leave" class="quiet" role="option" aria-checked="false" data-act="leave">${t("leave")}</button></div>`;
 }
 
 const CHEVRON = '<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -151,10 +172,11 @@ export function updateNoteHtml(state) {
 export function sideHtml(state) {
   // the keys 1 to 6 choose the areas in this order, settings last (keys.js)
   const listed = ["workspace", "problems", "watch", "recording", "log"];
-  const areas = listed.map((area, index) => tab(state, area, index + 1)).join("");
+  const [devices, ...areas] = listed.map((area, index) => tab(state, area, index + 1));
   const settingsCurrent = state.area === "settings" ? ' aria-current="page"' : "";
   const helpCurrent = state.area === "help" ? ' aria-current="page"' : "";
   const open = headOpen(state);
+  // the devices as a tree stand between the first area and the others; on a phone the tree is hidden
   return `<a class="brand" href="#/workspace"><img src="icon.svg" alt=""><span class="brand-name">bacnetio</span></a>
     ${headToggle(state, open)}
     ${updateNoteHtml(state)}
@@ -162,9 +184,12 @@ export function sideHtml(state) {
     ${sideCard(state)}
     <label class="site-search"><input id="site-search" type="search" placeholder="${t("search.site")}" aria-keyshortcuts="/" value="${h(state.siteSearch)}" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
     </div>
-    <nav class="tabs" aria-label="${t("areas")}">${areas}${pluginTabsHtml(state)}</nav>
+    ${areasButton(state)}
+    <nav class="tabs${state.menu === "areas" ? " open" : ""}" id="areas" aria-label="${t("areas")}">${devices}${treeHtml(state)}${areas.join("")}${pluginTabsHtml(state)}</nav>
+    <div class="side-foot${state.menu === "areas" ? " open" : ""}">
     <a class="quiet settings-link" href="#/settings" data-area="settings"${settingsCurrent} title="${t("tab.settings")} (${listed.length + 1})">${SETTINGS_ICON}<span class="side-label">${t("tab.settings")}</span></a>
     <a class="quiet settings-link help-link" href="#/help" data-area="help"${helpCurrent} title="${t("help.title")} (?)">${HELP_ICON}<span class="side-label">${t("help.title")}</span></a>
+    </div>
     ${resizeHandle("side")}`;
 }
 
@@ -183,12 +208,17 @@ function headToggle(state, open) {
 /** The tool button beside the next step, again in the toolbar: below 1000 px it moves there. */
 export const headToolHtml = (also) => (also ? `<button type="button" class="quiet toolbar-head-tool" data-act="${also.act}">${h(also.label)}</button>` : "");
 
-/** Title, one sentence and the one next step: every page says where you are. */
+/**
+ * The title bar of one line: the title, the facts beside it in muted text (`lead`), and on the
+ * right what acts on the page (`bar`, for a device Read again and More …), the tool and the next step.
+ */
 export function nextbarHtml(view) {
   const next = view.next ? `<button type="button" id="next" data-act="${view.next.act}"${view.next.data ?? ""}>${h(view.next.label)}</button>` : "";
   // a tool beside the next step moves into the toolbar on a phone, unless it stays (no toolbar copy)
   const also = view.also ? `<button type="button" class="quiet head-tool${view.also.stays ? " stays" : ""}" data-act="${view.also.act}">${h(view.also.label)}</button>` : "";
-  return `<div class="pagehead"><h1>${h(view.title)}</h1><p class="lead">${view.lead ?? ""}</p></div>${also ? `<span class="next-acts">${also}${next}</span>` : next}`;
+  const acts = `${also}${view.bar ?? ""}${next}`;
+  // a device's name, address and time of reading stay on a phone, where the other titles are the tabs'
+  return `<div class="pagehead${view.phoneHead ? " keep" : ""}"><h1>${h(view.title)}</h1><p class="lead">${view.lead ?? ""}</p></div>${acts ? `<span class="next-acts">${acts}</span>` : ""}`;
 }
 
 function activity(state) {
@@ -199,7 +229,7 @@ function activity(state) {
     return scan.phase === "details" ? t("phase.details") : t("phase.whoIs");
   }
   if (state.reading) return readingText(state.readProgress);
-  if (listRunRunning(state)) return listRunText(state.listRun);
+  if (listRunRunning(state)) return state.listRun.stopping ? t("list.stopping") : listRunText(state.listRun);
   return t("status.ready");
 }
 
@@ -225,7 +255,7 @@ export function statusHtml(state) {
   // the object lists are read on behind a reading, which their Stop must not end
   const stop = busy ? "stop-running" : listing ? "lists-stop" : null;
   return `<span class="state"><span class="dot ${busy || listing ? "busy" : "on"}"></span>${h(activity(state))}</span>
-    ${stop ? `<button type="button" class="quiet" data-act="${stop}">${t("stop")}</button>` : ""}
+    ${stop ? `<button type="button" class="quiet" data-act="${stop}"${stop === "lists-stop" && state.listRun.stopping ? " disabled" : ""}>${t("stop")}</button>` : ""}
     <span class="cut">${h(link)}</span>
-    <span class="chips">${held}${recording}${captureChipHtml(state)}</span>`;
+    <span class="chips">${hiddenNotesHtml(state)}${held}${recording}${captureChipHtml(state)}</span>`;
 }

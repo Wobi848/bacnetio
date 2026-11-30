@@ -2,7 +2,7 @@
 // points chosen in the list, a table of what changes, one more question, then one write after the
 // other, each logged by the server as a single write is.
 
-import { deviceName, has, pointKey, valueHtml } from "./format.js";
+import { RECORDABLE, deviceName, has, isRecorded, isWatched, pointKey, valueHtml } from "./format.js";
 import { typeShort } from "./grouping.js";
 import { h } from "./html.js";
 import { objectText, t } from "./i18n.js";
@@ -151,4 +151,24 @@ export function changeManyHtml(state, points) {
       <tbody>${rows.map((row) => rowHtml(many, row)).join("")}</tbody></table></div>
     ${actsHtml(state, many, rows)}
   </section>`;
+}
+
+/** The details while several points are chosen: how many, and what to do with all of them. */
+export function chosenDetailHtml(state, points) {
+  const chosen = points.filter((point) => state.selected.includes(pointKey(point)));
+  const recordable = chosen.filter((point) => RECORDABLE.includes(point.type));
+  const device = state.device.instance;
+  const allOn = (isOn) => recordable.length > 0 && recordable.every((point) => isOn(state, device, point));
+  const toggle = (act, on, label) => `<button type="button" data-act="${act}" aria-pressed="${on}"${recordable.length ? "" : " disabled"}>${label}</button>`;
+  const watched = allOn(isWatched);
+  const recorded = allOn(isRecorded);
+  const tooMany = chosen.length > MOST_POINTS;
+  return `<aside class="detail${state.detailOpen ? " open" : ""}" data-keep="point-detail">
+    <button type="button" class="quiet back" data-act="close-detail">← ${t("back")}</button>
+    <div class="dhead"><b>${t("many.chosen", { n: chosen.length })}</b></div>
+    <div class="actions act-row"><button type="button" data-act="many-open"${tooMany ? " disabled" : ""}>${t("many.open")}</button>
+      <span class="seg">${toggle("watch-chosen", watched, t("many.watchAll"))}${toggle("record-chosen", recorded, t("many.recordAll"))}</span></div>
+    ${tooMany ? `<p class="hint">${t("many.most", { n: MOST_POINTS })}</p>` : ""}
+    <p class="hint">${t("many.hint")}</p>
+  </aside>`;
 }

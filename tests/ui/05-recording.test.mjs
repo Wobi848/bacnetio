@@ -8,8 +8,16 @@ export default {
     await searchInUi(page);
     await openDevice(page, "AHU-01");
     await page.click(".row[data-point]:has-text('Supply air temp')");
+    await page.waitForSelector(".detail .act-row");
+    // the toggles stand in the action row under the value, before the facts, and show their state
+    assert.equal(await page.$(".detail .act-row button[data-act=rec-add][aria-pressed=false]") !== null, true);
+    const rowBottom = await page.locator(".act-row").evaluate((row) => row.getBoundingClientRect().bottom);
+    assert.ok(rowBottom <= await page.locator(".detail dl.facts").evaluate((facts) => facts.getBoundingClientRect().top), "the actions come before the facts");
     await page.click(".detail button[data-act=rec-add]");
-    await page.waitForSelector(".detail button[data-act=rec-remove-here][aria-pressed=true]");
+    await page.waitForSelector(".detail .act-row button[data-act=rec-remove-here][aria-pressed=true]");
+    // the row says so in its state column, in words, with no button of its own
+    assert.match(await page.textContent(".row[data-point]:has-text('Supply air temp') .mark"), /^recorded$/);
+    assert.equal(await page.locator(".row[data-point] button").count(), 0);
     await page.keyboard.press("4");
     await page.waitForSelector("button[data-act=rec-view]");
     // before the start the page says so, not that it waits for a value; the head says what it does
@@ -55,5 +63,6 @@ export default {
     await page.waitForFunction(() => /· 0 values$/.test(document.querySelector(".toolbar .rec-state")?.textContent ?? ""));
     await page.click("button[data-act=rec-remove]");
     await page.waitForSelector("text=Nothing recorded yet");
+    assert.ok(await page.$("button[data-act=go][data-area=workspace]:has-text('Open the point list')"));
   },
 };

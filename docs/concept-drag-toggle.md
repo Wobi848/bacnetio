@@ -1,5 +1,9 @@
 # Concept: switch many at once by dragging
 
+Status: **replaced** by the choice of rows as in a file manager (concept-design-2.md section 2.2, step 3):
+the switches in the rows and the dragging over them are gone; *Watch all* and *Record all* work on the
+rows chosen with Ctrl and Shift.
+
 Asked for on 4 November 2026, with Blender as the model: press on a switch and drag over others,
 and they all take the same state.
 

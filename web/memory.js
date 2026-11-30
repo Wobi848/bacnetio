@@ -13,8 +13,9 @@ export function loadMemory() {
 
 const WATCH_KEY = "bacnetio.watch";
 
-const TREE_VIEW_KEY = "bacnetio.treeView";
+const GROUP_BY_KEY = "bacnetio.groupBy";
 const PROPERTY_NAMES_KEY = "bacnetio.propertyNames";
+const PRIORITY_GRID_KEY = "bacnetio.priorityGrid";
 
 /** A choice kept in this browser: one of `allowed`, the first unless another was chosen. */
 function loadChoice(key, allowed) {
@@ -34,13 +35,17 @@ function saveChoice(key, value) {
   }
 }
 
-/** Which view the tree shows: by object type, unless plant parts were chosen. */
-export const loadTreeView = () => loadChoice(TREE_VIEW_KEY, ["type", "plant"]);
-export const saveTreeView = (view) => saveChoice(TREE_VIEW_KEY, view);
+/** What the point list groups by: plant parts, unless object types were chosen. */
+export const loadGroupBy = () => loadChoice(GROUP_BY_KEY, ["plant", "type"]);
+export const saveGroupBy = (groupBy) => saveChoice(GROUP_BY_KEY, groupBy);
 
 /** Whether the properties show plain words or the BACnet names. */
 export const loadPropertyNames = () => loadChoice(PROPERTY_NAMES_KEY, ["plain", "bacnet"]);
 export const savePropertyNames = (names) => saveChoice(PROPERTY_NAMES_KEY, names);
+
+/** Whether the details show all 16 priorities; folded unless the user opened them. */
+export const loadPriorityGrid = () => loadChoice(PRIORITY_GRID_KEY, ["hidden", "shown"]) === "shown";
+export const savePriorityGrid = (shown) => saveChoice(PRIORITY_GRID_KEY, shown ? "shown" : "hidden");
 
 export function loadWatch() {
   try {

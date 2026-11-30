@@ -108,7 +108,7 @@ function logRows(state) {
 }
 
 /** Values held stay in the plant after you have gone, so leaving asks first. */
-function leaveHtml(state) {
+export function leaveHtml(state) {
   if (!state.leaving) return "";
   const list = state.held.map((entry) => `<li>${h(entryLabel(state, entry))}${entry.priority ? ` = ${h(valueWord(entry.value))}` : ""} · ${h(heldKind(entry))}</li>`).join("");
   return `<div class="modal" role="dialog" aria-modal="true"><div class="modal-box"><h2>${state.held.length === 1 ? t("leave.titleOne") : t("leave.title", { n: state.held.length })}</h2>
@@ -136,10 +136,10 @@ export function viewLog(state) {
     html: `<div class="split single"><section class="listwrap"><div class="toolbar"><div class="end">
       <a class="quiet" href="/api/log.csv?offset_min=${offset}" download>${t("log.export")}</a>
       ${excelLink(state, "/api/log.xlsx", t("xlsx.logExport"), [t("tab.log")])}
-      <button type="button" class="quiet" data-act="leave">${t("leave")}</button></div></div><div class="rows" data-keep="log">
+      </div></div><div class="rows" data-keep="log">
       <div class="row group plain"><span class="name">${t("held.now")}</span><span class="count">${state.held.length}</span></div>
       ${heldRows(state)}
       <div class="row group plain"><span class="name">${t("log.written")}</span><span class="count">${state.log.length}</span></div>
-      ${logRows(state)}</div></section></div>${leaveHtml(state)}`,
+      ${logRows(state)}</div></section></div>`,
   };
 }

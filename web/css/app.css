@@ -106,11 +106,11 @@ button.chip { height: 22px; border: 0; cursor: pointer; }
    network and the state beside the search settings; then the search on its own */
 .side-card { container-type: inline-size; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .side-card .side-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 12px; }
-.side-card .cap { color: var(--muted); font-size: 11.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.side-card .cap { color: var(--muted); font-size: 12.5px; font-weight: 650; }
 .side-card .site-host { display: flex; margin: 2px 0 4px; }
 .side-card .site-switch { flex: 1; min-width: 0; justify-content: space-between; gap: 8px; padding: 0 10px; font-size: 15px; font-weight: 700; text-align: left; }
 .side-card .site-switch .site-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-card .site-switch .chevron { flex: none; width: 16px; height: 16px; color: var(--muted); }
+.areas-button .chevron, .side-card .site-switch .chevron { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .side-card .side-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .side-card .side-detail { display: grid; gap: 2px; min-width: 0; color: var(--muted); font-size: 12.5px; }
 .side-card .side-detail .mono { overflow-wrap: anywhere; }
@@ -140,3 +140,10 @@ button.chip { height: 22px; border: 0; cursor: pointer; }
 .update-note { display: block; padding: 8px 10px; border: 1px solid var(--ok); border-radius: 10px; background: var(--ok); color: var(--surface); font-weight: 700; text-decoration: none; }
 .update-note:hover { filter: brightness(1.1); }
 .update-status .mono { display: block; overflow-wrap: anywhere; }
+
+/* a program, not a page: the arrow on rows, the tree and the tabs, the hand only on links; labels and buttons are
+   not text to select, names and values are */
+.rows .row, .node, .tabs a { cursor: default; }
+button, label, kbd, h3, .chip, .tabs, .node, .row.head, .row.group, .pagehead h1 { -webkit-user-select: none; user-select: none; }
+.row .name, .row .desc, .row .value, .row .id, .detail .big, .detail .dhead, .detail dd { -webkit-user-select: text; user-select: text; }
+.row.group .name { -webkit-user-select: none; user-select: none; }

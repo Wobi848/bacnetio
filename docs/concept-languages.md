@@ -12,7 +12,7 @@ German and English behave exactly as before.
 | Part | How it works |
 | --- | --- |
 | Interface | One file per language in `web/lang/` with the same keys: interface texts, notes from the server by code, known server errors by pattern, object type names, locale. `web/i18n.js` picks the language and falls back to English, then to the key. |
-| Server notes | The server sends a `code` and English `text` (`docs/api.md`); the interface translates by code. A code without a translation shows the server's English text. |
+| Server notes | The server sends a `code` and English `text` (`docs/api.md`); the interface translates by code, and gives the technical notes a one-line form (`noteLines`, in all five languages). A code without a translation shows the server's English text. |
 | Server errors | English from the server; the interface translates the known ones by pattern, the rest stay English. |
 | Exports (CSV) | English column heads and a decimal point, unchanged: the files feed Excel macros and scripts that read them by name. A later step may add `?lang=`, then for every language at once. |
 | Command line | English only. |

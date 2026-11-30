@@ -12,7 +12,7 @@ export default {
     await page.click("text=Allow changes for this session");
     await page.fill("#new-value", "40");
     await page.click("button[data-act=write]");
-    await page.waitForSelector(".slots .slot.mine");
+    await page.waitForSelector(".slot-row.mine");
     let warned = false;
     page.removeAllListeners("dialog");
     page.on("dialog", async (dialog) => {

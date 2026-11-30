@@ -108,6 +108,16 @@ export function groupPoints(points, pattern = null) {
   return result;
 }
 
+/** One group per object type, in the order of the type numbers: the list's grouping by type. */
+export function groupByObjectType(points) {
+  const byType = new Map();
+  for (const point of points) {
+    if (!byType.has(point.type)) byType.set(point.type, { key: `bytype:${point.type}`, title: "other", kind: true, type: point.type, items: [] });
+    byType.get(point.type).items.push({ point, name: point.name ?? "" });
+  }
+  return [...byType.values()].sort((first, second) => first.type - second.type);
+}
+
 /** Inputs, outputs and values together; everything else by its type, so that schedules, trend logs
  * and files do not end up in one long list. */
 function groupByKind(points) {
@@ -130,3 +140,6 @@ function groupByKind(points) {
 const TYPE_SHORT = { 0: "AI", 1: "AO", 2: "AV", 3: "BI", 4: "BO", 5: "BV", 6: "CAL", 8: "DEV", 10: "FILE", 13: "MSI", 14: "MSO", 9: "EE", 12: "LOOP", 15: "NC", 16: "PRG", 17: "SCH", 19: "MSV", 20: "TL", 25: "EL", 27: "TLM", 29: "SV", 56: "NP" };
 
 export const typeShort = (type) => TYPE_SHORT[type] ?? String(type);
+
+/** An object's identifier in the same short form as the list: "AV 9". */
+export const objectIdText = (type, instance) => `${typeShort(type)} ${instance}`;

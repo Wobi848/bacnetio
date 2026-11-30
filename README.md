@@ -24,27 +24,38 @@ running; it quits when its console is closed. Started by double click on Windows
 minimised to the taskbar once the window shows the page. Further flags: `--web-port`, and
 `--data-dir` for the write log, recording backup and references.
 
-The interface follows mbusio's: a sidebar with the adapter, the search settings and the areas and a
-search across the site, a page head with the one next step, a tree, table and details side by side,
-a status bar, light and dark theme, the system's language (English, German, French, Italian or
-Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
+The interface follows mbusio's: a navigation pane with the site, the search settings, a search across the
+site, the devices as a tree and the areas, a title bar of one line with the one next step, the table with
+its details beside it once a point or a device is chosen,
+a status bar (on a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current
+area's name, and the views of a point list into a select field), light and dark theme, the system's language (English, German, French, Italian or
+Spanish), keys `1`–`6`, `/`, `?` (help), arrows. Rows are chosen as in a file manager: click, Ctrl+click, Shift+click or
+Shift+arrow, Ctrl+A for all shown, Esc to clear; a right-click (or Shift+F10) opens the menu of what can be done there,
+F5 reads the open device again, F2 changes the value of the chosen point, Ctrl+C copies the chosen rows for a
+spreadsheet. A double click or Enter opens a device or a point.
 
-- **Workspace**: the tree of the site beside the table of what is chosen in it, and its details. With
+- **Devices**: the devices in the navigation pane beside the table of what is chosen in them, and its details. A device's
+  title bar names its points, the time of the last reading, address and vendor, with *Read again* and *More …*; the list
+  has its search (Ctrl+F), the views and *Object types ▾*, and can be grouped by object type under *More → Grouping …*. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
-  device ID range under *Search settings* in the sidebar; routers and their networks, diagnosis in plain words. Large or
+  device ID range under *Search settings* in the navigation pane; routers and their networks, diagnosis in plain words (one line each, the technical text behind
+  *Details*, *Hide* puts them into the status bar until the next search; a refused search keeps the list
+  and says why above it). Large or
   slow sites are searched in parts: *Only networks* (numbers and ranges such as `166, 170-175`, up to 64 networks behind
   routers, one Who-Is each) and *Only this IP or router* (on BACnet/IP only). The search finds the devices, their names
   and networks and stops: the column *Objects* says *not read* until a device is opened, which reads its list, and such
   a device is not offline. *Read the object lists during the search* (off by default, remembered in the browser) reads
   every list in the same search. *Read object lists …* above the device list reads them after the search, in the
-  background: *Of all devices* or *Of the chosen device*, eight devices at a time over BACnet/IP and one at a time on
+  background: *Of all devices* or *Of the selected devices*, eight devices at a time over BACnet/IP and one at a time on
   each MS/TP bus, with the pause set under *Object list*. The status bar says how far it is (*Object lists 7 of 20*)
   and stops it; the column *Objects* counts up. A stop keeps what was read, and the next run goes on where each list
   stopped; complete lists are not read again. Opening a device during the run reads its list first. A search of a device ID range, networks, an IP or a router adds to the site's devices: those it finds
   are updated, the others stay; a line above the list says so, and a search with all narrowing fields empty
   searches anew and drops devices that are gone. Device IDs, networks and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
-  time. Each device's object count shows once its list is read: from the search with the switch on, by *Read object lists …*, else when
+  time. In a device's point list its device data (facts, alarms, request log, commands, BBMD tables,
+  clock, ID) open beside the points with a click on the device in the navigation pane, with *More →
+  Device data* or from the context menu, and close with *Close* (on a phone *← Back*) or Esc. Each device's object count shows once its list is read: from the search with the switch on, by *Read object lists …*, else when
   the device is opened. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
   take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
@@ -65,15 +76,15 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
 - **MS/TP** (Windows and Linux): a USB RS-485 adapter on an MS/TP trunk, chosen under *Search
   settings*. bacnetio first listens, sending nothing: the trunk's speed, the stations on it, a free
   address. Then it joins the trunk and searches it; its devices are read, written and recorded as
-  on IP. *Leave the trunk* in the sidebar frees the port. On Linux the user must be in the group
+  on IP. *Leave the trunk* in the navigation pane frees the port. On Linux the user must be in the group
   `dialout` once.
 - **BACnet/SC** (every platform): a plant whose devices talk through a hub over TLS, chosen under
   *Search settings*. Enter the hub's address and the site's three files: its CA, bacnetio's
   certificate and its key, as PEM, DER or one PKCS#12 file, each checked in words (valid until,
   not from this CA, key does not match, needs its password). Then the devices on the SC network
-  are read, written and recorded as on IP; *Leave the SC network* in the sidebar ends it. The files
+  are read, written and recorded as on IP; *Leave the SC network* in the navigation pane ends it. The files
   are kept for the next start, the key readable only for you; *Settings* forgets it again.
-- **A device** in the workspace, its points: grouped by plant part where the names are paths (`/21/000/00/00/HZ_Kessel.01/temp`),
+- **A device** under *Devices*, its points: grouped by plant part where the names are paths (`/21/000/00/00/HZ_Kessel.01/temp`),
   otherwise by kind; search, filters for faults, overrides and changes since a saved reference,
   CSV, a page to print, a comparison with another device by point name, one property changed at
   many points at once behind the unlock. The chosen point beside the list: value live (COV where offered), state texts, who holds it
@@ -83,7 +94,7 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
   installing anything; on MS/TP every frame on the trunk.
 - **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
   read, devices whose object list is incomplete or not read, and a search across the site in the
-  sidebar. A device that answered the search but not requests says so, with what to try: a longer
+  navigation pane. A device that answered the search but not requests says so, with what to try: a longer
   timeout, smaller requests, and behind a router that it may not pass directed requests.
 - **Watch list**: points across devices with their values live.
 - **Held by you**: values you still hold, also after a restart, with their unit and priority; every
@@ -94,16 +105,17 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
   list's filter.
 - **Sites**: each site searched is kept, named by you, opened again, saved to and read from a file;
   its points grouped by the paths in their names or by your own pattern.
-- **Help**: guides for the usual tasks in the program, under *Settings* in the sidebar or with the
+- **Help**: guides for the usual tasks in the program, under *Settings* in the navigation pane or with the
   key `?`; each names the buttons as the interface shows them and leads to the first step.
 - **Extensions**: plugins installed from one file each under *Settings → Extensions*; each gets a
-  page in the sidebar and can mark devices and points in the lists. A plugin reads only, it can
+  page in the navigation pane and can mark devices and points in the lists. A plugin reads only, it can
   never write to the plant. Writing a plugin: [docs/plugins.md](docs/plugins.md).
 
 A reload keeps the area, the search result, the open device and the search settings. A changed
 adapter address, a VPN coming up or a cable plugged in shows without a restart. Starting bacnetio
-a second time opens the one already running. With the mouse, press on a watch or record switch in
-the point list and drag over other rows to switch them all at once.
+a second time opens the one already running. Rows are chosen as in a file manager (click, Ctrl+click,
+Shift+click, Ctrl+A); *Watch* and *Record* stand in the details, for several chosen points as *Watch
+all* and *Record all*.
 
 The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build step); the JSON API it
 uses is described in [docs/api.md](docs/api.md).
@@ -170,7 +182,7 @@ is no option for that; `read` does.
 ### New versions
 
 Once a day bacnetio asks GitHub whether a newer release is out and, if so, shows a link to it in
-the sidebar. GitHub sees the computer's internet address, nothing else; bacnetio never downloads
+the navigation pane. GitHub sees the computer's internet address, nothing else; bacnetio never downloads
 or installs anything by itself. *Settings → Version* switches the check off, and then bacnetio
 does not go online at all. Without internet, as on most plants, nothing is shown.
 

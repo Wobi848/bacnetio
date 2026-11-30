@@ -13,7 +13,7 @@ Use made-up names and the simulators instead.
 
 1. Match each finding to its row in `docs/field-test.md`: what was expected, what happened.
 2. Read the evidence before guessing:
-   - **Request log** (device details, *Show request log*): which requests failed or took long,
+   - **Request log** (device data: *More → Device data*, *Show request log*): which requests failed or took long,
      timeouts (`abort reason=10` is a TSM timeout: no answer), sizes before a failure
    - **Console window** of bacnetio: port taken, notes, warnings
    - **CSV or EDE**: object counts per type compared with another tool's count; which types miss

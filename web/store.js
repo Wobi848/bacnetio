@@ -3,7 +3,7 @@
 
 import { api } from "./api.js";
 import { viewHelp } from "./help.js";
-import { viewLog } from "./log.js";
+import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
 import { isPluginArea, pluginDialogHtml, viewPlugin } from "./plugins.js";
 import { viewProblems } from "./problems.js";
@@ -14,6 +14,7 @@ import { viewSearch } from "./site-search.js";
 import { viewWatch } from "./watch.js";
 import { viewWorkspace } from "./workspace.js";
 import { measureCharts } from "./chart.js";
+import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
 import { nextbarHtml, searchDialog, sideHtml, statusHtml } from "./shell.js";
 
@@ -88,11 +89,11 @@ export const state = {
   sitePoints: {},
   /** Alarm messages devices sent by themselves. */
   events: [],
-  /** The tree shows a device's objects by "type" or by "plant" part. */
-  treeView: "type",
-  /** Devices whose types the tree shows without their being open. */
+  /** The point list groups by "plant" part or by object "type" (More → Grouping …). */
+  groupBy: "plant",
+  /** Devices whose plant parts the tree shows without their being open. */
   treeOpen: {},
-  /** The node of the open device the table shows: "part:…", "kind:…", "view:…", "type:…", or null for all. */
+  /** The node of the open device the table shows: "part:…", "kind:…", "view:…", or null for all. */
   node: null,
   /** The plant view a device carries itself (Structured View objects), by device ID. */
   structure: {},
@@ -102,9 +103,17 @@ export const state = {
   deletingSite: null,
   renamingSite: null,
   siteTitle: "",
-  /** Choosing points of the list to change at once, and their keys (change-many.js). */
-  selecting: false,
+  /** The points chosen in the list (keys), where a Shift range starts, and the row the keys move from (selection-actions.js). */
   selected: [],
+  anchor: null,
+  cursor: null,
+  /** The devices chosen in the device list, and where a Shift range starts; `selectedDevice` is the one shown in the details. */
+  chosenDevices: [],
+  deviceAnchor: null,
+  /** Whether the list shows a box on each row, for choosing without Ctrl and Shift (a phone). */
+  selecting: false,
+  /** The open context menu: `{ x, y, items, from }`, or null (context-menu.js). */
+  contextMenu: null,
   /** One property changed at the points chosen: `{ kind, value, priority, phase, results }`. */
   changeMany: null,
   /** The open device compared with another: `{ other, view, reading }`, or null (compare.js). */
@@ -136,6 +145,11 @@ export const state = {
   device: null,
   points: null,
   pointNotes: [],
+  /** The notes above the device list are hidden in the status bar; which ones show their technical text. */
+  notesHidden: false,
+  noteDetails: [],
+  /** Why the server refused the last search (the list stays as it was), or null. */
+  searchRefused: null,
   reading: false,
   /** The background reading's state while it runs: phase, counts. */
   readProgress: null,
@@ -158,6 +172,8 @@ export const state = {
   selectedPoint: null,
   object: null,
   objectError: null,
+  /** The column shows the open device's own data instead of a point. */
+  deviceData: false,
   /** The details are shown over the list (phone). */
   detailOpen: false,
   writeUnlocked: false,
@@ -184,6 +200,8 @@ export const state = {
   properties: null,
   /** The properties in plain words or by their BACnet names (properties.js). */
   propertyNames: "plain",
+  /** The details list all 16 priorities, not only the set ones; remembered in the browser. */
+  priorityGrid: false,
   propertyFilter: "",
   /** The properties outside the sections are shown. */
   propertiesOther: false,
@@ -268,11 +286,12 @@ export function render() {
   document.getElementById("work").innerHTML = view.html;
   document.body.classList.toggle("printing", Boolean(view.printing));
   document.getElementById("status").innerHTML = statusHtml(state);
-  document.getElementById("dialog").innerHTML = searchDialog(state) + pluginDialogHtml(state);
+  document.getElementById("dialog").innerHTML = searchDialog(state) + leaveHtml(state) + pluginDialogHtml(state) + contextMenuHtml(state);
   document.title = `${view.title} · bacnetio`;
   syncFrames(state);
   restore(kept);
   placeMenus();
+  placeContextMenu();
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();
 }

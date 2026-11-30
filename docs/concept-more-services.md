@@ -52,7 +52,7 @@ the device. Built: no Excel file, as for the trend logs.
 Chosen in the point list, the details have a button *Save file* that reads the whole file with AtomicReadFile (stream or records, as the object
 says) and saves it under the object's name. Reading only: writing a file back to a device changes
 its programming and is left to the vendor's tool. Built: size, modified date and read-only stay
-under *Properties*, where every object shows them; a record file's records each end with a line
+under *Technical details* (formerly *Properties*), where every object shows them; a record file's records each end with a line
 break; at most 16 MB.
 
 ### 4. Stopping communication

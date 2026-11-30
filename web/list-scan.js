@@ -50,14 +50,14 @@ function pauseFieldHtml(id, state, disabled) {
  * The command above the device list: the object lists of all devices, or of the chosen one, read
  * in the background (concept-search-stages.md section 2.2).
  */
-export function listRunMenuHtml(state, devices, deviceName) {
+export function listRunMenuHtml(state, devices) {
   const busy = state.scan.state === "running" || listRunRunning(state);
-  const chosen = devices.find((device) => device.instance === state.selectedDevice);
+  const chosen = state.chosenDevices.length;
   const menu = state.menu !== "lists" ? "" : `<div class="menu end list-run" role="menu">
     <p class="hint">${t("lists.hint")}</p>
     ${pauseFieldHtml("lists-pause", state, false)}
     <button type="button" class="quiet" role="menuitem" data-act="lists-all">${t("lists.all", { n: devices.length })}</button>
-    ${chosen ? `<button type="button" class="quiet" role="menuitem" data-act="lists-chosen">${h(t("lists.chosen", { name: deviceName(chosen) }))}</button>` : ""}</div>`;
+    ${chosen ? `<button type="button" class="quiet" role="menuitem" data-act="lists-chosen">${t("lists.chosen", { n: chosen })}</button>` : ""}</div>`;
   return `<span class="menu-host"><button type="button" class="quiet" data-act="lists-menu" aria-haspopup="menu" aria-expanded="${state.menu === "lists"}"${busy ? " disabled" : ""}>${t("lists.read")}</button>${menu}</span>`;
 }
 

@@ -30,7 +30,7 @@ export default {
     await page.click("text=Allow changes for this session");
     await page.fill("#new-value", "30");
     await page.click("button[data-act=write]");
-    await page.waitForSelector(".slots .slot.mine", { timeout: 15000 });
+    await page.waitForSelector(".slot-row.mine", { timeout: 15000 });
     // closed with the value still held: the trunk is left with the program
     await restart();
     // the page still shows the trunk; searching again finds bacnetio on none and asks to listen

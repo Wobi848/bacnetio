@@ -1,5 +1,5 @@
-// The tree beside the table: network, devices (behind their router), and for a device its plant
-// parts and object types. Faults and overrides show on a closed device too.
+// The devices in the navigation pane: devices (behind their router), and for a device its plant
+// parts. Faults and overrides show on a closed device too.
 
 import { DEVICE_TYPE, deviceName, isFault, isHeldEntry, isOverridden, ownObjects } from "./format.js";
 import { groupPoints, sitePattern, typeShort } from "./grouping.js";
@@ -7,7 +7,6 @@ import { h } from "./html.js";
 import { listGap, listGapChip } from "./list-scan.js";
 import { pluginMarksHtml } from "./plugins.js";
 import { objectTypeName, t } from "./i18n.js";
-import { searchScope } from "./shell.js";
 import { openSiteOf } from "./sites.js";
 import { OUTSIDE, nodePoints, outsidePoints, plantNodes } from "./structure.js";
 
@@ -64,25 +63,29 @@ function plantHtml(state, device, views, objects) {
   return `${headingHtml(t("tree.plant"), "", t("tree.plantHint"))}${rows.join("")}${rest}`;
 }
 
-/** The plant parts, from the device's own views or from its object names, and the object types. */
+/** The plant parts, from the device's own views or from its object names. */
 function childrenHtml(state, device, points) {
-  const isOpen = state.device?.instance === device.instance;
   const objects = (points ?? []).filter((point) => point.type !== DEVICE_TYPE);
   const views = knownViews(state, device);
-  let parts = "";
-  if (views) {
-    parts = plantHtml(state, device, views, objects);
-  } else if (objects.length) {
-    parts = groupPoints(objects, sitePattern(openSiteOf(state))).filter((group) => !group.kind).map((group) =>
-      partHtml(state, device, group.key, 2, group.title, group.items.map(({ point }) => point))).join("");
-  }
+  if (views) return plantHtml(state, device, views, objects);
+  const parts = objects.length
+    ? groupPoints(objects, sitePattern(openSiteOf(state))).filter((group) => !group.kind).map((group) =>
+      partHtml(state, device, group.key, 2, group.title, group.items.map(({ point }) => point))).join("")
+    : "";
+  return parts || plantNoteHtml(t(points ? "tree.plantNone" : "tree.plantEmpty"));
+}
+
+/** The types of a device not opened yet, from the search or its object list; choosing one opens the
+ * device narrowed to that type. The open device has them in the list's Object types menu. */
+function typesHtml(device, points) {
   const counts = new Map();
-  if (points) for (const point of objects) counts.set(point.type, (counts.get(point.type) ?? 0) + 1);
-  else for (const [type, count] of Object.entries(device.objects?.types ?? {})) if (Number(type) !== DEVICE_TYPE) counts.set(Number(type), count);
-  const types = [...counts].sort(([first], [second]) => first - second).map(([type, count]) =>
-    nodeHtml(3, isOpen && state.node === `type:${type}`, `data-act="tree-node" data-device="${device.instance}" data-node="type:${type}"`, `<span class="type mono">${typeShort(type)}</span> ${h(objectTypeName(type))}`, `<span class="count">${count}</span>`));
-  if (state.treeView === "plant") return parts || plantNoteHtml(t(points ? "tree.plantNone" : "tree.plantEmpty"));
-  return types.join("");
+  if (points) for (const point of points) counts.set(point.type, (counts.get(point.type) ?? 0) + 1);
+  else for (const [type, count] of Object.entries(device.objects?.types ?? {})) counts.set(Number(type), count);
+  counts.delete(DEVICE_TYPE);
+  if (!counts.size) return "";
+  const rows = [...counts].sort(([first], [second]) => first - second).map(([type, count]) =>
+    nodeHtml(3, false, `data-act="tree-type" data-device="${device.instance}" data-type="${type}"`, `<span class="type mono">${typeShort(type)}</span> ${h(objectTypeName(type))}`, `<span class="count">${count}</span>`));
+  return headingHtml(t("filter.types")) + rows.join("");
 }
 
 function deviceHtml(state, device) {
@@ -96,7 +99,7 @@ function deviceHtml(state, device) {
   const count = ownObjects(device.objects?.total) ?? null;
   const row = `<div class="node level-1${isOpen && !state.node ? " active" : ""}" role="treeitem" aria-selected="${isOpen && !state.node}" data-act="tree-device" data-device="${device.instance}">
     ${arrow}<span class="label">${h(deviceName(device))}</span><span class="end">${pluginMarksHtml(state, device.instance)}${marksHtml(state, device, points)}${count === null ? "" : `<span class="count">${count}</span>`}</span></div>`;
-  return row + (expanded ? childrenHtml(state, device, points) : "");
+  return row + (expanded ? childrenHtml(state, device, points) + (isOpen ? "" : typesHtml(device, points)) : "");
 }
 
 export function treeHtml(state) {
@@ -108,10 +111,5 @@ export function treeHtml(state) {
     routed.set(key, [...(routed.get(key) ?? []), device]);
   }
   const behind = [...routed].map(([, list]) => `<div class="node level-1 heading" role="presentation"><span class="label">${t("tree.router", { address: h(list[0].address), network: list[0].network })}</span></div>${list.map((device) => deviceHtml(state, device)).join("")}`).join("");
-  // looks like a button: the way back to the device list was hard to find as a plain line
-  const scope = searchScope(state);
-  const root = nodeHtml(0, !state.device, 'data-act="tree-site" role="button"', `${t("tree.allDevices")}${scope ? ` <span class="sub mono">${h(scope)}</span>` : ""}`, `<span class="count">${devices.length || ""}</span>`);
-  const view = (name, label) => `<button type="button" data-act="tree-view" data-view="${name}" aria-pressed="${state.treeView === name}">${label}</button>`;
-  const views = `<div class="tree-views"><span class="seg">${view("type", t("tree.byType"))}${view("plant", t("tree.plantView"))}</span></div>`;
-  return `<nav class="tree" data-keep="tree" role="tree" aria-label="${t("tree.label")}">${views}${root}${direct.map((device) => deviceHtml(state, device)).join("")}${behind}</nav>`;
+  return `<div class="tree" data-keep="tree" role="tree" aria-label="${t("tree.label")}">${direct.map((device) => deviceHtml(state, device)).join("")}${behind}</div>`;
 }

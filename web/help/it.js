@@ -7,7 +7,7 @@ export default {
     intro: "bacnetio invia un Who-Is e interroga anche gli indirizzi della rete uno per uno, così trova anche i dispositivi che non rispondono a un Who-Is.",
     steps: [
       "Collegate questo computer alla rete dell'impianto.",
-      "Aprite {btn:side.searchSettings} nella barra laterale e scegliete la {btn:adapter.title} che porta all'impianto.",
+      "Aprite {btn:side.searchSettings} nel riquadro di navigazione e scegliete la {btn:adapter.title} che porta all'impianto.",
       "Premete {btn:searchWithSettings}. I dispositivi compaiono nell'elenco man mano che rispondono. Le loro liste di oggetti vengono lette all'apertura di un dispositivo, o per tutti i dispositivi con {btn:lists.read}; fino ad allora la colonna indica «non letta».",
       "Scegliete un dispositivo: i suoi dati compaiono accanto all'elenco. {btn:dev.openPoints} legge i suoi punti dati.",
     ],
@@ -43,7 +43,7 @@ export default {
       "Nei suoi dettagli premete {btn:changeValue}, poi {btn:unlock.allow}. bacnetio lo chiede una volta per sessione.",
       "Inserite il valore e scegliete la {btn:priority}; 8 (operatore manuale) è la più comune. Premete {btn:writeValue}.",
       "Quando avete finito, rilasciate il valore con il pulsante di rilascio della vostra priorità nei dettagli, oppure con {btn:release} in {btn:tab.log}.",
-      "Prima di lasciare l'impianto, {btn:leave} in {btn:tab.log} propone di rilasciare tutto ciò che mantenete ancora.",
+      "Prima di lasciare l'impianto, {btn:leave} nel menu del campo dell'impianto, nel riquadro di navigazione, accanto a {btn:side.allSites}, propone di rilasciare tutto ciò che mantenete ancora.",
     ],
     causes: [
       "bacnetio chiede prima di scrivere: una priorità più alta mantiene un altro valore, quindi il vostro non agirebbe. Le priorità nei dettagli mostrano chi mantiene cosa.",
@@ -57,9 +57,9 @@ export default {
     intro: "I punti dati di un dispositivo stanno in un elenco, raggruppati per parte d'impianto quando i nomi sono percorsi, altrimenti per tipo. Il punto scelto compare accanto con il valore in tempo reale, chi lo mantiene e tutte le proprietà.",
     steps: [
       "Scegliete il dispositivo nell'elenco e premete {btn:dev.openPoints}. bacnetio legge i suoi punti e mostra a che punto è.",
-      "Trovate i punti con {btn:filter}, oppure mostratene solo alcuni con le viste, come {btn:view.faults} o {btn:view.overridden}.",
-      "Scegliete un punto: il suo valore si aggiorna in tempo reale, le priorità mostrano chi lo mantiene, e sotto compaiono tutte le proprietà dell'oggetto.",
-      "{btn:more} contiene ciò che serve ogni tanto: le esportazioni, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} e {btn:ref.save}.",
+      "Trovate i punti con {btn:filter}, oppure mostratene solo alcuni con le viste, come {btn:view.faults} o {btn:view.overridden}, oppure con {btn:filter.types}. Ctrl+F porta alla ricerca.",
+      "Scegliete un punto: il suo valore si aggiorna in tempo reale, le priorità mostrano chi lo mantiene, e sotto {btn:act.technical} compaiono tutte le proprietà dell'oggetto.",
+      "{btn:readAgain} e {btn:more} stanno in alto a destra. {btn:more} contiene ciò che serve ogni tanto: {btn:live.off}, {btn:dev.details}, {btn:many.select}, le esportazioni, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} e {btn:ref.save}.",
     ],
     causes: [
       "La lettura è lenta: un dispositivo senza ReadPropertyMultiple, o su MS/TP, viene interrogato un valore alla volta.",
@@ -74,7 +74,7 @@ export default {
       "Aprite {btn:side.searchSettings}.",
       "Inserite l'indirizzo del BBMD in {btn:bbmd}, per esempio 10.20.0.10, con :porta se non usa la 47808.",
       "Premete {btn:searchWithSettings}.",
-      "Per vedere come sono configurati i BBMD, aprite i dettagli di un dispositivo BBMD e premete {btn:bbmd.read}. bacnetio legge solo le sue tabelle e non le modifica mai.",
+      "Per vedere come sono configurati i BBMD, aprite i {btn:dev.details} di un BBMD (clic su di esso nel riquadro di navigazione, oppure {btn:more} → {btn:dev.details}) e premete {btn:bbmd.read}. bacnetio legge solo le sue tabelle e non le modifica mai.",
     ],
     causes: [
       "Il BBMD ha rifiutato la registrazione: forse non accetta dispositivi esterni, o la sua tabella è piena.",
@@ -90,7 +90,7 @@ export default {
       "Aprite {btn:side.searchSettings} e scegliete {btn:link.mstp} in {btn:link.title}. Scegliete l'adattatore in {btn:mstp.port}.",
       "Lasciate {btn:mstp.speed} su {btn:mstp.findSpeed} e premete {btn:mstp.listen}. bacnetio trova la velocità, le stazioni e un indirizzo libero per sé.",
       "Premete {btn:mstp.join}. I dispositivi del bus vengono letti, scritti e registrati come su IP.",
-      "Quando avete finito, premete {btn:mstp.leave} nella barra laterale: libera la porta.",
+      "Quando avete finito, premete {btn:mstp.leave} nel riquadro di navigazione: libera la porta.",
     ],
     causes: [
       "Nessuna porta trovata: inserite l'adattatore e premete {btn:mstp.lookAgain}. Su Linux il vostro utente deve essere aggiunto una volta al gruppo dialout.",
@@ -107,7 +107,7 @@ export default {
       "Per {btn:sc.line.ca}, {btn:sc.line.own} e {btn:sc.line.key} premete {btn:sc.choose} e scegliete il file. Un file PKCS#12 riempie tutte e tre le righe in una volta.",
       "Se un file ha una password, digitatela e premete {btn:sc.open}. Ogni riga dice cosa ha trovato bacnetio: valido fino al, scaduto, non di questa CA, non corrisponde.",
       "Premete {btn:sc.connect}. I dispositivi della rete SC vengono letti, scritti e registrati come su IP.",
-      "Quando avete finito, premete {btn:sc.leave} nella barra laterale.",
+      "Quando avete finito, premete {btn:sc.leave} nel riquadro di navigazione.",
     ],
     causes: [
       "Nessun hub risponde: controllate l'indirizzo e che questo computer raggiunga l'hub (VPN, firewall, porta).",
@@ -120,8 +120,8 @@ export default {
     title: "Tenere d'occhio dei valori",
     intro: "La lista di controllo mostra insieme punti di più dispositivi, con i loro valori in tempo reale.",
     steps: [
-      "Scegliete un punto nell'area di lavoro e premete {btn:watch.add}, oppure attivate l'occhio nella sua riga dell'elenco.",
-      "Aprite {btn:tab.watch} nella barra laterale: i valori si aggiornano in tempo reale.",
+      "Scegliete un punto in {btn:tab.devices} e premete {btn:act.watch}, oppure sceglietene più con Ctrl + clic e premete {btn:many.watchAll}.",
+      "Aprite {btn:tab.watch} nel riquadro di navigazione: i valori si aggiornano in tempo reale.",
       "Scegliete una riga per aprire il punto nel suo dispositivo.",
     ],
     causes: [
@@ -132,7 +132,7 @@ export default {
     title: "Registrare valori",
     intro: "Una registrazione misura i valori scelti a intervalli o a ogni variazione, come grafici e come CSV o Excel. Viene salvata ogni minuto e sopravvive a un riavvio.",
     steps: [
-      "Scegliete i punti con l'interruttore di registrazione nella loro riga dell'elenco, oppure con {btn:rec.add} nei dettagli.",
+      "Scegliete un punto e premete {btn:act.record} nei suoi dettagli, oppure sceglietene più con Ctrl + clic e premete {btn:many.recordAll}.",
       "Aprite {btn:tab.recording}, scegliete l'intervallo in {btn:rec.interval} e premete {btn:rec.start}.",
       "Guardate i grafici, uno per uno o insieme, e ingrandite un periodo.",
       "Salvate i valori con {btn:rec.export} o {btn:xlsx.recExport}.",
@@ -187,7 +187,7 @@ export default {
     title: "Conservare e riaprire impianti",
     intro: "Ogni ricerca conserva il suo impianto: i dispositivi, ciò che è stato letto e il raggruppamento. Lo riaprite più tardi, anche senza l'impianto, o lo passate ad altri come file.",
     steps: [
-      "Aprite {btn:side.allSites} sotto il nome dell'impianto nella barra laterale.",
+      "Aprite {btn:side.allSites} sotto il nome dell'impianto nel riquadro di navigazione.",
       "{btn:sites.rename} dà a un impianto un nome vostro; senza nome prende quello della rete.",
       "{btn:sites.open} mostra di nuovo un impianto; {btn:sites.file} lo salva, {btn:sites.import} ne legge uno.",
     ],
@@ -200,7 +200,7 @@ export default {
     intro: "Un'estensione aggiunge un controllo, un rapporto o una vista, un file ciascuna (….bacnetio-plugin.html). Legge ciò che legge bacnetio, ma non può mai scrivere nell'impianto.",
     steps: [
       "Aprite {btn:tab.settings} e, in {btn:plugins.title}, premete {btn:plugins.install}. Scegliete il file.",
-      "L'estensione ottiene una pagina nella barra laterale e può segnare dispositivi e punti negli elenchi.",
+      "L'estensione ottiene una pagina nel riquadro di navigazione e può segnare dispositivi e punti negli elenchi.",
       "Disattivatela o rimuovetela nello stesso punto.",
     ],
     causes: [

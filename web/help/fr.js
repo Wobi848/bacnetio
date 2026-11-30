@@ -7,7 +7,7 @@ export default {
     intro: "bacnetio envoie un Who-Is et interroge aussi les adresses du réseau une par une, pour trouver même les appareils qui ne répondent pas à un Who-Is.",
     steps: [
       "Raccordez cet ordinateur au réseau de l'installation.",
-      "Ouvrez {btn:side.searchSettings} dans la barre latérale et choisissez l'{btn:adapter.title} qui mène à l'installation.",
+      "Ouvrez {btn:side.searchSettings} dans le volet de navigation et choisissez l'{btn:adapter.title} qui mène à l'installation.",
       "Appuyez sur {btn:searchWithSettings}. Les appareils apparaissent dans la liste au fur et à mesure qu'ils répondent. Leurs listes d'objets sont lues à l'ouverture d'un appareil, ou pour tous les appareils avec {btn:lists.read} ; jusque-là, la colonne indique « non lue ».",
       "Choisissez un appareil : ses informations s'affichent à côté de la liste. {btn:dev.openPoints} lit ses points de données.",
     ],
@@ -43,7 +43,7 @@ export default {
       "Dans ses détails, appuyez sur {btn:changeValue}, puis sur {btn:unlock.allow}. bacnetio le demande une fois par session.",
       "Saisissez la valeur et choisissez la {btn:priority} ; 8 (opérateur manuel) est la plus courante. Appuyez sur {btn:writeValue}.",
       "Quand vous avez terminé, libérez la valeur avec le bouton de libération de votre priorité dans les détails, ou avec {btn:release} sous {btn:tab.log}.",
-      "Avant de quitter le site, {btn:leave} sous {btn:tab.log} propose de libérer tout ce que vous maintenez encore.",
+      "Avant de quitter le site, {btn:leave} dans le menu du champ du site, dans le volet de navigation, à côté de {btn:side.allSites}, propose de libérer tout ce que vous maintenez encore.",
     ],
     causes: [
       "bacnetio demande avant d'écrire : une priorité plus haute maintient une autre valeur, la vôtre n'agirait donc pas. Les priorités dans les détails montrent qui maintient quoi.",
@@ -57,9 +57,9 @@ export default {
     intro: "Les points de données d'un appareil sont dans une liste, groupés par partie d'installation quand les noms sont des chemins, sinon par type. Le point choisi s'affiche à côté avec sa valeur en direct, qui le maintient et toutes ses propriétés.",
     steps: [
       "Choisissez l'appareil dans la liste et appuyez sur {btn:dev.openPoints}. bacnetio lit ses points et indique l'avancement.",
-      "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}.",
-      "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet suivent en dessous.",
-      "{btn:more} contient ce qui sert de temps en temps : les exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} et {btn:ref.save}.",
+      "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}, ou avec {btn:filter.types}. Ctrl+F va à la recherche.",
+      "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet sont sous {btn:act.technical}.",
+      "{btn:readAgain} et {btn:more} sont en haut à droite. {btn:more} contient ce qui sert de temps en temps : {btn:live.off}, {btn:dev.details}, {btn:many.select}, les exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} et {btn:ref.save}.",
     ],
     causes: [
       "La lecture est longue : un appareil sans ReadPropertyMultiple, ou sur MS/TP, est interrogé une valeur à la fois.",
@@ -74,7 +74,7 @@ export default {
       "Ouvrez {btn:side.searchSettings}.",
       "Saisissez l'adresse du BBMD sous {btn:bbmd}, par exemple 10.20.0.10, avec :port s'il n'utilise pas 47808.",
       "Appuyez sur {btn:searchWithSettings}.",
-      "Pour voir comment les BBMD sont configurés, ouvrez les détails d'un appareil BBMD et appuyez sur {btn:bbmd.read}. bacnetio lit seulement ses tables et ne les modifie jamais.",
+      "Pour voir comment les BBMD sont configurés, ouvrez les {btn:dev.details} d'un BBMD (clic sur lui dans le volet de navigation, ou {btn:more} → {btn:dev.details}) et appuyez sur {btn:bbmd.read}. bacnetio lit seulement ses tables et ne les modifie jamais.",
     ],
     causes: [
       "Le BBMD a refusé l'inscription : il n'accepte peut-être pas d'appareils étrangers, ou sa table est pleine.",
@@ -90,7 +90,7 @@ export default {
       "Ouvrez {btn:side.searchSettings} et choisissez {btn:link.mstp} sous {btn:link.title}. Choisissez l'adaptateur sous {btn:mstp.port}.",
       "Laissez {btn:mstp.speed} sur {btn:mstp.findSpeed} et appuyez sur {btn:mstp.listen}. bacnetio trouve la vitesse, les stations et une adresse libre pour lui-même.",
       "Appuyez sur {btn:mstp.join}. Les appareils du bus sont lus, écrits et enregistrés comme sur IP.",
-      "Quand vous avez terminé, appuyez sur {btn:mstp.leave} dans la barre latérale : cela libère le port.",
+      "Quand vous avez terminé, appuyez sur {btn:mstp.leave} dans le volet de navigation : cela libère le port.",
     ],
     causes: [
       "Aucun port trouvé : branchez l'adaptateur et appuyez sur {btn:mstp.lookAgain}. Sous Linux, votre utilisateur doit être une fois ajouté au groupe dialout.",
@@ -107,7 +107,7 @@ export default {
       "Pour {btn:sc.line.ca}, {btn:sc.line.own} et {btn:sc.line.key}, appuyez sur {btn:sc.choose} et choisissez le fichier. Un fichier PKCS#12 remplit les trois lignes d'un coup.",
       "Si un fichier a un mot de passe, saisissez-le et appuyez sur {btn:sc.open}. Chaque ligne dit ce que bacnetio a trouvé : valable jusqu'au, expiré, pas de cette CA, ne correspond pas.",
       "Appuyez sur {btn:sc.connect}. Les appareils du réseau SC sont lus, écrits et enregistrés comme sur IP.",
-      "Quand vous avez terminé, appuyez sur {btn:sc.leave} dans la barre latérale.",
+      "Quand vous avez terminé, appuyez sur {btn:sc.leave} dans le volet de navigation.",
     ],
     causes: [
       "Aucun hub ne répond : vérifiez l'adresse et que cet ordinateur atteint le hub (VPN, pare-feu, port).",
@@ -120,8 +120,8 @@ export default {
     title: "Garder un œil sur des valeurs",
     intro: "La liste de suivi montre ensemble des points de plusieurs appareils, avec leurs valeurs en direct.",
     steps: [
-      "Choisissez un point dans l'espace de travail et appuyez sur {btn:watch.add}, ou activez l'œil dans sa ligne de la liste.",
-      "Ouvrez {btn:tab.watch} dans la barre latérale : les valeurs suivent en direct.",
+      "Choisissez un point dans {btn:tab.devices} et appuyez sur {btn:act.watch}, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.watchAll}.",
+      "Ouvrez {btn:tab.watch} dans le volet de navigation : les valeurs suivent en direct.",
       "Choisissez une ligne pour ouvrir le point dans son appareil.",
     ],
     causes: [
@@ -132,7 +132,7 @@ export default {
     title: "Enregistrer des valeurs",
     intro: "Un enregistrement mesure les valeurs choisies à intervalle régulier ou à chaque changement, en graphiques et en CSV ou Excel. Il est sauvegardé chaque minute et survit à un redémarrage.",
     steps: [
-      "Choisissez des points avec l'interrupteur d'enregistrement dans leur ligne de la liste, ou avec {btn:rec.add} dans les détails.",
+      "Choisissez un point et appuyez sur {btn:act.record} dans ses détails, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.recordAll}.",
       "Ouvrez {btn:tab.recording}, choisissez l'intervalle sous {btn:rec.interval} et appuyez sur {btn:rec.start}.",
       "Regardez les graphiques, un par un ou ensemble, et zoomez sur une période.",
       "Enregistrez les valeurs avec {btn:rec.export} ou {btn:xlsx.recExport}.",
@@ -187,7 +187,7 @@ export default {
     title: "Garder et rouvrir des sites",
     intro: "Chaque recherche garde son site : les appareils, ce qui a été lu et le regroupement. Vous le rouvrez plus tard, même sans l'installation, ou le transmettez sous forme de fichier.",
     steps: [
-      "Ouvrez {btn:side.allSites} sous le nom du site dans la barre latérale.",
+      "Ouvrez {btn:side.allSites} sous le nom du site dans le volet de navigation.",
       "{btn:sites.rename} donne à un site votre propre nom ; sans nom, il porte celui du réseau.",
       "{btn:sites.open} affiche à nouveau un site ; {btn:sites.file} l'enregistre, {btn:sites.import} en lit un.",
     ],
@@ -200,7 +200,7 @@ export default {
     intro: "Une extension ajoute un contrôle, un rapport ou une vue, un fichier chacune (….bacnetio-plugin.html). Elle lit ce que bacnetio lit, mais ne peut jamais écrire dans l'installation.",
     steps: [
       "Ouvrez {btn:tab.settings} et, dans {btn:plugins.title}, appuyez sur {btn:plugins.install}. Choisissez le fichier.",
-      "L'extension obtient une page dans la barre latérale et peut marquer des appareils et des points dans les listes.",
+      "L'extension obtient une page dans le volet de navigation et peut marquer des appareils et des points dans les listes.",
       "Désactivez-la ou supprimez-la au même endroit.",
     ],
     causes: [

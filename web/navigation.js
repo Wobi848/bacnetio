@@ -30,10 +30,17 @@ export function showSite() {
   state.points = null;
   state.selectedPoint = null;
   state.object = null;
+  state.deviceData = false;
   state.node = null;
   state.selectedDevice = null;
+  state.chosenDevices = [];
   saveMemory(state);
   go("workspace");
+}
+
+/** The devices stand in the navigation on every page: choosing one comes back to the workspace. */
+export function leaveArea() {
+  if (state.area !== "workspace" || state.siteSearch) go("workspace");
 }
 
 /** Opens a device's points and then the plant view it carries itself (Structured View). */
@@ -68,8 +75,11 @@ export function openPrint() {
   render();
 }
 
-/** Closes the menu, dialog, search or details on top; false when nothing was open. */
-export function closeTopmost() {
+/**
+ * Closes the menu, dialog, search or details on top; false when nothing was open. `beforeDetails`
+ * may close something of its own (the choice of rows) before the details are closed.
+ */
+export function closeTopmost(beforeDetails = () => false) {
   if (state.menu) state.menu = null;
   else if (state.pluginRemoving || state.pluginReplacing) { state.pluginRemoving = null; state.pluginReplacing = null; }
   else if (state.leaving) state.leaving = false;
@@ -80,17 +90,19 @@ export function closeTopmost() {
   }
   else if (state.confirm) state.confirm = null;
   else if (state.asking) state.asking = false;
-  else if (state.detailOpen) state.detailOpen = false;
+  else if (beforeDetails()) return true;
+  else if (state.detailOpen) { state.detailOpen = false; state.deviceData = false; }
   else if (state.groupingEdit !== null) state.groupingEdit = null;
   else if (state.compare) state.compare = null;
   else if (state.changeMany && state.changeMany.phase !== "writing") state.changeMany = null;
   else if (state.printing) state.printing = false;
+  else if (state.deviceData) state.deviceData = false;
   else return false;
   return true;
 }
 
 /** The button each menu or dialog opens from: the focus goes back to it when it closes. */
-const OPENERS = { sites: "site-menu", network: "network", export: "export-menu", more: "more-menu", types: "types-menu", locate: "locate-menu" };
+const OPENERS = { sites: "site-menu", areas: "areas-menu", network: "network", export: "export-menu", more: "more-menu", types: "types-menu", locate: "locate-menu" };
 
 /** Closes the open menu or dialog and gives the focus back to the button that opened it. */
 export function closeMenu() {
