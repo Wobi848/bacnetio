@@ -8,8 +8,8 @@ All notable changes for users of bacnetio.
 
 - The notes above the device list (port taken, firewall, self-assigned address, duplicate device ID …) are one line
   each: what happened and what to do. The technical text, such as the system's error message, is behind *Details*.
-  *Hide* moves the notes into the status bar as *1 note* / *N notes*, from where they open again; a new search shows
-  them again. Texts in all five languages.
+  *Hide* moves the notes into the status bar as *1 note* / *N notes*, from where they open again; a new search or opening a site
+  shows them again. Texts in all five languages.
 
 - The right column opens only when something is chosen: in the device list when a device is chosen, in the point list
   when a point is chosen; until then the list takes the whole width. A device's own data (facts, active alarms, request

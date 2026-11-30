@@ -34,7 +34,7 @@ happens over the VPN; *Device by IP* still finds it.
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Search while the K&P service runs | A note says that another program holds the port and that another one was used; bacnetio takes that port and does not stop | |
+| Search while the K&P service runs | The note says that another program holds the port and that devices answering by broadcast may be missing, *Details* that another port was used; bacnetio takes that port and does not stop | |
 | Devices that only answer by broadcast | Named as missing in that note; devices found directly still work | |
 | Stop the K&P service, search again | The note is gone; the devices also answer Who-Is | |
 | Without administrator rights, firewall on | Devices are found by asking directly, and a note says broadcast answers are blocked | |

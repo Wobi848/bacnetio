@@ -37,7 +37,9 @@ spreadsheet. A double click or Enter opens a device or a point.
   title bar names its points, the time of the last reading, address and vendor, with *Read again* and *More …*; the list
   has its search (Ctrl+F), the views and *Object types ▾*, and can be grouped by object type under *More → Grouping …*. With
   the site chosen, the table is the device list: Who-Is plus every address asked directly; plant subnet (VPN), BBMD, port and a
-  device ID range under *Search settings* in the navigation pane; routers and their networks, diagnosis in plain words. Large or
+  device ID range under *Search settings* in the navigation pane; routers and their networks, diagnosis in plain words (one line each, the technical text behind
+  *Details*, *Hide* puts them into the status bar until the next search; a refused search keeps the list
+  and says why above it). Large or
   slow sites are searched in parts: *Only networks* (numbers and ranges such as `166, 170-175`, up to 64 networks behind
   routers, one Who-Is each) and *Only this IP or router* (on BACnet/IP only). The search finds the devices, their names
   and networks and stops: the column *Objects* says *not read* until a device is opened, which reads its list, and such

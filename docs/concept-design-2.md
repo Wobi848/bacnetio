@@ -188,9 +188,9 @@ stands above the list), and the list about 770 px wide with the details open ins
 - Each note above a list is one line: what happened and what to do. The technical text goes behind
   *Details*. *Hide* moves it into the status bar (*1 note*), from where it opens again; a new
   search shows it again.
-- The port note: *Port 47808 is in use by another program, so devices answering by broadcast may
-  be missing. Close the other BACnet program and search again.* [Details] [Hide]; the details name
-  the port bacnetio took and the error.
+- The port note: *The BACnet port is in use by another program, so devices answering by broadcast
+  may be missing. Close the other BACnet program and search again.* [Details] [Hide]; the details
+  say that another port was used, and why.
 
 ### 3.5 Weight and words
 
@@ -245,7 +245,7 @@ No function goes away.
 ## 6. Compatibility
 
 No stored data, file or API field changes. Panel widths in the browser keep their keys. New
-browser keys (folded priority grid, hidden notes) start empty. `CHANGELOG.md` under *Unreleased*:
+browser keys (folded priority grid) start empty; hidden notes are not kept over a reload. `CHANGELOG.md` under *Unreleased*:
 the new toolbar, the order of the details, *Device data*, *Leave the site* in the site field.
 
 ## 7. Order of building
@@ -262,7 +262,7 @@ dark, then 390:
    `web/tree.js`, a new `web/context-menu.js`, `web/change-many*.js`.~~ Built.
 4. ~~Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,
    `web/panels.js`, `web/css/layout.css`.~~ Built.
-5. ~~Notes in one line (3.4): diagnosis strips, texts.~~ Built: `web/notes.js`; notes whose whole text is technical (port, link-local, subnet, firewall, duplicate ID, refused addresses, silent networks) have a line of their own in every language (`noteLines`), the full text behind *Details*; the other notes were one sentence already and only gained *Hide*.
+5. ~~Notes in one line (3.4): diagnosis strips, texts.~~ Built: `web/notes.js`; notes whose whole text is technical (port, link-local, subnet, firewall, VPN, duplicate ID, refused addresses, silent networks) have a line of their own in every language (`noteLines`), the full text behind *Details*; the other notes were one sentence already and only gained *Hide*.
 6. Weight and words (3.5): settings, *Held by you*, sidebar site field, empty pages, section heads.
 7. Phone (3.6), last.
 
