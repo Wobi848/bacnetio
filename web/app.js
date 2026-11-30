@@ -54,7 +54,7 @@ document.addEventListener("click", (event) => {
   const entry = target.closest(".context-menu [data-ctx]");
   if (entry) { runContextItem(Number(entry.dataset.ctx)); return; }
   if (state.contextMenu && !target.closest(".context-menu")) { state.contextMenu = null; render(); }
-  if (state.menu && !target.closest(".menu, .modal-box, [data-act=network], [data-act=site-menu], [data-act=locate-menu], [data-act=export-menu], [data-act=more-menu], [data-act=types-menu]")) {
+  if (state.menu && !target.closest(".menu, .modal-box, [data-act=network], [data-act=site-menu], [data-act=areas-menu], [data-act=locate-menu], [data-act=export-menu], [data-act=more-menu], [data-act=types-menu]")) {
     state.menu = null;
     render();
   }

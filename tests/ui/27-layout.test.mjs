@@ -17,7 +17,7 @@ const problems = (page) =>
       if (!shown(element) || element.closest(".tabs, .seg, .menu, .detail:not(.open), .rows")) continue;
       if (box(element).right > innerWidth + 1 || box(element).left < -1) out.push(`outside: ${(element.textContent || element.id).trim().slice(0, 30)}`);
     }
-    for (const element of document.querySelectorAll(".toolbar button, .toolbar a.quiet, #next, .card button, .detail button, .side-card button, .side-card .state, .side-foot a, .row.devices:not(.head) .objects, .pagehead h1")) {
+    for (const element of document.querySelectorAll(".toolbar button, .toolbar a.quiet, #next, .card button, .detail button, .side-card button, .side-card .state, .side-foot a, .areas-button, .areas-button .cut, .row.devices:not(.head) .objects, .pagehead h1")) {
       if (shown(element) && element.scrollWidth > element.clientWidth + 1) out.push(`cut off: ${element.textContent.trim().slice(0, 30)}`);
     }
     // a chip is a state: it must be readable whole, not cut off by its row or column
@@ -97,6 +97,8 @@ export default {
             await page.goto(`${base}/?${language}-${theme}-${width}#/${area}`);
             await page.waitForSelector(".side-card", { state: "attached" });
             await page.waitForTimeout(area === "points" ? 600 : 200);
+            // on a phone the list of areas, with Settings and Help in words, opens from the button
+            if (width === 390) await page.click(".areas-button");
             for (const problem of await problems(page)) found.push(`${language}, ${theme}, ${width} px, ${area}: ${problem}`);
           }
         }
@@ -130,6 +132,20 @@ export default {
     const head = await page.locator(".pagehead.keep").innerText().catch(() => "");
     if (!/Read \d/.test(head)) found.push(`390 px: no time of the last reading above the list: ${head}`);
     if (!/\d+\.\d+\.\d+\.\d+/.test(head)) found.push(`390 px: no address of the device above the list: ${head}`);
+    // the areas as one button with the current area's name: the list opens from it, and the bar folds
+    const areasButton = page.locator(".areas-button");
+    if (!(await areasButton.isVisible())) found.push("390 px: no Areas button");
+    if (await page.locator(".tabs").isVisible()) found.push("390 px: the areas stand open without the button");
+    if (await page.locator(".toolbar .seg").isVisible()) found.push("390 px: the views are buttons, not a select field");
+    if (!(await page.locator(".toolbar #view-select").isVisible())) found.push("390 px: no select field for the views");
+    await areasButton.click();
+    if (!(await page.locator(".tabs a[href='#/watch']").isVisible())) found.push("390 px: Areas does not open the list of areas");
+    if ((await page.locator(".side-foot a:visible").count()) !== 2) found.push("390 px: Settings and Help are not in the list of areas");
+    await page.click(".tabs a[href='#/watch']");
+    if (await page.locator(".tabs").isVisible()) found.push("390 px: the list of areas stays open after a choice");
+    if (!/Watch list/.test(await areasButton.innerText())) found.push("390 px: the Areas button does not name the current area");
+    await page.setViewportSize({ width: 1366, height: 768 });
+    if (await areasButton.isVisible()) found.push("1366 px: the Areas button shows on a desktop");
     assert.deepEqual([...new Set(found)], []);
   },
 };

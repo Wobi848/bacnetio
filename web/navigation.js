@@ -102,7 +102,7 @@ export function closeTopmost(beforeDetails = () => false) {
 }
 
 /** The button each menu or dialog opens from: the focus goes back to it when it closes. */
-const OPENERS = { sites: "site-menu", network: "network", export: "export-menu", more: "more-menu", types: "types-menu", locate: "locate-menu" };
+const OPENERS = { sites: "site-menu", areas: "areas-menu", network: "network", export: "export-menu", more: "more-menu", types: "types-menu", locate: "locate-menu" };
 
 /** Closes the open menu or dialog and gives the focus back to the button that opened it. */
 export function closeMenu() {

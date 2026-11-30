@@ -1,6 +1,6 @@
 # Concept: design, second round (UX first, desktop first)
 
-Status: **approved** on 28 November 2026 with every recommendation of section 8, and the same day
+Status: **built** (all seven steps); approved on 28 November 2026 with every recommendation of section 8, and the same day
 the refinements after the mockup (sections 3.0 and 8), branch `design-round-2`. Clickable mockup: [mockup/design-2.html](mockup/design-2.html). Follows
 [concept-design.md](concept-design.md), whose parts 1 to 5 are built.
 
@@ -264,7 +264,7 @@ dark, then 390:
    `web/panels.js`, `web/css/layout.css`.~~ Built.
 5. ~~Notes in one line (3.4): diagnosis strips, texts.~~ Built: `web/notes.js`; notes whose whole text is technical (port, link-local, subnet, firewall, VPN, duplicate ID, refused addresses, silent networks) have a line of their own in every language (`noteLines`), the full text behind *Details*; the other notes were one sentence already and only gained *Hide*.
 6. ~~Weight and words (3.5): settings, *Held by you*, sidebar site field, empty pages, section heads.~~ Built.
-7. Phone (3.6), last.
+7. ~~Phone (3.6), last.~~ Built: *Areas* button with the current area's name (`web/shell.js`), *Settings* and *Help* with their words under the areas in the same list (beside the button they left no room for the longer names in German, Italian and Spanish), the views a select field (`web/points.js`), `ui/27-layout` checks it at 390 px in every language; the details already had the order of 3.2.
 
 Steps 1, 5 and 6 touch different files and can run in one wave; 2, 3 and 4 one after the other,
 since they share the list and layout files.

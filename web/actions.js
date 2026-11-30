@@ -146,6 +146,7 @@ export const actions = {
   "print-now": () => window.print(),
   "print-close": () => { state.printing = false; render(); },
   "more-menu": () => { state.menu = state.menu === "more" ? null : "more"; render(); },
+  "areas-menu": () => { state.menu = state.menu === "areas" ? null : "areas"; render(); },
   "types-menu": () => { state.menu = state.menu === "types" ? null : "types"; render(); },
   "groups-all": (element) => {
     state.groupsOpen = {};

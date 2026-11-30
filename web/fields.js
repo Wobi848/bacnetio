@@ -70,6 +70,11 @@ document.addEventListener("change", (event) => {
     }
     return;
   }
+  if (event.target.id === "view-select") {
+    state.pointView = event.target.value;
+    render();
+    return;
+  }
   if (event.target.id === "priority") {
     state.writePriority = Number(event.target.value);
     return;
