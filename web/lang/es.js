@@ -217,7 +217,7 @@ export default {
     active: "activo", inactive: "inactivo", state: "estado {n}",
     notRunning: "bacnetio ya no está en marcha. Iniciarlo de nuevo.",
     "rec.add": "Registrar este valor", "rec.added": "Añadido al registro de valores", "rec.removeHere": "Dejar de registrar este valor",
-    "rec.emptyTitle": "Aún no se ha registrado nada", "rec.emptyText": "Active el interruptor de registro de un punto en la lista de puntos.",
+    "rec.emptyTitle": "Aún no se ha registrado nada", "rec.emptyText": "Active el interruptor de registro de un punto en la lista de puntos.", "empty.openPoints": "Abrir la lista de puntos",
     "rec.running": "En marcha", "rec.stopped": "Detenido",
     "rec.every": "{seconds} s", "rec.start": "Iniciar el registro", "rec.stop": "Detener el registro",
     "rec.remove": "Quitar del registro",

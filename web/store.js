@@ -3,7 +3,7 @@
 
 import { api } from "./api.js";
 import { viewHelp } from "./help.js";
-import { viewLog } from "./log.js";
+import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
 import { isPluginArea, pluginDialogHtml, viewPlugin } from "./plugins.js";
 import { viewProblems } from "./problems.js";
@@ -286,7 +286,7 @@ export function render() {
   document.getElementById("work").innerHTML = view.html;
   document.body.classList.toggle("printing", Boolean(view.printing));
   document.getElementById("status").innerHTML = statusHtml(state);
-  document.getElementById("dialog").innerHTML = searchDialog(state) + pluginDialogHtml(state) + contextMenuHtml(state);
+  document.getElementById("dialog").innerHTML = searchDialog(state) + leaveHtml(state) + pluginDialogHtml(state) + contextMenuHtml(state);
   document.title = `${view.title} · bacnetio`;
   syncFrames(state);
   restore(kept);

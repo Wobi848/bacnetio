@@ -191,7 +191,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Recording: add, interval, start, stop, remove, clear, CSV, backup | point details (*Record* in the action row), *Recording* | `ui/05-recording`, `ui/13-exports`, `record.rs` |
 | Values still held, release one or all, also after a restart | *Held by you*, status bar | `ui/03-write`, `storage.rs` |
 | Log of every write, release and clock setting; refused ones with the reason; as CSV | *Held by you*, *Export log (CSV)* | `ui/03-write`, `ui/09-device`, `ui/21-tools`, `export.rs` |
-| Warning before closing while values are held; *Leave the site* offers to release them | browser, *Held by you* | `ui/15-leaving`, `ui/20-site` |
+| Warning before closing while values are held; *Leave the site* offers to release them | browser; site field in the navigation pane (its menu, beside *All sites …*) | `ui/15-leaving`, `ui/20-site` |
 | The site at a glance: navigation pane with marks, next step | workspace | `ui/12-workspace` |
 | Language and theme, following the system | settings | `ui/07-settings` |
 | Keys `1`–`6`, `/`, `?`, arrows, Enter, Escape (and the keys of a desktop program, see above) | everywhere; the overview in *Help → Keys*, reached from *Settings* too | `ui/11-keys`, `ui/49-help` |

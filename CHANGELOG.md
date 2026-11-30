@@ -6,6 +6,12 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- Weight and words: in the settings the version and the packet count of the capture are normal text, and the actions
+  (*Check now*, *Start capture*, *Stop capture*) are what stands out. Section heads (sidebar, settings cards, help, tree)
+  are sentence case and semibold instead of capitals. *Leave the site* moved from *Held by you* to the menu of the site
+  field in the navigation pane, beside *All sites …*; it asks about held values and writes the log entry as before.
+  The empty *Recording* and *Watch list* pages have a button *Open the point list*.
+
 - The notes above the device list (port taken, firewall, self-assigned address, duplicate device ID …) are one line
   each: what happened and what to do. The technical text, such as the system's error message, is behind *Details*.
   *Hide* moves the notes into the status bar as *1 note* / *N notes*, from where they open again; a new search or opening a site
