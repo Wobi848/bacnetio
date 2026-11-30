@@ -50,13 +50,14 @@ function areaName(state) {
   if (state.area === "workspace") return t("tab.devices");
   if (state.area === "settings") return t("tab.settings");
   if (state.area === "help") return t("help.title");
+  if (state.area === "sites") return t("sites.title");
   return pluginOfArea(state)?.name ?? t(`tab.${state.area}`);
 }
 
 /** On a phone the areas are one button with the current one's name; it opens the list of them. */
 function areasButton(state) {
   const open = state.menu === "areas";
-  return `<button type="button" class="quiet areas-button" data-act="areas-menu" aria-haspopup="true" aria-expanded="${open}" aria-controls="areas"><span class="areas-word">${t("areas")}</span><span class="cut">${h(areaName(state))}</span>${CHEVRON}</button>`;
+  return `<button type="button" id="areas-button" class="quiet areas-button" data-act="areas-menu" aria-expanded="${open}" aria-controls="areas"><span class="areas-word">${t("areas")}</span><span class="cut">${h(areaName(state))}</span>${CHEVRON}</button>`;
 }
 
 function connection(state) {

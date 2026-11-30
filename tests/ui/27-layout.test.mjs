@@ -144,6 +144,38 @@ export default {
     await page.click(".tabs a[href='#/watch']");
     if (await page.locator(".tabs").isVisible()) found.push("390 px: the list of areas stays open after a choice");
     if (!/Watch list/.test(await areasButton.innerText())) found.push("390 px: the Areas button does not name the current area");
+    // by keyboard: Enter opens the list with the focus kept on the button, Esc closes it, a choice
+    // brings the focus back to the button, which then names the chosen area
+    await areasButton.focus();
+    await page.keyboard.press("Enter");
+    if (!(await page.locator(".tabs a[href='#/problems']").isVisible())) found.push("390 px: Enter does not open the areas");
+    if (await page.evaluate(() => document.activeElement?.id) !== "areas-button") found.push("390 px: opening the areas loses the focus");
+    await page.keyboard.press("Escape");
+    if (await page.locator(".tabs").isVisible()) found.push("390 px: Esc does not close the areas");
+    await page.keyboard.press("Enter");
+    await page.locator(".tabs a[href='#/problems']").focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => location.hash === "#/problems" && /problems/i.test(document.getElementById("areas-button")?.textContent ?? ""));
+    if (await page.evaluate(() => document.activeElement?.id) !== "areas-button") found.push("390 px: a chosen area loses the focus");
+    if (!/Site problems/.test(await areasButton.innerText())) found.push(`390 px: the Areas button does not name the area chosen by keyboard: ${await areasButton.innerText()}`);
+    // the page of sites, opened from the site menu, is named in words
+    await page.click(".head-toggle");
+    await page.click("#site-switch");
+    await page.click("#site-choice-all");
+    await page.waitForFunction(() => location.hash === "#/sites");
+    if (/tab\./.test(await areasButton.innerText())) found.push(`390 px: the Areas button shows a raw key on the sites page: ${await areasButton.innerText()}`);
+    // the views as a select field: every view the buttons have, and choosing one filters the list
+    await page.goto(`${base}/?phone-views#/workspace`);
+    await page.waitForSelector(".row[data-point], .row.group");
+    const offered = await page.locator("#view-select option").evaluateAll((options) => options.map((option) => option.value));
+    const buttons = await page.locator(".toolbar .seg [data-act=point-view]").evaluateAll((items) => items.map((item) => item.dataset.view));
+    if (JSON.stringify(offered) !== JSON.stringify(buttons)) found.push(`390 px: the select offers ${offered} but the buttons ${buttons}`);
+    await page.selectOption("#view-select", "faults");
+    await page.waitForFunction(() => document.querySelector("#view-select").value === "faults");
+    const shown = await page.locator(".row[data-point]").count();
+    await page.selectOption("#view-select", "all");
+    await page.waitForFunction(() => document.querySelector("#view-select").value === "all");
+    if (await page.locator(".row[data-point]").count() <= shown) found.push("390 px: the views select does not filter the list");
     await page.setViewportSize({ width: 1366, height: 768 });
     if (await areasButton.isVisible()) found.push("1366 px: the Areas button shows on a desktop");
     assert.deepEqual([...new Set(found)], []);

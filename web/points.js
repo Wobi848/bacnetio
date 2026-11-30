@@ -183,9 +183,9 @@ function offeredViews(state, points) {
 }
 
 /** The same views as a select field, for a phone where the buttons would fill rows. */
-function viewSelect(state, views) {
+function viewSelect(state, views, title) {
   const options = views.map(({ view, count }) => `<option value="${view}"${state.pointView === view ? " selected" : ""}>${t(`view.${view}`)} (${count})</option>`).join("");
-  return `<select id="view-select" class="view-select" aria-label="${t("view.label")}">${options}</select>`;
+  return `<select id="view-select" class="view-select" aria-label="${t("view.label")}"${title}>${options}</select>`;
 }
 
 function toolbar(state, points, also) {
@@ -197,7 +197,7 @@ function toolbar(state, points, also) {
     <button type="button" class="quiet phone-back" data-act="tree-site">← ${t("tab.devices")}</button>
     <input id="filter" type="search" title="${t("filter.hint")} (Ctrl+F)" placeholder="${t("filter")}" value="${h(state.filter)}" autocomplete="off">
     <span class="seg"${referenceTitle}>${views.map(({ view, count, kind }) => viewButton(state, view, count, kind)).join("")}</span>
-    ${viewSelect(state, views)}
+    ${viewSelect(state, views, referenceTitle)}
     <div class="end">
       ${headToolHtml(also)}
       ${typesMenu(state, points)}
