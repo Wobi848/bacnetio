@@ -34,6 +34,7 @@ export function choosePoints(keys, anchor, cursor = anchor) {
     selectPoint(keys[0]);
   } else {
     state.selected = keys;
+    state.deviceData = false;
     state.selectedPoint = null;
     state.object = null;
     state.asking = false;
@@ -149,6 +150,7 @@ export function showDeviceData() {
   state.selectedPoint = null;
   state.object = null;
   state.detailOpen = true;
+  state.deviceData = true;
   render();
 }
 

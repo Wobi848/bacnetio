@@ -155,7 +155,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Multi-state values by their state texts | table, details, write field | `ui/02-points`, `read.rs` |
 | Read the device again | title bar, *Read again* | `ui/14-details` |
 | Time of the last reading of the device | chip under the views | title bar, in the facts beside the device name | `ui/02-points`, `web/ui.test.js` |
-| Device data (facts, alarms, request log, commands, BBMD tables, clock, ID) without a point chosen | right column | click on the device in the navigation pane; *More → Device data* | `ui/09-device`, `ui/14-details` |
+| Device data (facts, alarms, request log, commands, BBMD tables, clock, ID) | right column, open whenever no point was chosen | the right column only when something is chosen: in the point list it opens with a click on the device in the navigation pane, *More → Device data* or the context menu, and closes with *Close* or Esc; a point replaces it; in the device list the column shows the chosen device and is absent while none is chosen; the width the user dragged returns when it opens | `ui/09-device`, `ui/16-requests`, `ui/21-tools`, `ui/22-commands`, `ui/24-bbmd`, `ui/29-panels`, `ui/14-details` |
 | Page title, facts of the page, the next step | page head of two lines | title bar of one line; the sentence of explanation stays in the empty states and the help | `ui/27-layout`, `ui/49-help` |
 | Point list as CSV | table of a device, toolbar, *CSV* | `ui/13-exports`, `export.rs` |
 | Point list as EDE file | table of a device, toolbar, *EDE* | `ui/13-exports`, `ede.rs` |

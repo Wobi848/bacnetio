@@ -78,6 +78,8 @@ export const actions = {
     state.selectedPoint = null;
     state.object = null;
     showDevice(Number(element.dataset.device));
+    // after the start of opening, which clears it for another device
+    state.deviceData = true;
   },
   "tree-type": async (element) => {
     leaveArea();
@@ -245,6 +247,7 @@ export const actions = {
   },
   "open-device": (element) => showDevice(Number(element.dataset.id)),
   "close-detail": () => { state.detailOpen = false; render(); },
+  "close-device-data": () => { state.detailOpen = false; state.deviceData = false; render(); },
   reload: () => showDevice(state.device.instance, true),
   "ref-save": () => saveReference(),
   sort: (element) => {

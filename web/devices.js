@@ -221,13 +221,14 @@ function chosenDevicesHtml(state) {
 
 export function deviceDetailHtml(state) {
   const device = state.scan.devices?.find((found) => found.instance === state.selectedDevice);
-  if (!device) return `<aside class="detail"><p class="hint">${t("dev.choose")}</p></aside>`;
+  if (!device) return "";
   const facts = (state.deviceFacts ?? []).map(([label, value]) => `<dt>${h(label)}</dt><dd>${h(value)}</dd>`).join("");
   const route = device.network !== null ? `<dt>${t("net")}</dt><dd class="mono">${device.network} · MAC ${h(device.mac)}</dd>` : "";
   // rarely needed and changing the plant: open when asked for, or while one of them is under way
   const commandsOpen = state.commandsOpen || (typeof state.asking === "string" && !state.asking.startsWith("ack:") && state.asking !== "properties");
   return `<aside class="detail${state.detailOpen ? " open" : ""}" data-keep="device-detail">
     <button type="button" class="quiet back" data-act="close-detail">← ${t("back")}</button>
+    ${state.device ? `<button type="button" class="quiet close-data" data-act="close-device-data">${t("close")}</button>` : ""}
     ${chosenDevicesHtml(state)}
     <div class="dhead"><b>${h(deviceName(device))}</b><span class="sub">${h(deviceMaker(device))}</span></div>
         <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${facts}</dl>

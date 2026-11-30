@@ -203,6 +203,7 @@ export async function openDevice(instance, fresh = false) {
     state.groupsOpen = {};
     state.selectedPoint = null;
     state.object = null;
+    state.deviceData = false;
     state.points = null;
     state.compare = null;
     state.selecting = false;

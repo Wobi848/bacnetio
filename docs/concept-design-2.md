@@ -260,8 +260,8 @@ dark, then 390:
    `web/css/list.css`, texts.~~ Built.
 3. ~~Selection, context menu, keys, pointer (2.2): `web/keys.js`, `web/points.js`, `web/devices.js`,
    `web/tree.js`, a new `web/context-menu.js`, `web/change-many*.js`.~~ Built.
-4. Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,
-   `web/panels.js`, `web/css/layout.css`.
+4. ~~Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,
+   `web/panels.js`, `web/css/layout.css`.~~ Built.
 5. Notes in one line (3.4): diagnosis strips, texts.
 6. Weight and words (3.5): settings, *Held by you*, sidebar site field, empty pages, section heads.
 7. Phone (3.6), last.

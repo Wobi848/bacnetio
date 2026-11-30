@@ -15,8 +15,7 @@ export default {
     found: "{n} trouvés", "filter.devices": "Rechercher des appareils", "locate.short": "Appareil par IP …",
     "dev.lead": "Les appareils BACnet du réseau",
     "dev.leadDone": "{count} dans {scope}",
-    "dev.idleTitle": "Pas encore recherché", "dev.choose": "Choisir un appareil dans la liste (↑↓) : ses détails s’affichent ici.",
-    "dev.openPoints": "Ouvrir les points de données", "dev.id": "ID d’appareil", "dev.address": "Adresse",
+    "dev.idleTitle": "Pas encore recherché",     "dev.openPoints": "Ouvrir les points de données", "dev.id": "ID d’appareil", "dev.address": "Adresse",
     oneDeviceWord: "appareil", devicesWord: "appareils", 
     
     
@@ -124,7 +123,7 @@ export default {
     "set.background.graphite": "Graphite",
     "set.background.black": "Noir",
     "panel.resize": "Faites glisser pour changer la largeur ; double-clic pour la largeur automatique", "column.resize": "Glisser pour changer la largeur ; double-clic pour les largeurs automatiques",
-    back: "Retour", held: "{n} forcées",
+    back: "Retour", close: "Fermer", held: "{n} forcées",
     "start.lead": "bacnetio demande au réseau qui est là. Rien n’est modifié dans l’installation.",
     "start.noAdapter": "Aucun adaptateur réseau avec une adresse IPv4 n’est connecté.",
     "head.toggle": "Afficher ou masquer le site, l’adaptateur et la recherche",
