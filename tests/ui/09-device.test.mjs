@@ -1,6 +1,6 @@
 import { assert, open, searchInUi } from "./helpers.mjs";
 
-// The chosen device's facts stand beside the list; setting its clock needs the unlock.
+// The chosen device's facts stand beside the list, or cover it at phone width; setting its clock needs the unlock.
 export default {
   name: "Device details and clock",
   async run({ page, base }) {
@@ -45,6 +45,19 @@ export default {
     await page.click(".row[data-point] >> nth=0");
     await page.waitForSelector(".detail .big");
     assert.equal(await page.locator(".detail [data-act=close-device-data]").count(), 0, "a point replaces the device data");
+
+    // at phone width the device data cover the list from More → Device data, and Back shuts them for
+    // good: a wider window afterwards shows no column either
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=device-details]");
+    await page.waitForSelector(".detail.open .facts");
+    assert.equal(await page.locator(".detail.open .back").isVisible(), true, "Back closes the data on a phone");
+    await page.click(".detail.open .back");
+    await page.waitForFunction(() => !document.querySelector(".detail.open"));
+    await page.setViewportSize({ width: 1400, height: 900 });
+    assert.equal(await page.locator(".detail .facts").count(), 0, "the data closed by Back stay closed when the window widens");
 
   },
 };

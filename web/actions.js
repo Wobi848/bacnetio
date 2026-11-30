@@ -77,9 +77,11 @@ export const actions = {
     state.node = null;
     state.selectedPoint = null;
     state.object = null;
+    state.selected = [];
     showDevice(Number(element.dataset.device));
-    // after the start of opening, which clears it for another device
-    state.deviceData = true;
+    // after the start of opening, which clears it for another device; below 1200 px the data cover
+    // the list and open by More → Device data, so a click in the navigation only opens the device
+    if (matchMedia("(min-width: 1200px)").matches) state.deviceData = true;
   },
   "tree-type": async (element) => {
     leaveArea();
@@ -246,7 +248,7 @@ export const actions = {
     leaveSite();
   },
   "open-device": (element) => showDevice(Number(element.dataset.id)),
-  "close-detail": () => { state.detailOpen = false; render(); },
+  "close-detail": () => { state.detailOpen = false; state.deviceData = false; render(); },
   "close-device-data": () => { state.detailOpen = false; state.deviceData = false; render(); },
   reload: () => showDevice(state.device.instance, true),
   "ref-save": () => saveReference(),

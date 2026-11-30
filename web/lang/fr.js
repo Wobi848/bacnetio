@@ -15,7 +15,8 @@ export default {
     found: "{n} trouvés", "filter.devices": "Rechercher des appareils", "locate.short": "Appareil par IP …",
     "dev.lead": "Les appareils BACnet du réseau",
     "dev.leadDone": "{count} dans {scope}",
-    "dev.idleTitle": "Pas encore recherché",     "dev.openPoints": "Ouvrir les points de données", "dev.id": "ID d’appareil", "dev.address": "Adresse",
+    "dev.idleTitle": "Pas encore recherché",
+    "dev.openPoints": "Ouvrir les points de données", "dev.id": "ID d’appareil", "dev.address": "Adresse",
     oneDeviceWord: "appareil", devicesWord: "appareils", 
     
     
