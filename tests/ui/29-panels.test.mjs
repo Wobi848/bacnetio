@@ -89,13 +89,25 @@ export default {
     // the value column, wherever it is: a narrow list hides the descriptions
     const value = () => page.$eval(".row.points.head", (head) => [...head.children].filter((cell) => cell.offsetParent).indexOf(head.children[4]));
     const column = async () => Number.parseFloat((await tracks(".row.points:not(.head)")).split(" ")[await value()]);
-    const before = await column();
+    // measured once the columns keep their widths for two reads: a new window size draws the list anew
+    const settledColumn = async () => {
+      let last = await column();
+      for (let tries = 0; tries < 30; tries += 1) {
+        await page.waitForTimeout(150);
+        const now = await column();
+        if (now === last) return now;
+        last = now;
+      }
+      throw new Error("the columns did not settle");
+    };
+    const before = await settledColumn();
     const border = await placed(page.locator(".row.points.head [role=columnheader]:nth-child(5) .col-border"));
     await page.mouse.move(border.x + border.width / 2, border.y + border.height / 2);
     await page.mouse.down();
     await page.mouse.move(border.x + border.width / 2 + 50, border.y + border.height / 2, { steps: 5 });
     await page.mouse.up();
-    assert.ok(Math.abs(await column() - (before + 50)) <= 2, "value column wider by the drag");
+    const after = await settledColumn();
+    assert.ok(Math.abs(after - (before + 50)) <= 2, `value column wider by the drag: from ${before} to ${after} px`);
     const [headAgain, rowAgain] = await shared();
     assert.equal(headAgain, rowAgain);
     await page.reload();
