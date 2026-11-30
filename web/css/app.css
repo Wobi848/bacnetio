@@ -117,6 +117,7 @@ button.chip { height: 22px; border: 0; cursor: pointer; }
 /* the way off the trunk wraps below its line in a narrow sidebar, beside it where there is room */
 .side-card .side-trunk { display: grid; justify-items: start; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 /* the state wraps rather than being cut off: it says what to do */
+.side-card .side-notes { justify-self: start; margin-top: 4px; padding: 3px 10px; font-size: 12.5px; }
 .side-card .state { min-width: 0; line-height: 1.25; }
 /* the search settings: a framed icon, the word joins it where the card has room */
 .side-card .side-tool { width: 32px; padding: 0; justify-content: center; }

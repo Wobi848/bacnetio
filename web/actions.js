@@ -178,6 +178,13 @@ export const actions = {
     render();
   },
   "copy-name": (element) => copyText(element.dataset.name, t("copied")),
+  "note-details": (element) => {
+    const index = Number(element.dataset.note);
+    state.noteDetails = state.noteDetails.includes(index) ? state.noteDetails.filter((open) => open !== index) : [...state.noteDetails, index];
+    render();
+  },
+  "hide-notes": () => { state.notesHidden = true; render(); },
+  "show-notes": () => { state.notesHidden = false; go("workspace"); },
   "toggle-commands": () => { state.commandsOpen = !state.commandsOpen; render(); },
   "read-winners": () => readWinners(),
   "bbmd-read": () => readBbmdTables(),

@@ -236,7 +236,7 @@ Rows of [concept.md](concept.md) section 3.3 that change place, updated there wh
 | All 16 priorities | details, grid always shown | details, set slots; grid behind *Show all 16 priorities* | `ui/03-write`, `ui/19-priorities` |
 | Write and release | details, under the grid | details, action row and slot rows | `ui/03-write` |
 | Device facts, alarms, request log, commands, BBMD, clock, ID | right column, on request, while no point is chosen (3.3) | click on the device in the navigation; *More → Device data*; context menu | `ui/09-device`, `ui/16-requests`, `ui/22-commands`, `ui/24-bbmd`, `ui/21-tools` |
-| Diagnosis notes | strips of several lines | one line, *Details*, *Hide* into the status bar | `diagnosis.rs`, `ui/01-search` |
+| Diagnosis notes | strips of several lines | one line, *Details*, *Hide* into the status bar (*N notes*) | `diagnosis.rs`, `ui/01-search` |
 | Leave the site | *Held by you* | site field in the navigation | `ui/15-leaving`, `ui/20-site` |
 | Areas on a phone | tabs | *Areas* button | `ui/27-layout` |
 
@@ -262,7 +262,7 @@ dark, then 390:
    `web/tree.js`, a new `web/context-menu.js`, `web/change-many*.js`.~~ Built.
 4. ~~Right column on demand, *Device data* (3.3): `web/workspace.js`, `web/devices.js`,
    `web/panels.js`, `web/css/layout.css`.~~ Built.
-5. Notes in one line (3.4): diagnosis strips, texts.
+5. ~~Notes in one line (3.4): diagnosis strips, texts.~~ Built: `web/notes.js`; notes whose whole text is technical (port, link-local, subnet, firewall, duplicate ID, refused addresses, silent networks) have a line of their own in every language (`noteLines`), the full text behind *Details*; the other notes were one sentence already and only gained *Hide*.
 6. Weight and words (3.5): settings, *Held by you*, sidebar site field, empty pages, section heads.
 7. Phone (3.6), last.
 

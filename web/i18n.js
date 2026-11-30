@@ -225,17 +225,27 @@ function searchScope(note) {
   ].filter(Boolean).join(", ");
 }
 
-/** A note from the server ({code, ...values, text}) in the current language. */
-export function noteText(note) {
-  const own = file().notes[note.code];
-  if (!own) return note.text;
-  return own.replace(/\{(\w+)\}/g, (_, name) => {
+/** A note's template with its values filled in. */
+function fillNote(template, note) {
+  return template.replace(/\{(\w+)\}/g, (_, name) => {
     const value = note[name];
     const taken = name === "reason" && /^another program uses (.+)$/.exec(value ?? "");
     if (taken) return t("port.taken", { address: taken[1] });
     if (name === "scope") return searchScope(note);
     return Array.isArray(value) ? value.join(", ") : value ?? "";
   });
+}
+
+/** A note from the server ({code, ...values, text}) in the current language, whole. */
+export function noteText(note) {
+  const own = file().notes[note.code];
+  return own ? fillNote(own, note) : note.text;
+}
+
+/** The one line of a note: what happened and what to do; null when the whole text already is that. */
+export function noteLine(note) {
+  const own = file().noteLines[note.code] ?? en.noteLines[note.code];
+  return own ? fillNote(own, note) : null;
 }
 
 /** An error message from the server in the current language; unknown ones stay English. */

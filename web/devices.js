@@ -4,7 +4,8 @@
 import { STOP_COMMANDS } from "./device-commands.js";
 import { excelLink } from "./excel.js";
 import { bbmdHtml } from "./bbmd.js";
-import { deviceCount, deviceMaker, deviceName, errorStrip, noteStrip, ownObjects } from "./format.js";
+import { deviceCount, deviceMaker, deviceName, errorStrip, ownObjects } from "./format.js";
+import { noteStripsHtml } from "./notes.js";
 import { h } from "./html.js";
 import { pluginMarksHtml } from "./plugins.js";
 import { currentLocale, errorText, eventStateText, objectText, t } from "./i18n.js";
@@ -251,13 +252,14 @@ export function viewDevices(state, also = null) {
   const all = scan.devices ?? [];
   const devices = filterDevices(all, state.deviceFilter);
   const failed = scan.state === "failed" ? errorStrip(errorText(scan.error)) : "";
-  const notes = (scan.notes ?? []).map((item) => noteStrip(item)).join("");
+  const refused = state.searchRefused ? errorStrip(t("search.refused", { reason: state.searchRefused })) : "";
+  const notes = noteStripsHtml(state, scan.notes ?? []);
   const routers = (scan.routers ?? []).map((router) =>
     `<div class="strip info">${t("router.networks", { address: h(router.address), networks: router.networks.join(", ") })}</div>`).join("");
   const remembered = scan.remembered_ms
     ? `<div class="strip info">${t("site.remembered", { when: h(new Date(scan.remembered_ms).toLocaleString(currentLocale())) })}</div>`
     : "";
-  const strips = failed || notes || routers || remembered ? `<div class="strips">${remembered}${failed}${notes}${routers}</div>` : "";
+  const strips = refused || failed || notes || routers || remembered ? `<div class="strips">${remembered}${refused}${failed}${notes}${routers}</div>` : "";
   const sort = state.deviceSort;
   const head = `<div class="row devices head" role="row">${sortHead(t("col.device"), "devices", "name", sort)}${sortHead(t("col.id"), "devices", "id", sort)}${sortHead(t("col.address"), "devices", "address", sort)}${sortHead(t("col.vendor"), "devices", "vendor", sort)}${sortHead(t("col.objects"), "devices", "objects", sort, "objects")}</div>`;
   const rows = devices.length ? head + sortRows(devices, sort, DEVICE_COLUMNS).map((device) => rowHtml(state, device)).join("") : all.length ? `<div class="empty"><p>${t("filter.none")}</p></div>` : emptyHtml(state);

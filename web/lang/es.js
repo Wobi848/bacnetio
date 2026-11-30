@@ -9,6 +9,7 @@ export default {
     "tab.recording": "Registro de valores", "tab.log": "Mantenidos por ti", "tab.settings": "Ajustes",
     "col.device": "Dispositivo", "col.id": "ID", "col.address": "Dirección", "col.vendor": "Fabricante",
     "col.name": "Nombre", "col.type": "Tipo", "col.value": "Valor", "col.state": "Estado",
+    "note.details": "Detalles", "note.hide": "Ocultar", "notes.one": "1 aviso", "notes.many": "{n} avisos", "search.refused": "La búsqueda no se inició: {reason}. Los dispositivos de la lista quedan como están.",
     "conn.ready": "Listo para buscar", "conn.searching": "Buscando", "conn.failed": "Búsqueda fallida",
     "status.ready": "Listo", net: "red", "net.title": "Ajustes de búsqueda", "net.lead": "Dónde busca bacnetio los dispositivos. Los cambios valen para la próxima búsqueda.",
     "next.releaseOne": "Liberar el valor mantenido", "next.release": "Liberar {n} valores forzados",
@@ -268,6 +269,17 @@ export default {
     // a device that answers the search but not requests
     "noanswer.hint": "Responde a la búsqueda, pero no a las peticiones: el dispositivo respondió a Who-Is, pero sus peticiones agotaron el tiempo. Prueba un tiempo de espera más largo (en sus detalles, bajo «{waiting}»: «{timeout}») y peticiones más pequeñas: «{scan}» bajo «{list}» pide la lista de objetos entrada por entrada.",
     "noanswer.router": "Si el dispositivo está detrás de un router, puede que el router no reenvíe las peticiones dirigidas (reenvía la búsqueda, que es un broadcast).",
+  },
+  /** The one line above a list for notes whose whole text is technical (the whole text is behind Details). */
+  noteLines: {
+    port_in_use: "Otro programa usa el puerto BACnet, así que pueden faltar los dispositivos que responden por difusión. Cierre el otro programa BACnet y busque de nuevo.",
+    link_local: "El adaptador no tiene una dirección válida (la red no tiene DHCP). Déle una IP fija en la subred de la instalación.",
+    subnet_too_large: "La subred es demasiado grande para preguntar cada dirección, así que pueden faltar dispositivos tras un cortafuegos. Busque en una subred más pequeña.",
+    broadcast_blocked: "Los dispositivos solo respondieron a preguntas directas: el cortafuegos bloquea las respuestas por difusión. bacnetio lo rodea.",
+    broadcast_not_passed: "La VPN no reenvía las difusiones, así que bacnetio preguntó cada dirección. No hay nada que hacer.",
+    duplicate_id: "Dos dispositivos comparten el ID {instance}, los valores pueden venir del equivocado. Dé otro ID a uno de ellos.",
+    refused: "Los dispositivos en {addresses} hablan BACnet pero no dieron su ID. Búsquelos por su ID de dispositivo.",
+    silent_networks: "Ningún dispositivo respondió en la red {networks} tras un router. Compruebe que estén encendidos y bien cableados.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

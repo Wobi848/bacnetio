@@ -20,6 +20,27 @@ export default {
       if (/works around it|asks every address|answered only when asked directly/.test(text)) assert.match(kind, /\binfo\b/, text);
       if (/port is in use/.test(text)) assert.doesNotMatch(kind, /\binfo\b/, text);
     }
+    // a note is one line: what happened and what to do; the technical text is behind Details
+    const port = page.locator(".strip.note:has-text('port is in use')");
+    assert.match(await port.locator(".note-line").textContent(), /in use by another program.*Close the other BACnet program and search again\.$/);
+    assert.equal(await port.locator(".note-technical").count(), 0);
+    assert.equal(await page.locator(".strips").getByText("so another port was used").count(), 0);
+    await port.locator("[data-act=note-details]").click();
+    assert.match(await port.locator(".note-technical").textContent(), /^The BACnet port is in use \(.+\), so another port was used/);
+    // Hide moves every note into the status bar, with their number, from where they open again
+    const count = await page.locator(".strip.note").count();
+    await port.locator("[data-act=hide-notes]").click();
+    assert.equal(await page.locator(".strip.note").count(), 0);
+    assert.equal(await page.textContent(".side-notes"), count === 1 ? "1 note" : `${count} notes`);
+    await page.click(".side-notes");
+    assert.equal(await page.locator(".strip.note").count(), count);
+    assert.equal(await page.locator(".side-notes").count(), 0);
+    // a new search shows hidden notes again
+    await page.locator("[data-act=hide-notes]").first().click();
+    await page.click("#search-settings");
+    await page.click(".search-settings [data-act=find]");
+    await page.waitForFunction((n) => document.querySelectorAll(".strip.note").length === n && !document.querySelector(".progress"), count, { timeout: 30000 });
+    assert.equal(await page.locator(".side-notes").count(), 0);
     // the name is the data: shown whole in a narrow list, where the vendor gives way
     await page.setViewportSize({ width: 1366, height: 768 });
     const cut = await page.$$eval(".row[data-device] .name", (cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).length);

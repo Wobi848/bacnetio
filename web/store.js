@@ -145,6 +145,11 @@ export const state = {
   device: null,
   points: null,
   pointNotes: [],
+  /** The notes above the device list are hidden in the status bar; which ones show their technical text. */
+  notesHidden: false,
+  noteDetails: [],
+  /** Why the server refused the last search (the list stays as it was), or null. */
+  searchRefused: null,
   reading: false,
   /** The background reading's state while it runs: phase, counts. */
   readProgress: null,
