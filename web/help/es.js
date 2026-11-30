@@ -74,7 +74,7 @@ export default {
       "Abra {btn:side.searchSettings}.",
       "Introduzca la dirección del BBMD en {btn:bbmd}, por ejemplo 10.20.0.10, con :puerto si no usa el 47808.",
       "Pulse {btn:searchWithSettings}.",
-      "Para ver cómo están configurados los BBMD, abra los detalles de un dispositivo BBMD y pulse {btn:bbmd.read}. bacnetio solo lee sus tablas y nunca las cambia.",
+      "Para ver cómo están configurados los BBMD, abra los {btn:dev.details} de un BBMD (clic en él en el panel de navegación, o {btn:more} → {btn:dev.details}) y pulse {btn:bbmd.read}. bacnetio solo lee sus tablas y nunca las cambia.",
     ],
     causes: [
       "El BBMD rechazó el registro: puede que no acepte dispositivos externos, o que su tabla esté llena.",

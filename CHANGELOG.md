@@ -9,7 +9,7 @@ All notable changes for users of bacnetio.
 - The right column opens only when something is chosen: in the device list when a device is chosen, in the point list
   when a point is chosen; until then the list takes the whole width. A device's own data (facts, active alarms, request
   log, commands, BBMD tables, clock, device ID) open in the same column with a click on the device in the navigation
-  pane, with *More → Device data* or with the context menu, and close with *Close* or Esc. The width you dragged stays
+  pane, with *More → Device data* or with the context menu, and close with *Close* (on a phone *← Back*) or Esc. The width you dragged stays
   remembered and returns when the column opens.
 - Rows are chosen as in a file manager, in the point list and in the device list: a click chooses one row, Ctrl+click adds
   or takes one away, Shift+click and Shift+arrow choose a range, Ctrl+A all rows shown, Esc clears the choice. A chosen

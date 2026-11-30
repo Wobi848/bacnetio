@@ -73,7 +73,7 @@ export default {
       "{btn:side.searchSettings} öffnen.",
       "Die Adresse des BBMD unter {btn:bbmd} eintragen, zum Beispiel 10.20.0.10, mit :Port, wenn er nicht 47808 nutzt.",
       "{btn:searchWithSettings} drücken.",
-      "Um zu sehen, wie die BBMDs eingerichtet sind, die Gerätedetails eines BBMD öffnen und {btn:bbmd.read} drücken. bacnetio liest seine Tabellen nur und ändert sie nie.",
+      "Um zu sehen, wie die BBMDs eingerichtet sind, die {btn:dev.details} eines BBMD öffnen (Klick darauf im Navigationsbereich oder {btn:more} → {btn:dev.details}) und {btn:bbmd.read} drücken. bacnetio liest seine Tabellen nur und ändert sie nie.",
     ],
     causes: [
       "Der BBMD hat die Anmeldung abgelehnt: Vielleicht nimmt er keine Fremdgeräte an, oder seine Tabelle dafür ist voll.",

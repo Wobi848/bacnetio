@@ -74,7 +74,7 @@ export default {
       "Open {btn:side.searchSettings}.",
       "Enter the BBMD's address under {btn:bbmd}, for example 10.20.0.10, with :port if it does not use 47808.",
       "Press {btn:searchWithSettings}.",
-      "To see how the BBMDs are set up, open a BBMD's device details and press {btn:bbmd.read}. bacnetio only reads its tables and never changes them.",
+      "To see how the BBMDs are set up, open a BBMD's {btn:dev.details} (click it in the navigation pane, or {btn:more} → {btn:dev.details}) and press {btn:bbmd.read}. bacnetio only reads its tables and never changes them.",
     ],
     causes: [
       "The BBMD refused the registration: it may not take foreign devices, or its table of them is full.",

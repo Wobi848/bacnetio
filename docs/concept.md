@@ -132,22 +132,22 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | The SC files kept for the next start, the key protected | data folder `sc/` | `sc_store.rs`, `ui/50-sc` (reload) |
 | Forget the SC key; the certificates stay | *Settings*, card *BACnet/SC key* | `ui/51-sc-key` |
 | The capture records nothing on SC and says so | *Settings*, card *Capture for Wireshark* | `ui/51-sc-key` |
-| BBMD tables read (BDT and FDT), never written; a device that is none says so | device details, *BBMD tables* | `ui/24-bbmd`, `tests/bbmd.rs` (both tables, no BBMD), `web/ui.test.js` |
+| BBMD tables read (BDT and FDT), never written; a device that is none says so | device data, *BBMD tables* | `ui/24-bbmd`, `tests/bbmd.rs` (both tables, no BBMD), `web/ui.test.js` |
 | Device by IP address | table of the site, toolbar, *Device by IP …* (BACnet/IP only, not on a trunk or an SC network) | `ui/10-locate`, `ui/38-mstp-join`, `ui/50-sc` |
 | Routers and the networks behind them | navigation pane (tree) and strips above the table | `ui/12-workspace`, `scan.rs` (routers) |
 | Diagnosis in plain words (firewall, port taken, link-local, duplicates …) | strips above the table | `diagnosis.rs`, `scan.rs` (taken port) |
 | Device list as CSV | table of the site, toolbar, *CSV* | `ui/13-exports`, `export.rs` |
 | Device facts (vendor, firmware, protocol, clock …) | details of the chosen device | `ui/09-device` |
-| Set the device clock to this computer's time, logged | device details, behind the unlock | `ui/09-device`, `storage.rs` |
+| Set the device clock to this computer's time, logged | device data, behind the unlock | `ui/09-device`, `storage.rs` |
 | Read all points, with fallbacks (object list in parts, no RPM), sized to the device's limits, in the background with progress | table of a device | `read.rs`, `fallback.rs`, `limits.rs`, `ui/02-points` |
-| Request log of a reading | device details, *Show request log* | `ui/16-requests`, `read.rs` |
-| Send one ReadProperty by hand: answer, refusal or none, time taken | device details, *Send one ReadProperty* | `ui/53-read-one-property`, `api.rs` (`one_read_property_by_hand_says_what_the_device_did`), `web/single-read.test.js` |
-| Hint for a device that answers the search but not requests: longer timeout, smaller requests, the router | device details, *Site problems* | `ui/54-no-answer-hint`, `web/no-answer.test.js`, `object_list_scan.rs`, `details.rs` |
+| Request log of a reading | device data, *Show request log* | `ui/16-requests`, `read.rs` |
+| Send one ReadProperty by hand: answer, refusal or none, time taken | device data, *Send one ReadProperty* | `ui/53-read-one-property`, `api.rs` (`one_read_property_by_hand_says_what_the_device_did`), `web/single-read.test.js` |
+| Hint for a device that answers the search but not requests: longer timeout, smaller requests, the router | device data, *Site problems* | `ui/54-no-answer-hint`, `web/no-answer.test.js`, `object_list_scan.rs`, `details.rs` |
 | Group points by module (path names) or kind, or by object type; plant parts in the tree | table of a device, navigation pane; by type: *More → Grouping …*, remembered | `ui/02-points`, `ui/12-workspace`, `ui/43-grouping`, `web/ui.test.js` |
 | Plant view from the device's own Structured View objects (type 29, Subordinate_List), nested, with what no view holds; names group where a device has none | navigation pane, table of a device | `ui/23-plant`, `web/ui.test.js`, `tests/structure.rs`, `structure.rs` (decoding) |
 | Search points; filter faults, overrides, changes, object type | bar above the list: search (Ctrl+F or `f`), views, *Object types ▾* (tick box and count per type) | `ui/02-points`, `ui/18-sort-filter`, `web/ui.test.js` |
 | Object list with description and ID in columns of their own, search marked | table of a device | `ui/25-object-list` |
-| Object list of one device read on its own: progress, pause between requests, stop (after the request in flight), continue after the last entry, read again; a complete list stays while it is read again; small from the start on MS/TP | device details, *Object list* | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
+| Object list of one device read on its own: progress, pause between requests, stop (after the request in flight), continue after the last entry, read again; a complete list stays while it is read again; small from the start on MS/TP | device data, *Object list* | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
 | Live values in the list, only for the rows on screen | table of a device, *More → Live values* | `ui/25-object-list` |
 | Object types: the choice of the tree *by type* or *by plant*, remembered, and the type nodes under a device | by type: *Object types ▾* above the list; by plant: the navigation pane; the list grouped by type: *More → Grouping …*, remembered | `ui/12-workspace`, `ui/23-plant`, `ui/43-grouping`, `ui/18-sort-filter` |
 | Open or close all groups | table of a device, *More …* | `ui/25-object-list` |
@@ -155,7 +155,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Multi-state values by their state texts | table, details, write field | `ui/02-points`, `read.rs` |
 | Read the device again | title bar, *Read again* | `ui/14-details` |
 | Time of the last reading of the device | chip under the views | title bar, in the facts beside the device name | `ui/02-points`, `web/ui.test.js` |
-| Device data (facts, alarms, request log, commands, BBMD tables, clock, ID) | right column, open whenever no point was chosen | the right column only when something is chosen: in the point list it opens with a click on the device in the navigation pane, *More → Device data* or the context menu, and closes with *Close* or Esc; a point replaces it; in the device list the column shows the chosen device and is absent while none is chosen; the width the user dragged returns when it opens | `ui/09-device`, `ui/16-requests`, `ui/21-tools`, `ui/22-commands`, `ui/24-bbmd`, `ui/29-panels`, `ui/14-details` |
+| Device data (facts, alarms, request log, commands, BBMD tables, clock, ID) | right column, on request, while no point is chosen | the right column only when something is chosen: in the point list it opens with a click on the device in the navigation pane, *More → Device data* or the context menu, and closes with *Close* (on a phone *← Back*) or Esc; a point replaces it; in the device list the column shows the chosen device and is absent while none is chosen; the width the user dragged returns when it opens | `ui/09-device`, `ui/16-requests`, `ui/21-tools`, `ui/22-commands`, `ui/24-bbmd`, `ui/29-panels`, `ui/14-details` |
 | Page title, facts of the page, the next step | page head of two lines | title bar of one line; the sentence of explanation stays in the empty states and the help | `ui/27-layout`, `ui/49-help` |
 | Point list as CSV | table of a device, toolbar, *CSV* | `ui/13-exports`, `export.rs` |
 | Point list as EDE file | table of a device, toolbar, *EDE* | `ui/13-exports`, `ede.rs` |

@@ -235,7 +235,7 @@ Rows of [concept.md](concept.md) section 3.3 that change place, updated there wh
 | Value live: COV or every 2 s | details, under the value | details, *Technical details* | `ui/14-details` |
 | All 16 priorities | details, grid always shown | details, set slots; grid behind *Show all 16 priorities* | `ui/03-write`, `ui/19-priorities` |
 | Write and release | details, under the grid | details, action row and slot rows | `ui/03-write` |
-| Device facts, alarms, request log, commands, BBMD, clock, ID | right column when no point is chosen | click on the device in the navigation; *More → Device data*; context menu | `ui/09-device`, `ui/16-requests`, `ui/22-commands`, `ui/24-bbmd`, `ui/21-tools` |
+| Device facts, alarms, request log, commands, BBMD, clock, ID | right column, on request, while no point is chosen (3.3) | click on the device in the navigation; *More → Device data*; context menu | `ui/09-device`, `ui/16-requests`, `ui/22-commands`, `ui/24-bbmd`, `ui/21-tools` |
 | Diagnosis notes | strips of several lines | one line, *Details*, *Hide* into the status bar | `diagnosis.rs`, `ui/01-search` |
 | Leave the site | *Held by you* | site field in the navigation | `ui/15-leaving`, `ui/20-site` |
 | Areas on a phone | tabs | *Areas* button | `ui/27-layout` |

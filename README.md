@@ -25,7 +25,8 @@ minimised to the taskbar once the window shows the page. Further flags: `--web-p
 `--data-dir` for the write log, recording backup and references.
 
 The interface follows mbusio's: a navigation pane with the site, the search settings, a search across the
-site, the devices as a tree and the areas, a title bar of one line with the one next step, table and details side by side,
+site, the devices as a tree and the areas, a title bar of one line with the one next step, the table with
+its details beside it once a point or a device is chosen,
 a status bar, light and dark theme, the system's language (English, German, French, Italian or
 Spanish), keys `1`–`6`, `/`, `?` (help), arrows. Rows are chosen as in a file manager: click, Ctrl+click, Shift+click or
 Shift+arrow, Ctrl+A for all shown, Esc to clear; a right-click (or Shift+F10) opens the menu of what can be done there,
@@ -49,7 +50,9 @@ spreadsheet. A double click or Enter opens a device or a point.
   are updated, the others stay; a line above the list says so, and a search with all narrowing fields empty
   searches anew and drops devices that are gone. Device IDs, networks and object lists work the same on MS/TP and BACnet/SC. The chosen
   device's facts (vendor, firmware, clock …) beside the list, its clock set to this computer's
-  time. Each device's object count shows once its list is read: from the search with the switch on, by *Read object lists …*, else when
+  time. In a device's point list its device data (facts, alarms, request log, commands, BBMD tables,
+  clock, ID) open beside the points with a click on the device in the navigation pane, with *More →
+  Device data* or from the context menu, and close with *Close* (on a phone *← Back*) or Esc. Each device's object count shows once its list is read: from the search with the switch on, by *Read object lists …*, else when
   the device is opened. A device the search does not reach
   opens by its IP address. For slow devices, such as on a busy MS/TP trunk, the search settings
   take a timeout and retries, and a device keeps its own under *Waiting for answers* in its details.
