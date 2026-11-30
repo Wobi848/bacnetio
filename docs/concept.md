@@ -135,7 +135,8 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | BBMD tables read (BDT and FDT), never written; a device that is none says so | device data, *BBMD tables* | `ui/24-bbmd`, `tests/bbmd.rs` (both tables, no BBMD), `web/ui.test.js` |
 | Device by IP address | table of the site, toolbar, *Device by IP …* (BACnet/IP only, not on a trunk or an SC network) | `ui/10-locate`, `ui/38-mstp-join`, `ui/50-sc` |
 | Routers and the networks behind them | navigation pane (tree) and strips above the table | `ui/12-workspace`, `scan.rs` (routers) |
-| Diagnosis in plain words (firewall, port taken, link-local, duplicates …) | strips above the table | `diagnosis.rs`, `scan.rs` (taken port) |
+| Diagnosis in plain words (firewall, port taken, link-local, duplicates …): one line each, the technical text behind *Details*, *Hide* into the status bar (*N notes*), a new search shows them again | notes above the table | `diagnosis.rs`, `scan.rs` (taken port), `ui/01-search` |
+| A refused search (400) keeps the device list and says why | strip above the table | `ui/57-search-refused` |
 | Device list as CSV | table of the site, toolbar, *CSV* | `ui/13-exports`, `export.rs` |
 | Device facts (vendor, firmware, protocol, clock …) | details of the chosen device | `ui/09-device` |
 | Set the device clock to this computer's time, logged | device data, behind the unlock | `ui/09-device`, `storage.rs` |

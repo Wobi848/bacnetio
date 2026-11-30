@@ -89,6 +89,7 @@ export async function find() {
 
 /** A new search: the old devices go, the workspace shows the new ones as they come. */
 export async function runSearch(start) {
+  const before = { scan: state.scan, selectedDevice: state.selectedDevice, chosenDevices: state.chosenDevices, device: state.device, points: state.points, sitePoints: state.sitePoints, node: state.node };
   state.scan = { state: "running", phase: "who_is", found: 0, asked: 0, total: 0, devices: [] };
   state.selectedDevice = null;
   state.chosenDevices = [];
@@ -100,10 +101,14 @@ export async function runSearch(start) {
   try {
     await start();
   } catch (error) {
-    state.scan = { state: "failed", error: error.message };
+    // the server refused (a 400): the devices stay on it, so the list stays here, with the reason above it
+    Object.assign(state, before, { searchRefused: error.message });
     render();
     return false;
   }
+  state.searchRefused = null;
+  state.notesHidden = false;
+  state.noteDetails = [];
   pollScan();
   return true;
 }

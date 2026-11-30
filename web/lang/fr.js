@@ -9,6 +9,7 @@ export default {
     "tab.recording": "Enregistrement", "tab.log": "Maintenues par vous", "tab.settings": "Réglages",
     "col.device": "Appareil", "col.id": "ID", "col.address": "Adresse", "col.vendor": "Fabricant",
     "col.name": "Nom", "col.type": "Type", "col.value": "Valeur", "col.state": "État",
+    "note.details": "Détails", "note.hide": "Masquer", "notes.one": "1 remarque", "notes.many": "{n} remarques", "search.refused": "La recherche n'a pas démarré : {reason}. Les appareils listés restent tels quels.",
     "conn.ready": "Prêt à rechercher", "conn.searching": "Recherche en cours", "conn.failed": "Recherche échouée",
     "status.ready": "Prêt", net: "réseau", "net.title": "Réglages de recherche", "net.lead": "Où bacnetio cherche les appareils. Les changements valent pour la prochaine recherche.",
     "next.releaseOne": "Libérer la valeur maintenue", "next.release": "Libérer {n} valeurs forcées",
@@ -268,6 +269,17 @@ export default {
     // a device that answers the search but not requests
     "noanswer.hint": "Répond à la recherche, mais pas aux requêtes : l’appareil a répondu à Who-Is, mais ses requêtes ont expiré. Essayez un délai plus long (dans ses détails sous «{waiting}» : «{timeout}») et des requêtes plus petites : «{scan}» sous «{list}» demande la liste d’objets entrée par entrée.",
     "noanswer.router": "Si l’appareil est derrière un routeur, celui-ci ne transmet peut-être pas les requêtes dirigées (il transmet la recherche, qui est un broadcast).",
+  },
+  /** The one line above a list for notes whose whole text is technical (the whole text is behind Details). */
+  noteLines: {
+    port_in_use: "Le port BACnet est utilisé par un autre programme ; les appareils qui répondent par diffusion peuvent manquer. Fermez l'autre programme BACnet et relancez la recherche.",
+    link_local: "L'adaptateur n'a pas d'adresse valable (le réseau n'a pas de DHCP). Donnez-lui une IP fixe dans le sous-réseau de l'installation.",
+    subnet_too_large: "Le sous-réseau est trop grand pour interroger chaque adresse ; les appareils derrière un pare-feu peuvent manquer. Cherchez dans un sous-réseau plus petit.",
+    broadcast_blocked: "Les appareils n'ont répondu qu'aux questions directes : le pare-feu bloque les réponses de diffusion. bacnetio le contourne.",
+    broadcast_not_passed: "Le VPN ne transmet pas les diffusions, donc bacnetio a interrogé chaque adresse. Rien à faire.",
+    duplicate_id: "Deux appareils partagent l'ID {instance} ; des valeurs peuvent venir du mauvais. Donnez un autre ID à l'un d'eux.",
+    refused: "Les appareils à {addresses} parlent BACnet mais n'ont pas donné leur ID. Cherchez-les par leur ID d'appareil.",
+    silent_networks: "Aucun appareil n'a répondu sur le réseau {networks} derrière un routeur. Vérifiez qu'ils sont allumés et bien câblés.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

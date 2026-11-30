@@ -9,6 +9,7 @@ export default {
     "tab.recording": "Recording", "tab.log": "Held by you", "tab.settings": "Settings",
     "col.device": "Device", "col.id": "ID", "col.address": "Address", "col.vendor": "Vendor",
     "col.name": "Name", "col.type": "Type", "col.value": "Value", "col.state": "State",
+    "note.details": "Details", "note.hide": "Hide", "notes.one": "1 note", "notes.many": "{n} notes", "search.refused": "The search was not started: {reason}. The devices listed stay as they are.",
     "conn.ready": "Ready to search", "conn.searching": "Searching", "conn.failed": "Search failed",
     "status.ready": "Ready", net: "network", "net.title": "Search settings", "net.lead": "Where bacnetio looks for devices. Changes apply to the next search.",
     "next.releaseOne": "Release the held value", "next.release": "Release {n} held values",
@@ -280,6 +281,17 @@ export default {
     // a device that answers the search but not requests
     "noanswer.hint": "Answers the search, but not requests: the device answered Who-Is, yet its requests ran into the timeout. Try a longer timeout (under «{waiting}» in its details: «{timeout}») and smaller requests: «{scan}» under «{list}» asks for the object list entry by entry.",
     "noanswer.router": "If the device is behind a router, the router may not pass directed requests (it passes the search, which is a broadcast).",
+  },
+  /** The one line above a list for notes whose whole text is technical (the whole text is behind Details). */
+  noteLines: {
+    port_in_use: "The BACnet port is in use by another program, so devices answering by broadcast may be missing. Close the other BACnet program and search again.",
+    link_local: "The adapter has no proper address (the network has no DHCP). Give it a fixed IP in the plant's subnet.",
+    subnet_too_large: "The subnet is too large to ask every address, so devices behind a firewall may be missing. Search a smaller subnet.",
+    broadcast_blocked: "Devices answered only when asked directly: the firewall blocks broadcast answers. bacnetio works around it.",
+    broadcast_not_passed: "The VPN does not pass broadcasts, so bacnetio asked every address. Nothing to do.",
+    duplicate_id: "Two devices share ID {instance}, so values may come from the wrong one. Give one of them another ID.",
+    refused: "Devices at {addresses} speak BACnet but would not tell their ID. Look them up by their device ID.",
+    silent_networks: "No device answered on network {networks} behind a router. Check that the devices there are on and wired right.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

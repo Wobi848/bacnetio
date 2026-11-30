@@ -6,6 +6,11 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- The notes above the device list (port taken, firewall, self-assigned address, duplicate device ID …) are one line
+  each: what happened and what to do. The technical text, such as the system's error message, is behind *Details*.
+  *Hide* moves the notes into the status bar as *1 note* / *N notes*, from where they open again; a new search shows
+  them again. Texts in all five languages.
+
 - The right column opens only when something is chosen: in the device list when a device is chosen, in the point list
   when a point is chosen; until then the list takes the whole width. A device's own data (facts, active alarms, request
   log, commands, BBMD tables, clock, device ID) open in the same column with a click on the device in the navigation
@@ -149,6 +154,9 @@ All notable changes for users of bacnetio.
   whole request again.
 
 ### Fixed
+
+- When the server refused a search (for example an invalid subnet), the page showed *Search failed* with an empty
+  device list until reload. The list stays and a note above it says why the search was not started.
 
 - bacnetio keeps answering after an internal error in one request: before, a request that broke off while holding
   part of the program's state left every later request on that state failing until a restart.

@@ -9,6 +9,7 @@ export default {
     "tab.recording": "Aufzeichnung", "tab.log": "Von dir gehalten", "tab.settings": "Einstellungen",
     "col.device": "Gerät", "col.id": "ID", "col.address": "Adresse", "col.vendor": "Hersteller",
     "col.name": "Name", "col.type": "Typ", "col.value": "Wert", "col.state": "Zustand",
+    "note.details": "Details", "note.hide": "Ausblenden", "notes.one": "1 Hinweis", "notes.many": "{n} Hinweise", "search.refused": "Die Suche wurde nicht gestartet: {reason}. Die Geräte in der Liste bleiben, wie sie sind.",
     "conn.ready": "Bereit zum Suchen", "conn.searching": "Suche läuft", "conn.failed": "Suche fehlgeschlagen",
     "status.ready": "Bereit", net: "Netz", "net.title": "Sucheinstellungen", "net.lead": "Wo bacnetio nach Geräten sucht. Änderungen gelten ab der nächsten Suche.",
     "next.releaseOne": "Gehaltenen Wert freigeben", "next.release": "{n} gehaltene Werte freigeben",
@@ -280,6 +281,17 @@ export default {
     // a device that answers the search but not requests
     "noanswer.hint": "Antwortet auf die Suche, aber nicht auf Anfragen: Das Gerät hat auf Who-Is geantwortet, seine Anfragen liefen aber in den Timeout. Versuche einen längeren Timeout (in den Details unter «{waiting}»: «{timeout}») und kleinere Anfragen: «{scan}» unter «{list}» fragt die Objektliste Eintrag für Eintrag ab.",
     "noanswer.router": "Steht das Gerät hinter einem Router, reicht der Router gezielte Anfragen vielleicht nicht weiter (die Suche als Rundruf schon).",
+  },
+  /** The one line above a list for notes whose whole text is technical (the whole text is behind Details). */
+  noteLines: {
+    port_in_use: "Der BACnet-Port wird von einem anderen Programm benutzt, darum fehlen vielleicht Geräte, die per Broadcast antworten. Das andere BACnet-Programm schliessen und neu suchen.",
+    link_local: "Der Adapter hat keine richtige Adresse (im Netz gibt es kein DHCP). Gib ihm eine feste IP im Subnetz der Anlage.",
+    subnet_too_large: "Das Subnetz ist zu gross, um jede Adresse zu fragen; Geräte hinter einer Firewall fehlen vielleicht. Ein kleineres Subnetz durchsuchen.",
+    broadcast_blocked: "Geräte haben nur auf direkte Fragen geantwortet: Die Firewall blockiert Broadcast-Antworten. bacnetio umgeht das.",
+    broadcast_not_passed: "Das VPN gibt keine Broadcasts weiter, darum hat bacnetio jede Adresse gefragt. Nichts zu tun.",
+    duplicate_id: "Zwei Geräte teilen sich die ID {instance}, Werte können vom falschen kommen. Einem der beiden eine andere ID geben.",
+    refused: "Die Geräte bei {addresses} sprechen BACnet, nannten aber ihre ID nicht. Sie über ihre Geräte-ID suchen.",
+    silent_networks: "Im Netz {networks} hinter einem Router hat kein Gerät geantwortet. Prüfen, ob die Geräte dort eingeschaltet und richtig verdrahtet sind.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
