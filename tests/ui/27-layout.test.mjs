@@ -17,7 +17,7 @@ const problems = (page) =>
       if (!shown(element) || element.closest(".tabs, .seg, .menu, .detail:not(.open), .rows")) continue;
       if (box(element).right > innerWidth + 1 || box(element).left < -1) out.push(`outside: ${(element.textContent || element.id).trim().slice(0, 30)}`);
     }
-    for (const element of document.querySelectorAll(".toolbar button, .toolbar a.quiet, #next, .card button, .detail button, .side-card button, .side-card .state, .side-foot a, .pagehead h1")) {
+    for (const element of document.querySelectorAll(".toolbar button, .toolbar a.quiet, #next, .card button, .detail button, .side-card button, .side-card .state, .side-foot a, .row.devices:not(.head) .objects, .pagehead h1")) {
       if (shown(element) && element.scrollWidth > element.clientWidth + 1) out.push(`cut off: ${element.textContent.trim().slice(0, 30)}`);
     }
     // a chip is a state: it must be readable whole, not cut off by its row or column
@@ -66,6 +66,18 @@ export default {
     await page.goto(`${base}/?searched#/workspace`);
     await page.waitForSelector(".side-card", { state: "attached" });
     await searchInUi(page);
+    // the device list as the search leaves it, with the object lists not read, in every language
+    for (const language of LANGUAGES) {
+      await page.evaluate((lang) => localStorage.setItem("bacnetio.language", lang), language);
+      for (const width of [1366, 1920]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`${base}/?list-${language}-${width}#/workspace`);
+        await page.waitForSelector(".row[data-device]");
+        for (const problem of await problems(page)) found.push(`device list, ${language}, ${width} px: ${problem}`);
+      }
+    }
+    await page.evaluate(() => localStorage.setItem("bacnetio.language", "en"));
+    await page.setViewportSize({ width: 1500, height: 900 });
     await openDevice(page, "DDC4000_#21");
     await page.click(".row[data-point]:has-text('Zuluft_Temperatur')");
     await page.waitForSelector(".detail .big");
