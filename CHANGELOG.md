@@ -6,6 +6,8 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- One logo: the Windows program shows the cross with four dots at every size, as the tab, the navigation pane
+  and Android do, instead of the network emblem from 48 px.
 - The phone: the areas are one button, *Areas* with the name of the current one, that opens the list of areas, instead
   of tabs that scroll sideways (*Watch list* was cut off at 390 px). *Settings* and *Help* stand under the areas in that list, with their words. In a
   device's point list the views (*All*, *Faults*, …) are a select field, so the bar is two lines: the search, then the

@@ -1,4 +1,4 @@
-<img src="assets/logo.png" alt="" width="96" align="right">
+<img src="web/icon.svg" alt="" width="96" align="right">
 
 # bacnetio
 

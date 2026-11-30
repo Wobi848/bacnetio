@@ -49,6 +49,8 @@ export default {
     // on the trunk again, the release reaches the device
     await joinTrunk(page);
     await page.goto(`${base}/#/log`);
+    // the log drawn first, so the click below does not land on a button that is being replaced
+    await page.waitForSelector(".row.held");
     // reloaded on the trunk: the search settings list the ports, the one in use chosen
     await page.click("#search-settings");
     await page.waitForSelector("#mstp-port");
