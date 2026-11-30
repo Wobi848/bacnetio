@@ -16,12 +16,10 @@ All notable changes for users of bacnetio.
   are sentence case and semibold instead of capitals. *Leave the site* moved from *Held by you* to the menu of the site
   field in the navigation pane, beside *All sites …*; it asks about held values and writes the log entry as before.
   The empty *Recording* and *Watch list* pages have a button *Open the point list*.
-
 - The notes above the device list (port taken, firewall, self-assigned address, duplicate device ID …) are one line
   each: what happened and what to do. The technical text, such as the system's error message, is behind *Details*.
   *Hide* moves the notes into the status bar as *1 note* / *N notes*, from where they open again; a new search or opening a site
   shows them again. Texts in all five languages.
-
 - The right column opens only when something is chosen: in the device list when a device is chosen, in the point list
   when a point is chosen; until then the list takes the whole width. A device's own data (facts, active alarms, request
   log, commands, BBMD tables, clock, device ID) open in the same column with a click on the device in the navigation
