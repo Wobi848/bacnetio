@@ -17,8 +17,15 @@ export default {
       return ground === accentColor;
     }).map((control) => control.textContent.trim()));
     assert.deepEqual(filled, []);
-    // the version large, once bacnetio has said which it is
+    // the version in normal text size, once bacnetio has said which it is; heads in sentence case
     await page.waitForFunction(() => /\d+\.\d+\.\d+/.test(document.querySelector(".card .figure")?.textContent ?? ""));
+    const sizes = await page.evaluate(() => ({
+      figure: getComputedStyle(document.querySelector(".card .figure")).fontSize,
+      text: getComputedStyle(document.querySelector(".card .update-status")).fontSize,
+      head: getComputedStyle(document.querySelector(".card h2")).textTransform,
+    }));
+    assert.equal(sizes.figure, sizes.text);
+    assert.equal(sizes.head, "none");
     await page.click("button[data-code=de]");
     assert.equal(await page.textContent(".pagehead h1"), "Einstellungen");
     await page.click("button[data-theme=dark]");

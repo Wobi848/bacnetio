@@ -19,6 +19,10 @@ const showing = (type, instance) => state.area === "workspace" && state.object?.
 const choosing = () => document.activeElement?.matches?.("select");
 
 export async function selectPoint(key) {
+  state.selected = [key];
+  state.deviceData = false;
+  state.anchor = key;
+  state.cursor = key;
   if (state.selectedPoint === key && state.object) {
     state.detailOpen = true;
     render();

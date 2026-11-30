@@ -1,6 +1,7 @@
 // What each button does: its data-act names the entry.
 
 import { api } from "./api.js";
+import { copyText } from "./clipboard.js";
 import { readBbmdTables } from "./bbmd-actions.js";
 import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingleRead, readWinners, renameDevice, runCommand, sendSingleRead } from "./device-commands.js";
 import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
@@ -8,33 +9,31 @@ import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openS
 import { setLanguage, t } from "./i18n.js";
 import { toggleLiveList } from "./live-list.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
-import { savePropertyNames, saveTreeView } from "./memory.js";
+import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
 import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
-import { recordHere, recordingRequest, recordPoint, removeRecorded, setRecordMode } from "./recording-actions.js";
+import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./compare-actions.js";
 import { captureRequest } from "./capture-actions.js";
-import { openChangeMany, pickGroup, pickNone, pickShown, togglePicked, toggleSelecting, writeMany } from "./change-many-actions.js";
+import { openChangeMany, writeMany } from "./change-many-actions.js";
+import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
 import { nextSort } from "./sorting.js";
 import { checkForUpdate, setUpdateCheck } from "./update.js";
 import { noTableFilter, TABLE_FILTERS } from "./table-filter.js";
 import { forgetDeviceReads, go, render, state, toast } from "./store.js";
-import { unwatch, unwatchHere, unwatchPoint, watchHere, watchPoint } from "./watch-actions.js";
-import { isRecorded, isWatched, pointKey } from "./format.js";
-import { chooseNode, closeMenu, enter, leaveSite, openPrint, showDevice, showSite, startRename } from "./navigation.js";
+import { unwatch, unwatchHere, watchHere } from "./watch-actions.js";
+import { chooseNode, closeMenu, enter, leaveArea, leaveSite, openPrint, showDevice, showSite, startRename } from "./navigation.js";
 
 /** Which sort each table keeps. */
 const SORTS = { devices: "deviceSort", points: "pointSort", problems: "problemSort", watch: "watchSort" };
 
 /** The chosen device's name as last read, to start a new one from. */
 const deviceNameNow = () => (state.scan.devices ?? []).find((device) => device.instance === state.selectedDevice)?.name ?? "";
-
-const listedPoint = (key) => state.points.find((point) => pointKey(point) === key);
 
 export const actions = {
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
@@ -74,25 +73,31 @@ export const actions = {
   go: (element) => enter(element.dataset.area),
   "tree-site": () => showSite(),
   "tree-device": (element) => {
+    leaveArea();
     state.node = null;
     state.selectedPoint = null;
     state.object = null;
+    state.selected = [];
     showDevice(Number(element.dataset.device));
+    // after the start of opening, which clears it for another device; below 1200 px the data cover
+    // the list and open by More → Device data, so a click in the navigation only opens the device
+    if (matchMedia("(min-width: 1200px)").matches) state.deviceData = true;
   },
-  "tree-node": (element) => chooseNode(element),
+  "tree-type": async (element) => {
+    leaveArea();
+    await showDevice(Number(element.dataset.device));
+    state.node = null;
+    state.pointTypes = [Number(element.dataset.type)];
+    render();
+  },
+  "tree-node": (element) => { leaveArea(); chooseNode(element); },
   "tree-toggle": (element) => {
     const device = element.dataset.device;
     state.treeOpen[device] = element.getAttribute("aria-expanded") !== "true";
     render();
   },
-  "device-details": () => {
-    // chosen in the menu "More …" at phone width: the menu would lie over the details
-    state.menu = null;
-    state.selectedPoint = null;
-    state.object = null;
-    state.detailOpen = true;
-    render();
-  },
+  // chosen in the menu "More …" at phone width: the menu would lie over the details
+  "device-details": () => showDeviceData(),
   "day-edit": (element) => editDay(Number(element.dataset.day)),
   "day-cancel": () => { state.editDay = null; render(); },
   "day-write": () => writeDay(),
@@ -125,7 +130,7 @@ export const actions = {
   "compare-open": (element) => openComparedPoint(Number(element.dataset.device), element.dataset.key),
   "select-toggle": () => toggleSelecting(),
   "pick-point": (element) => togglePicked(element.dataset.key),
-  "pick-shown": () => pickShown(),
+  "pick-shown": () => chooseAllShown(),
   "pick-group": (element) => pickGroup(element.dataset.group),
   "pick-none": () => pickNone(),
   "many-open": () => openChangeMany(),
@@ -141,6 +146,7 @@ export const actions = {
   "print-now": () => window.print(),
   "print-close": () => { state.printing = false; render(); },
   "more-menu": () => { state.menu = state.menu === "more" ? null : "more"; render(); },
+  "areas-menu": () => { state.menu = state.menu === "areas" ? null : "areas"; render(); },
   "types-menu": () => { state.menu = state.menu === "types" ? null : "types"; render(); },
   "groups-all": (element) => {
     state.groupsOpen = {};
@@ -157,15 +163,38 @@ export const actions = {
     state.propertiesOther = !state.propertiesOther;
     render();
   },
-  "tree-view": (element) => {
-    state.treeView = element.dataset.view;
-    saveTreeView(state.treeView);
+  "group-by": (element) => {
+    state.groupBy = element.dataset.by;
+    saveGroupBy(state.groupBy);
     render();
   },
   "live-mode": (element) => {
     state.liveModes[`${state.device.instance}:${state.object.type}:${state.object.instance}`] = element.dataset.mode;
     state.liveSource = null;
     render();
+  },
+  "priority-grid": () => {
+    state.priorityGrid = !state.priorityGrid;
+    savePriorityGrid(state.priorityGrid);
+    render();
+  },
+  "copy-name": (element) => copyText(element.dataset.name, t("copied")),
+  "note-details": (element) => {
+    const key = element.dataset.note;
+    state.noteDetails = state.noteDetails.includes(key) ? state.noteDetails.filter((open) => open !== key) : [...state.noteDetails, key];
+    render();
+    // the redraw replaced the button: a keyboard user stays on it
+    [...document.querySelectorAll("[data-act=note-details]")].find((button) => button.dataset.note === key)?.focus();
+  },
+  "hide-notes": () => {
+    state.notesHidden = true;
+    render();
+    document.querySelector(".notes-chip")?.focus();
+  },
+  "show-notes": () => {
+    state.notesHidden = false;
+    go("workspace");
+    document.querySelector(".strip.note [data-act=hide-notes]")?.focus();
   },
   "toggle-commands": () => { state.commandsOpen = !state.commandsOpen; render(); },
   "read-winners": () => readWinners(),
@@ -213,7 +242,7 @@ export const actions = {
   "export-menu": () => { state.menu = state.menu === "export" ? null : "export"; render(); },
   "lists-menu": () => { state.menu = state.menu === "lists" ? null : "lists"; render(); },
   "lists-all": () => readLists(),
-  "lists-chosen": () => readLists([state.selectedDevice]),
+  "lists-chosen": () => readLists([...state.chosenDevices]),
   "lists-stop": () => stopLists(),
   "stop-running": () => stopRunning(),
   "read-all": () => readAllDevices().then((failed) => { if (failed) toast(t("ede.siteFailed", { n: failed }), true); }),
@@ -221,18 +250,12 @@ export const actions = {
   "confirm-yes": () => (state.confirm.kind === "write" ? writeValue(true) : releaseHere(state.confirm.priority, true)),
   "confirm-no": () => { state.confirm = null; render(); },
   "watch-add": () => watchHere(),
-  "quick-watch": (element) => {
-    const point = listedPoint(element.dataset.key);
-    if (isWatched(state, state.device.instance, point)) unwatchPoint(state.device.instance, point);
-    else { watchPoint(state.device.instance, point); toast(t("watch.added")); }
-  },
-  "quick-record": (element) => {
-    const point = listedPoint(element.dataset.key);
-    recordPoint(state.device.instance, point, !isRecorded(state, state.device.instance, point));
-  },
+  "watch-chosen": () => watchChosen(),
+  "record-chosen": () => recordChosen(),
   "watch-remove-here": () => unwatchHere(),
   "watch-remove": (element) => unwatch(Number(element.dataset.index)),
   leave: () => {
+    state.menu = null;
     if (state.held.length) { state.leaving = true; render(); return; }
     leaveSite();
   },
@@ -244,7 +267,8 @@ export const actions = {
     leaveSite();
   },
   "open-device": (element) => showDevice(Number(element.dataset.id)),
-  "close-detail": () => { state.detailOpen = false; render(); },
+  "close-detail": () => { state.detailOpen = false; state.deviceData = false; render(); },
+  "close-device-data": () => { state.detailOpen = false; state.deviceData = false; render(); },
   reload: () => showDevice(state.device.instance, true),
   "ref-save": () => saveReference(),
   sort: (element) => {

@@ -34,7 +34,7 @@ export default {
     assert.equal(await page.isVisible("#side"), true);
     // Ctrl+P in the list prints the print view, not the screen
     await page.evaluate(() => { window.printed = 0; window.print = () => { window.printed += 1; }; });
-    await page.click(".rows");
+    await page.focus(".rows");
     await page.keyboard.press("Control+p");
     await page.waitForSelector(".print-page");
     assert.equal(await page.evaluate(() => window.printed), 1);

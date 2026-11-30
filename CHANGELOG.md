@@ -6,6 +6,66 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- The phone: the areas are one button, *Areas* with the name of the current one, that opens the list of areas, instead
+  of tabs that scroll sideways (*Watch list* was cut off at 390 px). *Settings* and *Help* stand under the areas in that list, with their words. In a
+  device's point list the views (*All*, *Faults*, …) are a select field, so the bar is two lines: the search, then the
+  views and *Object types*. The details are full screen in the new order, *Change value* near the top. The desktop is
+  unchanged.
+- Weight and words: in the settings the version and the packet count of the capture are normal text, and the actions
+  (*Look now*, *Start capture*, *Stop capture*) are what stands out. Section heads (navigation pane, settings cards, help, tree)
+  are sentence case and semibold instead of capitals. *Leave the site* moved from *Held by you* to the menu of the site
+  field in the navigation pane, beside *All sites …*; it asks about held values and writes the log entry as before.
+  The empty *Recording* and *Watch list* pages have a button *Open the point list*.
+- The notes above the device list (port taken, firewall, self-assigned address, duplicate device ID …) are one line
+  each: what happened and what to do. The technical text, such as the system's error message, is behind *Details*.
+  *Hide* moves the notes into the status bar as *1 note* / *N notes*, from where they open again; a new search or opening a site
+  shows them again. Texts in all five languages.
+- The right column opens only when something is chosen: in the device list when a device is chosen, in the point list
+  when a point is chosen; until then the list takes the whole width. A device's own data (facts, active alarms, request
+  log, commands, BBMD tables, clock, device ID) open in the same column with a click on the device in the navigation
+  pane, with *More → Device data* or with the context menu, and close with *Close* (on a phone *← Back*) or Esc. The width you dragged stays
+  remembered and returns when the column opens.
+- Rows are chosen as in a file manager, in the point list and in the device list: a click chooses one row, Ctrl+click adds
+  or takes one away, Shift+click and Shift+arrow choose a range, Ctrl+A all rows shown, Esc clears the choice. A chosen
+  row is filled in the accent while its list has the focus and grey when not. In the device list a click now chooses a
+  device and shows its details; a double click or Enter opens it (on a touch screen a tap still opens it). This replaces
+  the mode *Select*: with several points chosen the details show *N points chosen* with *Change selected …* (the
+  form, the unlock and the one more question are unchanged), *Watch all* and *Record all*; *More → Choose
+  several* still turns on the boxes, at every width. *Read object lists …* now offers *Of the selected devices (N)* instead of *Of the
+  chosen device*, and *Stop* of a whole run says *Stopping after the request in flight …* in the status bar while the requests in flight end.
+- A context menu on rows, groups, navigation nodes and devices (right-click, Shift+F10 or the menu key; arrows, Enter and
+  Esc work in it): *Open details*, *Change value …* or *Change selected …*, *Watch*, *Record*, *Read again*, *Copy
+  rows*, *Copy object ID*, *Device data*. Every entry is reachable without the menu too.
+- New keys: F5 reads the open device again, F2 changes the value of the chosen writable point, Ctrl+C copies the chosen
+  rows tab-separated (group, name, ID, type, value; in the device list name, ID, address, vendor and
+  objects) for Excel. The keys 1–6, `/`, `?` stay; *Help → Keys* lists them all.
+- The pale eye and curve icons in the rows are gone, and with them dragging over them to switch many at once: *Watch*
+  and *Record* stand in the details (for one point) and for all chosen points (*Watch all*, *Record all*) and in the
+  context menu; a row says *watched* or *recorded* in its state column while it is.
+- The pointer is the arrow on rows, the navigation tree and tabs (the hand stays on links); buttons and labels are no
+  text to select, names and values are.
+
+- One navigation pane instead of two columns: the dark pane on the left holds the site field, the search across the
+  site, the devices as a tree (routers and their networks, the plant parts of a device under it, problem counts), then
+  *Site problems*, *Watch list*, *Recording* and *Held by you*, and *Settings* and *Help* last; the separate tree
+  column is gone and the list gets its width. The tree's choice *By type / Plant* is gone too: the plant parts stand in
+  the navigation, the types are the menu *Object types ▾* above the list (a tick box and a count per type), and the list
+  can be grouped by object type under *More → Grouping …* (kept in this browser). The keys 1 to 6 are unchanged.
+- The page head of two lines is a title bar of one line: the title, the facts beside it in muted text (for a device the
+  number of points, the time of its last reading, the address, vendor and model) and *Read again* and *More …* on the
+  right. The sentence of explanation left the head of the point list and, once searched, of the device list. Above the point list stand
+  only its search (*Ctrl+F* focuses it, as `f` does), the views and *Object types ▾*; *Live values* moved into *More …*,
+  next to *Device data* (the device's own data in the right column) and *Choose several* (formerly *Select*).
+- The point list is quieter: names and values in normal weight, bold only for a point in fault, overridden or out of
+  service; groups are a line of muted text with their count instead of grey bars; the row lines are hair-thin and the
+  name column takes the free width.
+- A point's details follow the order of the work: the last segment of the object name large (the rest of the path
+  small below it, and *Copy name*), then the value with its state chips, then one row of actions: *Change value*
+  (filled, only for a writable point; the unlock and the confirmation are as before), *Watch* and *Record* (they stood
+  after the facts). *Who sets this value* names the winner in one sentence and lists only the set priorities, each with
+  its name, value, holder and *Release*; the grid of all 16 is behind *Show all 16 priorities* and stays as left in this
+  browser. *Value updates* (COV or every 2 s) moved into *Technical details* (formerly *Properties*); section heads in the
+  details are in sentence case.
 - The search finds the devices and stops: *Read the object lists during the search* is now off by default, so a search
   ends after the names, vendors, models, networks and routers instead of waiting for every list. The column *Objects*
   says *not read* until the device is opened, which reads its list; such a device is not offline and not listed in
@@ -28,7 +88,7 @@ All notable changes for users of bacnetio.
 
 ### Added
 
-- *Read object lists …* above the device list: the object lists of all devices, or of the chosen one, read in the
+- *Read object lists …* above the device list: the object lists of all devices, or of the selected ones, read in the
   background after the search, eight devices at a time over BACnet/IP and one at a time on each MS/TP trunk or behind
   the same MS/TP router, each with the pause between requests set in the menu (the same as under *Object list*). The status bar shows *Object lists 7 of 20* with
   *Stop*, and the column *Objects* counts up. *Stop* ends it after the requests in flight; what was read stays, and
@@ -69,8 +129,8 @@ All notable changes for users of bacnetio.
   stopped while it read the list keeps the entries it added. A site opened from memory says *Remembered with the
   site: 118 entries* in the details instead of *Read completely*, as it keeps the number of entries, not the list.
 
-- Narrower searches for large or slow sites, under *Search settings*: *Only network number* sends the Who-Is to that one
-  network behind a router, *Only this IP or router* asks one address instead of the broadcast and every address (a
+- Narrower searches for large or slow sites, under *Search settings*: *Only networks* sends the Who-Is to the networks behind
+  routers, *Only this IP or router* asks one address instead of the broadcast and every address (a
   router also for the devices behind it), and *Read the object lists during the search* can be switched off, so the
   search ends after the names and each list is read when its device is opened. A search of one network, IP, router or
   device ID range adds to the site's devices: those it finds are updated, the others stay, and stay reachable. A search of one address
@@ -85,14 +145,14 @@ All notable changes for users of bacnetio.
   its password. *Connect to the hub and search* finds the devices on the SC network, shown as `SC 22:00:00:00:00:01`,
   and they are read, written and recorded as on IP. When the hub cannot be reached, bacnetio says why: no hub answers,
   the hub's certificate is not from this CA, the hub refuses bacnetio's certificate. *Leave the SC network* in the
-  sidebar asks first while you hold values. Connecting and leaving are in the log. The files are kept for the next
+  navigation pane asks first while you hold values. Connecting and leaving are in the log. The files are kept for the next
   start; the key only when it came without a password or *Remember the key on this computer* is ticked, readable only
   for you (on Windows encrypted for your user); *Settings → BACnet/SC key* deletes it again. A help guide *Open a
   BACnet/SC plant* in every language. The capture for Wireshark records nothing on SC, as its traffic is encrypted, and
   says so.
 - A simulated BACnet/SC hub with a device and its certificate files (`cargo run --example simulated_sc`).
 - BACnet/SC: an optional *Failover hub*, taken when the first does not answer and left again when it returns. When the
-  connection to the hub drops, bacnetio connects again by itself; the sidebar and the status bar say *connected*,
+  connection to the hub drops, bacnetio connects again by itself; the navigation pane and the status bar say *connected*,
   *connection lost, connecting again* or *on the failover hub*. A site found on SC remembers its hubs and opens with them
   in the search settings.
 
@@ -103,6 +163,9 @@ All notable changes for users of bacnetio.
   whole request again.
 
 ### Fixed
+
+- When the server refused a search (for example an invalid subnet), the page showed *Search failed* with an empty
+  device list until reload. The list stays and a note above it says why the search was not started.
 
 - bacnetio keeps answering after an internal error in one request: before, a request that broke off while holding
   part of the program's state left every later request on that state failing until a restart.

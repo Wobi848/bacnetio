@@ -19,6 +19,27 @@ export default {
     await page.keyboard.press("f");
     assert.equal(await page.evaluate(() => document.activeElement.id), "filter");
     await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press("Control+f");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "filter", "Ctrl+F goes to the search of the list");
+    await page.evaluate(() => document.activeElement.blur());
+    // the title bar: one line with the device, its facts and the two buttons of the device
+    const bar = await page.locator(".nextbar").boundingBox();
+    assert.ok(bar.height <= 48, `title bar ${bar.height} px`);
+    assert.equal(await page.textContent(".pagehead h1"), "DDC4000_#21");
+    assert.match(await page.textContent(".pagehead p"), /^\d+ data points · Read \d\d:\d\d · 127\.0\.0\.3:\d+ · /);
+    assert.ok(await page.isVisible(".nextbar button[data-act=reload]"));
+    assert.ok(await page.isVisible(".nextbar button[data-act=more-menu]"));
+    // above the list only its search, the views and the types; what moved is in More …
+    const toolbar = await page.textContent(".toolbar");
+    assert.doesNotMatch(toolbar, /Read again|Live values|Select|Read \d/);
+    assert.equal(await page.$(".toolbar .chip"), null, "the time of the reading is no chip above the list");
+    await page.click("button[data-act=more-menu]");
+    for (const act of ["live-list", "device-details", "select-toggle"]) assert.ok(await page.isVisible(`.menu [data-act=${act}]`), act);
+    await page.click("button[data-act=more-menu]");
+    // a quiet list: normal weight for a point at rest, bold for one out of service
+    const weight = (selector) => page.$eval(selector, (element) => Number(getComputedStyle(element).fontWeight));
+    assert.equal(await weight(".row[data-point]:has-text('state') .name"), 400);
+    assert.ok(await weight(".row.points.notice .name") >= 600);
     const groups = await page.$$eval(".row.group .name", (cells) => cells.map((cell) => cell.textContent));
     assert.ok(groups.includes("SY_Datsi.01"), groups.join(", "));
     await page.click(".row[data-point]:has-text('state')");

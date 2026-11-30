@@ -41,7 +41,7 @@ export async function searchByApi(api) {
 /** Back to the device list, from wherever the workspace is. */
 export async function showSite(page) {
   await page.keyboard.press("1");
-  await page.click(".node[data-act=tree-site]");
+  await page.click(".tabs a[data-act=tree-site]");
   await page.waitForSelector(".row[data-device]");
 }
 

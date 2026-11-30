@@ -2,8 +2,8 @@
 // change since the reference, with the chosen point's details beside the list.
 
 import { deviceDetailHtml } from "./devices.js";
-import { DEVICE_TYPE, RECORDABLE, chips, deviceMaker, deviceName, errorStrip, has, isFault, isHeldEntry, isOverridden, isRecorded, isWatched, noteStrip, pointKey, valueHtml } from "./format.js";
-import { groupPoints, sitePattern, typeShort } from "./grouping.js";
+import { DEVICE_TYPE, chips, deviceMaker, deviceName, errorStrip, has, isFault, isHeldEntry, isOverridden, isRecorded, isWatched, noteStrip, pointKey, valueHtml, valueText } from "./format.js";
+import { groupByObjectType, groupPoints, sitePattern, typeShort } from "./grouping.js";
 import { h, marked } from "./html.js";
 import { currentLocale, objectText, objectTypeName, t } from "./i18n.js";
 import { excelLink } from "./excel.js";
@@ -13,9 +13,9 @@ import { pluginMarksHtml } from "./plugins.js";
 import { openSiteOf } from "./sites.js";
 import { groupingMenuHtml, groupingPanelHtml } from "./grouping-panel.js";
 import { compareHtml } from "./compare.js";
-import { MOST_POINTS, changeManyHtml } from "./change-many.js";
+import { MOST_POINTS, changeManyHtml, chosenDetailHtml } from "./change-many.js";
 import { matchesQuery, parseQuery } from "./point-query.js";
-import { AREA_ICONS, headToolHtml, readingText } from "./shell.js";
+import { headToolHtml, readingText } from "./shell.js";
 import { sortHead, sortRows } from "./sorting.js";
 import { isViewNode, nodePoints, plantNodes } from "./structure.js";
 
@@ -58,7 +58,6 @@ function pointsOfNode(state) {
   const points = nodeOrAll(state);
   const node = state.node;
   if (!node || isViewNode(node)) return points;
-  if (node.startsWith("type:")) return points.filter((point) => `type:${point.type}` === node);
   const group = groupPoints(points, sitePattern(openSiteOf(state))).find((found) => found.key === node);
   return group ? group.items.map((item) => item.point) : points;
 }
@@ -82,7 +81,6 @@ export function visiblePoints(state) {
   return nodeOrAll(state)
     .filter((point) => VIEWS[state.pointView](state, point))
     .filter((point) => !state.pointTypes.length || state.pointTypes.includes(point.type))
-    .filter((point) => !state.node?.startsWith("type:") || `type:${point.type}` === state.node)
     .filter((point) => matchesQuery(point, query));
 }
 
@@ -99,7 +97,7 @@ function typesMenu(state, points) {
   const items = [...counts].sort(([first], [second]) => first - second).map(([type, count]) =>
     `<label class="check"><input type="checkbox" data-act="point-type" data-type="${type}"${state.pointTypes.includes(type) ? " checked" : ""}><span class="mono sub">${typeShort(type)}</span><span>${h(objectTypeName(type))}</span><span class="n">${count}</span></label>`).join("");
   const menu = open ? `<div class="menu types" role="group" aria-label="${t("filter.types")}">${items}</div>` : "";
-  return `<span class="menu-host"><button type="button" class="quiet${chosen ? " chosen" : ""}" data-act="types-menu" aria-expanded="${open}">${t("filter.types")}${h(chosen)}</button>${menu}</span>`;
+  return `<span class="menu-host"><button type="button" class="quiet${chosen ? " chosen" : ""}" data-act="types-menu" aria-expanded="${open}">${t("filter.types")}${h(chosen)} ▾</button>${menu}</span>`;
 }
 
 /** What narrows the list now, each removable on its own. */
@@ -115,7 +113,7 @@ function activeFilters(state) {
   return `<div class="filters">${chips}<button type="button" class="quiet" data-act="filters-clear">${t("filter.clearAll")}</button></div>`;
 }
 
-/** While choosing points: how many, and what to do with them. */
+/** While the boxes are on (a phone, without Ctrl and Shift): how many, and what to do with them. */
 function pickBar(state) {
   if (!state.selecting) return "";
   const count = state.selected.length;
@@ -129,8 +127,10 @@ function pickBar(state) {
 function moreMenu(state) {
   const device = state.device.instance;
   const menu = state.menu !== "more" ? "" : `<div class="menu end exports" role="menu">
-    <button type="button" class="quiet drawer-only" data-act="device-details">${t("dev.details")}</button>
-    <hr class="drawer-only">
+    <button type="button" class="${state.liveList ? "tonal" : "quiet"}" data-act="live-list" aria-pressed="${state.liveList}" title="${t("live.hint")}">${t(state.liveList ? "live.on" : "live.off")}</button>
+    <button type="button" class="quiet" data-act="device-details">${t("dev.details")}</button>
+    <button type="button" class="${state.selecting ? "tonal" : "quiet"}" data-act="select-toggle" aria-pressed="${state.selecting}" title="${t("many.selectHint")}">${t("many.select")}</button>
+    <hr>
     <a class="quiet" href="/api/devices/${device}/points.csv" download>CSV</a>
     <a class="quiet" href="/api/devices/${device}/points-priorities.csv" download title="${t("csv.prioritiesHint")}">${t("csv.priorities")}</a>
     ${excelLink(state, `/api/devices/${device}/points.xlsx`, "Excel", [deviceName(state.device)])}
@@ -149,47 +149,72 @@ function moreMenu(state) {
   return `<span class="menu-host"><button type="button" class="quiet" data-act="more-menu" aria-expanded="${state.menu === "more"}">${t("more")}</button>${menu}</span>`;
 }
 
-/** When the values on screen were read: live values need no such word. */
-function readAtChip(state) {
+/** When the values on screen were read, for the title bar: live values need no such word. */
+function readAtFact(state) {
   const readAt = state.readAt[state.device.instance] ?? state.scan.remembered_ms;
   if (!readAt || state.liveList) return "";
   const time = new Date(readAt).toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
   const age = Date.now() - readAt;
-  if (age < OLD_AFTER_MS) return `<span class="chip">${t("read.at", { time })}</span>`;
-  return `<span class="chip warn">${t("read.ago", { time, n: Math.round(age / 60000) })}</span>`;
+  if (age < OLD_AFTER_MS) return h(t("read.at", { time }));
+  return `<span class="old">${h(t("read.ago", { time, n: Math.round(age / 60000) }))}</span>`;
+}
+
+/** The title bar's facts of the open device, in muted text: points, last reading, address, maker. */
+function pointsFacts(state, points) {
+  const device = state.device;
+  const held = points.filter((point) => heldHere(state, point)).length;
+  const count = points.length === 1 ? t("pts.leadOne") : held ? t("pts.leadHeld", { n: points.length, held }) : t("pts.lead", { n: points.length });
+  return [h(count), readAtFact(state), `<span class="mono">${h(device.address)}</span>`, h(deviceMaker(device))].filter(Boolean).join(" · ");
+}
+
+/** What acts on the open device, in the title bar: read it again, and the less used functions. */
+function pointsBar(state) {
+  return `<span class="bar-acts"><button type="button" class="quiet" data-act="reload" title="F5"${state.reading ? " disabled" : ""}>${t("readAgain")}</button>${moreMenu(state)}</span>`;
+}
+
+/** The views the bar offers now: the three always, the rare ones while a point is in them, "changed" with a reference. */
+function offeredViews(state, points) {
+  const count = (view) => points.filter((point) => VIEWS[view](state, point)).length;
+  const rare = Object.entries(RARE_VIEWS)
+    .map(([view, kind]) => ({ view, kind, count: count(view) }))
+    .filter(({ count, view }) => count || state.pointView === view);
+  const changed = state.reference?.time_ms ? [{ view: "changed", kind: "warn", count: count("changed") }] : [];
+  return [{ view: "all", kind: "", count: points.length }, { view: "faults", kind: "err", count: count("faults") }, { view: "overridden", kind: "warn", count: count("overridden") }, ...rare, ...changed];
+}
+
+/** The same views as a select field, for a phone where the buttons would fill rows. */
+function viewSelect(state, views, title) {
+  const options = views.map(({ view, count }) => `<option value="${view}"${state.pointView === view ? " selected" : ""}>${t(`view.${view}`)} (${count})</option>`).join("");
+  return `<select id="view-select" class="view-select" aria-label="${t("view.label")}"${title}>${options}</select>`;
 }
 
 function toolbar(state, points, also) {
-  const count = (view) => points.filter((point) => VIEWS[view](state, point)).length;
-  const rare = Object.entries(RARE_VIEWS).map(([view, kind]) => {
-    const n = count(view);
-    return n || state.pointView === view ? viewButton(state, view, n, kind) : "";
-  }).join("");
-  const reference = state.reference?.time_ms
-    ? viewButton(state, "changed", count("changed"), "warn")
-    : "";
+  const views = offeredViews(state, points);
   const referenceTitle = state.reference?.time_ms
     ? ` title="${h(t("ref.since", { when: new Date(state.reference.time_ms).toLocaleString(currentLocale()) }))}"`
     : "";
   return `<div class="toolbar">
     <button type="button" class="quiet phone-back" data-act="tree-site">← ${t("tab.devices")}</button>
-    <input id="filter" type="search" title="${t("filter.hint")} (f)" placeholder="${t("filter")}" value="${h(state.filter)}" autocomplete="off">
-    <span class="seg"${referenceTitle}>${viewButton(state, "all", points.length)}${viewButton(state, "faults", count("faults"), "err")}${viewButton(state, "overridden", count("overridden"), "warn")}${rare}${reference}</span>
-    ${readAtChip(state)}
+    <input id="filter" type="search" title="${t("filter.hint")} (Ctrl+F)" placeholder="${t("filter")}" value="${h(state.filter)}" autocomplete="off">
+    <span class="seg"${referenceTitle}>${views.map(({ view, count, kind }) => viewButton(state, view, count, kind)).join("")}</span>
+    ${viewSelect(state, views, referenceTitle)}
     <div class="end">
       ${headToolHtml(also)}
       ${typesMenu(state, points)}
-      <button type="button" class="quiet" data-act="reload"${state.reading ? " disabled" : ""}>${t("readAgain")}</button>
-      <button type="button" class="${state.liveList ? "tonal" : "quiet"}" data-act="live-list" aria-pressed="${state.liveList}" title="${t("live.hint")}">${t(state.liveList ? "live.on" : "live.off")}</button>
-      <button type="button" class="${state.selecting ? "tonal" : "quiet"}" data-act="select-toggle" aria-pressed="${state.selecting}" title="${t("many.selectHint")}">${t("many.select")}</button>
-      ${moreMenu(state)}
     </div>
     ${activeFilters(state)}${pickBar(state)}</div>`;
 }
 
-function pointRow(state, item, inGroup) {
+/** What the row says of the point beyond its state: that it is watched or recorded, in words. */
+function marksOf(state, point) {
+  const device = state.device.instance;
+  const marks = [isWatched(state, device, point) ? t("row.watched") : "", isRecorded(state, device, point) ? t("row.recorded") : ""].filter(Boolean);
+  return marks.length ? `<span class="mark">${marks.join(" · ")}</span>` : "";
+}
+
+function pointRow(state, item, inGroup, chosen) {
   const { point, name } = item;
-  const active = state.selectedPoint === pointKey(point) ? " active" : "";
+  const active = chosen.has(pointKey(point)) ? " active" : "";
   const was = changesOf(state, point).map((change) => {
     if (change.kind === "added") return `<span class="chip warn">${t("ref.added")}</span>`;
     return `<span class="chip warn">${t("ref.was", { was: h(change.was) })}</span>`;
@@ -197,10 +222,11 @@ function pointRow(state, item, inGroup) {
   const wins = state.winners[pointKey(point)];
   const winner = wins ? `<span class="chip accent">${t("chip.priority", { n: wins })}</span>` : "";
   const { words } = parseQuery(state.filter);
-  return `<div class="row points${active}" data-point="${pointKey(point)}" role="option" aria-selected="${Boolean(active)}" title="${h(point.name ?? "")}">
+  const notice = isFault(point) || isOverridden(point, heldHere(state, point)) || has(point, "out of service") ? " notice" : "";
+  return `<div class="row points${active}${notice}" data-point="${pointKey(point)}" role="option" aria-selected="${Boolean(active)}" title="${h(point.name ?? "")}">
     <span class="name${inGroup ? " indent" : ""}">${pickBox(state, point)}${marked(name || objectText(point), words)}${pluginMarksHtml(state, state.device.instance, point.type, point.instance)}</span><span class="desc cut" title="${h(point.description ?? "")}">${marked(point.description ?? "", words)}</span>
     <span class="id mono sub">${point.instance}</span><span class="type mono sub">${typeShort(point.type)}</span>
-    <span class="value mono">${valueHtml(point, point.state_texts)}</span><span class="chips">${winner}${chips(point, heldHere(state, point))}${was}${quickHtml(state, point)}</span></div>`;
+    <span class="value mono">${valueHtml(point, point.state_texts)}</span><span class="chips">${winner}${chips(point, heldHere(state, point))}${was}${marksOf(state, point)}</span></div>`;
 }
 
 /** A row's box while choosing points to change at once. */
@@ -210,16 +236,8 @@ function pickBox(state, point) {
   return `<input type="checkbox" class="pick" data-act="pick-point" data-key="${key}" aria-label="${h(t("many.pick", { name: point.name ?? key }))}"${state.selected.includes(key) ? " checked" : ""}>`;
 }
 
-/** Watch and record from the row, without opening the details: filled when on. */
-function quickHtml(state, point) {
-  if (!RECORDABLE.includes(point.type)) return "";
-  const device = state.device.instance;
-  const button = (act, area, on, label) =>
-    `<button type="button" class="plain quick${on ? " on" : ""}" data-act="${act}" data-key="${pointKey(point)}" aria-pressed="${on}" title="${label}" aria-label="${label}">${AREA_ICONS[area]}</button>`;
-  const watched = isWatched(state, device, point);
-  const recorded = isRecorded(state, device, point);
-  return `<span class="quicks">${button("quick-watch", "watch", watched, t(watched ? "watch.remove" : "watch.add"))}${button("quick-record", "recording", recorded, t(recorded ? "rec.removeHere" : "rec.add"))}</span>`;
-}
+/** The group's name as the list shows it. */
+const groupTitle = (group) => (group.type !== undefined ? objectTypeName(group.type) : group.kind ? t(group.title) : group.title);
 
 function groupRow(state, group, open) {
   const faults = group.items.filter(({ point }) => isFault(point)).length;
@@ -230,7 +248,7 @@ function groupRow(state, group, open) {
     overridden ? `<span class="chip warn">${t("ov.overridden", { n: overridden })}</span>` : "",
     outOfService ? `<span class="chip warn">${t("ov.outOfService", { n: outOfService })}</span>` : "",
   ].join("");
-  const title = group.type !== undefined ? objectTypeName(group.type) : group.kind ? t(group.title) : group.title;
+  const title = groupTitle(group);
   const keys = group.items.map(({ point }) => pointKey(point));
   const all = keys.every((key) => state.selected?.includes(key));
   const box = state.selecting ? `<input type="checkbox" class="pick" data-act="pick-group" data-group="${h(group.key)}" aria-label="${h(t("many.pick", { name: title }))}"${all ? " checked" : ""}>` : "";
@@ -242,16 +260,20 @@ function groupRow(state, group, open) {
  * holding only the points shown. */
 function groupsOf(state, points, shown) {
   const passing = new Set(shown);
-  return groupPoints(points, sitePattern(openSiteOf(state)))
+  const groups = state.groupBy === "type" ? groupByObjectType(points) : groupPoints(points, sitePattern(openSiteOf(state)));
+  return groups
     .map((group) => ({ ...group, items: group.items.filter(({ point }) => passing.has(point)) }))
     .filter((group) => group.items.length);
 }
 
-/** A plant part chosen in the tree is one group; a type or a plant view node is already filtered
- * out of the points shown. */
+/** A plant part chosen in the tree is one group; a plant view node is already filtered out of the
+ * points shown. */
 function chosenGroups(state, groups) {
-  const byGroup = state.node && !state.node.startsWith("type:") && !isViewNode(state.node);
-  return byGroup ? groups.filter((group) => group.key === state.node) : groups;
+  if (!state.node || isViewNode(state.node)) return groups;
+  if (state.groupBy !== "type") return groups.filter((group) => group.key === state.node);
+  // grouped by type, the plant part chosen in the tree narrows the points of each group
+  const inNode = new Set(pointsOfNode(state));
+  return groups.map((group) => ({ ...group, items: group.items.filter(({ point }) => inNode.has(point)) })).filter((group) => group.items.length);
 }
 
 /** The groups the list shows, with the points shown in them: for the print view. */
@@ -264,6 +286,7 @@ function listHtml(state, shown, points) {
   const groups = groupsOf(state, points, shown);
   const chosen = chosenGroups(state, groups);
   if (!chosen.length) return empty;
+  const picked = new Set(state.selected);
   const openAll = narrowed || chosen.length === 1;
   let openRows = OPEN_ROWS;
   const sort = state.pointSort;
@@ -279,12 +302,12 @@ function listHtml(state, shown, points) {
     // redrawn with every live value: thousands of rows would make each click wait
     const shownRows = state.allRows ? rows : rows.slice(0, MOST_ROWS);
     const more = shownRows.length < rows.length ? `<div class="empty"><button type="button" class="quiet" data-act="all-rows">${t("list.all", { n: rows.length })}</button></div>` : "";
-    return head + shownRows.map((item) => pointRow(state, item, false)).join("") + more;
+    return head + shownRows.map((item) => pointRow(state, item, false, picked)).join("") + more;
   }
   return head + chosen.map((group) => {
     const open = state.groupsOpen[group.key] ?? state.groupsDefault ?? (openAll || openRows > 0);
     if (open) openRows -= group.items.length;
-    return groupRow(state, group, open) + (open ? group.items.map((item) => pointRow(state, item, true)).join("") : "");
+    return groupRow(state, group, open) + (open ? group.items.map((item) => pointRow(state, item, true, picked)).join("") : "");
   }).join("");
 }
 
@@ -293,29 +316,49 @@ function readingHtml(state) {
   return `<div class="empty"><p><span class="dot busy"></span> ${h(readingText(state.readProgress))}</p></div>`;
 }
 
-/** What the page is and what to do here, with the count; the device facts are in its details. */
-function pointsLead(state, points) {
-  const held = points.filter((point) => heldHere(state, point)).length;
-  if (points.length === 1) return t("pts.leadOne");
-  return held ? t("pts.leadHeld", { n: points.length, held }) : t("pts.lead", { n: points.length });
-}
+/** The device's own data, in the column only once asked for; with no point chosen there is no column. */
+const deviceDataHtml = (state) => (state.deviceData ? deviceDetailHtml(state) : "");
 
 export function viewPoints(state, also = null) {
   const device = state.device;
   // while the list is read there is nothing to choose yet: the device facts say where it is read from
   const lead = `${h(deviceMaker(device))} · <span class="mono">#${device.instance} · ${h(device.address)}</span>`;
-  if (!state.points) return { title: deviceName(device), lead, html: `<section class="listwrap">${listBorders()}${readingHtml(state)}</section>${deviceDetailHtml(state)}` };
+  if (!state.points) return { title: deviceName(device), lead, phoneHead: true, html: `<section class="listwrap">${listBorders()}${readingHtml(state)}</section>${deviceDataHtml(state)}` };
   const points = state.points.filter((point) => point.type !== DEVICE_TYPE);
+  const facts = { title: deviceName(device), lead: pointsFacts(state, points), phoneHead: true, bar: pointsBar(state) };
   const notes = state.pointNotes.filter((item) => SHOWN_NOTES.includes(item.code)).map((item) => noteStrip(item)).join("");
   const strips = notes || state.error ? `<div class="strips">${errorStrip(state.error)}${notes}</div>` : "";
-  const detail = state.selectedPoint ? detailHtml(state) : deviceDetailHtml(state);
-  if (state.compare) return { title: deviceName(device), lead: h(pointsLead(state, points)), html: `${compareHtml(state)}${detail}` };
-  if (state.changeMany) return { title: deviceName(device), lead: h(pointsLead(state, points)), html: `<section class="listwrap">${listBorders()}${changeManyHtml(state, points)}</section>${detail}` };
+  // with the boxes on, the bar above the list works the choice; the details would offer the same twice
+  const detail = state.selected.length > 1 && !state.selecting ? chosenDetailHtml(state, points) : state.selectedPoint ? detailHtml(state) : deviceDataHtml(state);
+  if (state.compare) return { ...facts, html: `${compareHtml(state)}${detail}` };
+  if (state.changeMany) return { ...facts, html: `<section class="listwrap">${listBorders()}${changeManyHtml(state, points)}</section>${detail}` };
   const shown = visiblePoints(state);
   return {
-    title: deviceName(device),
-    lead: h(pointsLead(state, points)),
-    html: `<section class="listwrap">${listBorders()}${toolbar(state, pointsOfNode(state), also)}${strips}${groupingPanelHtml(state, points)}<div class="rows${points.some((point) => point.description) ? "" : " no-desc"}" data-keep="points" tabindex="0" role="listbox" data-list="points">${listHtml(state, shown, points)}</div></section>
+    ...facts,
+    html: `<section class="listwrap">${listBorders()}${toolbar(state, pointsOfNode(state), also)}${strips}${groupingPanelHtml(state, points)}<div id="points-list" class="rows${points.some((point) => point.description) ? "" : " no-desc"}" data-keep="points" tabindex="0" role="listbox" data-list="points">${listHtml(state, shown, points)}</div></section>
       ${detail}`,
   };
+}
+
+/**
+ * The points as tab-separated lines for a spreadsheet: group, name, ID, type, value. `points` are
+ * the rows to copy in the order wanted; group and name are the list's own.
+ */
+export function rowsText(state, points) {
+  const shown = visiblePoints(state);
+  const places = new Map();
+  for (const group of groupsOf(state, state.points.filter((point) => point.type !== DEVICE_TYPE), shown)) {
+    for (const item of group.items) places.set(item.point, { group: groupTitle(group), name: item.name });
+  }
+  return points.map((point) => {
+    const place = places.get(point);
+    return [place?.group ?? "", place?.name || point.name || objectText(point), point.instance, typeShort(point.type), valueText(point, point.state_texts)].join("\t");
+  }).join("\n");
+}
+
+/** The groups as the list shows them, each with the points of it that are shown, for choosing a group. */
+export function groupPointKeys(state, groupKey) {
+  const points = state.points.filter((point) => point.type !== DEVICE_TYPE);
+  const group = shownGroups(state, points, visiblePoints(state)).find((found) => found.key === groupKey);
+  return group ? group.items.map(({ point }) => pointKey(point)) : [];
 }

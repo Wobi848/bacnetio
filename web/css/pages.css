@@ -9,10 +9,9 @@
 .cards.two { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1600px) { .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--raise); }
-.card h2 { color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.card h2 { color: var(--text); font-size: 14px; font-weight: 650; }
 .card h3 { margin: 4px 0 0; font-size: 13px; font-weight: 600; }
-.card .figure { font-size: 36px; letter-spacing: -.02em; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-.card .figure small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+.card .figure { font-variant-numeric: tabular-nums; }
 .card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .card .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
 .card .facts { grid-template-columns: max-content minmax(0, 1fr); }
@@ -32,6 +31,15 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 /* ---------------------------------------------------------------- Who sets the value: 16 priorities */
 
 .slots { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 0 8px; padding: 0; }
+.slot-rows { list-style: none; display: grid; gap: 4px; margin: 0 0 10px; padding: 0; }
+.slot-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+.slot-row.win { background: var(--accent-soft); border-color: var(--accent); }
+.slot-row .n { color: var(--muted); font-family: var(--mono); }
+.slot-row .name { overflow-wrap: anywhere; }
+.slot-row .v { text-align: right; overflow-wrap: anywhere; }
+.slot-row .who { grid-column: 2; color: var(--muted); font-size: 12px; }
+.slot-row.mine .who { color: var(--warn); font-weight: 650; }
+.slot-row button { grid-column: 3; grid-row: 2; justify-self: end; height: 28px; padding: 0 10px; }
 .slot { display: grid; gap: 1px; min-width: 0; min-height: 42px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; align-content: start; }
 .slot[role=button] { cursor: pointer; }
 .slot[role=button]:hover { border-color: var(--accent); }
@@ -154,7 +162,7 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .help { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; max-width: 1100px; }
 @media (min-width: 720px) { .help { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); } }
 .help-list { gap: 6px; }
-.help-list .cap { margin: 8px 0 0; color: var(--muted); font-size: 11.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.help-list .cap { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; font-weight: 650; }
 .help-list .cap:first-child { margin-top: 0; }
 .help-list button { align-self: stretch; justify-content: flex-start; height: auto; min-height: 36px; padding: 6px 12px; text-align: left; white-space: normal; }
 .help-guide { line-height: 1.5; }

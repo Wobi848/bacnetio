@@ -2,12 +2,13 @@
 
 .work { min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); }
 
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.toolbar input[type=search] { flex: 1 1 150px; width: auto; min-width: 130px; max-width: 320px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.toolbar input[type=search] { flex: 1 1 130px; width: auto; min-width: 110px; max-width: 280px; }
 .toolbar #type-filter { flex: 0 1 170px; min-width: 110px; }
 /* in a narrow list or details column the choices wrap onto a second line rather than run out of it */
 .toolbar .seg, .detail .seg { flex-wrap: wrap; max-width: 100%; }
 .toolbar .seg button, .detail .seg button { flex: 1 1 auto; justify-content: center; }
+.toolbar .seg button { padding: 0 8px; }
 .toolbar .end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
 .seg button { height: 30px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; }
@@ -30,22 +31,27 @@
 .progress .track { width: 120px; height: 4px; border-radius: 2px; background: var(--sunken); overflow: hidden; }
 .progress .track > div { height: 100%; background: var(--accent); transition: width .3s var(--ease); }
 
-/* tree, table and details side by side; the columns come in layout.css by window width */
+/* table and details side by side; the columns come in layout.css by window width */
 .workspace { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .split.single { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .listwrap { position: relative; container-type: inline-size; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--line); background: var(--surface); }
 .strips { display: grid; gap: 8px; padding: 12px 20px; }
 .strip { padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; font-size: 13px; background: var(--warn-soft); color: var(--text); }
+.strip.note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.strip.note .note-line { flex: 1 1 24em; min-width: 0; }
+.strip.note .note-acts { display: flex; gap: 8px; }
+.strip.note .note-acts button { padding: 3px 10px; font-size: 12.5px; }
+.strip.note .note-technical { flex: 1 0 100%; margin: 0; padding-top: 6px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .strip.err { border-left-color: var(--err); background: var(--err-soft); }
 .strip.info { border-left-color: var(--accent); background: var(--accent-soft); }
 .rows { flex: 1; min-height: 0; overflow: auto; outline: none; }
 .row {
   display: grid; align-items: center; gap: 10px;
   min-height: 38px; padding: 0 20px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hair);
   cursor: default;
 }
-.row.head { position: sticky; top: 0; z-index: 1; min-height: 34px; font-size: 11.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; background: var(--sunken); }
+.row.head { position: sticky; top: 0; z-index: 1; min-height: 30px; font-size: 11.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; background: var(--sunken); }
 /* column heads sort their list: a word with its arrow, and a frame on the way there */
 .row.head button.sort { height: 24px; margin-left: -6px; padding: 0 6px; border: 1px solid transparent; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .row.head button.sort:hover { border-color: var(--line-strong); background: var(--surface); }
@@ -53,41 +59,42 @@
 .row.head .num { justify-self: end; }
 .row.head .objects { justify-self: end; }
 .rows .row:not(.head):hover { background: var(--sunken); }
-.rows .row[data-point], .rows .row[data-device], .rows .row[data-group] { cursor: pointer; }
 /* the group says which plant part the rows below belong to, also when scrolled far down */
-.rows .row.group[data-group] { position: sticky; top: 34px; z-index: 1; }
-/* chosen row: blue stroke on the left (structure, not a state) */
-.rows .row.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); }
-.rows:focus-visible .row.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rows .row.group[data-group] { position: sticky; top: 30px; z-index: 1; }
+/* chosen rows as in a file manager: grey while another pane has the focus, filled in the accent while this list has it */
+.rows .row.active, .rows .row.active:hover { background: var(--line); }
+.rows:focus-within .row.active, .rows:focus-within .row.active:hover { background: var(--accent); color: var(--accent-ink); }
+.rows:focus-within .row.active .desc, .rows:focus-within .row.active .sub, .rows:focus-within .row.active .unit { color: inherit; }
+.rows:focus-within .row.active mark { color: var(--text); }
+.rows:focus-within .row.devices.active > :nth-child(n) { color: inherit; }
+.rows:focus-visible { outline: none; }
 .row .name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .num { text-align: right; }
 .row .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-/* watch and record from the row: quiet until the row is pointed at, filled when on */
-.quicks { display: inline-flex; gap: 2px; margin-left: auto; }
-button.quick { width: 26px; height: 26px; padding: 0; border: 0; justify-content: center; background: none; color: var(--muted); opacity: .4; }
-.row:hover button.quick, button.quick:focus-visible { opacity: 1; }
-button.quick:hover { background: var(--sunken); color: var(--accent); }
-button.quick.on { opacity: 1; color: var(--accent); }
-button.quick.on .nav-i { fill: var(--accent-soft); }
-button.quick .nav-i { display: block; width: 16px; height: 16px; color: inherit; }
+/* what the row says of a point being watched or recorded: words, in the state column */
+.row .mark { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.rows:focus-within .row.active .mark { color: inherit; }
 /* the name is the data and takes the room first; the vendor gives way (concept-hierarchy.md, 2) */
-.row.devices { grid-template-columns: minmax(180px, 2.4fr) 76px 185px minmax(100px, 1fr) 80px; }
+.row.devices { grid-template-columns: minmax(180px, 2.4fr) 76px 185px minmax(100px, 1fr) 124px; }
 .row.devices > :nth-child(4) { color: var(--muted); }
-.row.devices .objects { text-align: right; }
+.row.devices .objects { text-align: right; white-space: nowrap; }
 .row.devices .objects .label { display: none; }
 /* no column sized by its content: each row would split the width anew, and heads and rows drift apart */
-.row.points { grid-template-columns: minmax(160px, 2fr) minmax(0, 1.2fr) 62px 44px minmax(112px, .8fr) minmax(200px, 1fr); min-height: 34px; }
-/* the state and the two row buttons on one line, so every row keeps its height */
+.row.points { grid-template-columns: minmax(180px, 3fr) minmax(0, 2fr) 56px 44px 100px minmax(120px, 1fr); min-height: 30px; }
+/* a quiet list: normal weight for names and values, bold only for a point in fault, overridden or out of service */
+.row.points .name, .row.devices .name { font-weight: 400; }
+/* the state on one line, so every row keeps its height */
 .row.points > .chips { flex-wrap: nowrap; }
-.row.points > .chips > .quicks { flex: none; }
 /* without descriptions on this device, their column would only take room from the names */
-.rows.no-desc .row.points { grid-template-columns: minmax(180px, 3fr) 62px 44px minmax(112px, .8fr) minmax(200px, 1fr); }
+.rows.no-desc .row.points { grid-template-columns: minmax(180px, 1fr) 56px 44px 100px minmax(120px, 190px); }
 .rows.no-desc .row.points > .desc { display: none; }
 .row.points .desc { color: var(--muted); font-size: 13px; }
 mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-bottom: 2px solid var(--warn); }
 /* numbers end on one line whatever their unit, so a column of values can be read downwards */
 .row.points .value, .row.problem .value { display: grid; grid-template-columns: minmax(0, 1fr) 5ch; gap: 3px; font-weight: 650; }
+.row.points .value { font-weight: 400; }
+.row.points.notice .name, .row.points.notice .value { font-weight: 650; }
 .row.points .value .num, .row.problem .value .num { text-align: right; overflow: hidden; text-overflow: ellipsis; }
 .row.points .value .unit, .row.problem .value .unit { color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row.points .value .word, .row.problem .value .word { grid-column: 1 / -1; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -118,7 +125,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row.log .reason { text-align: right; overflow-wrap: anywhere; }
 /* in a narrow table the vendor gives way: name, ID, address and objects are what you work with */
 @container (max-width: 760px) {
-  .row.devices { grid-template-columns: minmax(140px, 1fr) 66px 185px 80px; }
+  .row.devices { grid-template-columns: minmax(140px, 1fr) 66px 185px 124px; }
   .row.devices > :nth-child(4) { display: none; }
 }
 @container (max-width: 560px) {
@@ -145,7 +152,9 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row .chip { height: auto; min-height: 22px; white-space: normal; }
 /* a group of points: one plant part */
 /* quieter than the point names below it: the names are the data (concept-hierarchy.md, F) */
-.row.group { grid-template-columns: 18px minmax(0, 1fr) auto; min-height: 36px; background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+/* a group is a line of muted text with its count, not a grey bar */
+.row.group { grid-template-columns: 18px minmax(0, 1fr) auto; min-height: 30px; padding-top: 8px; background: none; color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.row.group .name { font-weight: 600; }
 .row.group.plain { grid-template-columns: minmax(0, 1fr) auto; }
 /* a box of its own, so that it turns around its centre and stays on the row's line */
 .row.group .arrow { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; line-height: 1; color: var(--muted); font-size: 11px; transition: transform .15s var(--ease); }
@@ -153,32 +162,24 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row.group .count { color: var(--muted); font-weight: 500; font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
 /* ---------------------------------------------------------------- The tree */
 
-.tree { display: none; min-height: 0; overflow: auto; padding: 8px 0; background: var(--surface); border-right: 1px solid var(--line); font-size: 13px; }
-.tree-views { position: sticky; top: -8px; z-index: 1; padding: 0 12px 8px; background: var(--surface); }
-.tree-views .seg { display: flex; }
-.tree-views .seg button { flex: 1; justify-content: center; padding: 0 6px; font-size: 12.5px; }
-.node { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 12px; cursor: pointer; }
+/* the devices in the navigation pane (dark, its colours come from .side); a phone has no tree */
+.tree { display: none; flex: 1 1 auto; min-height: 96px; overflow: auto; padding: 2px 0 6px; font-size: 13px; }
+.node { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 1px 12px; cursor: default; }
 .node:hover { background: var(--sunken); }
-.node.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); font-weight: 600; }
+.node.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); }
 .node .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .node .end { flex: none; display: flex; align-items: center; gap: 4px; }
 .node .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .node .chip { height: 18px; padding: 0 6px; font-size: 11px; }
 .node .arrow { flex: none; width: 16px; color: var(--muted); text-align: center; }
-.node .type { display: inline-block; min-width: 30px; color: var(--muted); font-size: 11.5px; }
-.node.level-0 { font-weight: 650; }
-.node[data-act="tree-site"] { margin: 4px 8px 6px; padding: 2px 10px; border: 1px solid var(--line-strong); border-radius: 8px; }
-.node[data-act="tree-site"]:hover { border-color: var(--accent); color: var(--accent-strong); }
-.node[data-act="tree-site"].active { box-shadow: none; border-color: var(--accent); }
-.node[data-act="tree-site"] .sub { margin-left: 4px; color: var(--muted); font-size: 11.5px; font-weight: 500; }
-/* Tree: devices 600, their groups 400 and indented; the list beside it is heavier still (names 600 at 14 px) */
-.node.level-1 { padding-left: 14px; font-weight: 600; }
+/* devices and their parts in normal weight; the open one stands out by its bar */
+.node.level-1 { padding-left: 14px; }
 .node.level-2 { padding-left: 36px; }
 .node.level-3 { padding-left: 46px; }
 /* views inside views: the plant view of a device can be several steps deep */
 .node.level-4 { padding-left: 56px; }
 .node.level-5 { padding-left: 66px; }
-.node.heading { cursor: default; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.node.heading { cursor: default; color: var(--muted); font-size: 12.5px; font-weight: 650; }
 .node.heading:hover { background: none; }
 .node.tree-note { display: block; margin: 0; cursor: default; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .node.tree-note:hover { background: none; }
@@ -188,24 +189,27 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .times dt { font-weight: 600; }
 .time-change { display: inline-block; margin-right: 10px; white-space: nowrap; }
 .dates { margin: 0; padding-left: 18px; }
-.section-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; height: auto; }
+.section-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--text); font-size: 14px; font-weight: 650; cursor: pointer; height: auto; }
 .section-toggle:hover { color: var(--text); }
 .live-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .exports { display: grid; gap: 6px; min-width: 220px; }
 .exports a.quiet, .exports button { justify-content: flex-start; width: 100%; }
-.phone-back, .drawer-only { display: none; }
+.phone-back, .drawer-only, .view-select { display: none; }
 @media (min-width: 1000px) { .toolbar-head-tool { display: none; } }
 .empty { padding: 24px 20px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
 .empty h2 { font-size: 15px; color: var(--text); }
 
 .detail { min-height: 0; overflow: auto; padding: 20px; background: var(--surface); }
-.detail .back { display: none; }
+.detail .back, .detail .close-data { display: none; }
 /* on the phone the details cover the page head and its next step, so they repeat it */
 .detail .phone-only { display: none; }
 .dhead { display: grid; gap: 2px; margin-bottom: 10px; }
-.dhead b { font-size: 17px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.dhead b { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
+/* the rest of the path: one line, cut in the middle by the script, the whole as tooltip; a click copies it */
+.dhead .path { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dhead .copy-name { justify-self: start; margin-top: 6px; }
 /* sections in the detail area: small heading on a line, so that you see the structure */
-.detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 650; }
 /* a table inside a section, such as the two BBMD tables: named, but without a line of its own */
 .detail h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 650; }
 .facts { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 10px; margin: 0; }
@@ -221,6 +225,9 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .detail .actions > .seg { display: flex; width: 100%; }
 .detail .actions > .seg button { flex: 1 1 auto; justify-content: center; padding: 0 8px; }
 .detail .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+/* the next step filled, the two switches beside it; they wrap under each other in a narrow column */
+.detail .actions.act-row { margin: 14px 0; }
+.detail .actions.act-row > .seg { display: flex; flex: 1 1 160px; width: auto; }
 .form.single-read, .facts.single-result { margin-top: 8px; }
 /* active alarms of a device: name and state in one line, the name gives way */
 .alarms { display: grid; gap: 2px; margin-bottom: 8px; }
@@ -260,7 +267,6 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 3px; background: transparent; transition: background .12s; }
 .resize:hover::after, .resize:focus-visible::after, .resizing .resize:hover::after { background: var(--accent); }
 .resize:focus-visible { outline: none; }
-.resize[data-panel=tree] { left: 0; }
 .resize[data-panel=detail] { right: 0; }
 .resize[data-panel=side] { right: -4px; }
 /* the border right of a column head, to drag; a narrow list sets its columns by itself */

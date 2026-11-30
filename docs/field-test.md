@@ -13,7 +13,7 @@ release what you wrote before you leave.
 | --- | --- | --- |
 | Search on the plant subnet, with a stopwatch | Device shows within 1 s; devices within 10 s, their object counts *not read*; with *Read the object lists during the search* on, devices and object count within 10 s, as fast as the K&P browser | |
 | Compare the object types with the K&P browser | Same counts. **Done 1.11.2026 at the DDC4000: all 11 types and the sum of 170 match** | yes |
-| Open the device, then *Show request log* in its details | No line says timeout; the object list is read when the device is opened (with *Read the object lists during the search* on, the first line after the limits says the list came from the search) | |
+| Open the device, then *More → Device data*, then *Show request log* in it | No line says timeout; the object list is read when the device is opened (with *Read the object lists during the search* on, the first line after the limits says the list came from the search) | |
 | *Read again*, then the request log | The object list is read from the device, without a timeout | |
 | A trend log: chart and CSV | Reads without "abort reason=10" | |
 | Open every group | Names and values complete, grouped by plant part as in the K&P browser | |
@@ -22,7 +22,7 @@ Counts leave out the device object itself, so a device of 170 objects plus its d
 
 **Adaptive timeouts are not built.** rusty-bacnet has one timeout per client, not per device or
 request. Without a value of its own every request waits 2 s (3 s on MS/TP); *Search settings* and
-*Waiting for answers* in a device's details set a longer timeout and retries. If the request log shows that a VPN needs more, or that requests
+*Waiting for answers* in a device's data set a longer timeout and retries. If the request log shows that a VPN needs more, or that requests
 routinely take longer than that, this has to be solved in the library first. A request that fails is
 made smaller at once, which is built.
 
@@ -34,7 +34,7 @@ happens over the VPN; *Device by IP* still finds it.
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Search while the K&P service runs | A note says that another program holds the port and that another one was used; bacnetio takes that port and does not stop | |
+| Search while the K&P service runs | The note says that another program holds the port and that devices answering by broadcast may be missing, *Details* that another port was used; bacnetio takes that port and does not stop | |
 | Devices that only answer by broadcast | Named as missing in that note; devices found directly still work | |
 | Stop the K&P service, search again | The note is gone; the devices also answer Who-Is | |
 | Without administrator rights, firewall on | Devices are found by asking directly, and a note says broadcast answers are blocked | |
@@ -46,8 +46,8 @@ happens over the VPN; *Device by IP* still finds it.
 | --- | --- | --- |
 | Object count and names | Same as the K&P browser or YABE | |
 | Values, units, state texts, status flags | Same as the K&P browser or YABE | |
-| *Show technical details* | All properties, none shown as unreadable by mistake | |
-| Active alarms (device details) | The same alarms as the K&P browser, or a clear sentence that the device gives none | |
+| *Technical details* in a point's details | All properties, none shown as unreadable by mistake | |
+| Active alarms (device data) | The same alarms as the K&P browser, or a clear sentence that the device gives none | |
 | Live value | Says *Live*, changes when the plant changes; COV where the controller offers it | |
 | Trend log | Same records as the K&P browser | |
 
@@ -105,7 +105,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | *EDE (all devices)* | Contains every device; names a number of devices if some could not be read | |
 | CSV in Excel | Umlauts and units read correctly, in your Excel's language | |
 
-## 6b. Workspace
+## 6b. Navigation and tree
 
 | Check | Expected | Result |
 | --- | --- | --- |
@@ -121,8 +121,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | --- | --- | --- |
 | Search and open a device, close bacnetio, start it again | Devices and points show at once, marked as remembered | |
 | *Search again* | The mark disappears, values are live | |
-
-| A second subnet, then *Settings → Sites* | Both listed; opening one shows it as remembered | |
+| A second subnet, then *All sites …* under the site's name | Both listed; opening one shows it as remembered | |
 | Save a site to a file, load it on another computer | The same devices and points, marked as remembered | |
 
 ## 8. Device clock, on a device whose clock you may set
@@ -135,7 +134,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Change the ID in the device details | The device takes it, the search runs, the device shows under the new ID, the log has an entry. Or it refuses, and the reason shows | |
+| Change the ID in the device data (*More → Device data*) | The device takes it, the search runs, the device shows under the new ID, the log has an entry. Or it refuses, and the reason shows | |
 | Change it back | Same, and the management system still finds the device | |
 
 ## 8c. Commands, on a device you may restart

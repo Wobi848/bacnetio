@@ -102,7 +102,7 @@ function statusHtml(state) {
 /** The settings card (Card): this version large, what the last check found, the switch and the tool. */
 export function updateCardHtml(state) {
   const on = updateCheckOn();
-  const look = on ? `<div class="acts"><button type="button" class="quiet" data-act="update-now"${state.update?.checking ? " disabled" : ""}>${t("update.now")}</button></div>` : "";
+  const look = on ? `<div class="acts"><button type="button" class="tonal" data-act="update-now"${state.update?.checking ? " disabled" : ""}>${t("update.now")}</button></div>` : "";
   return `<section class="card"><h2>${t("update.title")}</h2>
     <div class="figure">${h(state.version ?? "")}</div>
     ${statusHtml(state)}

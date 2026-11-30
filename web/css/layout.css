@@ -1,4 +1,4 @@
-/* Layout per window width: phone and narrow windows on top, from 1000 px the sidebar */
+/* Layout per window width: phone and narrow windows on top, from 1000 px the navigation pane */
 
 /* ---------------------------------------------------------------- Narrow windows and phone */
 
@@ -13,36 +13,49 @@
   .side .head-toggle .caret { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--muted); }
   .side .head-more { display: none; }
   .side .head-more.open { display: contents; }
-  .side .site-search { grid-column: 1 / -1; }
-  .side .side-card { grid-column: 1 / -1; }
-  /* one line to swipe; the fade at the end says more tabs follow */
-  .side .tabs { grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }
-  .side .tabs::-webkit-scrollbar { display: none; }
-  .side .tabs a { flex: none; padding: 0 8px; border-radius: 0; border-bottom: 2px solid transparent; box-shadow: none; background: none; }
-  .side .tabs a[aria-current="page"] { border-bottom-color: var(--brand); background: none; }
-  .side .tabs .n { margin-left: 0; }
-  .side .settings-link { grid-row: 1; grid-column: 3; }
-  .side .settings-link.help-link { grid-column: 4; }
-  .side .settings-link .side-label { display: none; }
-  .nav-i { display: none; }
+  .side .head-toggle { grid-column: 2 / -1; }
+  /* the head's parts first, then one row: the areas button with Settings and Help beside it */
+  .side .side-card { grid-column: 1 / -1; order: 1; }
+  .side .site-search { grid-column: 1 / -1; order: 1; }
+  /* the word above and the area's name below, as the site field above it, so the name is not cut short */
+  .side .areas-button { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: center; grid-column: 1 / -1; order: 2; height: auto; min-height: 44px; min-width: 0; padding: 2px 10px; line-height: 1.25; text-align: left; }
+  .side .areas-button .cut { grid-row: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+  .side .areas-button .chevron { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .side .areas-word { color: var(--muted); font-size: 12px; font-weight: 500; }
+  /* the areas, Settings and Help as one list under their button, closed until the button opens it */
+  .side .tabs { display: none; grid-column: 1 / -1; order: 3; flex-direction: column; }
+  .side .tabs.open { display: flex; }
+  .side .tabs a { flex: none; justify-content: flex-start; }
+  .side .tabs .n { margin-left: auto; }
+  .side-foot { display: none; grid-column: 1 / -1; order: 3; gap: 8px; padding-bottom: 8px; }
+  .side-foot.open { display: flex; }
+  .side-foot .settings-link { flex: 1 1 0; justify-content: center; }
   .side .update-note { grid-column: 1 / -1; }
-  .side .settings-link .nav-i { display: block; color: inherit; }
-  .pagehead h1, .pagehead p.lead { display: none; }
-  .pagehead { flex-basis: 100%; }
-  .nextbar { padding: 8px 12px; }
-  .nextbar:not(:has(#next, .head-tool.stays)) { display: none; }
+  .pagehead { display: none; }
+  /* a device keeps its name, facts and time of reading: two short lines above the list */
+  .pagehead.keep { display: block; }
+  .pagehead.keep h1 { max-width: 100%; font-size: 15px; }
+  .pagehead.keep p { white-space: normal; font-size: 12.5px; }
+  .nextbar:has(.pagehead.keep) { flex-wrap: wrap; padding-block: 6px; }
+  .nextbar .pagehead.keep { flex-basis: 100%; }
+  .nextbar { padding: 6px 12px; }
+  .nextbar:not(:has(#next, .head-tool.stays, .bar-acts)) { display: none; }
   #next { flex: 1; justify-content: center; }
   /* the page head keeps only the next step; its tool button moves to the toolbar (PageHead) */
-  .next-acts { flex: 1; }
+  .next-acts { flex: 1; justify-content: flex-end; }
   .next-acts .head-tool:not(.stays) { display: none; }
   button, select, input, a.button, a.quiet { height: 36px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: auto; }
-  .toolbar .end { margin-left: 0; }
+  .toolbar .end { margin-left: 0; order: 2; }
+  /* the views as a select field instead of buttons that would fill rows */
+  .toolbar .seg { display: none; }
+  .toolbar .view-select { display: block; flex: 1 1 40%; min-width: 130px; order: 2; }
+  .toolbar .filters { order: 3; }
   /* list over the whole width with the way back; the groups in the table stand in for the tree */
   .listwrap { border-right: 0; }
   /* the way back and the search share a row, so the points start higher */
   .phone-back { display: inline-flex; flex: none; }
-  .toolbar .phone-back + input[type=search] { flex: 1 1 0; min-width: 0; }
+  .toolbar .phone-back + input[type=search] { flex: 1 1 0; min-width: 140px; }
   .detail.open { inset: 0; width: auto; }
   .row.head { display: none; }
   /* without the head above them the groups stick at the top, or they cover the first row */
@@ -51,12 +64,11 @@
   .row.devices { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
   .row.devices .objects .label { display: inline; }
   .row.devices > :nth-child(3), .row.devices > :nth-child(4), .row.devices > :nth-child(5) { grid-column: 1 / -1; text-align: left; font-size: 12.5px; color: var(--muted); }
-  /* watch and record beside the value, the state chips below: one line for an ordinary point */
+  /* the value beside the name, the state chips below: one line for an ordinary point */
   .row.points { grid-template-columns: minmax(0, 1fr) auto auto; padding-block: 4px; }
   .row.points > .type, .row.points > .desc, .row.points > .id { display: none; }
   .row.points > .chips { display: contents; }
   .row.points > .chips > .chip { grid-column: 1 / -1; justify-self: start; }
-  .row.points > .chips > .quicks { grid-row: 1; grid-column: 3; }
   /* the point on a line of its own, so time, what and result share the second line */
   .row.log { grid-template-columns: auto minmax(0, 1fr) auto; padding-block: 4px; }
   .row.log > .name { grid-column: 1 / -1; order: -1; }
@@ -71,6 +83,8 @@
   .row.problem > :first-child { grid-column: 1 / -1; }
   .row.problem > .chips { grid-column: 1 / -1; justify-content: flex-start; }
   .row.problem > .chips:empty, .row.problem > span:empty { display: none; }
+  /* the menu opens below the head and the title bar and must end above the status bar: it scrolls inside */
+  .menu.exports { max-height: max(240px, calc(100vh - 300px)); }
   .menu.dialog { position: fixed; left: 12px; right: 12px; top: 60px; min-width: 0; }
   .facts { grid-template-columns: 110px minmax(0, 1fr); }
 }
@@ -90,8 +104,7 @@
 
 @media (min-width: 1000px) {
   /* the widths follow the window; a width the user dragged comes in as a variable (panels.js) */
-  body { grid-template-rows: minmax(0, 1fr); grid-template-columns: var(--side-width, 232px) minmax(0, 1fr); }
-  .workspace { grid-template-columns: var(--tree-width, clamp(200px, 16vw, 300px)) minmax(0, 1fr); }
+  body { grid-template-rows: minmax(0, 1fr); grid-template-columns: var(--side-width, 264px) minmax(0, 1fr); }
   .tree { display: block; }
   .resize { display: block; }
   /* The sidebar is dark in both themes: so it separates from the content at first sight.
@@ -104,7 +117,7 @@
     --accent: #8ea8ff; --accent-strong: #b0c2ff; --accent-ink: #0a1230; --accent-soft: #1e2c55;
     --brand: #8ea8ff; --ok: #8fdb52; --ok-soft: #1f3313; --warn: #f0a548; --warn-soft: #33240f; --err: #ff8378; --err-soft: #3b1815;
     position: relative; z-index: 30;
-    display: flex; flex-direction: column; gap: 16px; padding: 12px;
+    display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
     background: var(--surface); border-right: 1px solid var(--line);
   }
   /* the dark sidebar's accent follows the chosen accent colour */
@@ -115,13 +128,18 @@
   :root[data-background="grey"] .side, :root[data-background="graphite"] .side { --surface: #0c0d0f; --bg: #131416; --sunken: #1b1d20; --line: #26282c; --line-strong: #5f636b; --text: #ececee; --muted: #adb0b8; color: #ececee; }
   :root[data-background="black"] .side { --surface: #000000; --bg: #0b0b0d; --sunken: #141416; --line: #232327; --line-strong: #5a5a63; --text: #f0f0f2; --muted: #a9a9b2; color: #f0f0f2; }
   :root[data-background="warm"] .side { --surface: #1a1610; --bg: #211c15; --sunken: #2a241b; --line: #3a3226; --line-strong: #7a6d5a; --text: #f1ece4; --muted: #b9ae9d; color: #f1ece4; }
+  /* the devices as a tree between the first area and the others take what the window leaves */
   .side .tabs { flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; }
-  .side .tabs a { height: 38px; color: var(--text); font-weight: 500; }
+  .side .tabs a { flex: none; height: 32px; color: var(--text); font-weight: 500; }
+  .side .tree + a { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
+  /* Settings and Help share the line by their words, and stack where a language makes them longer */
+  .side-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+  .side-foot .settings-link { flex: 1 1 auto; width: auto; }
   /* the page you are on: a bar, a light ground and the icon in the accent, seen at once but not
      filled, so the page's next step stays the one filled thing (SidebarNav, concept-hierarchy.md) */
   .side .tabs a[aria-current="page"], .side .tabs a[aria-current="page"]:hover { color: var(--text); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); font-weight: 650; }
   .side .tabs a[aria-current="page"] .nav-i { color: var(--accent); }
-  .side .settings-link { width: 100%; justify-content: flex-start; }
+  .side .settings-link { width: 100%; min-width: 0; justify-content: flex-start; }
   .side .settings-link[aria-current="page"], .side .settings-link[aria-current="page"]:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
   .side .settings-link[aria-current="page"] .nav-i { color: var(--accent); }
   .side .menu { left: calc(100% + 8px); top: 0; }
@@ -131,5 +149,9 @@
 
 /* from 1200 px the details stand beside the list instead of covering it */
 @media (min-width: 1200px) {
-  .workspace { grid-template-columns: var(--tree-width, clamp(200px, 16vw, 300px)) minmax(0, 1fr) var(--detail-width, clamp(300px, 24vw, 420px)); }
+  .workspace { grid-template-columns: minmax(0, 1fr) var(--detail-width, clamp(300px, 24vw, 420px)); }
+  /* no column until something is chosen: the list takes the width, and the border has nothing to move */
+  .workspace:not(:has(> .detail)) { grid-template-columns: minmax(0, 1fr); }
+  .workspace:not(:has(> .detail)) .resize[data-panel=detail] { display: none; }
+  .detail .close-data { display: inline-flex; margin-bottom: 8px; }
 }

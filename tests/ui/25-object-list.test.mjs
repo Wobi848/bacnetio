@@ -19,7 +19,8 @@ export default {
     await page.click("button[data-act=more-menu]");
     await page.click("button[data-act=groups-all][data-open=true]");
     await page.waitForSelector(row);
-    // live values: a change on the device reaches the list by itself
+    // live values, in More …: a change on the device reaches the list by itself
+    await page.click("button[data-act=more-menu]");
     await page.click("button[data-act=live-list]");
     assert.match(await page.textContent("button[data-act=live-list]"), /on/);
     await api("devices/1001/objects/1/1/write", "POST", { value: "63", priority: 9 });

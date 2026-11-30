@@ -10,12 +10,13 @@ const { axisTexts, linePath, scale } = chartModule;
 const { viewRecording } = await import("../../web/recording.js");
 const { viewDevices } = await import("../../web/devices.js");
 const { chooseAdapter, deviceMaker, stateWord } = await import("../../web/format.js");
-const { groupPoints } = await import("../../web/grouping.js");
-const { viewPoints } = await import("../../web/points.js");
+const { groupByObjectType, groupPoints } = await import("../../web/grouping.js");
+const { shownGroups, viewPoints } = await import("../../web/points.js");
 const { nextSort, sortRows } = await import("../../web/sorting.js");
 const { byUnit, figures, inWindow, thinned } = await import("../../web/analysis.js");
 const { OUTSIDE, nodePoints, outsidePoints, plantNodes } = await import("../../web/structure.js");
 const { bbmdHtml } = await import("../../web/bbmd.js");
+const { statusHtml } = await import("../../web/shell.js");
 
 const baseState = () => ({
   readAt: {},
@@ -23,7 +24,7 @@ const baseState = () => ({
   area: "devices", held: [], recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
   settings: { bbmd: "", port: "47808", locate: "", idFrom: "", idTo: "", subnet: "" }, adapter: { name: "Ethernet", ip: "10.0.0.2", prefix_len: 24 },
   bbmd: {}, bbmdReading: null, plugins: [], marks: {},
-  deviceFilter: "", selectedDevice: null, deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,
+  deviceFilter: "", selectedDevice: null, chosenDevices: [], selected: [], deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,
   selectedPoint: null, object: null, pointNotes: [], error: null, writeUnlocked: false, asking: false,
 });
 const point = (type, instance, name, extra = {}) => ({ type, instance, name, description: "", value: "1", units: null, status: "", state_texts: [], error: null, ...extra });
@@ -278,7 +279,7 @@ test("every language has every text, note, error and object type", () => {
   const sameKeys = (part, reference) => {
     const expected = Object.keys(reference).sort();
     for (const [language, file] of Object.entries(LANGUAGE_FILES)) {
-      if (language === "en" && part !== "texts" && part !== "objectTypes") continue;
+      if (language === "en" && !["texts", "objectTypes", "noteLines"].includes(part)) continue;
       const keys = Object.keys(file[part]).sort();
       assert.deepEqual(expected.filter((key) => !keys.includes(key)), [], `${part} missing in ${language}`);
       assert.deepEqual(keys.filter((key) => !expected.includes(key)), [], `${part} only in ${language}`);
@@ -289,6 +290,7 @@ test("every language has every text, note, error and object type", () => {
   sameKeys("objectTypes", LANGUAGE_FILES.en.objectTypes);
   sameKeys("notes", LANGUAGE_FILES.de.notes);
   sameKeys("errors", LANGUAGE_FILES.de.errors);
+  sameKeys("noteLines", LANGUAGE_FILES.en.noteLines);
 });
 
 test("only reviewed languages are in the menu", () => {
@@ -457,11 +459,14 @@ test("the counts above the list count the chosen plant part, and the list says w
   state.points = [point("A.01/x", 1, "fault"), point("A.01/y", 2), point("B.01/z", 3)];
   state.node = "part:A.01";
   state.readAt[7] = Date.now() - 12 * 60000;
-  const { html } = viewPoints(state);
+  const { html, lead } = viewPoints(state);
   assert.match(html, /data-view="all"[^>]*>[^<]*<span class="n ">2</);
-  assert.match(html, /chip warn">Read .* 12 min ago/);
+  // the time of the last reading stands in the title bar's facts, in the warning colour once old
+  assert.match(lead, /old">Read .* 12 min ago/);
+  assert.doesNotMatch(html, /min ago/);
   state.readAt[7] = Date.now();
-  assert.doesNotMatch(viewPoints(state).html, /min ago/);
+  assert.doesNotMatch(viewPoints(state).lead, /min ago/);
+  assert.match(viewPoints(state).lead, /^3 data points · Read /);
 });
 
 test("axis labels take as many decimals as different values need", () => {
@@ -591,17 +596,81 @@ test("an adapter read again keeps its place, also with a new address", () => {
 });
 
 test("a device told to stay silent is held, with the way to let it talk again", async () => {
-  const { viewLog } = await import("../../web/log.js");
+  const { leaveHtml, viewLog } = await import("../../web/log.js");
   setLanguage("en");
   const silent = { time: 1, device: 1001, type: 8, instance: 1001, object: "device,1001", priority: null, action: "command", value: "communication off", error: null, address: "10.0.0.20", stops_communication: true };
   const state = { ...baseState(), held: [silent], log: [silent], leaving: true, scan: { state: "done", devices: [] }, objectUnits: {} };
   const html = viewLog(state).html;
   assert.match(html, /<span class="chip warn">Communication off<\/span>/);
   assert.match(html, /data-act="release-held" data-index="0">Resume communication</);
-  assert.match(html, /<li>Device 1001 · Communication off<\/li>/);
+  assert.match(leaveHtml(state), /<li>Device 1001 · Communication off<\/li>/);
   // a stop of only its sending says so: the device still answers
   const sending = { ...silent, value: "sending off", sending_only: true };
   const sendingHtml = viewLog({ ...state, held: [sending], log: [sending] }).html;
   assert.match(sendingHtml, /<span class="chip warn">Sending off<\/span>/);
-  assert.match(sendingHtml, /<li>Device 1001 · Sending off<\/li>/);
+  assert.match(leaveHtml({ ...state, held: [sending] }), /<li>Device 1001 · Sending off<\/li>/);
+});
+
+test("grouped by type, a plant part chosen in the navigation narrows each type group to its points", () => {
+  const points = [
+    point(0, 1, "Z.01/TT01"), point(0, 2, "A.02/TT01"), point(4, 3, "Z.01/BO01"),
+    point(4, 4, "A.02/BO01"), point(3, 5, "A.02/BI01"),
+  ];
+  assert.deepEqual(groupByObjectType(points).map((group) => group.items.length), [2, 1, 2]);
+  const state = { ...baseState(), groupBy: "type", device: { instance: 9 }, points, node: "part:Z.01" };
+  const instances = (groups) => groups.map((group) => group.items.map(({ point: found }) => found.instance));
+  assert.deepEqual(instances(shownGroups(state, points, points)), [[1], [3]]);
+  assert.deepEqual(instances(shownGroups({ ...state, node: null }, points, points)), [[1, 2], [5], [3, 4]]);
+});
+
+test("chosen rows are marked, with several chosen the details count them, and a row has no button", () => {
+  setLanguage("en");
+  const state = baseState();
+  state.area = "workspace";
+  state.device = { instance: 21, name: "DDC", vendor: "K", model: "M", address: "10.0.0.21", network: null };
+  state.points = [point(0, 1, "/a/b/Pump.01/temp"), point(0, 2, "/a/b/Boiler.01/temp"), point(0, 3, "/a/b/Boiler.01/return")];
+  state.selected = ["0:1", "0:3"];
+  const html = viewPoints(state).html;
+  assert.equal([...html.matchAll(/class="row points active/g)].length, 2);
+  assert.match(html, /2 points chosen/);
+  assert.match(html, /data-act="many-open"[^>]*>Change selected …</);
+  assert.match(html, /data-act="watch-chosen" aria-pressed="false">Watch all</);
+  assert.match(html, /data-act="record-chosen" aria-pressed="false">Record all</);
+  const rows = html.split('<div class="row points').filter((part) => part.includes("data-point="));
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every((row) => !row.split("</div>")[0].includes("<button")), "no button in a row");
+  state.selected = ["0:1"];
+  assert.doesNotMatch(viewPoints(state).html, /points chosen/);
+});
+
+test("a row says watched or recorded in its state column", () => {
+  setLanguage("en");
+  const state = baseState();
+  state.area = "workspace";
+  state.device = { instance: 21, name: "DDC", vendor: "K", model: "M", address: "10.0.0.21", network: null };
+  state.points = [point(0, 1, "/a/b/Pump.01/temp"), point(0, 2, "/a/b/Boiler.01/temp")];
+  state.watch = [{ device: 21, type: 0, instance: 1 }];
+  state.recording = { points: [{ device: 21, type: 0, instance: 1 }, { device: 21, type: 0, instance: 2 }] };
+  const html = viewPoints(state).html;
+  assert.match(html, /<span class="mark">watched · recorded<\/span>/);
+  assert.match(html, /<span class="mark">recorded<\/span>/);
+});
+
+test("every language has the texts of the selection and the context menu", () => {
+  for (const key of ["ctx.open", "ctx.changeValue", "ctx.copyRows", "ctx.copyId", "ctx.label", "many.chosen", "many.watchAll", "many.recordAll", "row.watched", "row.recorded", "dev.chosenMany", "keys.copy", "keys.menu"]) {
+    for (const language of Object.keys(LANGUAGE_FILES)) {
+      assert.ok(LANGUAGE_FILES[language].texts[key], `${language}: ${key}`);
+    }
+  }
+});
+
+test("stopping a whole run of object lists says so in the status bar and cannot be pressed twice", () => {
+  setLanguage("en");
+  const state = { ...baseState(), recording: null, listRun: { state: "running", ended: 3, total: 5, skipped: [], stopping: false } };
+  const running = statusHtml(state);
+  assert.match(running, /Object lists 3 of 5/);
+  assert.match(running, /data-act="lists-stop">Stop</);
+  const stopping = statusHtml({ ...state, listRun: { ...state.listRun, stopping: true } });
+  assert.match(stopping, /Stopping after the request in flight …/);
+  assert.match(stopping, /data-act="lists-stop" disabled>Stop</);
 });

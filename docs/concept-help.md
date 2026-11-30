@@ -34,7 +34,7 @@ A GitHub wiki would be a second copy of the README that drifts apart from the co
 
 ### What the user sees
 
-*Help* sits in the sidebar under *Settings* and also opens with the key `?`. On the left it lists the
+*Help* sits in the navigation pane under *Settings* and also opens with the key `?`. On the left it lists the
 guides, on the right it shows the chosen one:
 
 ```text
