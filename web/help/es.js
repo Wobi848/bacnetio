@@ -43,7 +43,7 @@ export default {
       "En sus detalles, pulse {btn:changeValue} y después {btn:unlock.allow}. bacnetio lo pregunta una vez por sesión.",
       "Introduzca el valor y elija la {btn:priority}; 8 (operador manual) es la habitual. Pulse {btn:writeValue}.",
       "Cuando termine, libere el valor con el botón de liberar de su prioridad en los detalles, o con {btn:release} en {btn:tab.log}.",
-      "Antes de dejar la instalación, {btn:leave} en {btn:tab.log} ofrece liberar todo lo que todavía mantiene.",
+      "Antes de dejar la instalación, {btn:leave} en el menú del campo de la instalación, en el panel de navegación, junto a {btn:side.allSites}, ofrece liberar todo lo que todavía mantiene.",
     ],
     causes: [
       "bacnetio pregunta antes de escribir: una prioridad más alta mantiene otro valor, así que el suyo no actuaría. Las prioridades en los detalles muestran quién mantiene qué.",

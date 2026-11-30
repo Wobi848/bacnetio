@@ -7,7 +7,7 @@ All notable changes for users of bacnetio.
 ### Changed
 
 - Weight and words: in the settings the version and the packet count of the capture are normal text, and the actions
-  (*Check now*, *Start capture*, *Stop capture*) are what stands out. Section heads (sidebar, settings cards, help, tree)
+  (*Look now*, *Start capture*, *Stop capture*) are what stands out. Section heads (sidebar, settings cards, help, tree)
   are sentence case and semibold instead of capitals. *Leave the site* moved from *Held by you* to the menu of the site
   field in the navigation pane, beside *All sites …*; it asks about held values and writes the log entry as before.
   The empty *Recording* and *Watch list* pages have a button *Open the point list*.

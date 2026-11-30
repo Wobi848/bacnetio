@@ -43,7 +43,7 @@ export default {
       "Dans ses détails, appuyez sur {btn:changeValue}, puis sur {btn:unlock.allow}. bacnetio le demande une fois par session.",
       "Saisissez la valeur et choisissez la {btn:priority} ; 8 (opérateur manuel) est la plus courante. Appuyez sur {btn:writeValue}.",
       "Quand vous avez terminé, libérez la valeur avec le bouton de libération de votre priorité dans les détails, ou avec {btn:release} sous {btn:tab.log}.",
-      "Avant de quitter le site, {btn:leave} sous {btn:tab.log} propose de libérer tout ce que vous maintenez encore.",
+      "Avant de quitter le site, {btn:leave} dans le menu du champ du site, dans le volet de navigation, à côté de {btn:side.allSites}, propose de libérer tout ce que vous maintenez encore.",
     ],
     causes: [
       "bacnetio demande avant d'écrire : une priorité plus haute maintient une autre valeur, la vôtre n'agirait donc pas. Les priorités dans les détails montrent qui maintient quoi.",

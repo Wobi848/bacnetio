@@ -42,7 +42,7 @@ export default {
       "In seinen Details {btn:changeValue} drücken, dann {btn:unlock.allow}. bacnetio fragt das einmal pro Sitzung.",
       "Den Wert eingeben und die {btn:priority} wählen; üblich ist 8 (manueller Bediener). {btn:writeValue} drücken.",
       "Wenn du fertig bist, den Wert freigeben: mit dem Freigabe-Button deiner Priorität in den Details oder mit {btn:release} unter {btn:tab.log}.",
-      "Bevor du die Anlage verlässt, bietet {btn:leave} unter {btn:tab.log} an, alles freizugeben, was du noch hältst.",
+      "Bevor du die Anlage verlässt, bietet {btn:leave} im Menü des Anlagenfelds im Navigationsbereich, neben {btn:side.allSites}, an, alles freizugeben, was du noch hältst.",
     ],
     causes: [
       "bacnetio fragt vor dem Schreiben nach: Eine höhere Priorität hält einen anderen Wert, deiner würde nicht wirken. Die Prioritäten in den Details zeigen, wer was hält.",

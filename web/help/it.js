@@ -43,7 +43,7 @@ export default {
       "Nei suoi dettagli premete {btn:changeValue}, poi {btn:unlock.allow}. bacnetio lo chiede una volta per sessione.",
       "Inserite il valore e scegliete la {btn:priority}; 8 (operatore manuale) è la più comune. Premete {btn:writeValue}.",
       "Quando avete finito, rilasciate il valore con il pulsante di rilascio della vostra priorità nei dettagli, oppure con {btn:release} in {btn:tab.log}.",
-      "Prima di lasciare l'impianto, {btn:leave} in {btn:tab.log} propone di rilasciare tutto ciò che mantenete ancora.",
+      "Prima di lasciare l'impianto, {btn:leave} nel menu del campo dell'impianto, nel riquadro di navigazione, accanto a {btn:side.allSites}, propone di rilasciare tutto ciò che mantenete ancora.",
     ],
     causes: [
       "bacnetio chiede prima di scrivere: una priorità più alta mantiene un altro valore, quindi il vostro non agirebbe. Le priorità nei dettagli mostrano chi mantiene cosa.",

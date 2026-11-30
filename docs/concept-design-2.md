@@ -194,8 +194,8 @@ stands above the list), and the list about 770 px wide with the details open ins
 
 ### 3.5 Weight and words
 
-- Settings: version and packet count in normal text size; the actions (*Check now*, *Start
-  capture*) are what stands out.
+- Settings: version and packet count in normal text size; the actions (*Look now*, *Start
+  capture*, *Stop capture*) are what stands out, as tonal buttons.
 - *Leave the site* moves to the site field in the navigation (menu of the site), beside *All sites …*;
   it keeps the question about held values.
 - Section heads in sentence case, semibold, no capitals.

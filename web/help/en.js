@@ -43,7 +43,7 @@ export default {
       "In its details, press {btn:changeValue}, then {btn:unlock.allow}. bacnetio asks this once per session.",
       "Enter the value and choose the {btn:priority}; 8 (manual operator) is the usual one. Press {btn:writeValue}.",
       "When you are done, release the value with the release button of your priority in the details, or with {btn:release} under {btn:tab.log}.",
-      "Before you leave the site, {btn:leave} under {btn:tab.log} offers to release everything you still hold.",
+      "Before you leave the site, {btn:leave} in the menu of the site field in the navigation pane, beside {btn:side.allSites}, offers to release everything you still hold.",
     ],
     causes: [
       "bacnetio asks before writing: a higher priority holds another value, so yours would not act. The priorities in the details show who holds what.",
