@@ -30,7 +30,7 @@ export default {
     
     "pts.lead": "{n} data points", "pts.leadOne": "1 data point", "pts.leadHeld": "{n} data points, {held} held by you",
     "pts.reading": "Reading the data point …",
-    "view.all": "All", "view.faults": "Faults", "view.overridden": "Overridden", "view.changed": "Changed", "view.alarm": "Alarm", "view.outOfService": "Out of service", "view.held": "Held by you", "filter.clearAll": "Clear all", "filter.remove": "Remove this filter", "filter.hint": "Also: #123 for an instance, type:AO, value:>50", "filter.types": "Object types",
+    "view.label": "View", "view.all": "All", "view.faults": "Faults", "view.overridden": "Overridden", "view.changed": "Changed", "view.alarm": "Alarm", "view.outOfService": "Out of service", "view.held": "Held by you", "filter.clearAll": "Clear all", "filter.remove": "Remove this filter", "filter.hint": "Also: #123 for an instance, type:AO, value:>50", "filter.types": "Object types",
     "ref.hint": "Remembers all values now, to see later what changed (before and after commissioning).",
     "rec.lead": "Chosen values every {interval} s, as charts and CSV. Choose points with Record in their details or the context menu.", "rec.export": "Export CSV", "rec.samplesCount": "{count} values", "rec.points": "{n} points", "rec.pointOne": "1 point", "rec.measuredCov": "Measured {time} · on change", "rec.measured": "Measured {time} · every {interval} s", "rec.interval": "Every",
     "rec.on": "Recording", 

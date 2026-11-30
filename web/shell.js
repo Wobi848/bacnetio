@@ -8,7 +8,7 @@ import { listRunRunning, listRunText } from "./list-scan.js";
 import { narrowFieldsHtml } from "./narrowing.js";
 import { hiddenNotesHtml } from "./notes.js";
 import { resizeHandle } from "./panels.js";
-import { pluginTabsHtml } from "./plugins.js";
+import { pluginOfArea, pluginTabsHtml } from "./plugins.js";
 import { hubHost, linkState, scActsHtml, scFieldsHtml, scNetworkHtml } from "./sc.js";
 import { siteProblems } from "./problems.js";
 import { openSiteOf, siteName } from "./sites.js";
@@ -43,6 +43,20 @@ function tab(state, area, key) {
   const act = area === "workspace" ? ' data-act="tree-site"' : "";
   const name = t(area === "workspace" ? "tab.devices" : `tab.${area}`);
   return `<a href="#/${area}" data-area="${area}"${act}${current} title="${name} (${key})">${AREA_ICONS[area]}<span>${name}</span>${badge(state, area)}</a>`;
+}
+
+/** The name of the area the user is in, as its tab says it. */
+function areaName(state) {
+  if (state.area === "workspace") return t("tab.devices");
+  if (state.area === "settings") return t("tab.settings");
+  if (state.area === "help") return t("help.title");
+  return pluginOfArea(state)?.name ?? t(`tab.${state.area}`);
+}
+
+/** On a phone the areas are one button with the current one's name; it opens the list of them. */
+function areasButton(state) {
+  const open = state.menu === "areas";
+  return `<button type="button" class="quiet areas-button" data-act="areas-menu" aria-haspopup="true" aria-expanded="${open}" aria-controls="areas"><span class="areas-word">${t("areas")}</span><span class="cut">${h(areaName(state))}</span>${CHEVRON}</button>`;
 }
 
 function connection(state) {
@@ -169,8 +183,9 @@ export function sideHtml(state) {
     ${sideCard(state)}
     <label class="site-search"><input id="site-search" type="search" placeholder="${t("search.site")}" aria-keyshortcuts="/" value="${h(state.siteSearch)}" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
     </div>
-    <nav class="tabs" aria-label="${t("areas")}">${devices}${treeHtml(state)}${areas.join("")}${pluginTabsHtml(state)}</nav>
-    <div class="side-foot">
+    ${areasButton(state)}
+    <nav class="tabs${state.menu === "areas" ? " open" : ""}" id="areas" aria-label="${t("areas")}">${devices}${treeHtml(state)}${areas.join("")}${pluginTabsHtml(state)}</nav>
+    <div class="side-foot${state.menu === "areas" ? " open" : ""}">
     <a class="quiet settings-link" href="#/settings" data-area="settings"${settingsCurrent} title="${t("tab.settings")} (${listed.length + 1})">${SETTINGS_ICON}<span class="side-label">${t("tab.settings")}</span></a>
     <a class="quiet settings-link help-link" href="#/help" data-area="help"${helpCurrent} title="${t("help.title")} (?)">${HELP_ICON}<span class="side-label">${t("help.title")}</span></a>
     </div>

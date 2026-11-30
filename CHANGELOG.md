@@ -6,6 +6,11 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- The phone: the areas are one button, *Areas* with the name of the current one, that opens the list of areas, instead
+  of tabs that scroll sideways (*Watch list* was cut off at 390 px). *Settings* and *Help* stand under the areas in that list, with their words. In a
+  device's point list the views (*All*, *Faults*, …) are a select field, so the bar is two lines: the search, then the
+  views and *Object types*. The details are full screen in the new order, *Change value* near the top. The desktop is
+  unchanged.
 - Weight and words: in the settings the version and the packet count of the capture are normal text, and the actions
   (*Look now*, *Start capture*, *Stop capture*) are what stands out. Section heads (sidebar, settings cards, help, tree)
   are sentence case and semibold instead of capitals. *Leave the site* moved from *Held by you* to the menu of the site

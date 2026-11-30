@@ -30,7 +30,7 @@ export default {
     
     "pts.lead": "{n} points de données", "pts.leadOne": "1 point de données", "pts.leadHeld": "{n} points de données, dont {held} maintenus par vous",
     "pts.reading": "Lecture du point de données …",
-    "view.all": "Tous", "view.faults": "Défauts", "view.overridden": "Forcés", "view.changed": "Modifiés", "view.alarm": "Alarme", "view.outOfService": "Hors service", "view.held": "Maintenues par vous", "filter.clearAll": "Tout effacer", "filter.remove": "Retirer ce filtre", "filter.hint": "Aussi : #123 pour une instance, type:AO, value:>50", "filter.types": "Types d’objet",
+    "view.label": "Affichage", "view.all": "Tous", "view.faults": "Défauts", "view.overridden": "Forcés", "view.changed": "Modifiés", "view.alarm": "Alarme", "view.outOfService": "Hors service", "view.held": "Maintenues par vous", "filter.clearAll": "Tout effacer", "filter.remove": "Retirer ce filtre", "filter.hint": "Aussi : #123 pour une instance, type:AO, value:>50", "filter.types": "Types d’objet",
     "ref.hint": "Mémorise toutes les valeurs actuelles pour voir plus tard ce qui a changé (avant et après la mise en service).",
     "rec.lead": "Valeurs choisies toutes les {interval} s, en courbes et en CSV. Choisissez les points avec Enregistrer dans leurs détails ou le menu contextuel.", "rec.export": "Exporter en CSV", "rec.samplesCount": "{count} valeurs", "rec.points": "{n} points", "rec.pointOne": "1 point", "rec.measuredCov": "Mesuré {time} · à chaque changement", "rec.measured": "Mesuré {time} · toutes les {interval} s", "rec.interval": "Toutes les",
     "rec.on": "Enregistrement", 

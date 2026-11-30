@@ -172,22 +172,32 @@ function pointsBar(state) {
   return `<span class="bar-acts"><button type="button" class="quiet" data-act="reload" title="F5"${state.reading ? " disabled" : ""}>${t("readAgain")}</button>${moreMenu(state)}</span>`;
 }
 
-function toolbar(state, points, also) {
+/** The views the bar offers now: the three always, the rare ones while a point is in them, "changed" with a reference. */
+function offeredViews(state, points) {
   const count = (view) => points.filter((point) => VIEWS[view](state, point)).length;
-  const rare = Object.entries(RARE_VIEWS).map(([view, kind]) => {
-    const n = count(view);
-    return n || state.pointView === view ? viewButton(state, view, n, kind) : "";
-  }).join("");
-  const reference = state.reference?.time_ms
-    ? viewButton(state, "changed", count("changed"), "warn")
-    : "";
+  const rare = Object.entries(RARE_VIEWS)
+    .map(([view, kind]) => ({ view, kind, count: count(view) }))
+    .filter(({ count, view }) => count || state.pointView === view);
+  const changed = state.reference?.time_ms ? [{ view: "changed", kind: "warn", count: count("changed") }] : [];
+  return [{ view: "all", kind: "", count: points.length }, { view: "faults", kind: "err", count: count("faults") }, { view: "overridden", kind: "warn", count: count("overridden") }, ...rare, ...changed];
+}
+
+/** The same views as a select field, for a phone where the buttons would fill rows. */
+function viewSelect(state, views) {
+  const options = views.map(({ view, count }) => `<option value="${view}"${state.pointView === view ? " selected" : ""}>${t(`view.${view}`)} (${count})</option>`).join("");
+  return `<select id="view-select" class="view-select" aria-label="${t("view.label")}">${options}</select>`;
+}
+
+function toolbar(state, points, also) {
+  const views = offeredViews(state, points);
   const referenceTitle = state.reference?.time_ms
     ? ` title="${h(t("ref.since", { when: new Date(state.reference.time_ms).toLocaleString(currentLocale()) }))}"`
     : "";
   return `<div class="toolbar">
     <button type="button" class="quiet phone-back" data-act="tree-site">← ${t("tab.devices")}</button>
     <input id="filter" type="search" title="${t("filter.hint")} (Ctrl+F)" placeholder="${t("filter")}" value="${h(state.filter)}" autocomplete="off">
-    <span class="seg"${referenceTitle}>${viewButton(state, "all", points.length)}${viewButton(state, "faults", count("faults"), "err")}${viewButton(state, "overridden", count("overridden"), "warn")}${rare}${reference}</span>
+    <span class="seg"${referenceTitle}>${views.map(({ view, count, kind }) => viewButton(state, view, count, kind)).join("")}</span>
+    ${viewSelect(state, views)}
     <div class="end">
       ${headToolHtml(also)}
       ${typesMenu(state, points)}
