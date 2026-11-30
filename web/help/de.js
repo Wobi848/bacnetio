@@ -119,7 +119,7 @@ export default {
     title: "Werte im Blick behalten",
     intro: "Die Merkliste zeigt Punkte mehrerer Geräte zusammen, mit ihren Werten live.",
     steps: [
-      "In {btn:tab.devices} einen Punkt wählen und {btn:act.watch} drücken, oder das Auge in seiner Zeile der Liste einschalten.",
+      "In {btn:tab.devices} einen Punkt wählen und {btn:act.watch} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.watchAll} drücken.",
       "Im Navigationsbereich {btn:tab.watch} öffnen: Die Werte folgen live.",
       "Eine Zeile wählen, um den Punkt in seinem Gerät zu öffnen.",
     ],
@@ -131,7 +131,7 @@ export default {
     title: "Werte aufzeichnen",
     intro: "Eine Aufzeichnung misst gewählte Werte in einem Intervall oder bei jeder Änderung, als Kurven und als CSV oder Excel. Sie wird jede Minute gesichert und übersteht einen Neustart.",
     steps: [
-      "Punkte mit dem Aufzeichnungs-Schalter in ihrer Zeile der Liste wählen oder mit {btn:act.record} in den Details.",
+      "Einen Punkt wählen und in seinen Details {btn:act.record} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.recordAll} drücken.",
       "{btn:tab.recording} öffnen, unter {btn:rec.interval} das Intervall wählen und {btn:rec.start} drücken.",
       "Die Kurven einzeln oder zusammen ansehen und in einen Zeitraum hineinzoomen.",
       "Die Werte mit {btn:rec.export} oder {btn:xlsx.recExport} speichern.",

@@ -71,7 +71,7 @@ right-click and no multi-select by mouse and keys. The rules:
   more than one row chosen, the details show *N points chosen* and *Change selected …*.
 - **Right-click.** Rows, groups, tree nodes and devices have a context menu with what the user can
   do there (*Open*, *Read again*, *Watch*, *Record*, *Change value …*, *Change selected …*, *Copy
-  name*, *Copy object ID*, *Device data*). Every entry is also reachable without the context menu;
+  rows*, *Copy object ID*, *Device data*). Every entry is also reachable without the context menu;
   the menu is a shortcut, never the only way. Shift+F10 and the menu key open it from the keyboard.
 - **Keys of a desktop program.** Ctrl+F the search of the pane, F5 *Read again*, Enter open, Esc
   close or clear the selection, Ctrl+C copies the chosen rows as tab-separated text (pastes into
@@ -134,8 +134,8 @@ each device repeated in the tree. A desktop program has one navigation, one list
   details open.
 - *Read 22:45* moves into the title bar beside the title (2.2).
 - *Select* goes: points are chosen as in a file manager (2.2), and *Change selected …* stands in
-  the details and the context menu while more than one is chosen. On a phone, without Ctrl and
-  Shift, *More → Choose several* turns on the tick boxes as today.
+  the details and the context menu while more than one is chosen. Without Ctrl and Shift (a phone),
+  *More → Choose several* turns on the tick boxes as today, at every width.
 - The name column takes the room; ID, type, value and state are sized to their content.
 - Row actions: the pale icons go, and no buttons appear in the row. *Watch* and *Record* stand in
   the details beside *Change value* and in the context menu; the row then says *watched* or
@@ -228,8 +228,8 @@ Rows of [concept.md](concept.md) section 3.3 that change place, updated there wh
 | Read again, *More …* | toolbar of the list | title bar | `ui/14-details` |
 | Live values in the list | toolbar of the list | *More → Live values*, context menu | `ui/25-object-list` |
 | Page title, sentence, next step | page head of two lines | title bar of one line; the sentence in empty states and help | `ui/27-layout`, `ui/49-help` |
-| Copy names or rows | — (new) | Ctrl+C, context menu | new test |
-| Context menu on rows, groups, tree, devices | — (new; every entry also reachable elsewhere) | right-click, Shift+F10 | new test |
+| Copy names or rows | — (new) | Ctrl+C, context menu | `ui/56-selection` |
+| Context menu on rows, groups, tree, devices | — (new; every entry also reachable elsewhere) | right-click, Shift+F10 | `ui/56-selection` |
 | Watch list add/remove | row icon; details, after the facts | details, action row; context menu; the row says *watched* | `ui/20-site`, `ui/28-quick`, `ui/56-selection` |
 | Record add/remove | row icon; details, after the facts | details, action row; context menu; the row says *recorded* | `ui/05-recording` |
 | Value live: COV or every 2 s | details, under the value | details, *Technical details* | `ui/14-details` |

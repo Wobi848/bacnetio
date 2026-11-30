@@ -31,7 +31,7 @@ export default {
     "pts.reading": "Der Datenpunkt wird gelesen …",
     "view.all": "Alle", "view.faults": "Störung", "view.overridden": "Übersteuert", "view.changed": "Geändert", "view.alarm": "Alarm", "view.outOfService": "Ausser Betrieb", "view.held": "Von dir gehalten", "filter.clearAll": "Alle Filter weg", "filter.remove": "Diesen Filter entfernen", "filter.hint": "Auch: #123 für eine Instanz, type:AO, value:>50", "filter.types": "Objekttypen",
     "ref.hint": "Merkt sich alle Werte von jetzt, um später zu sehen, was sich geändert hat (vor und nach der Inbetriebnahme).",
-    "rec.lead": "Gewählte Werte alle {interval} s, als Kurven und CSV. Punkte wählst du mit dem Aufzeichnen-Schalter in der Punktliste.", "rec.export": "CSV exportieren", "rec.samplesCount": "{count} Werte", "rec.points": "{n} Punkte", "rec.pointOne": "1 Punkt", "rec.measuredCov": "Gemessen {time} · bei Änderung", "rec.measured": "Gemessen {time} · alle {interval} s", "rec.interval": "Intervall",
+    "rec.lead": "Gewählte Werte alle {interval} s, als Kurven und CSV. Punkte wählst du mit Aufzeichnen in ihren Details oder im Kontextmenü.", "rec.export": "CSV exportieren", "rec.samplesCount": "{count} Werte", "rec.points": "{n} Punkte", "rec.pointOne": "1 Punkt", "rec.measuredCov": "Gemessen {time} · bei Änderung", "rec.measured": "Gemessen {time} · alle {interval} s", "rec.interval": "Intervall",
     "rec.on": "Aufzeichnung", 
    
     "log.refusedShort": "Abgelehnt",

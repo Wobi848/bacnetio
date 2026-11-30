@@ -31,7 +31,7 @@ export default {
     "pts.reading": "Lettura del punto dati …",
     "view.all": "Tutti", "view.faults": "Guasti", "view.overridden": "Forzati", "view.changed": "Modificati", "view.alarm": "Allarme", "view.outOfService": "Fuori servizio", "view.held": "Mantenuti da te", "filter.clearAll": "Cancella tutto", "filter.remove": "Rimuovi questo filtro", "filter.hint": "Anche: #123 per un’istanza, type:AO, value:>50", "filter.types": "Tipi di oggetto",
     "ref.hint": "Memorizza tutti i valori attuali per vedere in seguito cosa è cambiato (prima e dopo la messa in servizio).",
-    "rec.lead": "Valori scelti ogni {interval} s, come curve e CSV. Scegliete i punti con l’interruttore di registrazione nell’elenco dei punti.", "rec.export": "Esporta CSV", "rec.samplesCount": "{count} valori", "rec.points": "{n} punti", "rec.pointOne": "1 punto", "rec.measuredCov": "Misurato {time} · a ogni cambiamento", "rec.measured": "Misurato {time} · ogni {interval} s", "rec.interval": "Ogni",
+    "rec.lead": "Valori scelti ogni {interval} s, come curve e CSV. Scegliete i punti con Registra nei loro dettagli o nel menu contestuale.", "rec.export": "Esporta CSV", "rec.samplesCount": "{count} valori", "rec.points": "{n} punti", "rec.pointOne": "1 punto", "rec.measuredCov": "Misurato {time} · a ogni cambiamento", "rec.measured": "Misurato {time} · ogni {interval} s", "rec.interval": "Ogni",
     "rec.on": "Registrazione", 
    
     "log.refusedShort": "Rifiutato",

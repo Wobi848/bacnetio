@@ -107,8 +107,9 @@ spreadsheet. A double click or Enter opens a device or a point.
 
 A reload keeps the area, the search result, the open device and the search settings. A changed
 adapter address, a VPN coming up or a cable plugged in shows without a restart. Starting bacnetio
-a second time opens the one already running. With the mouse, press on a watch or record switch in
-the point list and drag over other rows to switch them all at once.
+a second time opens the one already running. Rows are chosen as in a file manager (click, Ctrl+click,
+Shift+click, Ctrl+A); *Watch* and *Record* stand in the details, for several chosen points as *Watch
+all* and *Record all*.
 
 The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build step); the JSON API it
 uses is described in [docs/api.md](docs/api.md).

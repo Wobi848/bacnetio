@@ -11,14 +11,15 @@ All notable changes for users of bacnetio.
   row is filled in the accent while its list has the focus and grey when not. In the device list a click now chooses a
   device and shows its details; a double click or Enter opens it (on a touch screen a tap still opens it). This replaces
   the mode *Select*: with several points chosen the details show *N points chosen* with *Change selected …* (the
-  form, the unlock and the one more question are unchanged), *Watch all* and *Record all*; on a phone *More → Choose
-  several* still turns on the boxes. *Read object lists …* now offers *Of the selected devices (N)* instead of *Of the
-  chosen device*, and *Stop* of a whole run says *Stopping …* in the status bar while the requests in flight end.
+  form, the unlock and the one more question are unchanged), *Watch all* and *Record all*; *More → Choose
+  several* still turns on the boxes, at every width. *Read object lists …* now offers *Of the selected devices (N)* instead of *Of the
+  chosen device*, and *Stop* of a whole run says *Stopping after the request in flight …* in the status bar while the requests in flight end.
 - A context menu on rows, groups, navigation nodes and devices (right-click, Shift+F10 or the menu key; arrows, Enter and
   Esc work in it): *Open details*, *Change value …* or *Change selected …*, *Watch*, *Record*, *Read again*, *Copy
   rows*, *Copy object ID*, *Device data*. Every entry is reachable without the menu too.
 - New keys: F5 reads the open device again, F2 changes the value of the chosen writable point, Ctrl+C copies the chosen
-  rows tab-separated (group, name, ID, type, value) for Excel. The keys 1–6, `/`, `?` stay; *Help → Keys* lists them all.
+  rows tab-separated (group, name, ID, type, value; in the device list name, ID, address, vendor and
+  objects) for Excel. The keys 1–6, `/`, `?` stay; *Help → Keys* lists them all.
 - The pale eye and curve icons in the rows are gone, and with them dragging over them to switch many at once: *Watch*
   and *Record* stand in the details (for one point) and for all chosen points (*Watch all*, *Record all*) and in the
   context menu; a row says *watched* or *recorded* in its state column while it is.
@@ -68,7 +69,7 @@ All notable changes for users of bacnetio.
 
 ### Added
 
-- *Read object lists …* above the device list: the object lists of all devices, or of the chosen one, read in the
+- *Read object lists …* above the device list: the object lists of all devices, or of the selected ones, read in the
   background after the search, eight devices at a time over BACnet/IP and one at a time on each MS/TP trunk or behind
   the same MS/TP router, each with the pause between requests set in the menu (the same as under *Object list*). The status bar shows *Object lists 7 of 20* with
   *Stop*, and the column *Objects* counts up. *Stop* ends it after the requests in flight; what was read stays, and

@@ -31,7 +31,7 @@ export default {
     "pts.reading": "Leyendo el punto de datos …",
     "view.all": "Todos", "view.faults": "Fallos", "view.overridden": "Forzados", "view.changed": "Cambiados", "view.alarm": "Alarma", "view.outOfService": "Fuera de servicio", "view.held": "Mantenidos por ti", "filter.clearAll": "Borrar todo", "filter.remove": "Quitar este filtro", "filter.hint": "También: #123 para una instancia, type:AO, value:>50", "filter.types": "Tipos de objeto",
     "ref.hint": "Guarda todos los valores actuales para ver más tarde qué ha cambiado (antes y después de la puesta en marcha).",
-    "rec.lead": "Valores elegidos cada {interval} s, como curvas y CSV. Elija los puntos con el interruptor de registro de la lista de puntos.", "rec.export": "Exportar CSV", "rec.samplesCount": "{count} valores", "rec.points": "{n} puntos", "rec.pointOne": "1 punto", "rec.measuredCov": "Medido {time} · en cada cambio", "rec.measured": "Medido {time} · cada {interval} s", "rec.interval": "Cada",
+    "rec.lead": "Valores elegidos cada {interval} s, como curvas y CSV. Elija los puntos con Grabar en sus detalles o en el menú contextual.", "rec.export": "Exportar CSV", "rec.samplesCount": "{count} valores", "rec.points": "{n} puntos", "rec.pointOne": "1 punto", "rec.measuredCov": "Medido {time} · en cada cambio", "rec.measured": "Medido {time} · cada {interval} s", "rec.interval": "Cada",
     "rec.on": "Registrando", 
    
     "log.refusedShort": "Rechazado",

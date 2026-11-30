@@ -120,7 +120,7 @@ export default {
     title: "Keep an eye on values",
     intro: "The watch list shows points of several devices together, with their values live.",
     steps: [
-      "Choose a point in {btn:tab.devices} and press {btn:act.watch}, or switch on the eye in its row of the list.",
+      "Choose a point in {btn:tab.devices} and press {btn:act.watch}, or choose several with Ctrl + click and press {btn:many.watchAll}.",
       "Open {btn:tab.watch} in the navigation pane: the values follow live.",
       "Choose a row to open the point in its device.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Record values",
     intro: "A recording measures chosen values at an interval or on every change, as charts and as CSV or Excel. It is backed up every minute and survives a restart.",
     steps: [
-      "Choose points with the record switch in their row of the list, or with {btn:act.record} in the details.",
+      "Choose a point and press {btn:act.record} in its details, or choose several with Ctrl + click and press {btn:many.recordAll}.",
       "Open {btn:tab.recording}, choose the interval under {btn:rec.interval} and press {btn:rec.start}.",
       "Look at the charts, one by one or together, and zoom into a time.",
       "Save the values with {btn:rec.export} or {btn:xlsx.recExport}.",

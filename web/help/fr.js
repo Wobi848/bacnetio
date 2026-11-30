@@ -120,7 +120,7 @@ export default {
     title: "Garder un œil sur des valeurs",
     intro: "La liste de suivi montre ensemble des points de plusieurs appareils, avec leurs valeurs en direct.",
     steps: [
-      "Choisissez un point dans {btn:tab.devices} et appuyez sur {btn:act.watch}, ou activez l'œil dans sa ligne de la liste.",
+      "Choisissez un point dans {btn:tab.devices} et appuyez sur {btn:act.watch}, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.watchAll}.",
       "Ouvrez {btn:tab.watch} dans le volet de navigation : les valeurs suivent en direct.",
       "Choisissez une ligne pour ouvrir le point dans son appareil.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Enregistrer des valeurs",
     intro: "Un enregistrement mesure les valeurs choisies à intervalle régulier ou à chaque changement, en graphiques et en CSV ou Excel. Il est sauvegardé chaque minute et survit à un redémarrage.",
     steps: [
-      "Choisissez des points avec l'interrupteur d'enregistrement dans leur ligne de la liste, ou avec {btn:act.record} dans les détails.",
+      "Choisissez un point et appuyez sur {btn:act.record} dans ses détails, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.recordAll}.",
       "Ouvrez {btn:tab.recording}, choisissez l'intervalle sous {btn:rec.interval} et appuyez sur {btn:rec.start}.",
       "Regardez les graphiques, un par un ou ensemble, et zoomez sur une période.",
       "Enregistrez les valeurs avec {btn:rec.export} ou {btn:xlsx.recExport}.",

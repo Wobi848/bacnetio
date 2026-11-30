@@ -120,7 +120,7 @@ export default {
     title: "Tenere d'occhio dei valori",
     intro: "La lista di controllo mostra insieme punti di più dispositivi, con i loro valori in tempo reale.",
     steps: [
-      "Scegliete un punto in {btn:tab.devices} e premete {btn:act.watch}, oppure attivate l'occhio nella sua riga dell'elenco.",
+      "Scegliete un punto in {btn:tab.devices} e premete {btn:act.watch}, oppure sceglietene più con Ctrl + clic e premete {btn:many.watchAll}.",
       "Aprite {btn:tab.watch} nel riquadro di navigazione: i valori si aggiornano in tempo reale.",
       "Scegliete una riga per aprire il punto nel suo dispositivo.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Registrare valori",
     intro: "Una registrazione misura i valori scelti a intervalli o a ogni variazione, come grafici e come CSV o Excel. Viene salvata ogni minuto e sopravvive a un riavvio.",
     steps: [
-      "Scegliete i punti con l'interruttore di registrazione nella loro riga dell'elenco, oppure con {btn:act.record} nei dettagli.",
+      "Scegliete un punto e premete {btn:act.record} nei suoi dettagli, oppure sceglietene più con Ctrl + clic e premete {btn:many.recordAll}.",
       "Aprite {btn:tab.recording}, scegliete l'intervallo in {btn:rec.interval} e premete {btn:rec.start}.",
       "Guardate i grafici, uno per uno o insieme, e ingrandite un periodo.",
       "Salvate i valori con {btn:rec.export} o {btn:xlsx.recExport}.",
