@@ -28,6 +28,9 @@ async function showSite(change) {
   try {
     await change();
     state.scan = await api.scan();
+    state.searchRefused = null;
+    state.notesHidden = false;
+    state.noteDetails = [];
     state.device = null;
     state.points = null;
     state.selectedDevice = null;

@@ -97,8 +97,6 @@ export async function runSearch(start) {
   state.points = null;
   state.sitePoints = {};
   state.node = null;
-  state.notesHidden = false;
-  state.noteDetails = [];
   go("workspace");
   try {
     await start();
@@ -109,6 +107,8 @@ export async function runSearch(start) {
     return false;
   }
   state.searchRefused = null;
+  state.notesHidden = false;
+  state.noteDetails = [];
   pollScan();
   return true;
 }

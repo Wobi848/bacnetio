@@ -252,7 +252,7 @@ export function viewDevices(state, also = null) {
   const all = scan.devices ?? [];
   const devices = filterDevices(all, state.deviceFilter);
   const failed = scan.state === "failed" ? errorStrip(errorText(scan.error)) : "";
-  const refused = state.searchRefused ? errorStrip(t("search.refused", { reason: state.searchRefused })) : "";
+  const refused = state.searchRefused ? errorStrip(t("search.refused", { reason: errorText(state.searchRefused) })) : "";
   const notes = noteStripsHtml(state, scan.notes ?? []);
   const routers = (scan.routers ?? []).map((router) =>
     `<div class="strip info">${t("router.networks", { address: h(router.address), networks: router.networks.join(", ") })}</div>`).join("");

@@ -179,12 +179,22 @@ export const actions = {
   },
   "copy-name": (element) => copyText(element.dataset.name, t("copied")),
   "note-details": (element) => {
-    const index = Number(element.dataset.note);
-    state.noteDetails = state.noteDetails.includes(index) ? state.noteDetails.filter((open) => open !== index) : [...state.noteDetails, index];
+    const key = element.dataset.note;
+    state.noteDetails = state.noteDetails.includes(key) ? state.noteDetails.filter((open) => open !== key) : [...state.noteDetails, key];
     render();
+    // the redraw replaced the button: a keyboard user stays on it
+    [...document.querySelectorAll("[data-act=note-details]")].find((button) => button.dataset.note === key)?.focus();
   },
-  "hide-notes": () => { state.notesHidden = true; render(); },
-  "show-notes": () => { state.notesHidden = false; go("workspace"); },
+  "hide-notes": () => {
+    state.notesHidden = true;
+    render();
+    document.querySelector(".side-notes")?.focus();
+  },
+  "show-notes": () => {
+    state.notesHidden = false;
+    go("workspace");
+    document.querySelector(".strip.note [data-act=hide-notes]")?.focus();
+  },
   "toggle-commands": () => { state.commandsOpen = !state.commandsOpen; render(); },
   "read-winners": () => readWinners(),
   "bbmd-read": () => readBbmdTables(),

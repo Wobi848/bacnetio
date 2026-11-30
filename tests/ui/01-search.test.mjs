@@ -29,11 +29,23 @@ export default {
     assert.match(await port.locator(".note-technical").textContent(), /^The BACnet port is in use \(.+\), so another port was used/);
     // Hide moves every note into the status bar, with their number, from where they open again
     const count = await page.locator(".strip.note").count();
-    await port.locator("[data-act=hide-notes]").click();
+    // by keyboard, the focus stays on a control that is still there: Details, then the status bar's button, then Hide
+    await port.locator("[data-act=note-details]").focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator(".note-technical").count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "note-details");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator(".note-technical").count(), 1);
+    await port.locator("[data-act=hide-notes]").focus();
+    await page.keyboard.press("Enter");
     assert.equal(await page.locator(".strip.note").count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "show-notes");
     assert.equal(await page.textContent(".side-notes"), count === 1 ? "1 note" : `${count} notes`);
-    await page.click(".side-notes");
+    await page.keyboard.press("Enter");
     assert.equal(await page.locator(".strip.note").count(), count);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "hide-notes");
+    // the technical text opened before is still open: the note is named by what it says, not by its place
+    assert.equal(await page.locator(".note-technical").count(), 1);
     assert.equal(await page.locator(".side-notes").count(), 0);
     // a new search shows hidden notes again
     await page.locator("[data-act=hide-notes]").first().click();

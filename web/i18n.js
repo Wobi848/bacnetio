@@ -244,7 +244,7 @@ export function noteText(note) {
 
 /** The one line of a note: what happened and what to do; null when the whole text already is that. */
 export function noteLine(note) {
-  const own = file().noteLines[note.code] ?? en.noteLines[note.code];
+  const own = file().noteLines[note.code];
   return own ? fillNote(own, note) : null;
 }
 

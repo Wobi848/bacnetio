@@ -279,7 +279,7 @@ test("every language has every text, note, error and object type", () => {
   const sameKeys = (part, reference) => {
     const expected = Object.keys(reference).sort();
     for (const [language, file] of Object.entries(LANGUAGE_FILES)) {
-      if (language === "en" && part !== "texts" && part !== "objectTypes") continue;
+      if (language === "en" && !["texts", "objectTypes", "noteLines"].includes(part)) continue;
       const keys = Object.keys(file[part]).sort();
       assert.deepEqual(expected.filter((key) => !keys.includes(key)), [], `${part} missing in ${language}`);
       assert.deepEqual(keys.filter((key) => !expected.includes(key)), [], `${part} only in ${language}`);
@@ -290,6 +290,7 @@ test("every language has every text, note, error and object type", () => {
   sameKeys("objectTypes", LANGUAGE_FILES.en.objectTypes);
   sameKeys("notes", LANGUAGE_FILES.de.notes);
   sameKeys("errors", LANGUAGE_FILES.de.errors);
+  sameKeys("noteLines", LANGUAGE_FILES.en.noteLines);
 });
 
 test("only reviewed languages are in the menu", () => {
