@@ -50,12 +50,23 @@ export default {
     await page.evaluate(() => localStorage.setItem("bacnetio.language", "de"));
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.reload();
-    const rowTop = () => page.$eval(".rows .row[data-device]", (row) => row.getBoundingClientRect().y);
-    await page.waitForFunction(() => document.querySelector(".rows .row[data-device]")?.getBoundingClientRect().height > 0);
-    const before = await rowTop();
+    // a row's place once the page is laid out: below the bars and unmoved for two polls
+    const settledRowTop = async () => {
+      await page.evaluate(() => { window.settledRowTop = undefined; });
+      const handle = await page.waitForFunction(() => {
+        const box = document.querySelector(".rows .row[data-device]")?.getBoundingClientRect();
+        if (!box || box.height === 0 || box.y <= 0) return false;
+        const still = window.settledRowTop === box.y;
+        window.settledRowTop = box.y;
+        return still && box.y;
+      }, null, { polling: 150 });
+      return handle.jsonValue();
+    };
+    const before = await settledRowTop();
     await page.click(".row[data-device]:has-text('AHU-01')");
     await page.waitForSelector(".detail .dhead");
-    assert.ok(await rowTop() - before > 19, `the first click moves the row: from ${before} to ${await rowTop()} px`);
+    const after = await settledRowTop();
+    assert.ok(after - before > 19, `the first click moves the row: from ${before} to ${after} px`);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector(".detail"));
     // as a hand does it: the second press a moment after the first, when the column is already open
