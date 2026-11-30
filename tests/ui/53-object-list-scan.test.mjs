@@ -16,6 +16,8 @@ export default {
     const treeChip = `.node[data-act=tree-device][data-device="${instance}"] .list-gap`;
     // opened, so that the reload below finds it again
     await page.dblclick(controller);
+    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=device-details]");
     await page.waitForSelector(".detail .list-status[data-state=done]");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
     // a long pause keeps the scan between two requests until it is stopped
@@ -39,8 +41,11 @@ export default {
     const [site] = await api("sites");
     await api("sites/open", "POST", { name: site.name });
     await page.reload();
-    // the page opens the device again, with its details beside its points; the site kept the
+    // the page opens the device again, its data in the column on request; the site kept the
     // number of entries, not the list, and says so instead of calling the list complete
+    await page.waitForSelector(".row[data-point], .row.group", { timeout: 30000 });
+    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=device-details]");
     await page.waitForSelector(".detail .list-status[data-state=remembered]");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
     assert.match(await page.textContent(".detail .list-status"), /Remembered with the site: \d+ entries\. bacnetio keeps their number, not the list itself/);

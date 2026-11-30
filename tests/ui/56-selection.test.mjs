@@ -77,7 +77,7 @@ export default {
     await page.keyboard.press("ArrowDown");
     assert.equal(await chosen(page), 1, "an arrow alone moves the choice");
 
-    // Ctrl+A chooses all shown, Esc clears and the details show the device again
+    // Ctrl+A chooses all shown, Esc clears and the column closes
     await page.keyboard.press("Control+a");
     assert.equal(await chosen(page), 9);
     assert.equal((await page.textContent(".detail .dhead")).trim(), "9 points chosen");
@@ -88,7 +88,7 @@ export default {
     await page.click(rowAt(0), { modifiers: ["Control"] });
     await page.keyboard.press("Escape");
     assert.equal(await chosen(page), 0);
-    assert.match(await page.textContent(".detail .dhead"), /AHU-01/);
+    assert.equal(await page.locator(".detail").count(), 0, "with nothing chosen there is no column");
 
     // Ctrl+C: group, name, ID, type and value, tab-separated
     await stubClipboard(page);

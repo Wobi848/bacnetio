@@ -15,8 +15,7 @@ export default {
     found: "{n} found", "filter.devices": "Search devices", "locate.short": "Device by IP …",
     "dev.lead": "The BACnet devices in the network",
     "dev.leadDone": "{count} in {scope}",
-    "dev.idleTitle": "Not searched yet", "dev.choose": "Choose a device in the list (↑↓): its details show here.",
-    "dev.openPoints": "Open data points", "dev.id": "Device ID", "dev.address": "Address",
+    "dev.idleTitle": "Not searched yet",     "dev.openPoints": "Open data points", "dev.id": "Device ID", "dev.address": "Address",
     oneDeviceWord: "device", devicesWord: "devices", 
     
     
@@ -124,7 +123,7 @@ export default {
     "set.background.graphite": "Graphite",
     "set.background.black": "Black",
     "panel.resize": "Drag to change the width, double-click for the automatic width", "column.resize": "Drag to change the width; double-click for the automatic widths",
-    back: "Back", held: "{n} held",
+    back: "Back", close: "Close", held: "{n} held",
 
     "start.lead": "bacnetio asks the network who is there. Nothing in the plant is changed.",
     "start.noAdapter": "No network adapter with an IPv4 address is connected.",

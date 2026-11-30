@@ -167,6 +167,8 @@ export const state = {
   selectedPoint: null,
   object: null,
   objectError: null,
+  /** The column shows the open device's own data instead of a point. */
+  deviceData: false,
   /** The details are shown over the list (phone). */
   detailOpen: false,
   writeUnlocked: false,

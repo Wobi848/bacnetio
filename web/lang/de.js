@@ -15,8 +15,7 @@ export default {
     found: "{n} gefunden", "filter.devices": "Geräte suchen", "locate.short": "Gerät per IP …",
     "dev.lead": "Die BACnet-Geräte im Netz",
     "dev.leadDone": "{count} in {scope}",
-    "dev.idleTitle": "Noch nicht gesucht", "dev.choose": "Ein Gerät in der Liste wählen (↑↓): Seine Details stehen dann hier.",
-    "dev.openPoints": "Datenpunkte öffnen", "dev.id": "Geräte-ID", "dev.address": "Adresse",
+    "dev.idleTitle": "Noch nicht gesucht",     "dev.openPoints": "Datenpunkte öffnen", "dev.id": "Geräte-ID", "dev.address": "Adresse",
     oneDeviceWord: "Gerät", devicesWord: "Geräte", 
     
     
@@ -124,7 +123,7 @@ export default {
     "set.background.graphite": "Graphit",
     "set.background.black": "Schwarz",
     "panel.resize": "Ziehen, um die Breite zu ändern; Doppelklick für die automatische Breite", "column.resize": "Ziehen, um die Breite zu ändern; Doppelklick für die automatischen Breiten",
-    back: "Zurück", held: "{n} gehalten",
+    back: "Zurück", close: "Schliessen", held: "{n} gehalten",
 
     "start.lead": "bacnetio fragt im Netz, wer da ist. In der Anlage wird nichts verändert.",
     "start.noAdapter": "Kein Netzwerkadapter mit IPv4-Adresse verbunden.",

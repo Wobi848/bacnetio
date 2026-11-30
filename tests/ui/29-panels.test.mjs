@@ -47,10 +47,21 @@ export default {
     // the list keeps its room however far the border is dragged
     await drag(page, "detail", -800);
     assert.ok(await width(page, ".listwrap") >= 359, "list keeps its room");
+    const dragged = await width(page, ".detail");
 
     await page.reload();
     await page.waitForSelector(".tree");
     assert.ok(Math.abs(await width(page, ".side") - (navigation + 60)) <= 2, "width remembered");
+
+    // the width stays when the column closes and returns when it opens again
+    await page.click(".row[data-point]:has-text('Zuluft_Temperatur')");
+    await page.waitForSelector(".detail .big");
+    assert.ok(Math.abs(await width(page, ".detail") - dragged) <= 2, "the dragged width is remembered after a reload");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".detail").count(), 0, "no column with nothing chosen");
+    await page.click(".row[data-point]:has-text('Zuluft_Temperatur')");
+    await page.waitForSelector(".detail .big");
+    assert.ok(Math.abs(await width(page, ".detail") - dragged) <= 2, "the dragged width returns");
 
     await page.dblclick(".resize[data-panel=side]");
     assert.ok(Math.abs(await width(page, ".side") - navigation) <= 2, "double-click: automatic width");

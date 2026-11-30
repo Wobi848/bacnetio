@@ -30,6 +30,7 @@ export function showSite() {
   state.points = null;
   state.selectedPoint = null;
   state.object = null;
+  state.deviceData = false;
   state.node = null;
   state.selectedDevice = null;
   state.chosenDevices = [];
@@ -90,11 +91,12 @@ export function closeTopmost(beforeDetails = () => false) {
   else if (state.confirm) state.confirm = null;
   else if (state.asking) state.asking = false;
   else if (beforeDetails()) return true;
-  else if (state.detailOpen) state.detailOpen = false;
+  else if (state.detailOpen) { state.detailOpen = false; state.deviceData = false; }
   else if (state.groupingEdit !== null) state.groupingEdit = null;
   else if (state.compare) state.compare = null;
   else if (state.changeMany && state.changeMany.phase !== "writing") state.changeMany = null;
   else if (state.printing) state.printing = false;
+  else if (state.deviceData) state.deviceData = false;
   else return false;
   return true;
 }

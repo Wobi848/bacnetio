@@ -306,17 +306,20 @@ function readingHtml(state) {
   return `<div class="empty"><p><span class="dot busy"></span> ${h(readingText(state.readProgress))}</p></div>`;
 }
 
+/** The device's own data, in the column only once asked for; with no point chosen there is no column. */
+const deviceDataHtml = (state) => (state.deviceData ? deviceDetailHtml(state) : "");
+
 export function viewPoints(state, also = null) {
   const device = state.device;
   // while the list is read there is nothing to choose yet: the device facts say where it is read from
   const lead = `${h(deviceMaker(device))} · <span class="mono">#${device.instance} · ${h(device.address)}</span>`;
-  if (!state.points) return { title: deviceName(device), lead, phoneHead: true, html: `<section class="listwrap">${listBorders()}${readingHtml(state)}</section>${deviceDetailHtml(state)}` };
+  if (!state.points) return { title: deviceName(device), lead, phoneHead: true, html: `<section class="listwrap">${listBorders()}${readingHtml(state)}</section>${deviceDataHtml(state)}` };
   const points = state.points.filter((point) => point.type !== DEVICE_TYPE);
   const facts = { title: deviceName(device), lead: pointsFacts(state, points), phoneHead: true, bar: pointsBar(state) };
   const notes = state.pointNotes.filter((item) => SHOWN_NOTES.includes(item.code)).map((item) => noteStrip(item)).join("");
   const strips = notes || state.error ? `<div class="strips">${errorStrip(state.error)}${notes}</div>` : "";
   // with the boxes on, the bar above the list works the choice; the details would offer the same twice
-  const detail = state.selected.length > 1 && !state.selecting ? chosenDetailHtml(state, points) : state.selectedPoint ? detailHtml(state) : deviceDetailHtml(state);
+  const detail = state.selected.length > 1 && !state.selecting ? chosenDetailHtml(state, points) : state.selectedPoint ? detailHtml(state) : deviceDataHtml(state);
   if (state.compare) return { ...facts, html: `${compareHtml(state)}${detail}` };
   if (state.changeMany) return { ...facts, html: `<section class="listwrap">${listBorders()}${changeManyHtml(state, points)}</section>${detail}` };
   const shown = visiblePoints(state);
