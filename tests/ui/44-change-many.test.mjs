@@ -50,5 +50,18 @@ export default {
     await page.waitForFunction(() => document.querySelectorAll(".row[data-point] .chip.warn").length >= 9);
     await changeOutOfService(page, "false");
     assert.equal((await api("held")).filter((entry) => entry.device === 1001).length, 0);
+
+    // the same without boxes, as on a desktop: Ctrl+A chooses what the filter shows, the details say
+    // how many and hold Change selected …; the unlock and the one more question are the same
+    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=select-toggle]");
+    assert.equal(await page.locator(".pick-bar").count(), 0, "the boxes went with the mode");
+    await page.click(".rows[data-list=points] .row[data-point] >> nth=0");
+    await page.keyboard.press("Control+a");
+    assert.equal((await page.textContent(".detail .dhead")).trim(), "9 points chosen");
+    await changeOutOfService(page, "true");
+    assert.equal((await api("held")).filter((entry) => entry.device === 1001).length, 9);
+    await changeOutOfService(page, "false");
+    assert.equal((await api("held")).filter((entry) => entry.device === 1001).length, 0);
   },
 };

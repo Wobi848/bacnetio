@@ -9,8 +9,9 @@ import { resumeRun } from "./list-scan-actions.js";
 import { loadMemory, loadPriorityGrid, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
 import { installColumns } from "./columns.js";
 import { installPanels } from "./panels.js";
-import { installDragToggle } from "./drag-toggle.js";
+import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-actions.js";
 import { selectPoint } from "./object-actions.js";
+import { clickDevice, clickPoint } from "./selection-actions.js";
 import { installPluginBridge, loadPlugins, pluginsMayAsk } from "./plugin-actions.js";
 import { pollRecording } from "./recording-actions.js";
 import { loadTrunk } from "./mstp-actions.js";
@@ -30,8 +31,29 @@ function toggleGroup(row) {
   render();
 }
 
+/** The longest time between two clicks that make a double click. */
+const DOUBLE_CLICK_MS = 500;
+let lastRowClick = null;
+
+/**
+ * Whether this press is the second on the same row, which opens it as in a file manager. The
+ * redraw after the first press replaces the row, so the browser's own double click event is not
+ * reliable: the row and the time tell. With the boxes on, rows are ticked, never opened.
+ */
+function isSecondClick(row, event) {
+  const second = lastRowClick?.row === row && event.timeStamp - lastRowClick.time < DOUBLE_CLICK_MS && !event.ctrlKey && !event.metaKey && !event.shiftKey && !state.selecting;
+  lastRowClick = second ? null : { row, time: event.timeStamp };
+  return second;
+}
+
+/** A screen that cannot hover has no double click and no Ctrl key: a tap on a device opens it. */
+const touchOnly = () => window.matchMedia("(hover: none)").matches;
+
 document.addEventListener("click", (event) => {
   const target = event.target;
+  const entry = target.closest(".context-menu [data-ctx]");
+  if (entry) { runContextItem(Number(entry.dataset.ctx)); return; }
+  if (state.contextMenu && !target.closest(".context-menu")) { state.contextMenu = null; render(); }
   if (state.menu && !target.closest(".menu, .modal-box, [data-act=network], [data-act=site-menu], [data-act=locate-menu], [data-act=export-menu], [data-act=more-menu], [data-act=types-menu]")) {
     state.menu = null;
     render();
@@ -42,12 +64,45 @@ document.addEventListener("click", (event) => {
   if (chip) { enter(chip.dataset.areaGo); return; }
   const found = target.closest(".row[data-open-device]");
   if (found) { openFound(found); return; }
-  const device = target.closest(".row[data-device]");
-  if (device) { showDevice(Number(device.dataset.device)); return; }
-  const point = target.closest(".row[data-point]");
-  if (point) { selectPoint(point.dataset.point); return; }
   const group = target.closest(".row[data-group]");
   if (group) toggleGroup(group);
+});
+
+document.addEventListener("contextmenu", (event) => {
+  if (openContextMenuFor(event)) event.preventDefault();
+  else closeContextMenu();
+});
+
+/** Opens the row as a double click does, or chooses it as a click does. */
+function pressRow(event) {
+  const device = event.target.closest(".row[data-device]");
+  if (device) {
+    const instance = Number(device.dataset.device);
+    if (touchOnly() || isSecondClick(`device:${instance}`, event)) showDevice(instance);
+    else clickDevice(instance, event);
+    return;
+  }
+  const point = event.target.closest(".row[data-point]");
+  if (!point) return;
+  clickPoint(point.dataset.point, event);
+  if (isSecondClick(`point:${point.dataset.point}`, event)) { state.detailOpen = true; render(); }
+}
+
+// Rows are chosen when the mouse goes down, as in a file manager: a list redrawn between press and
+// release (live values, a reading) would swallow the click, in Firefox the click does not happen at
+// all. Shift+click chooses a range: the browser would select the text between the rows instead.
+document.addEventListener("mousedown", (event) => {
+  if (event.button !== 0 || !event.target.closest(".rows .row")) return;
+  if (event.shiftKey) event.preventDefault();
+  if (event.target.closest("[data-act], input, button, a")) return;
+  // the redraw below also closes the menus, which the click that follows would no longer find to do
+  const menuOpen = Boolean(state.menu || state.contextMenu);
+  state.menu = null;
+  state.contextMenu = null;
+  pressRow(event);
+  if (menuOpen && !event.target.closest(".row[data-device], .row[data-point]")) render();
+  // the redraw has replaced the list: the focus, which makes the chosen rows accent-filled, goes back to it
+  setTimeout(() => document.querySelector(".rows[data-list]")?.focus({ preventScroll: true }));
 });
 
 document.addEventListener("submit", (event) => {
@@ -79,7 +134,6 @@ async function start() {
   state.area = areaOfHash(location.hash);
   installPanels();
   installColumns();
-  installDragToggle();
   installPluginBridge();
   await loadPlugins();
   render();

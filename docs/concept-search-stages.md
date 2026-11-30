@@ -55,8 +55,7 @@ Above the device list, next to the search:
 ```
 
 - *Read object lists* reads the lists of all devices, or of the selected ones (the selection of
-  concept-design-2.md section 3.1; until that is built, all devices or the open device only: the
-  menu says *Of the chosen device: NAME*, see section 6).
+  concept-design-2.md section 2.2, built: the menu says *Of the selected devices (N)*).
 - It runs in the background. The status bar shows *Object lists 7 of 20*; the column *Objects* of
   each device counts up (`37 / 118`).
 - It uses the object list scan per device of the task `object-list-scan` for each device: the
@@ -127,8 +126,8 @@ After the tasks of section 13 item 4 on `slow-devices` are merged:
 1. **search-default (built):** the switch off by default, *not read* instead of offline, the networks
    list (server, UI, command line).
 2. **read-all-lists (built):** *Read object lists* over all or the selected devices, with progress, stop
-   and resume, on top of the object list scan per device. Until the selection of concept-design-2.md
-   exists, the second choice is *Of the chosen device* (the one whose details are shown). The
+   and resume, on top of the object list scan per device. The second choice is
+   *Of the selected devices (N)*, the devices chosen in the list as in a file manager. The
    command sits in the bar above the device list, as *Read object lists …* beside *Export …*; the
    status bar says *Object lists 7 of 20*. Lists already complete count as read and are not asked
    for again; a list already being read on its own is skipped and counted as skipped. The pause

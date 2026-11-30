@@ -46,12 +46,19 @@ test("the details offer to go on where the list stopped", () => {
 
 test("the menu over many lists sets the same pause as the details, and the run tells what it skipped", () => {
   setLanguage("en");
-  const state = { scan: { state: "done" }, listRun: null, menu: "lists", selectedDevice: null, listPause: "750" };
-  const menu = listRunMenuHtml(state, [device(stopped)], (shown) => shown.name);
+  const state = { scan: { state: "done" }, listRun: null, menu: "lists", chosenDevices: [], listPause: "750" };
+  const menu = listRunMenuHtml(state, [device(stopped)]);
   assert.match(menu, /Pause between requests \(ms\)<input id="lists-pause" class="mono" inputmode="numeric" value="750">/);
   assert.match(listScanHtml(state, device(stopped)), /id="list-pause" class="mono" inputmode="numeric" value="750"/);
   assert.equal(listRunText({ ended: 3, total: 5, skipped: [] }), "Object lists 3 of 5");
   assert.equal(listRunText({ ended: 3, total: 5, skipped: [18] }), "Object lists 3 of 5 · 1 skipped, being read already");
+});
+
+test("the menu offers the selected devices with their number, and nothing when none is selected", () => {
+  setLanguage("en");
+  const state = { scan: { state: "done" }, listRun: null, menu: "lists", chosenDevices: [18, 19], listPause: "0" };
+  assert.match(listRunMenuHtml(state, [device(stopped)]), /data-act="lists-chosen">Of the selected devices \(2\)</);
+  assert.doesNotMatch(listRunMenuHtml({ ...state, chosenDevices: [] }, [device(stopped)]), /lists-chosen/);
 });
 
 test("a complete list read again that stopped stays, and the details say so", () => {

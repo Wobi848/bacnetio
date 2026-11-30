@@ -15,6 +15,9 @@ export default {
     assert.ok(rowBottom <= await page.locator(".detail dl.facts").evaluate((facts) => facts.getBoundingClientRect().top), "the actions come before the facts");
     await page.click(".detail button[data-act=rec-add]");
     await page.waitForSelector(".detail .act-row button[data-act=rec-remove-here][aria-pressed=true]");
+    // the row says so in its state column, in words, with no button of its own
+    assert.match(await page.textContent(".row[data-point]:has-text('Supply air temp') .mark"), /^recorded$/);
+    assert.equal(await page.locator(".row[data-point] button").count(), 0);
     await page.keyboard.press("4");
     await page.waitForSelector("button[data-act=rec-view]");
     // before the start the page says so, not that it waits for a value; the head says what it does

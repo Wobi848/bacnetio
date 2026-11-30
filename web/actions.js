@@ -1,6 +1,7 @@
 // What each button does: its data-act names the entry.
 
 import { api } from "./api.js";
+import { copyText } from "./clipboard.js";
 import { readBbmdTables } from "./bbmd-actions.js";
 import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingleRead, readWinners, renameDevice, runCommand, sendSingleRead } from "./device-commands.js";
 import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
@@ -12,20 +13,20 @@ import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
 import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
-import { recordHere, recordingRequest, recordPoint, removeRecorded, setRecordMode } from "./recording-actions.js";
+import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./compare-actions.js";
 import { captureRequest } from "./capture-actions.js";
-import { openChangeMany, pickGroup, pickNone, pickShown, togglePicked, toggleSelecting, writeMany } from "./change-many-actions.js";
+import { openChangeMany, writeMany } from "./change-many-actions.js";
+import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
 import { nextSort } from "./sorting.js";
 import { checkForUpdate, setUpdateCheck } from "./update.js";
 import { noTableFilter, TABLE_FILTERS } from "./table-filter.js";
 import { forgetDeviceReads, go, render, state, toast } from "./store.js";
-import { unwatch, unwatchHere, unwatchPoint, watchHere, watchPoint } from "./watch-actions.js";
-import { isRecorded, isWatched, pointKey } from "./format.js";
+import { unwatch, unwatchHere, watchHere } from "./watch-actions.js";
 import { chooseNode, closeMenu, enter, leaveArea, leaveSite, openPrint, showDevice, showSite, startRename } from "./navigation.js";
 
 /** Which sort each table keeps. */
@@ -33,8 +34,6 @@ const SORTS = { devices: "deviceSort", points: "pointSort", problems: "problemSo
 
 /** The chosen device's name as last read, to start a new one from. */
 const deviceNameNow = () => (state.scan.devices ?? []).find((device) => device.instance === state.selectedDevice)?.name ?? "";
-
-const listedPoint = (key) => state.points.find((point) => pointKey(point) === key);
 
 export const actions = {
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
@@ -93,14 +92,8 @@ export const actions = {
     state.treeOpen[device] = element.getAttribute("aria-expanded") !== "true";
     render();
   },
-  "device-details": () => {
-    // chosen in the menu "More …" at phone width: the menu would lie over the details
-    state.menu = null;
-    state.selectedPoint = null;
-    state.object = null;
-    state.detailOpen = true;
-    render();
-  },
+  // chosen in the menu "More …" at phone width: the menu would lie over the details
+  "device-details": () => showDeviceData(),
   "day-edit": (element) => editDay(Number(element.dataset.day)),
   "day-cancel": () => { state.editDay = null; render(); },
   "day-write": () => writeDay(),
@@ -133,7 +126,7 @@ export const actions = {
   "compare-open": (element) => openComparedPoint(Number(element.dataset.device), element.dataset.key),
   "select-toggle": () => toggleSelecting(),
   "pick-point": (element) => togglePicked(element.dataset.key),
-  "pick-shown": () => pickShown(),
+  "pick-shown": () => chooseAllShown(),
   "pick-group": (element) => pickGroup(element.dataset.group),
   "pick-none": () => pickNone(),
   "many-open": () => openChangeMany(),
@@ -180,15 +173,7 @@ export const actions = {
     savePriorityGrid(state.priorityGrid);
     render();
   },
-  "copy-name": async (element) => {
-    // the clipboard exists only on https and localhost; elsewhere, or when refused, say so in words
-    try {
-      await navigator.clipboard.writeText(element.dataset.name);
-      toast(t("copied"));
-    } catch {
-      toast(t("copyFailed"), true);
-    }
-  },
+  "copy-name": (element) => copyText(element.dataset.name, t("copied")),
   "toggle-commands": () => { state.commandsOpen = !state.commandsOpen; render(); },
   "read-winners": () => readWinners(),
   "bbmd-read": () => readBbmdTables(),
@@ -235,7 +220,7 @@ export const actions = {
   "export-menu": () => { state.menu = state.menu === "export" ? null : "export"; render(); },
   "lists-menu": () => { state.menu = state.menu === "lists" ? null : "lists"; render(); },
   "lists-all": () => readLists(),
-  "lists-chosen": () => readLists([state.selectedDevice]),
+  "lists-chosen": () => readLists([...state.chosenDevices]),
   "lists-stop": () => stopLists(),
   "stop-running": () => stopRunning(),
   "read-all": () => readAllDevices().then((failed) => { if (failed) toast(t("ede.siteFailed", { n: failed }), true); }),
@@ -243,15 +228,8 @@ export const actions = {
   "confirm-yes": () => (state.confirm.kind === "write" ? writeValue(true) : releaseHere(state.confirm.priority, true)),
   "confirm-no": () => { state.confirm = null; render(); },
   "watch-add": () => watchHere(),
-  "quick-watch": (element) => {
-    const point = listedPoint(element.dataset.key);
-    if (isWatched(state, state.device.instance, point)) unwatchPoint(state.device.instance, point);
-    else { watchPoint(state.device.instance, point); toast(t("watch.added")); }
-  },
-  "quick-record": (element) => {
-    const point = listedPoint(element.dataset.key);
-    recordPoint(state.device.instance, point, !isRecorded(state, state.device.instance, point));
-  },
+  "watch-chosen": () => watchChosen(),
+  "record-chosen": () => recordChosen(),
   "watch-remove-here": () => unwatchHere(),
   "watch-remove": (element) => unwatch(Number(element.dataset.index)),
   leave: () => {

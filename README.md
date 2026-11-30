@@ -27,7 +27,10 @@ minimised to the taskbar once the window shows the page. Further flags: `--web-p
 The interface follows mbusio's: a navigation pane with the site, the search settings, a search across the
 site, the devices as a tree and the areas, a title bar of one line with the one next step, table and details side by side,
 a status bar, light and dark theme, the system's language (English, German, French, Italian or
-Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
+Spanish), keys `1`–`6`, `/`, `?` (help), arrows. Rows are chosen as in a file manager: click, Ctrl+click, Shift+click or
+Shift+arrow, Ctrl+A for all shown, Esc to clear; a right-click (or Shift+F10) opens the menu of what can be done there,
+F5 reads the open device again, F2 changes the value of the chosen point, Ctrl+C copies the chosen rows for a
+spreadsheet. A double click or Enter opens a device or a point.
 
 - **Devices**: the devices in the navigation pane beside the table of what is chosen in them, and its details. A device's
   title bar names its points, the time of the last reading, address and vendor, with *Read again* and *More …*; the list
@@ -39,7 +42,7 @@ Spanish), keys `1`–`6`, `/`, `?` (help), arrows.
   and networks and stops: the column *Objects* says *not read* until a device is opened, which reads its list, and such
   a device is not offline. *Read the object lists during the search* (off by default, remembered in the browser) reads
   every list in the same search. *Read object lists …* above the device list reads them after the search, in the
-  background: *Of all devices* or *Of the chosen device*, eight devices at a time over BACnet/IP and one at a time on
+  background: *Of all devices* or *Of the selected devices*, eight devices at a time over BACnet/IP and one at a time on
   each MS/TP bus, with the pause set under *Object list*. The status bar says how far it is (*Object lists 7 of 20*)
   and stops it; the column *Objects* counts up. A stop keeps what was read, and the next run goes on where each list
   stopped; complete lists are not read again. Opening a device during the run reads its list first. A search of a device ID range, networks, an IP or a router adds to the site's devices: those it finds

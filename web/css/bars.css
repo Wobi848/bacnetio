@@ -70,3 +70,14 @@
 .menu .row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 0; padding: 0; border: 0; }
 .menu .row.end { display: flex; justify-content: flex-end; gap: 8px; }
 .menu h3 { font-size: 13px; }
+
+/* the context menu of rows, groups, tree nodes and devices: at the pointer, over everything */
+.context-menu {
+  position: fixed; z-index: 60; display: grid; min-width: 220px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow); color: var(--text);
+}
+.context-menu button.plain { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 6px; color: var(--text); text-align: left; }
+.context-menu button.plain:hover:not(:disabled), .context-menu button.plain:focus-visible { background: var(--accent-soft); border-color: var(--accent); }
+.context-menu .tick { color: var(--accent); font-weight: 700; }
+.context-menu kbd { padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 12px; }
+.context-menu hr { margin: 4px 2px; border: 0; border-top: 1px solid var(--line); }

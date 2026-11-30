@@ -32,6 +32,7 @@ export function showSite() {
   state.object = null;
   state.node = null;
   state.selectedDevice = null;
+  state.chosenDevices = [];
   saveMemory(state);
   go("workspace");
 }
@@ -73,8 +74,11 @@ export function openPrint() {
   render();
 }
 
-/** Closes the menu, dialog, search or details on top; false when nothing was open. */
-export function closeTopmost() {
+/**
+ * Closes the menu, dialog, search or details on top; false when nothing was open. `beforeDetails`
+ * may close something of its own (the choice of rows) before the details are closed.
+ */
+export function closeTopmost(beforeDetails = () => false) {
   if (state.menu) state.menu = null;
   else if (state.pluginRemoving || state.pluginReplacing) { state.pluginRemoving = null; state.pluginReplacing = null; }
   else if (state.leaving) state.leaving = false;
@@ -85,6 +89,7 @@ export function closeTopmost() {
   }
   else if (state.confirm) state.confirm = null;
   else if (state.asking) state.asking = false;
+  else if (beforeDetails()) return true;
   else if (state.detailOpen) state.detailOpen = false;
   else if (state.groupingEdit !== null) state.groupingEdit = null;
   else if (state.compare) state.compare = null;

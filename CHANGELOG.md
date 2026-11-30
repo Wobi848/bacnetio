@@ -6,6 +6,25 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- Rows are chosen as in a file manager, in the point list and in the device list: a click chooses one row, Ctrl+click adds
+  or takes one away, Shift+click and Shift+arrow choose a range, Ctrl+A all rows shown, Esc clears the choice. A chosen
+  row is filled in the accent while its list has the focus and grey when not. In the device list a click now chooses a
+  device and shows its details; a double click or Enter opens it (on a touch screen a tap still opens it). This replaces
+  the mode *Select*: with several points chosen the details show *N points chosen* with *Change selected …* (the
+  form, the unlock and the one more question are unchanged), *Watch all* and *Record all*; on a phone *More → Choose
+  several* still turns on the boxes. *Read object lists …* now offers *Of the selected devices (N)* instead of *Of the
+  chosen device*, and *Stop* of a whole run says *Stopping …* in the status bar while the requests in flight end.
+- A context menu on rows, groups, navigation nodes and devices (right-click, Shift+F10 or the menu key; arrows, Enter and
+  Esc work in it): *Open details*, *Change value …* or *Change selected …*, *Watch*, *Record*, *Read again*, *Copy
+  rows*, *Copy object ID*, *Device data*. Every entry is reachable without the menu too.
+- New keys: F5 reads the open device again, F2 changes the value of the chosen writable point, Ctrl+C copies the chosen
+  rows tab-separated (group, name, ID, type, value) for Excel. The keys 1–6, `/`, `?` stay; *Help → Keys* lists them all.
+- The pale eye and curve icons in the rows are gone, and with them dragging over them to switch many at once: *Watch*
+  and *Record* stand in the details (for one point) and for all chosen points (*Watch all*, *Record all*) and in the
+  context menu; a row says *watched* or *recorded* in its state column while it is.
+- The pointer is the arrow on rows, the navigation tree and tabs (the hand stays on links); buttons and labels are no
+  text to select, names and values are.
+
 - One navigation pane instead of two columns: the dark pane on the left holds the site field, the search across the
   site, the devices as a tree (routers and their networks, the plant parts of a device under it, problem counts), then
   *Site problems*, *Watch list*, *Recording* and *Held by you*, and *Settings* and *Help* last; the separate tree

@@ -140,3 +140,10 @@ button.chip { height: 22px; border: 0; cursor: pointer; }
 .update-note { display: block; padding: 8px 10px; border: 1px solid var(--ok); border-radius: 10px; background: var(--ok); color: var(--surface); font-weight: 700; text-decoration: none; }
 .update-note:hover { filter: brightness(1.1); }
 .update-status .mono { display: block; overflow-wrap: anywhere; }
+
+/* a program, not a page: the arrow on rows, the tree and the tabs, the hand only on links; labels and buttons are
+   not text to select, names and values are */
+.rows .row, .node, .tabs a { cursor: default; }
+button, label, kbd, h3, .chip, .tabs, .node, .row.head, .row.group, .pagehead h1 { -webkit-user-select: none; user-select: none; }
+.row .name, .row .desc, .row .value, .row .id, .detail .big, .detail .dhead, .detail dd { -webkit-user-select: text; user-select: text; }
+.row.group .name { -webkit-user-select: none; user-select: none; }
