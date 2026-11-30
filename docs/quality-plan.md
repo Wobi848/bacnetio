@@ -292,8 +292,10 @@ Open, in the maintainer's words where it helps. The larger ones are planned in
       network shape) for the app. Its right half is near white, so on light backgrounds and as a
       16 px browser icon it needs a variant with that half in colour, or a simplified small icon.
       Decide with the design overhaul; the file is not in the repo yet. Built 3 November: the
-      emblem with its right half in colour (`assets/logo.png`, the exe from 48 px), a simplified
-      cross with four dots for the tab, the sidebar and the exe up to 32 px.
+      emblem with its right half in colour (the README, the exe from 48 px), a simplified
+      cross with four dots for the tab, the sidebar and the exe up to 32 px. 30 November: the
+      cross everywhere (`web/icon.svg`: README, the exe at every size, Android), so bacnetio has one
+      mark; the emblem left the repo.
 - [x] **Properties readable** ("die Properties könnten wir noch schöner darstellen"): sections,
       names in the interface's language with a switch to the BACnet names, values by meaning (Yes/No,
       flags by name, time stamps, units). Concept: `docs/concept-properties.md`, mockup shown.
