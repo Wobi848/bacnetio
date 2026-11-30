@@ -33,5 +33,5 @@ export function noteStripsHtml(state, notes) {
 export function hiddenNotesHtml(state) {
   const count = state.scan.notes?.length ?? 0;
   if (!state.notesHidden || !count) return "";
-  return `<button type="button" class="quiet side-notes" data-act="show-notes">${count === 1 ? t("notes.one") : t("notes.many", { n: count })}</button>`;
+  return `<button type="button" class="chip warn notes-chip" data-act="show-notes">${count === 1 ? t("notes.one") : t("notes.many", { n: count })}</button>`;
 }

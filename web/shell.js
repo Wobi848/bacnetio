@@ -140,7 +140,7 @@ function sideCard(state) {
   return `<div class="side-card">
     <section class="side-part site-group" aria-label="${t("side.site")}"><span class="cap">${t("side.site")}</span>
       <div class="menu-host site-host"><button type="button" id="site-switch" class="quiet site-switch" data-act="site-menu" aria-haspopup="listbox" aria-expanded="${state.menu === "sites"}" title="${h(name)}"><span class="site-now">${h(name)}</span>${CHEVRON}</button>${siteMenu(state)}</div>
-      <div class="side-meta"><span class="side-detail">${network}${connection(state)}${hiddenNotesHtml(state)}</span>
+      <div class="side-meta"><span class="side-detail">${network}${connection(state)}</span>
         <button type="button" id="search-settings" class="quiet side-tool" data-act="network" aria-expanded="${state.menu === "network"}" aria-label="${t("side.searchSettings")}" title="${t("side.searchSettings")}">${SLIDERS_ICON}<span class="side-tool-label">${t("side.searchSettings")}</span></button></div>
       ${trunkHtml(state)}${scNetworkHtml(state)}</section>
   </div>`;
@@ -240,5 +240,5 @@ export function statusHtml(state) {
   return `<span class="state"><span class="dot ${busy || listing ? "busy" : "on"}"></span>${h(activity(state))}</span>
     ${stop ? `<button type="button" class="quiet" data-act="${stop}"${stop === "lists-stop" && state.listRun.stopping ? " disabled" : ""}>${t("stop")}</button>` : ""}
     <span class="cut">${h(link)}</span>
-    <span class="chips">${held}${recording}${captureChipHtml(state)}</span>`;
+    <span class="chips">${hiddenNotesHtml(state)}${held}${recording}${captureChipHtml(state)}</span>`;
 }

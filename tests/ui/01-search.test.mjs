@@ -40,19 +40,19 @@ export default {
     await page.keyboard.press("Enter");
     assert.equal(await page.locator(".strip.note").count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "show-notes");
-    assert.equal(await page.textContent(".side-notes"), count === 1 ? "1 note" : `${count} notes`);
+    assert.equal(await page.textContent("#status .notes-chip"), count === 1 ? "1 note" : `${count} notes`);
     await page.keyboard.press("Enter");
     assert.equal(await page.locator(".strip.note").count(), count);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "hide-notes");
     // the technical text opened before is still open: the note is named by what it says, not by its place
     assert.equal(await page.locator(".note-technical").count(), 1);
-    assert.equal(await page.locator(".side-notes").count(), 0);
+    assert.equal(await page.locator("#status .notes-chip").count(), 0);
     // a new search shows hidden notes again
     await page.locator("[data-act=hide-notes]").first().click();
     await page.click("#search-settings");
     await page.click(".search-settings [data-act=find]");
     await page.waitForFunction((n) => document.querySelectorAll(".strip.note").length === n && !document.querySelector(".progress"), count, { timeout: 30000 });
-    assert.equal(await page.locator(".side-notes").count(), 0);
+    assert.equal(await page.locator("#status .notes-chip").count(), 0);
     // the name is the data: shown whole in a narrow list, where the vendor gives way
     await page.setViewportSize({ width: 1366, height: 768 });
     const cut = await page.$$eval(".row[data-device] .name", (cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).length);

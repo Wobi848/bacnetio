@@ -188,7 +188,7 @@ export const actions = {
   "hide-notes": () => {
     state.notesHidden = true;
     render();
-    document.querySelector(".side-notes")?.focus();
+    document.querySelector(".notes-chip")?.focus();
   },
   "show-notes": () => {
     state.notesHidden = false;
