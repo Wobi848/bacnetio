@@ -44,9 +44,32 @@ export default {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     assert.equal(await chosen(page), 0, "Esc clears the choice");
-    await page.dblclick(".row[data-device]:has-text('AHU-01')");
-    await page.waitForSelector(".row[data-point], .row.group", { timeout: 30000 });
+    // at 1366 px in German the column the first click opens narrows the list, the notes above it wrap
+    // anew and the row moves down by more than half its height: a double click is two presses at one
+    // place, so it still opens the device, and the second press sorts by no column head
+    await page.evaluate(() => localStorage.setItem("bacnetio.language", "de"));
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.reload();
+    const rowTop = () => page.$eval(".rows .row[data-device]", (row) => row.getBoundingClientRect().y);
+    await page.waitForFunction(() => document.querySelector(".rows .row[data-device]")?.getBoundingClientRect().height > 0);
+    const before = await rowTop();
+    await page.click(".row[data-device]:has-text('AHU-01')");
+    await page.waitForSelector(".detail .dhead");
+    assert.ok(await rowTop() - before > 19, `the first click moves the row: from ${before} to ${await rowTop()} px`);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector(".detail"));
+    // as a hand does it: the second press a moment after the first, when the column is already open
+    const box = await page.locator(".row[data-device]:has-text('AHU-01')").boundingBox();
+    await page.mouse.click(box.x + 80, box.y + box.height / 2);
+    await page.waitForSelector(".detail .dhead");
+    await page.mouse.click(box.x + 80, box.y + box.height / 2);
+    await page.waitForSelector(".rows[data-list=points]", { timeout: 10000 });
+    assert.match(await page.textContent("#nextbar h1"), /AHU-01/, "the double click opened the device it began on");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
+    assert.equal(await page.locator(".row.head button.sort.on").count(), 0, "the second press sorted nothing");
+    await page.evaluate(() => localStorage.setItem("bacnetio.language", "en"));
+    await page.reload();
+    await page.waitForSelector(".row[data-point], .row.group", { timeout: 30000 });
 
     await page.fill("#filter", "Room temp 2.0");
     await page.waitForFunction(() => document.querySelectorAll(".row[data-point]").length === 9);

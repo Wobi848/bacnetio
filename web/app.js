@@ -31,23 +31,45 @@ function toggleGroup(row) {
   render();
 }
 
-/** The longest time between two clicks that make a double click. */
+/** The longest time between two clicks that make a double click, and how far the mouse may move. */
 const DOUBLE_CLICK_MS = 500;
+const DOUBLE_CLICK_PX = 6;
 let lastRowClick = null;
+let swallowClick = false;
 
 /**
- * Whether this press is the second on the same row, which opens it as in a file manager. The
- * redraw after the first press replaces the row, so the browser's own double click event is not
- * reliable: the row and the time tell. With the boxes on, rows are ticked, never opened.
+ * The row a press opens as the second of a double click, as in a file manager: two presses at the
+ * same place within the time. The redraw after the first press replaces the row and can move it (a
+ * column opens, notes above the list wrap anew), so neither the browser's own double click event nor
+ * the element under the mouse is reliable: the place and the time tell. With the boxes on, rows are
+ * ticked, never opened.
  */
-function isSecondClick(row, event) {
-  const second = lastRowClick?.row === row && event.timeStamp - lastRowClick.time < DOUBLE_CLICK_MS && !event.ctrlKey && !event.metaKey && !event.shiftKey && !state.selecting;
-  lastRowClick = second ? null : { row, time: event.timeStamp };
-  return second;
+function secondClickRow(event) {
+  const first = lastRowClick;
+  lastRowClick = null;
+  if (!first || event.ctrlKey || event.metaKey || event.shiftKey || state.selecting) return null;
+  const near = Math.abs(event.clientX - first.x) <= DOUBLE_CLICK_PX && Math.abs(event.clientY - first.y) <= DOUBLE_CLICK_PX;
+  return near && event.timeStamp - first.time < DOUBLE_CLICK_MS ? first.row : null;
+}
+
+/** Opens a row named by the first press of a double click. */
+function openRow(row) {
+  const [kind, key] = row.split(/:(.*)/s);
+  if (kind === "device") showDevice(Number(key));
+  else { state.detailOpen = true; render(); }
 }
 
 /** A screen that cannot hover has no double click and no Ctrl key: a tap on a device opens it. */
 const touchOnly = () => window.matchMedia("(hover: none)").matches;
+
+// the click of a double click's second press has done its work on mouse down
+document.addEventListener("click", (event) => {
+  if (!swallowClick) return;
+  swallowClick = false;
+  event.stopPropagation();
+  event.preventDefault();
+}, true);
+document.addEventListener("mousedown", () => { swallowClick = false; }, true);
 
 document.addEventListener("click", (event) => {
   const target = event.target;
@@ -77,26 +99,32 @@ document.addEventListener("contextmenu", (event) => {
   else closeContextMenu();
 });
 
-/** Opens the row as a double click does, or chooses it as a click does. */
+/** Chooses the row as a click does (a tap on a touch screen opens a device), and keeps the press for a double click. */
 function pressRow(event) {
   const device = event.target.closest(".row[data-device]");
-  if (device) {
-    const instance = Number(device.dataset.device);
-    if (touchOnly() || isSecondClick(`device:${instance}`, event)) showDevice(instance);
-    else clickDevice(instance, event);
-    return;
-  }
   const point = event.target.closest(".row[data-point]");
-  if (!point) return;
-  clickPoint(point.dataset.point, event);
-  if (isSecondClick(`point:${point.dataset.point}`, event)) { state.detailOpen = true; render(); }
+  if (device && touchOnly()) { showDevice(Number(device.dataset.device)); return; }
+  if (device) clickDevice(Number(device.dataset.device), event);
+  else if (point) clickPoint(point.dataset.point, event);
+  else return;
+  const row = device ? `device:${device.dataset.device}` : `point:${point.dataset.point}`;
+  lastRowClick = { row, time: event.timeStamp, x: event.clientX, y: event.clientY };
 }
 
 // Rows are chosen when the mouse goes down, as in a file manager: a list redrawn between press and
 // release (live values, a reading) would swallow the click, in Firefox the click does not happen at
 // all. Shift+click chooses a range: the browser would select the text between the rows instead.
 document.addEventListener("mousedown", (event) => {
-  if (event.button !== 0 || !event.target.closest(".rows .row")) return;
+  if (event.button !== 0) return;
+  const again = secondClickRow(event);
+  if (again) {
+    // the click that follows lands on whatever moved under the mouse, such as a column head
+    event.preventDefault();
+    swallowClick = true;
+    openRow(again);
+    return;
+  }
+  if (!event.target.closest(".rows .row")) return;
   if (event.shiftKey) event.preventDefault();
   if (event.target.closest("[data-act], input, button, a")) return;
   // the redraw below also closes the menus, which the click that follows would no longer find to do
