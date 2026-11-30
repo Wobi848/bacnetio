@@ -105,14 +105,14 @@ document.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !typing()) {
     if (event.key === "a" && chooseAllRows()) event.preventDefault();
     // text the user marked in the details is copied as text; the rows only when none is marked
-    if (event.key === "c" && !window.getSelection().toString()) {
+    if (event.key === "c" && state.area === "workspace" && !window.getSelection().toString()) {
       event.preventDefault();
       copyRows();
     }
     return;
   }
   if (typing() || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.key === "F2" && state.device && state.selected.length) {
+  if (event.key === "F2" && state.area === "workspace" && state.device && state.selected.length) {
     event.preventDefault();
     changeChosen();
     return;

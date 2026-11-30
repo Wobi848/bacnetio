@@ -175,5 +175,31 @@ export default {
     assert.equal(await style(".tabs a", "cursor"), "default");
     assert.equal(await style("button[data-act=reload]", "userSelect"), "none");
     assert.equal(await style(`${ROW} .name`, "userSelect"), "text");
+
+    // F2 keeps the limit of one change and does not open a second form over a running one
+    await page.keyboard.press("Escape");
+    const store = () => page.evaluate(() => import("./store.js").then((module) => module.state.selected.length));
+    await page.evaluate(async () => {
+      const { state, render } = await import("./store.js");
+      state.selected = Array.from({ length: 201 }, (_, index) => `analog-input:${index}`);
+      render();
+    });
+    await page.keyboard.press("F2");
+    await page.waitForSelector("#toast:not([hidden])");
+    assert.match(await page.textContent("#toast"), /at most 200 points/);
+    assert.equal(await page.locator(".many-panel").count(), 0, "more than 200 points open no form");
+    assert.equal(await store(), 201);
+
+    // F2 and Ctrl+C act in the area Devices only: the device stays set while another area shows
+    await page.click(rowAt(0));
+    await page.keyboard.press("Escape");
+    await page.click(rowAt(0));
+    await page.keyboard.press("5");
+    await page.waitForFunction(() => !document.querySelector(".rows[data-list=points]"));
+    await stubClipboard(page);
+    await page.keyboard.press("Control+c");
+    await page.keyboard.press("F2");
+    assert.equal(await page.evaluate(() => window.copied), null, "Ctrl+C copies no rows outside the devices");
+    assert.equal(await page.locator(".many-panel, .detail .ask").count(), 0, "F2 opens no form outside the devices");
   },
 };

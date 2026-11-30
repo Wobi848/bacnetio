@@ -2,9 +2,10 @@
 // server, checked, logged and counted as held there.
 
 import { api } from "./api.js";
-import { CHANGES, plan, toWrite } from "./change-many.js";
+import { CHANGES, MOST_POINTS, plan, toWrite } from "./change-many.js";
 import { pointKey } from "./format.js";
 import { isWritable } from "./point-detail.js";
+import { t } from "./i18n.js";
 import { devicePoints } from "./selection-actions.js";
 import { refreshHeld, render, state, toast } from "./store.js";
 
@@ -21,7 +22,13 @@ export function changeChosen() {
   document.getElementById("new-value")?.focus();
 }
 
+/** Opens the form; not while one is open (a second would end the write running) or for more than one change takes. */
 export function openChangeMany() {
+  if (state.changeMany) return;
+  if (state.selected.length > MOST_POINTS) {
+    toast(t("many.most", { n: MOST_POINTS }));
+    return;
+  }
   state.changeMany = { kind: "value", value: "", priority: state.writePriority ?? 8, phase: "edit", results: {}, stopping: false };
   render();
 }

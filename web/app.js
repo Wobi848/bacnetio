@@ -96,9 +96,11 @@ document.addEventListener("mousedown", (event) => {
   if (event.shiftKey) event.preventDefault();
   if (event.target.closest("[data-act], input, button, a")) return;
   // the redraw below also closes the menus, which the click that follows would no longer find to do
+  const menuOpen = Boolean(state.menu || state.contextMenu);
   state.menu = null;
   state.contextMenu = null;
   pressRow(event);
+  if (menuOpen && !event.target.closest(".row[data-device], .row[data-point]")) render();
   // the redraw has replaced the list: the focus, which makes the chosen rows accent-filled, goes back to it
   setTimeout(() => document.querySelector(".rows[data-list]")?.focus({ preventScroll: true }));
 });
