@@ -245,7 +245,9 @@ its points grouped by the paths in their names or by your own pattern.
   refused with the reason, before anything is kept; installing one that is there already asks first,
   and an update that fails leaves the old one working. Each gets a page in the navigation pane and
   can mark devices and points in the lists. A plugin reads only, it can never write to the plant.
-  Writing one: [plugins.md](plugins.md).
+  Its files are served under a key that changes with every start, so no other web page can read
+  them; a page left open while bacnetio restarts needs a reload for its extensions. Writing one:
+  [plugins.md](plugins.md).
 
 The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build step); the JSON API it
 uses is in [api.md](api.md).

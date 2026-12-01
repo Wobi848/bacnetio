@@ -34,7 +34,9 @@ check.bacnetio-plugin          (ZIP)
 
 Zip the content of the plugin's folder with any ZIP program (not the folder itself: `manifest.json`
 must be at the top) and rename the `.zip` to `.bacnetio-plugin`. The page loads the other files by
-their path beside it, as on any web page; files from elsewhere are blocked.
+their path beside it, as on any web page (relative paths such as `rules.js` or `./word.js`, not
+`/rules.js`); files from elsewhere are blocked. bacnetio serves them under a key that changes with
+every start, so no other web page can read them: never write that address into the plugin.
 
 bacnetio checks the package whole before it keeps anything, and refuses it in words when:
 

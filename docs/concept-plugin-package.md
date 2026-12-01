@@ -60,7 +60,7 @@ fails:
 | manifest: id, name, version, an `api` bacnetio knows, the entry file present | as today for the HTML file |
 | no path out of the folder (`../`, absolute, drive letters, links) | *the package holds a path outside itself: …* |
 | at most 8 MB packed, 32 MB unpacked, 500 files | *the package is too large: …* |
-| only file types the page can use (html, js, css, json, svg, png, jpg, webp, woff2, txt, md, csv) | *a file of this type is not allowed: …* |
+| only file types the page can use (html, js, css, json, svg, png, jpg, jpeg, webp, woff2, txt, md, csv) | *a file of this type is not allowed: …* |
 
 Then it unpacks into `plugins/<id>/` in the data folder, first into a temporary folder that replaces
 the old one in one step. So an update that fails leaves the old plugin working. Replacing asks first,
@@ -82,7 +82,7 @@ One addition to API 1, which old plugins do not notice:
 
 | Question | Answer |
 |---|---|
-| `file(path)` | the text of a file of the plugin's own package, such as `texts/de.json` |
+| `ask("file", path)` | the text of a file of the plugin's own package, such as `texts/de.json` |
 
 ### Old plugins
 
@@ -122,9 +122,9 @@ None. A package cannot do more than an HTML plugin: same sandbox, same read-only
 ## Compatibility
 
 - Old plugin files still install; installed ones are moved once and keep their store and state.
-- Plugin API stays 1; `file(path)` is an addition.
+- Plugin API stays 1; `ask("file", path)` is an addition.
 - `CHANGELOG.md`: Added, plugins as a package. `docs/plugins.md`: the package, the manifest, the
-  checks, `file(path)`. `docs/api.md`: `/api/plugins/{id}/files/{path}`; the install route takes a
+  checks, `ask("file", path)`. `docs/api.md`: `/api/plugins/{id}/files/{path}`; the install route takes a
   package.
 - ZIP: the `zip` crate is already in the build (through `rust_xlsxwriter`, and in the tests); it
   moves from the dev-dependencies to the dependencies, with deflate only.
@@ -134,7 +134,7 @@ None. A package cannot do more than an HTML plugin: same sandbox, same read-only
 1. ✓ Server: read and check a package, unpack into `plugins/<id>/` in one step; Rust tests for every
    refusal (path out of the folder, too large, wrong type, no manifest).
 2. ✓ Server: serve `files/{path}` with the folder policy; move installed HTML plugins once.
-3. ✓ Web: the file choice takes both; the frame loads `files/<entry>`; `file(path)` in the bridge.
+3. ✓ Web: the file choice takes both; the frame loads `files/<entry>`; `ask("file", path)` in the bridge.
    The test plugin in `tests/ui/fixtures/` as a package, the HTML one kept for the old way.
 4. ✓ `docs/plugins.md`, `docs/api.md`, manual, CHANGELOG.
 5. The KBOB plugin, steps 1–5 above, in its own repo.
@@ -150,7 +150,7 @@ None. A package cannot do more than an HTML plugin: same sandbox, same read-only
   it `LICENSE.txt`. A ZIP whose files sit in a folder of their own (`kbob/manifest.json`) is refused
   as without a manifest: zip the folder's content, not the folder.
 
-## Open for the decision
+## Decided
 
 1. **File ending**: `.bacnetio-plugin` (a ZIP inside)? Recommendation: yes; renaming it to `.zip`
    shows what is inside.

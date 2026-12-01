@@ -11,8 +11,10 @@ All notable changes for users of bacnetio.
   like the single page `….bacnetio-plugin.html`, which still works. A package is checked whole
   before anything is kept and refused in words (no manifest, a path out of its folder, too large,
   a file type a page does not use); an update that fails leaves the old one working. Its page loads
-  its own files and still reaches nothing else. Plugin API 1 gains `file(path)`, the text of a file
-  of the plugin's package. Extensions installed earlier move into their own folder at the first
+  its own files and still reaches nothing else. Plugin API 1 gains `ask("file", path)`, the text of a
+  file of the plugin's package. A plugin's files are served under a key that changes with every
+  start of bacnetio, so no other web page can read them; a page left open over a restart of
+  bacnetio needs a reload for its extensions. Extensions installed earlier move into their own folder at the first
   start, with their store and on/off state.
 
 ## v0.4.0 (30.11.2026)
