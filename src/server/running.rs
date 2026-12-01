@@ -22,12 +22,13 @@ pub async fn already_running(data_dir: &Path) -> Option<SocketAddr> {
     let text = std::fs::read_to_string(data_dir.join(PORT_FILE)).ok()?;
     let port: u16 = text.trim().parse().ok()?;
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-    let answers = tokio::time::timeout(ASK_TIMEOUT, is_bacnetio(address)).await;
-    matches!(answers, Ok(true)).then_some(address)
+    is_bacnetio(address).await.then_some(address)
 }
 
 /// Notes the port for the next start; after a crash the note stays, and the next start finds
-/// nobody answering there. Notes the process id as well, until [`forget`].
+/// nobody answering there. Notes the process id as well: [`forget`] removes it when the server
+/// returns, but a hard stop (Ctrl+C, a closed console, a kill) leaves it, so it is only true while
+/// bacnetio answers on the noted port.
 pub fn remember(data_dir: &Path, address: SocketAddr) -> std::io::Result<()> {
     std::fs::create_dir_all(data_dir)?;
     std::fs::write(data_dir.join(PID_FILE), std::process::id().to_string())?;
@@ -41,8 +42,16 @@ pub fn forget(data_dir: &Path) {
     let _ = std::fs::remove_file(data_dir.join(PID_FILE));
 }
 
-/// Another program may have taken the port since: only bacnetio's own answer counts.
+/// Another program may have taken the port since: only bacnetio's own answer counts, and one that
+/// takes the connection but never answers counts as none after a moment.
 pub async fn is_bacnetio(address: SocketAddr) -> bool {
+    matches!(
+        tokio::time::timeout(ASK_TIMEOUT, answers_as_bacnetio(address)).await,
+        Ok(true)
+    )
+}
+
+async fn answers_as_bacnetio(address: SocketAddr) -> bool {
     let Ok(mut stream) = TcpStream::connect(address).await else {
         return false;
     };

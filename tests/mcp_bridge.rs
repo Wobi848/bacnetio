@@ -125,13 +125,18 @@ impl Started {
         let Some(pid) = self.process_id() else {
             return;
         };
+        // the pid note outlives a hard stop: kill only while the started bacnetio still listens,
+        // so a number the system gave to another process since is never hit
+        let address = SocketAddr::from((Ipv4Addr::LOCALHOST, self.port));
+        if std::net::TcpStream::connect(address).is_err() {
+            return;
+        }
         let _ = if cfg!(windows) {
             Command::new("taskkill").args(["/PID", &pid, "/F"]).output()
         } else {
             Command::new("kill").arg(&pid).output()
         };
         // the folder is in use until the process is gone
-        let address = SocketAddr::from((Ipv4Addr::LOCALHOST, self.port));
         let deadline = Instant::now() + Duration::from_secs(10);
         while std::net::TcpStream::connect(address).is_ok() && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(100));
