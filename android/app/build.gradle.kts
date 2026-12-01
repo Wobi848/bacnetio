@@ -22,9 +22,24 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
+    // Releases are signed with one fixed key, so a new APK installs over the old one. The key never
+    // enters the repo: CI gets it from GitHub secrets, a local build from the same variables.
+    val keystore = System.getenv("BACNETIO_KEYSTORE")
+    signingConfigs {
+        if (keystore != null) {
+            create("fixed") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("BACNETIO_KEYSTORE_PASSWORD")?.trim()
+                keyAlias = System.getenv("BACNETIO_KEY_ALIAS")?.trim()
+                keyPassword = System.getenv("BACNETIO_KEYSTORE_PASSWORD")?.trim()
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystore != null) signingConfig = signingConfigs.getByName("fixed")
         }
     }
 

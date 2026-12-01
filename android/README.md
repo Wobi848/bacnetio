@@ -28,6 +28,12 @@ cd android
 ANDROID_HOME=/usr/lib/android-sdk ./gradlew assembleDebug
 ```
 
+A release is `assembleRelease`, signed with the project's fixed key so that each version installs
+over the last: CI takes it from the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`
+and `ANDROID_KEY_ALIAS`; a local build from the variables `BACNETIO_KEYSTORE` (the file),
+`BACNETIO_KEYSTORE_PASSWORD` and `BACNETIO_KEY_ALIAS`. The key never enters the repo. A debug APK
+is signed with another key and does not install over a release.
+
 `build-core.sh` builds the Rust part. bacnet-transport 0.15.0 does not compile for Android
 (`ipi6_ifindex` is `i32` in Android's libc), so the script builds from a copy of the sources with
 a patched copy of that crate; the repository and `Cargo.lock` stay untouched. Drop the patch once

@@ -2,6 +2,15 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Fixed
+
+- Android: the APK of a release is now signed with one fixed key, so a new version installs over
+  the last one. Up to v0.5.0 each release had a key of its own and Android refused the update
+  (package conflict). Once more, from v0.5.0 or older: save your sites to a file, uninstall the
+  app, install the new one and open the sites again.
+
 ## v0.5.0 (01.12.2026)
 
 ### Added
