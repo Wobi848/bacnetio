@@ -1,6 +1,6 @@
 # Concept: an AI that reads the plant with bacnetio
 
-Status: proposal, 1 December 2026, branch `concept-ai-and-plugin-package`.
+Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum.
 
 ## Why
 

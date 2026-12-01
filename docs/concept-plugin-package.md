@@ -1,6 +1,6 @@
 # Concept: plugins as a package
 
-Status: proposal, 1 December 2026, branch `concept-ai-and-plugin-package`. Extends
+Status: approved on 1 December 2026. Decided with the recommendations: the ending `.bacnetio-plugin` with a ZIP inside; no signing for now; the single HTML file stays. Extends
 [concept-plugins.md](concept-plugins.md); plugin API 1 stays as it is.
 
 ## Why

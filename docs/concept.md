@@ -256,7 +256,7 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 - BACnet/SC: built ([concept-sc.md](concept-sc.md))
 - Acting as a BACnet server: only the minimum (a device object for devices that ask back)
 
-### Proposed (1 December 2026)
+### Approved (1 December 2026), being built
 
 - AI access: bacnetio's reading functions as an MCP server for AI programs, read only, off by
   default ([concept-ai.md](concept-ai.md))
