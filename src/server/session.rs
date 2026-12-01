@@ -73,6 +73,13 @@ pub struct AppState {
     pub(super) capture: Arc<crate::capture::Capture>,
     /// The timeout and retries of the last search, for a connection opened without one.
     search_timing: Mutex<Timing>,
+    /// The secret in the address of every plugin file, new at each start (plugins.rs).
+    pub(super) plugin_files: super::plugins::FilesToken,
+    /// Held by every route that changes the plugins folder, so two installs of the same plugin
+    /// (a double click, two tabs) or an install and a removal never mix their files.
+    pub(super) plugin_writes: Mutex<()>,
+    /// Whether an AI program may read through `/mcp`, and what it read (docs/concept-ai.md).
+    pub(super) ai: super::ai_access::AiAccess,
 }
 
 pub type Shared = Arc<AppState>;
@@ -126,7 +133,14 @@ impl AppState {
             eprintln!("Note: the remembered site could not be read and starts empty: {reason}");
             None
         });
+        for problem in super::plugin_folder::finish_interrupted(&data_dir) {
+            eprintln!("Note: an interrupted plugin install could not be set right: {problem}");
+        }
+        for problem in super::plugin_folder::move_old_plugins(&data_dir) {
+            eprintln!("Note: an installed plugin could not be moved into its folder: {problem}");
+        }
         let state = AppState {
+            ai: super::ai_access::AiAccess::load(&data_dir),
             site: Mutex::new(site),
             journal: Mutex::new(journal),
             data_dir: Some(data_dir),
@@ -303,6 +317,24 @@ impl AppState {
             open.connection.close_when_idle(REQUESTS_END_WAIT).await?;
         }
         Ok(Some(found))
+    }
+
+    /// Adapter, port and BBMD of the open BACnet/IP connection, so that a search goes on it
+    /// without connecting anew; the defaults when none is open. `None` on an MS/TP trunk or an SC
+    /// network.
+    pub(super) async fn open_network(&self) -> Option<NetworkRequest> {
+        match &*self.connection.lock().await {
+            Some(Open {
+                key: Key::Ip(interface, port, bbmd),
+                ..
+            }) => Some(NetworkRequest {
+                interface: Some(*interface),
+                port: Some(*port),
+                bbmd: bbmd.map(|bbmd| bbmd.to_string()),
+            }),
+            Some(_) => None,
+            None => Some(NetworkRequest::default()),
+        }
     }
 
     /// The kind of link bacnetio is on; BACnet/IP also when no connection is open, as one on the

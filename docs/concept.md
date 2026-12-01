@@ -1,7 +1,7 @@
 # Concept: bacnetio (BACnet browser)
 
-Updated: 2026-11-01 · Status: **draft, everything open** (answers and open questions in section 13,
-current proposals in section 14)
+Updated: 2026-12-01 · Status: **living document**: much is built (section 4 and the function list in
+3.3); answers and open questions in section 13, current proposals in section 14
 
 Nothing here is fixed. Every choice below is a proposal with its reason, to be challenged and
 replaced if something better turns up. The goal is the best tool, not the most familiar stack.
@@ -167,6 +167,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Own grouping pattern per site, with a preview; kept with the site and over a new search | table of a device, *More → Grouping …* | `ui/43-grouping`, `tests/web/grouping.test.js`, `site.rs` (`a_grouping_pattern_stays_with_its_site`) |
 | Compare two devices by point name: differences, only left, only right; read both again | table of a device, *More → Compare with …* | `ui/41-compare`, `tests/web/compare.test.js` |
 | Capture bacnetio's own traffic and save it as pcapng for Wireshark, MS/TP with every frame on the line | *Settings*, card *Capture for Wireshark*; status bar while it runs | `tests/capture.rs`, `tests/mstp.rs` (`a_capture_on_a_trunk_holds_whole_frames`), `pcap.rs`, `ui/42-capture` |
+| AI access: an AI program reads through the MCP endpoint `/mcp` (status, search, devices, read a device, object, priorities, problems, alarms, request log, ReadProperty, trend, held values), only reading; off by default, kept over restarts; the AI's calls of the session listed | `/mcp`, `/api/ai-access`; *Settings*, card *AI access* (switch, connection help with Copy, *What the AI did*); status bar chip *AI access on* / *AI: reading …*; help guide; `bacnetio mcp` (stdio forwarded to the running bacnetio, started without a window if none runs, one server when two bridges start at once, one answer line per request) | `tests/mcp.rs`, `api.rs` (`foreign_pages_cannot_reach_the_mcp_endpoint`), `mcp_answers.rs`, `tests/mcp_bridge.rs`, `tests/web/ai-access.test.js`, `ui/59-ai-access`, `ui/58-ai-on-trunk`, `ui/49-help` |
 | Choose points and change one property of all at once: present value with priority, release, out of service, COV increment, description, alarm limits; behind the unlock, one more question, each write logged and held (the old mode *Select* is now *More → Choose several*; the choice is made as in a file manager, next row) | point details with several points chosen, *Change selected …*; context menu; *More → Choose several* | `tests/web/change-many.test.js`, `ui/44-change-many`, `ui/56-selection` |
 | Choose rows as in a file manager: click, Ctrl+click adds or takes away, Shift+click and Shift+arrow a range, Ctrl+A all shown, Esc clears; a chosen row is filled in the accent while its list has the focus and grey when not; in the device list a click chooses and shows the device's details, a double click or Enter opens it | point list, device list | `tests/web/selection.test.js`, `ui/56-selection`, `ui/11-keys` |
 | *N points chosen* with *Change selected …*, *Watch all*, *Record all*; *N devices chosen* with the object lists of them | details beside the list | `ui/56-selection`, `ui/44-change-many` |
@@ -196,11 +197,16 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Language and theme, following the system | settings | `ui/07-settings` |
 | Keys `1`–`6`, `/`, `?`, arrows, Enter, Escape (and the keys of a desktop program, see above) | everywhere; the overview in *Help → Keys*, reached from *Settings* too | `ui/11-keys`, `ui/49-help` |
 | Help: guides for the usual tasks with the interface's button names, each leading to its first step | navigation pane under *Settings*, key `?` (concept-help.md) | `web/help.test.js`, `ui/49-help` |
+| Install an extension from one file: a package `….bacnetio-plugin` (a ZIP with `manifest.json`) or a single page `….bacnetio-plugin.html`; refused in words before anything is kept (no manifest, bad manifest, a path out of the folder, too large, a file type a page does not use) | *Settings → Extensions*, *Install extension …* | `tests/plugins.rs`, `src/plugin_package.rs` (test), `ui/34-plugins` |
+| Replace an extension after asking, with the new version; a failed update leaves the old one working | *Settings → Extensions* | `tests/plugins.rs` (`a_package_is_installed_served_replaced_and_removed`), `ui/34-plugins` |
+| Switch an extension on and off, remove it with its folder and store | *Settings → Extensions* | `tests/plugins.rs`, `ui/34-plugins` |
+| An extension's page in a sandbox, its files served beside it only while it is on, no requests; plugin API 1 with `ask("file", path)` | navigation pane, one entry per extension | `tests/plugins.rs`, `tests/web/plugin-files.test.js`, `ui/34-plugins` |
+| Extensions kept as one page by an earlier version move into their folder at the start, with store and state | data folder `plugins/` | `tests/plugins.rs` (`an_old_installed_plugin_moves_into_its_folder`) |
 | A reload keeps area, devices, open device, settings | browser | `ui/04-reload` |
 | Last search and points read stay after a restart, marked as remembered | devices, data points | `ui/17-site-memory`, `site.rs` (test) |
 | Only pages of this bacnetio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
 | Layout: nothing clipped in any language, width or theme | every page | `ui/27-layout` |
-| Command line: `scan` (also narrowed: `--network` with a list such as `166,170-175`, `--address`, `--range`), `read`, `write`, `release`, `interfaces` | terminal | `scan.rs`, `scan_narrowed.rs` (`the_command_line_takes_a_list_of_networks`), `read.rs`, `write.rs` |
+| Command line: `scan` (also narrowed: `--network` with a list such as `166,170-175`, `--address`, `--range`), `read`, `write`, `release`, `interfaces`, `mcp` (for AI programs) | terminal | `scan.rs`, `scan_narrowed.rs` (`the_command_line_takes_a_list_of_networks`), `read.rs`, `write.rs`, `mcp_bridge.rs` |
 | The start opens the interface in a window of its own (Edge, Chrome, Chromium), else in the default browser; a second start opens the running one the same way ([concept-app-window.md](concept-app-window.md)) | start without a command | `server/window.rs`, `running.rs`; the Windows window by hand |
 | `--tab`: a tab in the default browser; `--no-browser`: nothing opens | command line | `main.rs`, `server/window.rs`; every UI test starts with `--no-browser` |
 | Quit by closing the console; on Windows a double-click start minimises it once the window shows the page | console | `server/console.rs` (once, at the first page); minimising by hand on Windows |
@@ -256,12 +262,13 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 - BACnet/SC: built ([concept-sc.md](concept-sc.md))
 - Acting as a BACnet server: only the minimum (a device object for devices that ask back)
 
-### Approved (1 December 2026), being built
+### Approved and built (1 December 2026)
 
 - AI access: bacnetio's reading functions as an MCP server for AI programs, read only, off by
-  default ([concept-ai.md](concept-ai.md))
+  default ([concept-ai.md](concept-ai.md)): built; the hand test with an AI program is open
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
-  ([concept-plugin-package.md](concept-plugin-package.md)); then the KBOB plugin moves to it
+  ([concept-plugin-package.md](concept-plugin-package.md)): built in bacnetio; the KBOB plugin
+  moves to it next, in its own repo
 
 ## 5. Stack (open)
 

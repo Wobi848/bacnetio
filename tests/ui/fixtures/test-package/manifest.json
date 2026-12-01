@@ -1,0 +1,8 @@
+{
+  "id": "package",
+  "name": "Package plugin",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "A plugin in several files",
+  "entry": "index.html"
+}

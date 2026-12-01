@@ -19,6 +19,7 @@ import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./compare-actions.js";
+import { switchAiAccess } from "./ai-access-actions.js";
 import { captureRequest } from "./capture-actions.js";
 import { openChangeMany, writeMany } from "./change-many-actions.js";
 import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
@@ -139,6 +140,8 @@ export const actions = {
   "many-write": () => writeMany(),
   "many-stop": () => { state.changeMany.stopping = true; render(); },
   "many-close": () => { state.changeMany = null; render(); },
+  "ai-switch": (element) => switchAiAccess(element.dataset.on === "true"),
+  "copy-text": (element) => copyText(element.dataset.text, t("ai.copied")),
   "capture-start": () => captureRequest("start"),
   "capture-stop": () => captureRequest("stop"),
   "capture-clear": () => captureRequest("clear"),
@@ -358,7 +361,7 @@ export const actions = {
   "plugin-remove": (element) => { state.pluginRemoving = element.dataset.id; render(); document.querySelector(".modal-box button")?.focus(); },
   "plugin-remove-yes": (element) => removePlugin(element.dataset.id),
   "plugin-remove-no": () => { state.pluginRemoving = null; render(); },
-  "plugin-replace-yes": () => installPlugin(state.pluginReplacing.page, true),
+  "plugin-replace-yes": () => installPlugin(state.pluginReplacing.file, true),
   "plugin-replace-no": () => { state.pluginReplacing = null; render(); },
   accent: (element) => { setAccent(element.dataset.accent); render(); },
   background: (element) => { setBackground(element.dataset.scheme, element.dataset.background); render(); },

@@ -1,0 +1,63 @@
+import { assert, open, searchByApi } from "./helpers.mjs";
+
+// AI access (docs/concept-ai.md): off by default; switched on in the settings, an AI program's
+// calls (sent from here as it would, with no Origin) are listed and the status bar shows it;
+// switched off, a call is refused.
+
+/** One MCP tool call as an AI program sends it: JSON-RPC over POST /mcp. */
+async function tool(page, base, name) {
+  const response = await page.request.post(`${base}/mcp`, {
+    headers: { accept: "application/json, text/event-stream" },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: {} } },
+  });
+  return (await response.json()).result;
+}
+
+const chip = "#status .chip.accent[data-area-go=settings]";
+
+export default {
+  name: "AI access: switch, connection help, what the AI did, status bar",
+  async run({ page, base, api }) {
+    await searchByApi(api);
+    await open(page, base, { area: "settings" });
+    await page.waitForSelector(".card.ai-access");
+    assert.equal((await page.textContent(".card.ai-access h2")).trim(), "AI access");
+    assert.equal(await page.locator("[data-act=ai-switch]").textContent(), "Allow AI access");
+    assert.equal(await page.locator(chip).count(), 0, "off by default: no chip");
+    assert.match(await page.textContent(".card.ai-access .ai-none"), /not read anything/);
+
+    // the connection help, each with a Copy button
+    const help = await page.textContent(".card.ai-access");
+    assert.match(help, /claude mcp add bacnetio -- bacnetio mcp/);
+    assert.match(help, /http:\/\/127\.0\.0\.1:\d+\/mcp/);
+    assert.equal(await page.locator(".card.ai-access [data-act=copy-text]").count(), 3);
+
+    // refused while off
+    const refused = await tool(page, base, "status");
+    assert.equal(refused.isError, true);
+    assert.match(refused.content[0].text, /AI access is off/);
+
+    await page.click("[data-act=ai-switch]");
+    await page.waitForSelector(chip);
+    assert.equal((await page.textContent(chip)).trim(), "AI access on");
+    assert.equal(await page.locator("[data-act=ai-switch]").textContent(), "Switch off AI access");
+
+    for (const name of ["status", "devices"]) {
+      const answer = await tool(page, base, name);
+      assert.equal(answer.isError, false, JSON.stringify(answer));
+    }
+    await page.waitForSelector(".card.ai-access .ai-calls dd:has-text('devices')", { timeout: 10000 });
+    const calls = await page.locator(".card.ai-access .ai-calls dd").allTextContents();
+    assert.equal(calls.length, 2);
+    // newest first
+    assert.match(calls[0], /devices/);
+    assert.match(calls[1], /status/);
+
+    await page.click("[data-act=ai-switch]");
+    await page.waitForFunction((selector) => !document.querySelector(selector), chip);
+    assert.equal(await page.locator("[data-act=ai-switch]").textContent(), "Allow AI access");
+    const after = await tool(page, base, "devices");
+    assert.equal(after.isError, true);
+    assert.match(after.content[0].text, /AI access is off/);
+  },
+};

@@ -1,5 +1,6 @@
 // Settings: language and theme. Both follow the system until chosen here; each choice applies at once.
 
+import { aiCardHtml } from "./ai-access.js";
 import { captureCardHtml } from "./capture.js";
 import { scKeyCardHtml } from "./sc.js";
 import { h } from "./html.js";
@@ -131,6 +132,7 @@ export function viewSettings(state) {
         ${backgroundsHtml("light")}${backgroundsHtml("dark")}</section>
       ${updateCardHtml(state)}
       ${pluginsCardHtml(state)}
+      ${aiCardHtml(state)}
       ${captureCardHtml(state)}
       ${scKeyCardHtml(state)}
       <section class="card"><h2>${t("set.keys")}</h2><p class="hint">${t("help.keysMoved")}</p>

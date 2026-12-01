@@ -23,7 +23,8 @@ program (key `?`) lead through the usual tasks step by step.
 
 ## Starting
 
-`bacnetio` without a command starts the local web server on http://127.0.0.1:8081/ and opens the
+`bacnetio` without a command starts the local web server on http://127.0.0.1:8081/ (another free
+port when 8081 is taken) and opens the
 page in a window of its own, without address bar and tabs:
 
 - **Windows:** Microsoft Edge or Google Chrome.
@@ -240,12 +241,70 @@ its points grouped by the paths in their names or by your own pattern.
   installing anything; on MS/TP every frame on the trunk.
 - **Help** (*Help* in the navigation pane or the key `?`): guides for the usual tasks. Each names
   the buttons as the program shows them and leads to the first step.
-- **Extensions** (*Settings → Extensions*): plugins installed from one file each. Each gets a page
-  in the navigation pane and can mark devices and points in the lists. A plugin reads only, it can
-  never write to the plant. Writing one: [plugins.md](plugins.md).
+- **Extensions** (*Settings → Extensions*): plugins installed from one file each, a package
+  `….bacnetio-plugin` or a single page `….bacnetio-plugin.html`. A file that is no safe plugin is
+  refused with the reason, before anything is kept; installing one that is there already asks first,
+  and an update that fails leaves the old one working. Each gets a page in the navigation pane and
+  can mark devices and points in the lists. A plugin reads only, it can never write to the plant.
+  Its files are served under a key that changes with every start, so no other web page can read
+  them; a page left open while bacnetio restarts needs a reload for its extensions. Writing one:
+  [plugins.md](plugins.md).
 
 The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build step); the JSON API it
 uses is in [api.md](api.md).
+
+## AI access
+
+An AI program on this computer (Claude Desktop, Claude Code and others that speak the Model Context
+Protocol, MCP) can read what bacnetio reads: devices, points, values, alarms, logs. It asks bacnetio
+through `http://127.0.0.1:<port>/mcp` and can start a search or read a device as the buttons do.
+The port is 8081 unless another program has it; the card *AI access* shows the real address. A
+search of the AI goes on the connection bacnetio has, with the adapter, port and BBMD you last
+searched with; the AI cannot choose them, and on an MS/TP trunk or a BACnet/SC network it cannot
+search at all (it can read). It can never write to the plant: no tool writes, releases,
+acknowledges, restarts, sets a clock or changes communication.
+
+AI access is **off** by default. While it is off, bacnetio answers every request of the AI with
+*AI access is off; switch it on in bacnetio under Settings → AI access.* There, the card
+*AI access* has the button *Allow AI access* (*Switch off AI access* while it is on). Once on, it
+stays on over restarts, and the status bar shows the chip *AI access on* (in German *KI-Zugriff an*);
+while the AI reads it says *AI: reading <device> …*. The same switch is the web API's `POST
+/api/ai-access` ([api.md](api.md#ai-access)). bacnetio itself sends nothing anywhere, but what the
+AI program reads goes to that program's provider: on a site whose data must stay there, leave it
+off. Every call of the AI is
+listed for the session (time, tool, device) under *What the AI did* on the same card, the latest 20,
+newest first.
+
+To connect an AI program, the card shows the command for Claude Code (`claude mcp add bacnetio --
+bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the address
+`http://127.0.0.1:<port>/mcp`, each with a *Copy* button.
+
+### `bacnetio mcp`
+
+`bacnetio mcp` is the command an AI program starts (MCP over stdin and stdout, which every MCP
+client supports). It opens no BACnet connection itself: it forwards each message to the bacnetio
+already running, found by the data folder or on `--web-port` (default 8081), so there is still one
+bacnetio on port 47808 and you see in its window what the AI found. If none runs, it starts one
+without a window, which goes on after the AI program ends, and waits up to 15 seconds for it; two
+AI programs starting at once share that one. A request that bacnetio does not answer within two
+minutes, or answers with an error status, gets an error in words. If bacnetio cannot be started or
+reached, every request of the AI is answered with an error that says so. Messages for people go
+to stderr; stdout carries protocol lines only. AI access must be on (see above), or the AI is told
+how to switch it on.
+
+- **Claude Code**: `claude mcp add bacnetio -- bacnetio mcp`
+- **Claude Desktop**: in its configuration file (*Settings → Developer → Edit Config*), under
+  `mcpServers`:
+
+  ```json
+  { "mcpServers": { "bacnetio": { "command": "bacnetio", "args": ["mcp"] } } }
+  ```
+
+  If `bacnetio` is not on the PATH, give its full path as `command`.
+- **Other programs**: a server with the command `bacnetio mcp`; or, if they speak MCP over HTTP,
+  the address the card *AI access* shows (`http://127.0.0.1:8081/mcp` unless 8081 was taken).
+
+Add `--web-port` or `--data-dir` to the arguments if bacnetio runs on another port or folder.
 
 ## New versions
 
@@ -271,6 +330,7 @@ bacnetio read --address 192.168.10.20 read the device at that address
 bacnetio read 1001 --csv points.csv   also save the point list for Excel
 bacnetio write 1001 ao:1 42.5 --priority 8   write a present value
 bacnetio release 1001 ao:1 --priority 8      release it again
+bacnetio mcp                          for AI programs: MCP over stdin and stdout (see AI access)
 ```
 
 All commands take:

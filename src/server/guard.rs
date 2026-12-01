@@ -6,10 +6,11 @@
 use std::net::SocketAddr;
 
 use axum::extract::{Request, State};
-use axum::http::{HeaderMap, StatusCode, header};
+use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
+use super::plugins::FilesToken;
 use super::session::Shared;
 
 pub async fn same_origin_only(
@@ -18,31 +19,56 @@ pub async fn same_origin_only(
     next: Next,
 ) -> Response {
     match state.web_address {
-        Some(address) if !allowed(request.headers(), address) => (
-            StatusCode::FORBIDDEN,
-            axum::Json(
-                serde_json::json!({ "error": "only pages served by this bacnetio may use it" }),
-            ),
-        )
-            .into_response(),
+        Some(address)
+            if !allowed(
+                request.headers(),
+                address,
+                plugin_file(&request, &state.plugin_files),
+            ) =>
+        {
+            (
+                StatusCode::FORBIDDEN,
+                axum::Json(
+                    serde_json::json!({ "error": "only pages served by this bacnetio may use it" }),
+                ),
+            )
+                .into_response()
+        }
         _ => next.run(request).await,
     }
 }
 
-/// `Host` names this server, and `Origin`, when sent, is this server.
-fn allowed(headers: &HeaderMap, address: SocketAddr) -> bool {
+/// A plugin's page runs with an opaque origin (a sandbox), and some browsers send `Origin: null` when
+/// it loads its own scripts, styles and fonts. Only reading those files may come from there, and
+/// only with the token in their address, which pages elsewhere do not know (plugins.rs).
+fn plugin_file(request: &Request, token: &FilesToken) -> bool {
+    let mut parts = request.uri().path().split('/');
+    request.method() == Method::GET
+        && parts.next() == Some("")
+        && parts.next() == Some("api")
+        && parts.next() == Some("plugins")
+        && parts.next().is_some()
+        && parts.next() == Some("files")
+        && parts.next().is_some_and(|given| token.is(given))
+}
+
+/// `Host` names this server, and `Origin`, when sent, is this server, or a plugin's sandbox where
+/// `opaque_ok`.
+fn allowed(headers: &HeaderMap, address: SocketAddr, opaque_ok: bool) -> bool {
     let port = address.port();
     let own = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
     let text = |name| headers.get(name).and_then(|value| value.to_str().ok());
     let host_ok = text(header::HOST).is_some_and(|host| own.iter().any(|name| name == host));
-    let origin_ok = text(header::ORIGIN)
-        .is_none_or(|origin| own.iter().any(|name| origin == format!("http://{name}")));
+    let origin_ok = text(header::ORIGIN).is_none_or(|origin| {
+        (opaque_ok && origin == "null") || own.iter().any(|name| origin == format!("http://{name}"))
+    });
     host_ok && origin_ok
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::body::Body;
     use axum::http::HeaderValue;
     use std::net::Ipv4Addr;
 
@@ -60,17 +86,63 @@ mod tests {
     #[test]
     fn only_the_own_host_and_origin_pass() {
         let own = SocketAddr::from((Ipv4Addr::LOCALHOST, 18099));
-        assert!(allowed(&headers(Some("127.0.0.1:18099"), None), own));
+        assert!(allowed(&headers(Some("127.0.0.1:18099"), None), own, false));
         assert!(allowed(
             &headers(Some("localhost:18099"), Some("http://localhost:18099")),
-            own
+            own,
+            false
         ));
-        assert!(!allowed(&headers(Some("evil.example:18099"), None), own));
+        assert!(!allowed(
+            &headers(Some("evil.example:18099"), None),
+            own,
+            false
+        ));
         assert!(!allowed(
             &headers(Some("127.0.0.1:18099"), Some("http://evil.example:18099")),
-            own
+            own,
+            false
         ));
-        assert!(!allowed(&headers(Some("127.0.0.1:9999"), None), own));
-        assert!(!allowed(&headers(None, None), own));
+        assert!(!allowed(&headers(Some("127.0.0.1:9999"), None), own, false));
+        assert!(!allowed(&headers(None, None), own, false));
+        assert!(!allowed(
+            &headers(Some("127.0.0.1:18099"), Some("null")),
+            own,
+            false
+        ));
+    }
+
+    #[test]
+    fn a_plugin_sandbox_may_only_read_its_files() {
+        let own = SocketAddr::from((Ipv4Addr::LOCALHOST, 18099));
+        assert!(allowed(
+            &headers(Some("127.0.0.1:18099"), Some("null")),
+            own,
+            true
+        ));
+        // the host still has to be this server
+        assert!(!allowed(
+            &headers(Some("evil.example:18099"), Some("null")),
+            own,
+            true
+        ));
+        let token = FilesToken::default();
+        let file = |method, uri: &str| {
+            let request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .body(Body::empty())
+                .unwrap();
+            plugin_file(&request, &token)
+        };
+        let path = token.path_of("kbob");
+        assert!(file(Method::GET, &format!("{path}page.js")));
+        assert!(!file(Method::POST, &format!("{path}page.js")));
+        assert!(!file(Method::GET, "/api/plugins/kbob/files/page.js"));
+        assert!(!file(
+            Method::GET,
+            "/api/plugins/kbob/files/00000000000000000000000000000000/page.js"
+        ));
+        assert!(!file(Method::GET, "/api/plugins/kbob/store"));
+        assert!(!file(Method::GET, "/api/info"));
     }
 }
