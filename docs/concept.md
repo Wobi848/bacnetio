@@ -1,7 +1,7 @@
 # Concept: bacnetio (BACnet browser)
 
-Updated: 2026-11-01 · Status: **draft, everything open** (answers and open questions in section 13,
-current proposals in section 14)
+Updated: 2026-12-01 · Status: **living document**: much is built (section 4 and the function list in
+3.3); answers and open questions in section 13, current proposals in section 14
 
 Nothing here is fixed. Every choice below is a proposal with its reason, to be challenged and
 replaced if something better turns up. The goal is the best tool, not the most familiar stack.
@@ -206,7 +206,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Last search and points read stay after a restart, marked as remembered | devices, data points | `ui/17-site-memory`, `site.rs` (test) |
 | Only pages of this bacnetio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
 | Layout: nothing clipped in any language, width or theme | every page | `ui/27-layout` |
-| Command line: `scan` (also narrowed: `--network` with a list such as `166,170-175`, `--address`, `--range`), `read`, `write`, `release`, `interfaces` | terminal | `scan.rs`, `scan_narrowed.rs` (`the_command_line_takes_a_list_of_networks`), `read.rs`, `write.rs` |
+| Command line: `scan` (also narrowed: `--network` with a list such as `166,170-175`, `--address`, `--range`), `read`, `write`, `release`, `interfaces`, `mcp` (for AI programs) | terminal | `scan.rs`, `scan_narrowed.rs` (`the_command_line_takes_a_list_of_networks`), `read.rs`, `write.rs`, `mcp_bridge.rs` |
 | The start opens the interface in a window of its own (Edge, Chrome, Chromium), else in the default browser; a second start opens the running one the same way ([concept-app-window.md](concept-app-window.md)) | start without a command | `server/window.rs`, `running.rs`; the Windows window by hand |
 | `--tab`: a tab in the default browser; `--no-browser`: nothing opens | command line | `main.rs`, `server/window.rs`; every UI test starts with `--no-browser` |
 | Quit by closing the console; on Windows a double-click start minimises it once the window shows the page | console | `server/console.rs` (once, at the first page); minimising by hand on Windows |
@@ -262,10 +262,10 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 - BACnet/SC: built ([concept-sc.md](concept-sc.md))
 - Acting as a BACnet server: only the minimum (a device object for devices that ask back)
 
-### Approved (1 December 2026), being built
+### Approved and built (1 December 2026)
 
 - AI access: bacnetio's reading functions as an MCP server for AI programs, read only, off by
-  default ([concept-ai.md](concept-ai.md))
+  default ([concept-ai.md](concept-ai.md)): built; the hand test with an AI program is open
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
   ([concept-plugin-package.md](concept-plugin-package.md)): built in bacnetio; the KBOB plugin
   moves to it next, in its own repo

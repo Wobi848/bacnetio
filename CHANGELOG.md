@@ -11,9 +11,11 @@ All notable changes for users of bacnetio.
   AI's messages over stdin and stdout to the bacnetio already running and starts one without a
   window if none runs (once, also when two AI programs start at once). `--web-port` is now accepted
   after any command. A bacnetio started without a window now also ends with a note when one already
-  serves the data folder, and notes its process id in the file `pid` of the data folder.
+  serves the data folder, and notes its process id in the file `pid` of the data folder (after a hard
+  stop such as Ctrl+C the note stays, like the port note, and counts only while bacnetio answers).
 - AI access, the server part: an AI program on this computer (Claude Desktop, Claude Code and others
-  that speak MCP over HTTP) can read the plant through `http://127.0.0.1:8081/mcp` (bacnetio's port: 8081 unless taken): bacnetio's
+  that speak MCP over HTTP) can read the plant through `http://127.0.0.1:8081/mcp` (8081 unless
+  another program has that port): bacnetio's
   status, a search, the devices, a device's points, an object's properties and priorities, the site's
   problems, alarms, the request log, one property, a trend log and the values held. It can never
   write, release, acknowledge, restart, set a clock or change communication, and its search goes on
