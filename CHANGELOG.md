@@ -2,41 +2,44 @@
 
 All notable changes for users of bacnetio.
 
-## Unreleased
+## v0.5.0 (01.12.2026)
 
 ### Added
 
-- AI access: the command `bacnetio mcp`, which an AI program starts (Claude Code: `claude mcp add
-  bacnetio -- bacnetio mcp`; Claude Desktop: command `bacnetio`, argument `mcp`). It forwards the
-  AI's messages over stdin and stdout to the bacnetio already running and starts one without a
-  window if none runs (once, also when two AI programs start at once). `--web-port` is now accepted
-  after any command. A bacnetio started without a window now also ends with a note when one already
-  serves the data folder, and notes its process id in the file `pid` of the data folder (after a hard
-  stop such as Ctrl+C the note stays, like the port note, and counts only while bacnetio answers).
-- AI access, the server part: an AI program on this computer (Claude Desktop, Claude Code and others
-  that speak MCP over HTTP) can read the plant through `http://127.0.0.1:8081/mcp` (8081 unless
-  another program has that port): bacnetio's
-  status, a search, the devices, a device's points, an object's properties and priorities, the site's
-  problems, alarms, the request log, one property, a trend log and the values held. It can never
-  write, release, acknowledge, restart, set a clock or change communication, and its search goes on
-  the connection bacnetio has, so it never registers with a BBMD. Long lists are cut and say so. Off
-  by default; the switch is kept over restarts, and every call of the AI is listed for the session.
-  *Settings → AI access* has the switch (*Allow AI access*; the card is *KI-Zugriff* in German), the
-  connection help with the command for Claude Code, the command `bacnetio mcp` and the address, each
-  with a *Copy* button, and *What the AI
-  did* (time, tool, device). The status bar shows *AI access on* while it is on and *AI: reading
-  <device> …* while a call runs. A help guide explains it in all five languages. The switch is also
-  `POST /api/ai-access`.
-- Extensions as a package: one file `….bacnetio-plugin`, a ZIP with `manifest.json`, the page and
-  its scripts, styles, pictures, fonts and data beside it, installed under *Settings → Extensions*
-  like the single page `….bacnetio-plugin.html`, which still works. A package is checked whole
-  before anything is kept and refused in words (no manifest, a path out of its folder, too large,
-  a file type a page does not use); an update that fails leaves the old one working. Its page loads
-  its own files and still reaches nothing else. Plugin API 1 gains `ask("file", path)`, the text of a
-  file of the plugin's package. A plugin's files are served under a key that changes with every
-  start of bacnetio, so no other web page can read them; a page left open over a restart of
-  bacnetio needs a reload for its extensions. Extensions installed earlier move into their own folder at the first
-  start, with their store and on/off state.
+- AI access: an AI program on this computer (Claude Code, Claude Desktop and others that speak MCP)
+  can read the plant through bacnetio: the status, a search, the devices, a device's points, an
+  object's properties and priorities, the site's problems, alarms, the request log, one property, a
+  trend log and the values held. It can never write, release, acknowledge, restart, set a clock or
+  change communication; its search goes on the connection bacnetio has, so it never registers with a
+  BBMD, and on MS/TP or BACnet/SC it reads but does not search. Long lists are cut and say so.
+  - Off by default: *Settings → AI access* (*KI-Zugriff*) has the switch, kept over restarts, the
+    connection help with *Copy* buttons and *What the AI did* (time, tool, device). The status bar
+    shows *AI access on*, and *AI: reading <device> …* while a call runs. A help guide explains it
+    in all five languages.
+  - Connect with the command `bacnetio mcp` (Claude Code: `claude mcp add bacnetio -- bacnetio
+    mcp`; Claude Desktop: command `bacnetio`, argument `mcp`), which forwards to the bacnetio already
+    running and starts one without a window if none runs; or over HTTP at
+    `http://127.0.0.1:8081/mcp` (8081 unless another program has that port).
+  - For scripts: `POST /mcp` and `GET`/`POST /api/ai-access` (docs/api.md).
+- Extensions as a package: one file `….bacnetio-plugin`, a ZIP with `manifest.json`, the page and its
+  scripts, styles, pictures, fonts and data beside it, installed under *Settings → Extensions* like
+  the single page `….bacnetio-plugin.html`, which still works.
+  - A package is checked whole before anything is kept and refused in words (no manifest, a path out
+    of its folder, too large, a file type a page does not use); an update that fails leaves the old
+    one working.
+  - A plugin's files are served under a key that changes with every start, so no other web page can
+    read them; a page left open over a restart of bacnetio needs a reload for its extensions.
+  - Plugin API 1 gains `ask("file", path)`, the text of a file of the plugin's package.
+  - Extensions installed earlier move into their own folder at the first start, with their store
+    and on/off state.
+
+### Changed
+
+- `--web-port` is accepted after any command (`bacnetio mcp --web-port 8082`).
+- A bacnetio started without a window (`--no-browser`) ends with a note when one already serves the
+  same data folder, instead of a second one on another port. bacnetio notes its process id in the
+  file `pid` of the data folder; after a hard stop such as Ctrl+C the note stays, like the port note,
+  and counts only while bacnetio answers.
 
 ## v0.4.0 (30.11.2026)
 
