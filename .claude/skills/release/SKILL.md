@@ -44,5 +44,6 @@ publishes for everyone; ask first when anything is unclear.
 ## After
 
 Tell the maintainer in German: the link, what is new in three lines, how to update (close
-bacnetio, start the new exe; on Android the GitHub APK installs over a GitHub APK, a test APK signed
-with another key needs uninstalling first), and what was not tested on real devices.
+bacnetio, start the new exe; on Android a release APK installs over the last release APK, as all are
+signed with the fixed key since v0.5.1; one from v0.5.0 or older, or a test APK, needs uninstalling
+first, after saving the sites to a file), and what was not tested on real devices.
