@@ -6,16 +6,18 @@ import assert from "node:assert/strict";
 globalThis.document = { documentElement: {} };
 const { pluginFileUrl } = await import("../../web/api.js");
 
+const kbob = { id: "kbob", files: "/api/plugins/kbob/files/0123abcd/" };
+
 test("a plugin's file is asked for inside its own folder", () => {
-  assert.equal(pluginFileUrl("kbob", "index.html"), "/api/plugins/kbob/files/index.html");
-  assert.equal(pluginFileUrl("kbob", "texts/de.json"), "/api/plugins/kbob/files/texts/de.json");
+  assert.equal(pluginFileUrl(kbob, "index.html"), "/api/plugins/kbob/files/0123abcd/index.html");
+  assert.equal(pluginFileUrl(kbob, "texts/de.json"), "/api/plugins/kbob/files/0123abcd/texts/de.json");
   // encoded as it is: the browser cannot read a part of it as a step up
-  assert.equal(pluginFileUrl("kbob", "%2e%2e/info"), "/api/plugins/kbob/files/%252e%252e/info");
-  assert.equal(pluginFileUrl("kbob", "a?b#c.json"), "/api/plugins/kbob/files/a%3Fb%23c.json");
+  assert.equal(pluginFileUrl(kbob, "%2e%2e/info"), "/api/plugins/kbob/files/0123abcd/%252e%252e/info");
+  assert.equal(pluginFileUrl(kbob, "a?b#c.json"), "/api/plugins/kbob/files/0123abcd/a%3Fb%23c.json");
 });
 
 test("a path out of the folder is refused before it is asked", () => {
   for (const path of ["../../info", "texts/../../../api/log", "/api/info", "./a.json", "a//b.json", ""]) {
-    assert.throws(() => pluginFileUrl("kbob", path), /not a file of the plugin/, path);
+    assert.throws(() => pluginFileUrl(kbob, path), /not a file of the plugin/, path);
   }
 });

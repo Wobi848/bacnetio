@@ -147,6 +147,11 @@ export default {
     await packaged.locator("#done").waitFor({ timeout: 30000 });
     assert.equal(await packaged.locator("#failed").count(), 0);
     assert.equal(await packaged.locator("#script").textContent(), "loaded after ran");
+    assert.equal(await packaged.locator("#module").textContent(), "imported");
+    // its files are served under the token bacnetio's page was given, not at a guessable address
+    const src = await page.getAttribute("iframe.plugin-frame", "src");
+    assert.match(src, /^\/api\/plugins\/package\/files\/[0-9a-f]{32}\/index\.html$/);
+    assert.equal((await page.request.get(`${base}/api/plugins/package/files/index.html`)).status(), 404);
     assert.equal(await packaged.locator("#text").textContent(), "Hello from a file");
     assert.equal(await packaged.locator("#outside").textContent(), "not a file of the plugin: ../../info");
     assert.equal(await packaged.locator("#server").textContent(), "blocked");

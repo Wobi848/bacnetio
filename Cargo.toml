@@ -10,7 +10,7 @@ edition = "2024"
 # its TLS stack, should that ever not build on a platform
 [features]
 default = ["sc"]
-sc = ["bacnet-transport/sc-tls", "dep:getrandom", "dep:base64", "dep:p12-keystore", "dep:pkcs8"]
+sc = ["bacnet-transport/sc-tls", "dep:base64", "dep:p12-keystore", "dep:pkcs8"]
 
 [dependencies]
 anyhow = "1.0.104"
@@ -26,8 +26,9 @@ bacnet-transport = "=0.15.0"
 bacnet-types = "=0.15.0"
 bytes = "1"
 clap = { version = "4.6.7", features = ["derive"] }
-# bacnetio's own device UUID on BACnet/SC; the version bacnet-transport uses
-getrandom = { version = "0.3", optional = true }
+# bacnetio's own device UUID on BACnet/SC and the token in the address of plugin files; the version
+# bacnet-transport uses
+getrandom = "0.3"
 if-addrs = "0.15.0"
 # SC certificates in a PKCS#12 file, also the old 3DES/RC2 form many tools still write (src/sc_files.rs)
 p12-keystore = { version = "0.4.1", optional = true, features = ["pbes1"] }

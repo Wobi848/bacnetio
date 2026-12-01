@@ -73,6 +73,11 @@ pub struct AppState {
     pub(super) capture: Arc<crate::capture::Capture>,
     /// The timeout and retries of the last search, for a connection opened without one.
     search_timing: Mutex<Timing>,
+    /// The secret in the address of every plugin file, new at each start (plugins.rs).
+    pub(super) plugin_files: super::plugins::FilesToken,
+    /// Held by every route that changes the plugins folder, so two installs of the same plugin
+    /// (a double click, two tabs) or an install and a removal never mix their files.
+    pub(super) plugin_writes: Mutex<()>,
 }
 
 pub type Shared = Arc<AppState>;
@@ -126,8 +131,11 @@ impl AppState {
             eprintln!("Note: the remembered site could not be read and starts empty: {reason}");
             None
         });
-        if let Err(error) = super::plugins::move_old_plugins(&data_dir) {
-            eprintln!("Note: the installed plugins could not be moved into their folders: {error}");
+        if let Err(error) = super::plugin_folder::finish_interrupted(&data_dir) {
+            eprintln!("Note: an interrupted plugin install could not be set right: {error}");
+        }
+        for problem in super::plugin_folder::move_old_plugins(&data_dir) {
+            eprintln!("Note: an installed plugin could not be moved into its folder: {problem}");
         }
         let state = AppState {
             site: Mutex::new(site),

@@ -14,6 +14,7 @@ mod list_runs;
 mod logs;
 mod narrowing;
 mod object_lists;
+mod plugin_folder;
 mod plugins;
 mod reading;
 mod recording;
@@ -189,7 +190,10 @@ pub fn router(state: Shared) -> Router {
         .route("/api/plugins/{id}/switch", post(plugins::switch))
         .route("/api/plugins/{id}/remove", post(plugins::remove))
         .route("/api/plugins/{id}/page", get(plugins::page))
-        .route("/api/plugins/{id}/files/{*path}", get(plugins::file))
+        .route(
+            "/api/plugins/{id}/files/{token}/{*path}",
+            get(plugins::file),
+        )
         .route(
             "/api/plugins/{id}/store",
             get(plugins::store)

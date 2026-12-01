@@ -14,7 +14,8 @@ export function pluginOfWindow(source) {
   return null;
 }
 
-function frameFor(host, { id, entry }) {
+function frameFor(host, plugin) {
+  const { id, entry } = plugin;
   const frame = document.createElement("iframe");
   // also sandboxed by the page's own policy (server); the frame says it again for older browsers
   frame.setAttribute("sandbox", "allow-scripts");
@@ -22,7 +23,7 @@ function frameFor(host, { id, entry }) {
   frame.title = id;
   frame.hidden = true;
   // the entry among its package's files, so the page loads the others beside it
-  frame.src = pluginFileUrl(id, entry);
+  frame.src = pluginFileUrl(plugin, entry);
   host.append(frame);
   return frame;
 }

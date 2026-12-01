@@ -53,11 +53,14 @@ async function fetchFile(path) {
   throw answerError(response, data);
 }
 
-/** A file of a plugin's package; `..` is refused here, as the browser would resolve it before the server sees it. */
-export function pluginFileUrl(id, path) {
+/**
+ * A file of a plugin's package, under the folder the server names for it (with a token only this
+ * page learns); `..` is refused here, as the browser would resolve it before the server sees it.
+ */
+export function pluginFileUrl(plugin, path) {
   const parts = String(path).split("/");
   if (parts.some((part) => !part || part === "." || part === "..")) throw new Error(`not a file of the plugin: ${path}`);
-  return `/api/plugins/${encodeURIComponent(id)}/files/${parts.map(encodeURIComponent).join("/")}`;
+  return `${plugin.files}${parts.map(encodeURIComponent).join("/")}`;
 }
 
 const objectPath = (device, type, instance) => `/api/devices/${device}/objects/${type}/${instance}`;
@@ -70,7 +73,7 @@ export const api = {
   removePlugin: (id) => call("POST", `/api/plugins/${encodeURIComponent(id)}/remove`),
   pluginStore: (id) => call("GET", `/api/plugins/${encodeURIComponent(id)}/store`),
   savePluginStore: (id, data) => call("POST", `/api/plugins/${encodeURIComponent(id)}/store`, data),
-  pluginFile: (id, path) => fetchFile(pluginFileUrl(id, path)).then((file) => file.text()),
+  pluginFile: (plugin, path) => fetchFile(pluginFileUrl(plugin, path)).then((file) => file.text()),
   update: () => call("GET", "/api/update"),
   adapters: () => call("GET", "/api/adapters"),
   serialPorts: () => call("GET", "/api/serial-ports"),

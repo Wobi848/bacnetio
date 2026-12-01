@@ -10,6 +10,7 @@ use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
+use super::plugins::FilesToken;
 use super::session::Shared;
 
 pub async fn same_origin_only(
@@ -18,24 +19,37 @@ pub async fn same_origin_only(
     next: Next,
 ) -> Response {
     match state.web_address {
-        Some(address) if !allowed(request.headers(), address, plugin_file(&request)) => (
-            StatusCode::FORBIDDEN,
-            axum::Json(
-                serde_json::json!({ "error": "only pages served by this bacnetio may use it" }),
-            ),
-        )
-            .into_response(),
+        Some(address)
+            if !allowed(
+                request.headers(),
+                address,
+                plugin_file(&request, &state.plugin_files),
+            ) =>
+        {
+            (
+                StatusCode::FORBIDDEN,
+                axum::Json(
+                    serde_json::json!({ "error": "only pages served by this bacnetio may use it" }),
+                ),
+            )
+                .into_response()
+        }
         _ => next.run(request).await,
     }
 }
 
 /// A plugin's page runs with an opaque origin (a sandbox), and some browsers send `Origin: null` when
-/// it loads its own scripts, styles and fonts. Only reading those files may come from there.
-fn plugin_file(request: &Request) -> bool {
-    let path = request.uri().path();
+/// it loads its own scripts, styles and fonts. Only reading those files may come from there, and
+/// only with the token in their address, which pages elsewhere do not know (plugins.rs).
+fn plugin_file(request: &Request, token: &FilesToken) -> bool {
+    let mut parts = request.uri().path().split('/');
     request.method() == Method::GET
-        && path.starts_with("/api/plugins/")
-        && path.split('/').nth(4) == Some("files")
+        && parts.next() == Some("")
+        && parts.next() == Some("api")
+        && parts.next() == Some("plugins")
+        && parts.next().is_some()
+        && parts.next() == Some("files")
+        && parts.next().is_some_and(|given| token.is(given))
 }
 
 /// `Host` names this server, and `Origin`, when sent, is this server, or a plugin's sandbox where
@@ -111,25 +125,24 @@ mod tests {
             own,
             true
         ));
-        let request = |method, uri| {
-            Request::builder()
+        let token = FilesToken::default();
+        let file = |method, uri: &str| {
+            let request = Request::builder()
                 .method(method)
                 .uri(uri)
                 .body(Body::empty())
-                .unwrap()
+                .unwrap();
+            plugin_file(&request, &token)
         };
-        assert!(plugin_file(&request(
+        let path = token.path_of("kbob");
+        assert!(file(Method::GET, &format!("{path}page.js")));
+        assert!(!file(Method::POST, &format!("{path}page.js")));
+        assert!(!file(Method::GET, "/api/plugins/kbob/files/page.js"));
+        assert!(!file(
             Method::GET,
-            "/api/plugins/kbob/files/page.js"
-        )));
-        assert!(!plugin_file(&request(
-            Method::POST,
-            "/api/plugins/kbob/files/page.js"
-        )));
-        assert!(!plugin_file(&request(
-            Method::GET,
-            "/api/plugins/kbob/store"
-        )));
-        assert!(!plugin_file(&request(Method::GET, "/api/info")));
+            "/api/plugins/kbob/files/00000000000000000000000000000000/page.js"
+        ));
+        assert!(!file(Method::GET, "/api/plugins/kbob/store"));
+        assert!(!file(Method::GET, "/api/info"));
     }
 }

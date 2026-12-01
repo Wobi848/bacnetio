@@ -17,6 +17,10 @@ const PLUGIN: &str = r#"<!doctype html><title>Test</title>
 {"id":"test","name":"Test plugin","version":"1.0.0","api":1,"description":"For the tests"}
 </script><p>hello</p>"#;
 
+/// The test plugin's description as a package's manifest.json.
+const PLUGIN_MANIFEST: &str =
+    r#"{"id":"test","name":"Test plugin","version":"1.0.0","api":1,"description":"For the tests"}"#;
+
 const MANIFEST: &str = r#"{"id":"pack","name":"Package plugin","version":"2.0.0","api":1,
 "description":"In several files"}"#;
 
@@ -57,6 +61,18 @@ fn package_with(name: &str, content: &[u8]) -> Vec<u8> {
         ("index.html", b"<script src=\"page.js\"></script>"),
         (name, content),
     ])
+}
+
+/// Where a plugin's files are served, with the token only bacnetio's own page learns.
+async fn files_of(app: &Router, id: &str) -> String {
+    let (_, list, _) = call(app, Method::GET, "/api/plugins", "").await;
+    let plugin = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|plugin| plugin["id"] == id)
+        .unwrap();
+    plugin["files"].as_str().unwrap().to_string()
 }
 
 async fn call(
@@ -328,17 +344,15 @@ async fn a_package_is_installed_served_replaced_and_removed() {
         (plugin["id"].as_str(), plugin["entry"].as_str()),
         (Some("pack"), Some("index.html"))
     );
+    let files = files_of(&app, "pack").await;
+    assert_eq!(plugin["files"], files.as_str());
+    let token = files.split('/').nth(5).unwrap();
+    assert_eq!(token.len(), 32, "{files}");
 
     // each file with its own type, in a sandbox that allows its own folder and no requests
     let host = [("host", "127.0.0.1:8081")];
-    let (status, body, headers) = call_with(
-        &app,
-        Method::GET,
-        "/api/plugins/pack/files/page.js",
-        "",
-        &host,
-    )
-    .await;
+    let (status, body, headers) =
+        call_with(&app, Method::GET, &format!("{files}page.js"), "", &host).await;
     assert_eq!((status, body.as_str()), (StatusCode::OK, Some("run()")));
     assert_eq!(
         headers[header::CONTENT_TYPE],
@@ -348,25 +362,35 @@ async fn a_package_is_installed_served_replaced_and_removed() {
     let policy = headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
     assert!(policy.starts_with("sandbox allow-scripts;"), "{policy}");
     assert!(
-        policy
-            .contains("script-src 'unsafe-inline' http://127.0.0.1:8081/api/plugins/pack/files/;"),
+        policy.contains(&format!(
+            "script-src 'unsafe-inline' http://127.0.0.1:8081{files};"
+        )),
         "{policy}"
     );
     assert!(policy.contains("connect-src 'none'"), "{policy}");
-    let (_, body, _) = call(
-        &app,
-        Method::GET,
-        "/api/plugins/pack/files/texts/de.json",
-        "",
-    )
-    .await;
+    assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+    let (_, body, _) = call(&app, Method::GET, &format!("{files}texts/de.json"), "").await;
     assert_eq!(body, json!({ "hello": "Hallo" }));
-    // the old route gives the entry
-    let (status, body, _) = call(&app, Method::GET, "/api/plugins/pack/page", "").await;
+    // the old route gives the entry, to bacnetio's own page only
+    let (status, body, headers) =
+        call_with(&app, Method::GET, "/api/plugins/pack/page", "", &[]).await;
     assert_eq!(
         (status, body.as_str()),
         (StatusCode::OK, Some("<script src=\"page.js\"></script>"))
     );
+    assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
+
+    // without the token, or with another, nothing; not even whether the plugin is there
+    for path in [
+        "/api/plugins/pack/files/page.js".to_string(),
+        "/api/plugins/pack/files/00000000000000000000000000000000/page.js".to_string(),
+        files.replace(token, &token[..31]) + "page.js",
+        "/api/plugins/other/files/0/page.js".to_string(),
+    ] {
+        let (status, body, _) = call(&app, Method::GET, &path, "").await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+        assert!(!body.to_string().contains(token));
+    }
 
     // nothing outside the folder, nothing that is not there
     for path in [
@@ -374,18 +398,15 @@ async fn a_package_is_installed_served_replaced_and_removed() {
         "texts%2F..%2F..%2Foff.json",
         "%2Fetc%2Fpasswd",
     ] {
-        let (status, _, _) = call(
-            &app,
-            Method::GET,
-            &format!("/api/plugins/pack/files/{path}"),
-            "",
-        )
-        .await;
+        let (status, body, _) = call(&app, Method::GET, &format!("{files}{path}"), "").await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
+        assert!(!body.to_string().contains(token));
     }
-    let (status, _, _) = call(&app, Method::GET, "/api/plugins/pack/files/gone.js", "").await;
+    let (status, body, _) = call(&app, Method::GET, &format!("{files}gone.js"), "").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (status, _, _) = call(&app, Method::GET, "/api/plugins/other/files/page.js", "").await;
+    assert!(!body.to_string().contains(token));
+    let other = files.replace("/pack/", "/other/");
+    let (status, _, _) = call(&app, Method::GET, &format!("{other}page.js"), "").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // switched off, its files are not served
@@ -396,8 +417,11 @@ async fn a_package_is_installed_served_replaced_and_removed() {
         r#"{"on":false}"#,
     )
     .await;
-    let (status, _, _) = call(&app, Method::GET, "/api/plugins/pack/files/page.js", "").await;
+    let (status, _, _) = call(&app, Method::GET, &format!("{files}page.js"), "").await;
     assert_eq!(status, StatusCode::CONFLICT);
+    // without the token, off looks like anything else not there
+    let (status, _, _) = call(&app, Method::GET, "/api/plugins/pack/files/x/page.js", "").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
     call(
         &app,
         Method::POST,
@@ -425,7 +449,7 @@ async fn a_package_is_installed_served_replaced_and_removed() {
     let broken = package_with("evil.exe", b"MZ");
     let (status, _, _) = call(&app, Method::POST, "/api/plugins?replace=true", broken).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    let (status, _, _) = call(&app, Method::GET, "/api/plugins/pack/files/page.js", "").await;
+    let (status, _, _) = call(&app, Method::GET, &format!("{files}page.js"), "").await;
     assert_eq!(status, StatusCode::OK);
     let (status, body, _) = call(&app, Method::POST, "/api/plugins?replace=true", newer).await;
     assert_eq!(
@@ -433,7 +457,7 @@ async fn a_package_is_installed_served_replaced_and_removed() {
         (StatusCode::OK, Some("2.1.0"))
     );
     // the new package replaces the folder whole: the old script is gone
-    let (status, _, _) = call(&app, Method::GET, "/api/plugins/pack/files/page.js", "").await;
+    let (status, _, _) = call(&app, Method::GET, &format!("{files}page.js"), "").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let folder = dir.join("plugins");
     let names: Vec<String> = std::fs::read_dir(&folder)
@@ -489,7 +513,304 @@ async fn an_old_installed_plugin_moves_into_its_folder() {
         r#"{"on":true}"#,
     )
     .await;
-    let (status, body, _) = call(&app, Method::GET, "/api/plugins/test/files/index.html", "").await;
+    let files = files_of(&app, "test").await;
+    let (status, body, _) = call(&app, Method::GET, &format!("{files}index.html"), "").await;
     assert_eq!(status, StatusCode::OK);
     assert!(body.as_str().unwrap().contains("hello"));
+}
+
+/// More that a package must not be: names Windows would take for one, an entry that is no page,
+/// a description that is no text, and a ZIP that lies about how large its file unpacks.
+#[tokio::test]
+async fn a_package_that_cannot_be_kept_everywhere_is_refused() {
+    let dir = data_dir("names");
+    let app = app_in(&dir);
+    let refused = |bytes: Vec<u8>| {
+        let app = app.clone();
+        async move {
+            let (status, body, _) = call(&app, Method::POST, "/api/plugins", bytes).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+            body["error"].as_str().unwrap().to_string()
+        }
+    };
+    assert_eq!(
+        refused(package_with("INDEX.html", b"<p>big</p>")).await,
+        "the package holds a name twice: INDEX.html"
+    );
+    // a file and a folder of the same name
+    assert_eq!(
+        refused(package(&[
+            ("manifest.json", MANIFEST.as_bytes()),
+            ("index.html", b""),
+            ("a.js", b""),
+            ("a.js/b.js", b""),
+        ]))
+        .await,
+        "the package holds a name twice: a.js/b.js"
+    );
+    let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    for (name, content) in [
+        ("manifest.json", MANIFEST),
+        ("index.html", ""),
+        ("a.js", ""),
+    ] {
+        writer.start_file(name, options).unwrap();
+        writer.write_all(content.as_bytes()).unwrap();
+    }
+    writer.add_directory("A.js/", options).unwrap();
+    assert_eq!(
+        refused(writer.finish().unwrap().into_inner()).await,
+        "the package holds a name twice: A.js"
+    );
+    assert_eq!(
+        refused(package_with("nul.js", b"")).await,
+        "the package holds a name Windows keeps for devices: nul.js"
+    );
+    assert_eq!(
+        refused(package(&[
+            (
+                "manifest.json",
+                br#"{"id":"pack","name":"n","version":"1","api":1,"entry":"page.js"}"#
+            ),
+            ("page.js", b"run()"),
+        ]))
+        .await,
+        "the plugin's entry page.js must be an .html page"
+    );
+    assert_eq!(
+        refused(package(&[
+            ("manifest.json", &[0xff, 0xfe, b'{', b'}']),
+            ("index.html", b""),
+        ]))
+        .await,
+        "the plugin's description cannot be read: not UTF-8"
+    );
+
+    // a ZIP bomb: the headers say 100 bytes, the file unpacks to 33 MB; reading stops at the
+    // size claimed, and the count of what came out stops it at 32 MB should a reader not
+    let error = refused(understated_package()).await;
+    assert!(
+        error.starts_with("the package cannot be read: big.txt: File is larger than its declared"),
+        "{error}"
+    );
+    let names: Vec<_> = std::fs::read_dir(dir.join("plugins"))
+        .map(|entries| entries.flatten().map(|entry| entry.file_name()).collect())
+        .unwrap_or_default();
+    assert!(names.is_empty(), "{names:?}");
+}
+
+/// A package whose big file claims, in both its headers, to be 100 bytes unpacked.
+fn understated_package() -> Vec<u8> {
+    let mut bytes = package_with("big.txt", &vec![0u8; 33 * 1024 * 1024]);
+    let claim = 100u32.to_le_bytes();
+    let name = b"big.txt";
+    // the local header (size at 22, name at 30) and the central one (size at 24, name at 46)
+    for (signature, size_at, name_at) in [(b"PK\x03\x04", 22, 30), (b"PK\x01\x02", 24, 46)] {
+        let start = (0..bytes.len() - name_at - name.len())
+            .find(|&at| {
+                bytes[at..].starts_with(signature) && bytes[at + name_at..].starts_with(name)
+            })
+            .unwrap();
+        bytes[start + size_at..start + size_at + 4].copy_from_slice(&claim);
+    }
+    bytes
+}
+
+/// Two installs at once (a double click, two tabs) each finish whole: the plugin is one of them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn installs_at_the_same_time_do_not_mix() {
+    let dir = data_dir("race");
+    let app = app_in(&dir);
+    let version = |n: usize| {
+        package(&[
+            (
+                "manifest.json",
+                MANIFEST.replace("2.0.0", &format!("2.0.{n}")).as_bytes(),
+            ),
+            ("index.html", format!("<p>{n}</p>").as_bytes()),
+            ("data/a.json", b"{}"),
+            ("data/b.json", b"{}"),
+            ("data/c.json", b"{}"),
+        ])
+    };
+    let installs: Vec<_> = (0..32)
+        .map(|n| {
+            let app = app.clone();
+            let body = version(n);
+            tokio::spawn(async move {
+                call(&app, Method::POST, "/api/plugins?replace=true", body)
+                    .await
+                    .0
+            })
+        })
+        .collect();
+    for install in installs {
+        assert_eq!(install.await.unwrap(), StatusCode::OK);
+    }
+    let folder = dir.join("plugins");
+    let manifest: Value =
+        serde_json::from_slice(&std::fs::read(folder.join("pack/manifest.json")).unwrap()).unwrap();
+    let n = manifest["version"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("2.0.")
+        .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(folder.join("pack/index.html")).unwrap(),
+        format!("<p>{n}</p>")
+    );
+    let names: Vec<String> = std::fs::read_dir(&folder)
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.file_name().into_string().unwrap())
+        .collect();
+    assert!(names.iter().all(|name| !name.starts_with('.')), "{names:?}");
+}
+
+/// A crash in the middle of an install is set right at the next start: the folder moved aside
+/// comes back, what was half unpacked goes.
+#[tokio::test]
+async fn an_interrupted_install_is_set_right_at_the_start() {
+    let dir = data_dir("interrupted");
+    let folder = dir.join("plugins");
+    for (path, content) in [
+        (".pack.old/manifest.json", MANIFEST),
+        (".pack.old/index.html", "<p>old</p>"),
+        (".pack.new/index.html", "<p>half</p>"),
+        (
+            "test/manifest.json",
+            &PLUGIN_MANIFEST.replace("1.0.0", "2.0.0"),
+        ),
+        ("test/index.html", "<p>new</p>"),
+        (".test.old/index.html", "<p>replaced</p>"),
+    ] {
+        let path = folder.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, content).unwrap();
+    }
+    let app = app_in(&dir);
+    let (_, list, _) = call(&app, Method::GET, "/api/plugins", "").await;
+    let versions: Vec<_> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|plugin| {
+            (
+                plugin["id"].as_str().unwrap(),
+                plugin["version"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(versions, [("pack", "2.0.0"), ("test", "2.0.0")]);
+    assert_eq!(
+        std::fs::read_to_string(folder.join("pack/index.html")).unwrap(),
+        "<p>old</p>"
+    );
+    for gone in [".pack.old", ".pack.new", ".test.old"] {
+        assert!(!folder.join(gone).exists(), "{gone}");
+    }
+}
+
+/// Moving old plugins: one already in its folder is not overwritten, one that cannot be read does
+/// not stop the others, and a second start changes nothing.
+#[tokio::test]
+async fn old_plugins_move_once_and_each_on_its_own() {
+    let dir = data_dir("old-many");
+    let folder = dir.join("plugins");
+    std::fs::create_dir_all(folder.join("test")).unwrap();
+    std::fs::write(
+        folder.join("test/manifest.json"),
+        PLUGIN_MANIFEST.replace("1.0.0", "3.0.0"),
+    )
+    .unwrap();
+    std::fs::write(folder.join("test/index.html"), "<p>newer</p>").unwrap();
+    std::fs::write(folder.join("test.bacnetio-plugin.html"), PLUGIN).unwrap();
+    // cannot be read as a file
+    std::fs::create_dir_all(folder.join("broken.bacnetio-plugin.html")).unwrap();
+    let other = PLUGIN.replace("\"test\"", "\"other\"");
+    std::fs::write(folder.join("other.bacnetio-plugin.html"), &other).unwrap();
+
+    for _ in 0..2 {
+        let app = app_in(&dir);
+        let (_, list, _) = call(&app, Method::GET, "/api/plugins", "").await;
+        let versions: Vec<_> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|plugin| {
+                (
+                    plugin["id"].as_str().unwrap(),
+                    plugin["version"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(versions, [("other", "1.0.0"), ("test", "3.0.0")]);
+        assert_eq!(
+            std::fs::read_to_string(folder.join("test/index.html")).unwrap(),
+            "<p>newer</p>"
+        );
+        assert_eq!(
+            std::fs::read_to_string(folder.join("other/index.html")).unwrap(),
+            other
+        );
+        assert!(!folder.join("test.bacnetio-plugin.html").exists());
+        assert!(!folder.join("other.bacnetio-plugin.html").exists());
+        assert!(folder.join("broken.bacnetio-plugin.html").exists());
+    }
+}
+
+/// A plugin's frame has an opaque origin and sends `Origin: null`. It may read its files with the
+/// token, nothing without, and nothing else of the API: a page elsewhere can frame the same way.
+#[tokio::test]
+async fn an_opaque_origin_reads_plugin_files_only_with_the_token() {
+    let dir = data_dir("origin");
+    let mut state = AppState::with_data_dir(dir.clone()).unwrap();
+    state.web_address = Some(([127, 0, 0, 1], 8081).into());
+    let app = server::router(Arc::new(state));
+    let own = [("host", "127.0.0.1:8081")];
+    let opaque = [("host", "127.0.0.1:8081"), ("origin", "null")];
+    let (status, _, _) = call_with(
+        &app,
+        Method::POST,
+        "/api/plugins",
+        package_with("page.js", b"run()"),
+        &own,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, list, _) = call_with(&app, Method::GET, "/api/plugins", "", &own).await;
+    let files = list[0]["files"].as_str().unwrap();
+
+    let (status, body, headers) =
+        call_with(&app, Method::GET, &format!("{files}page.js"), "", &opaque).await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, Some("run()")));
+    assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+
+    let token = files.split('/').nth(5).unwrap();
+    for path in [
+        "/api/plugins/pack/files/page.js".to_string(),
+        "/api/plugins/pack/files/00000000000000000000000000000000/page.js".to_string(),
+        files.replace(token, &token.to_uppercase()) + "page.js",
+        "/api/plugins/pack/page".to_string(),
+        "/api/plugins/pack/store".to_string(),
+        "/api/plugins".to_string(),
+        "/api/info".to_string(),
+    ] {
+        let (status, body, headers) = call_with(&app, Method::GET, &path, "", &opaque).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path}");
+        assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
+        assert!(!body.to_string().contains(token));
+    }
+    for path in [
+        "/api/plugins",
+        "/api/plugins/pack/switch",
+        "/api/plugins/pack/remove",
+        "/api/plugins/pack/store",
+        &format!("{files}page.js"),
+    ] {
+        let (status, _, _) = call_with(&app, Method::POST, path, "{}", &opaque).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path}");
+    }
+    assert!(dir.join("plugins/pack/page.js").exists());
 }

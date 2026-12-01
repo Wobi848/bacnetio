@@ -889,8 +889,9 @@ data folder, each in its own folder `plugins/<id>/` with its `manifest.json`, it
 folder`. Plugins kept by an earlier version as `plugins/<id>.bacnetio-plugin.html` move into their
 folder at the start, with their store and on/off state.
 
-- `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "entry": "index.html", "on": true }]`,
-  by name.
+- `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "entry": "index.html", "on": true, "files": "/api/plugins/check/files/<token>/" }]`,
+  by name. `files` is where the plugin's files are served; its token is new at each start and only
+  given here, to bacnetio's own page.
 - `POST /api/plugins` with the plugin file as the body, up to 8 MB: a package (a ZIP, told by its
   first bytes) or a single page. Checked whole before anything is kept (docs/plugins.md lists the
   checks), then unpacked beside the plugin's folder and put in its place in one step; installed and
@@ -902,15 +903,19 @@ folder at the start, with their store and on/off state.
   `POST /api/plugins?replace=true` replaces it; a refused package leaves the old one as it was.
 - `POST /api/plugins/{id}/switch` `{ "on": false }`: switch off or on.
 - `POST /api/plugins/{id}/remove`: remove the plugin's folder and its store.
-- `GET /api/plugins/{id}/files/{path}`: a file of the plugin's package, such as
-  `/api/plugins/check/files/texts/de.json`, by its type (`text/javascript`, `image/svg+xml`, …),
+- `GET /api/plugins/{id}/files/{token}/{path}`: a file of the plugin's package, such as
+  `/api/plugins/check/files/<token>/texts/de.json`, by its type (`text/javascript`, `image/svg+xml`, …),
   with `X-Content-Type-Options: nosniff`, `Access-Control-Allow-Origin: *` (fonts and module
   scripts from the frame's opaque origin) and the policy `sandbox allow-scripts; default-src
-  'none'; script-src 'unsafe-inline' http://<host>/api/plugins/<id>/files/; …; connect-src
-  'none'`: the page runs its own scripts, styles, pictures and fonts and reaches nothing. Only
-  this route takes `Origin: null`, the sandbox's origin. `400` for a path out of the folder,
-  `404` for a file that is not there or of another type, `409` while the plugin is switched off.
-- `GET /api/plugins/{id}/page`: the plugin's entry page, as `files/` serves it.
+  'none'; script-src 'unsafe-inline' http://<host>/api/plugins/<id>/files/<token>/; …;
+  connect-src 'none'`: the page runs its own scripts, styles, pictures and fonts and reaches
+  nothing. Only this route takes `Origin: null`, the sandbox's origin, and only with the token: a
+  page elsewhere can frame bacnetio's address too, but cannot guess it. `404` without the valid
+  token, whatever else (not even whether the plugin is there or on); with it, `400` for a path out
+  of the folder, `404` for a file that is not there or of another type, `409` while the plugin is
+  switched off.
+- `GET /api/plugins/{id}/page`: the plugin's entry page, as `files/` serves it, to bacnetio's own
+  page only (no `Access-Control-Allow-Origin`).
 - `GET /api/plugins/{id}/store` and `POST` with JSON (up to 1 MB): the plugin's own store,
   `null` until it saved something.
 

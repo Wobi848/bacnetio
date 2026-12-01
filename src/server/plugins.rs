@@ -1,6 +1,6 @@
 //! Installed plugins (docs/concept-plugins.md, docs/concept-plugin-package.md): kept as one folder
-//! each in the data folder under `plugins/<id>/`, listed, switched on and off, removed, and their
-//! files served to a sandboxed frame.
+//! each in the data folder under `plugins/<id>/` (plugin_folder.rs), listed, switched on and off,
+//! removed, and their files served to a sandboxed frame.
 
 use std::fs;
 use std::io;
@@ -15,13 +15,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::ApiError;
+use super::plugin_folder::{self, FOLDER, remove_if_there};
 use super::session::Shared;
 use crate::plugin::{MOST_PLUGIN_BYTES, Manifest};
-use crate::plugin_package::{self, MANIFEST_FILE, Package};
+use crate::plugin_package::{self, MANIFEST_FILE};
 
-const FOLDER: &str = "plugins";
-/// How plugins were kept before packages: one page beside the stores.
-const OLD_PAGE_SUFFIX: &str = ".bacnetio-plugin.html";
 const STORE_SUFFIX: &str = ".store.json";
 /// The ids switched off; a plugin not named here is on.
 const OFF_FILE: &str = "off.json";
@@ -33,6 +31,51 @@ pub struct PluginView {
     #[serde(flatten)]
     manifest: Manifest,
     on: bool,
+    /// Where its files are served, with the token: only bacnetio's own page learns it.
+    files: String,
+}
+
+impl PluginView {
+    fn new(state: &Shared, manifest: Manifest, on: bool) -> Self {
+        let files = state.plugin_files.path_of(&manifest.id);
+        PluginView {
+            manifest,
+            on,
+            files,
+        }
+    }
+}
+
+/// A secret in the address of every plugin file, made new at each start. Files are served to the
+/// plugin's frame, whose origin is opaque, so a page elsewhere could frame this address too and
+/// read them; it cannot guess the token. bacnetio's own page gets it with the list of plugins.
+pub struct FilesToken(String);
+
+impl Default for FilesToken {
+    fn default() -> Self {
+        let mut bytes = [0u8; 16];
+        // without the system's randomness no address can be kept secret: no safe way to go on
+        getrandom::fill(&mut bytes).expect("the system gives no random numbers");
+        FilesToken(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    }
+}
+
+impl FilesToken {
+    /// Compared in full whatever differs first, so the time taken tells nothing about it.
+    pub fn is(&self, other: &str) -> bool {
+        self.0.len() == other.len()
+            && self
+                .0
+                .bytes()
+                .zip(other.bytes())
+                .fold(0, |differ, (a, b)| differ | (a ^ b))
+                == 0
+    }
+
+    /// The folder a plugin's files are served from; its frame and policy name it.
+    pub fn path_of(&self, id: &str) -> String {
+        format!("/api/plugins/{id}/files/{}/", self.0)
+    }
 }
 
 #[derive(Deserialize)]
@@ -101,77 +144,6 @@ fn replace(path: &Path, text: &str) -> io::Result<()> {
     fs::rename(temporary, path)
 }
 
-fn remove_if_there(path: &Path) -> io::Result<()> {
-    let removed = if path.is_dir() {
-        fs::remove_dir_all(path)
-    } else {
-        fs::remove_file(path)
-    };
-    match removed {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
-    }
-}
-
-/// Unpacked beside the plugin's folder and put in its place in one step, so an update that fails
-/// leaves the old plugin working. Folders starting with a dot are no plugin (an id cannot).
-fn keep(dir: &Path, package: &Package) -> io::Result<()> {
-    let id = &package.manifest.id;
-    let unpacking = dir.join(format!(".{id}.new"));
-    remove_if_there(&unpacking)?;
-    if let Err(error) = unpack(&unpacking, package) {
-        // what is half unpacked goes; if that fails too, the next install clears it
-        let _ = fs::remove_dir_all(&unpacking);
-        return Err(error);
-    }
-    let target = dir.join(id);
-    if !target.exists() {
-        return fs::rename(&unpacking, &target);
-    }
-    let old = dir.join(format!(".{id}.old"));
-    remove_if_there(&old)?;
-    fs::rename(&target, &old)?;
-    if let Err(error) = fs::rename(&unpacking, &target) {
-        fs::rename(&old, &target)?;
-        return Err(error);
-    }
-    fs::remove_dir_all(old)
-}
-
-fn unpack(folder: &Path, package: &Package) -> io::Result<()> {
-    fs::create_dir_all(folder)?;
-    for (name, content) in &package.files {
-        // the names were checked: relative, inside, forward slashes only
-        let path = folder.join(name);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(path, content)?;
-    }
-    Ok(())
-}
-
-/// Plugins kept as one page by earlier versions (`plugins/<id>.bacnetio-plugin.html`) move into
-/// their own folder once; their store and on/off state stay, kept by the same id.
-pub fn move_old_plugins(data_dir: &Path) -> io::Result<()> {
-    let dir = data_dir.join(FOLDER);
-    let Ok(files) = fs::read_dir(&dir) else {
-        return Ok(());
-    };
-    for path in files.flatten().map(|file| file.path()) {
-        if !path.to_string_lossy().ends_with(OLD_PAGE_SUFFIX) {
-            continue;
-        }
-        // a page that is no plugin was never listed; it stays where it is
-        let Ok(package) = plugin_package::read(&fs::read(&path)?) else {
-            continue;
-        };
-        keep(&dir, &package)?;
-        fs::remove_file(path)?;
-    }
-    Ok(())
-}
-
 fn io_error(error: io::Error) -> ApiError {
     ApiError::internal(format!("cannot keep the plugin: {error}"))
 }
@@ -186,9 +158,9 @@ pub async fn list(State(state): State<Shared>) -> Result<Json<Vec<PluginView>>, 
         .flatten()
         .filter_map(|entry| entry.file_name().into_string().ok())
         .filter_map(|id| installed(&dir, &id).ok())
-        .map(|manifest| PluginView {
-            on: !off.contains(&manifest.id),
-            manifest,
+        .map(|manifest| {
+            let on = !off.contains(&manifest.id);
+            PluginView::new(&state, manifest, on)
         })
         .collect();
     plugins.sort_by(|a, b| a.manifest.name.cmp(&b.manifest.name));
@@ -208,6 +180,7 @@ pub async fn install(
     let package = plugin_package::read(&bytes).map_err(ApiError::bad_request)?;
     let dir = folder(&state)?;
     let manifest = package.manifest.clone();
+    let _writing = crate::locked(&state.plugin_writes);
     if !query.replace
         && let Ok(old) = installed(&dir, &manifest.id)
     {
@@ -216,9 +189,9 @@ pub async fn install(
         return Ok((StatusCode::CONFLICT, Json(body)).into_response());
     }
     fs::create_dir_all(&dir).map_err(io_error)?;
-    keep(&dir, &package).map_err(io_error)?;
+    plugin_folder::keep(&dir, &package).map_err(io_error)?;
     set_off(&dir, &manifest.id, false).map_err(io_error)?;
-    Ok(Json(PluginView { manifest, on: true }).into_response())
+    Ok(Json(PluginView::new(&state, manifest, true)).into_response())
 }
 
 pub async fn switch(
@@ -227,12 +200,10 @@ pub async fn switch(
     Json(request): Json<Switch>,
 ) -> Result<Json<PluginView>, ApiError> {
     let dir = folder(&state)?;
+    let _writing = crate::locked(&state.plugin_writes);
     let manifest = installed(&dir, &id)?;
     set_off(&dir, &id, !request.on).map_err(io_error)?;
-    Ok(Json(PluginView {
-        manifest,
-        on: request.on,
-    }))
+    Ok(Json(PluginView::new(&state, manifest, request.on)))
 }
 
 /// The plugin's folder and its store go; nothing else of bacnetio's data is touched.
@@ -241,14 +212,16 @@ pub async fn remove(
     UrlPath(id): UrlPath<String>,
 ) -> Result<Json<Value>, ApiError> {
     let dir = folder(&state)?;
+    let _writing = crate::locked(&state.plugin_writes);
     installed(&dir, &id)?;
-    fs::remove_dir_all(dir.join(&id)).map_err(io_error)?;
+    plugin_folder::remove(&dir, &id).map_err(io_error)?;
     remove_if_there(&dir.join(format!("{id}{STORE_SUFFIX}"))).map_err(io_error)?;
     set_off(&dir, &id, false).map_err(io_error)?;
     Ok(Json(Value::Null))
 }
 
-/// The plugin's entry page, as before packages; the frame now opens it under `files/`.
+/// The plugin's entry page, as before packages; the frame now opens it under `files/`. Only
+/// bacnetio's own page may read it (guard.rs), so it is not offered to other origins.
 pub async fn page(
     State(state): State<Shared>,
     UrlPath(id): UrlPath<String>,
@@ -256,54 +229,69 @@ pub async fn page(
 ) -> Result<Response, ApiError> {
     let dir = folder(&state)?;
     let manifest = running(&dir, &id)?;
-    serve(&dir, &id, &manifest.entry, &headers)
+    let policy = policy(&state, &id, own_host(&headers));
+    Ok(serve(&dir, &id, &manifest.entry, policy)?.into_response())
 }
 
-/// A file of a plugin's package, only while it is on, only from inside its folder.
+/// A file of a plugin's package, only with the token, only while the plugin is on, only from
+/// inside its folder. Without the token nothing is said, not even whether the plugin is there.
 pub async fn file(
     State(state): State<Shared>,
-    UrlPath((id, path)): UrlPath<(String, String)>,
+    UrlPath((id, token, path)): UrlPath<(String, String, String)>,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
+    if !state.plugin_files.is(&token) {
+        return Err(ApiError::not_found("no such plugin file"));
+    }
     let dir = folder(&state)?;
     running(&dir, &id)?;
-    plugin_package::check_path(&path).map_err(ApiError::bad_request)?;
-    serve(&dir, &id, &path, &headers)
+    let policy = policy(&state, &id, own_host(&headers));
+    let served = serve(&dir, &id, &path, policy)?;
+    // fonts and module scripts are fetched with CORS from the frame's opaque origin
+    Ok(([(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")], served).into_response())
 }
 
-fn serve(dir: &Path, id: &str, path: &str, headers: &HeaderMap) -> Result<Response, ApiError> {
+fn serve(
+    dir: &Path,
+    id: &str,
+    path: &str,
+    policy: String,
+) -> Result<impl IntoResponse + use<>, ApiError> {
+    // also the entry a manifest on disk names: whatever changed it, nothing outside the folder
+    plugin_package::check_path(path).map_err(ApiError::bad_request)?;
     let missing = || ApiError::not_found(format!("plugin {id} has no file {path}"));
     let content_type = plugin_package::content_type(path).ok_or_else(missing)?;
     let content = fs::read(dir.join(id).join(path)).map_err(|_| missing())?;
-    let host = headers
-        .get(header::HOST)
-        .and_then(|value| value.to_str().ok());
     Ok((
         [
             (header::CONTENT_TYPE, content_type.to_string()),
-            (header::CONTENT_SECURITY_POLICY, policy(id, host)),
+            (header::CONTENT_SECURITY_POLICY, policy),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
-            // fonts and module scripts are fetched with CORS from the frame's opaque origin
-            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*".to_string()),
         ],
         content,
-    )
-        .into_response())
+    ))
 }
 
-/// The page may run its own scripts, styles, pictures and fonts, inline or from its own folder,
-/// and nothing else: no requests, no access to bacnetio's page or storage (an opaque origin), no
-/// popups, no navigation of bacnetio. The frame's origin is opaque, so `'self'` would match
-/// nothing: its folder is named with the address the page was asked at.
-fn policy(id: &str, host: Option<&str>) -> String {
-    let own = host
+/// The address the page was asked at, if it is one a policy can name.
+fn own_host(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get(header::HOST)
+        .and_then(|value| value.to_str().ok())
         .filter(|host| {
             !host.is_empty()
                 && host
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c))
         })
-        .map(|host| format!(" http://{host}/api/plugins/{id}/files/"))
+}
+
+/// The page may run its own scripts, styles, pictures and fonts, inline or from its own folder,
+/// and nothing else: no requests, no access to bacnetio's page or storage (an opaque origin), no
+/// popups, no navigation of bacnetio. The frame's origin is opaque, so `'self'` would match
+/// nothing: its folder is named with the address the page was asked at.
+fn policy(state: &Shared, id: &str, host: Option<&str>) -> String {
+    let own = host
+        .map(|host| format!(" http://{host}{}", state.plugin_files.path_of(id)))
         .unwrap_or_default();
     format!(
         "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'{own}; \
@@ -331,6 +319,7 @@ pub async fn save_store(
     Json(data): Json<Value>,
 ) -> Result<Json<Value>, ApiError> {
     let dir = folder(&state)?;
+    let _writing = crate::locked(&state.plugin_writes);
     installed(&dir, &id)?;
     let text = serde_json::to_string(&data).map_err(ApiError::internal)?;
     replace(&dir.join(format!("{id}{STORE_SUFFIX}")), &text).map_err(io_error)?;
