@@ -110,12 +110,27 @@ jobs:
           java-version: 17
       - name: NDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
-      - run: ./gradlew assembleDebug
+      # signed with the fixed key from the secrets, so an update installs over the last release;
+      # without the secrets (a fork) a debug APK as before
+      - name: APK
         working-directory: android
-      - name: Package
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          BACNETIO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BACNETIO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          mkdir dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/bacnetio-android.apk
+          mkdir -p ../dist
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export BACNETIO_KEYSTORE="$RUNNER_TEMP/bacnetio.jks"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$BACNETIO_KEYSTORE"
+            ./gradlew assembleRelease
+            rm -f "$BACNETIO_KEYSTORE"
+            cp app/build/outputs/apk/release/app-release.apk ../dist/bacnetio-android.apk
+          else
+            echo "::warning::no signing key: a debug APK, which does not install over a release"
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../dist/bacnetio-android.apk
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: bacnetio-android

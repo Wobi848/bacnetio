@@ -32,7 +32,9 @@ of bacnet-transport for Android, so the repo and `Cargo.lock` stay untouched), t
 cd android && ANDROID_HOME=/usr/lib/android-sdk ./gradlew assembleDebug
 ```
 
-The APK is under `android/app/build/outputs/apk/debug/`. Signing keys never enter the repo.
+The APK is under `android/app/build/outputs/apk/debug/`; it is signed with a debug key and does not
+install over a release APK (uninstall first). Releases are signed in CI with the fixed key
+(`android/README.md`). Signing keys never enter the repo.
 
 ## After a build
 
