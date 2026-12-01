@@ -894,7 +894,7 @@ one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods
   `isError: true` and the reason as text, and so are arguments that do not fit (a missing or
   unknown argument, a number out of the schema's range, a bad search setting), so that the AI can
   correct them. While AI access is off every call is refused so: *AI access is off; switch it on in
-  bacnetio under Settings → AI access.*.
+  bacnetio under Settings → AI access.*
   `initialize` and `tools/list` work while off.
 
 JSON-RPC errors: `-32700` the body is no JSON; `-32600` no single JSON-RPC 2.0 message (a batch

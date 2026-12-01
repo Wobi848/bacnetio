@@ -13,8 +13,9 @@ All notable changes for users of bacnetio.
   write, release, acknowledge, restart, set a clock or change communication, and its search goes on
   the connection bacnetio has, so it never registers with a BBMD. Long lists are cut and say so. Off
   by default; the switch is kept over restarts, and every call of the AI is listed for the session.
-  *Settings → AI access* has the switch (*Allow AI access*, in German *KI-Zugriff*), the connection
-  help with the command for Claude Code and the address, each with a *Copy* button, and *What the AI
+  *Settings → AI access* has the switch (*Allow AI access*; the card is *KI-Zugriff* in German), the
+  connection help with the command for Claude Code, the command `bacnetio mcp` and the address, each
+  with a *Copy* button, and *What the AI
   did* (time, tool, device). The status bar shows *AI access on* while it is on and *AI: reading
   <device> …* while a call runs. A help guide explains it in all five languages. The switch is also
   `POST /api/ai-access`.

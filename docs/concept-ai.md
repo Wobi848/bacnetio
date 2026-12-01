@@ -41,8 +41,9 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
 │ [ Allow AI access ]                                       │
 │                                                           │
 │ Connect your AI program:                                  │
-│  Claude Code:  claude mcp add bacnetio -- bacnetio mcp    │
-│  Others:       command  bacnetio mcp          [Copy]      │
+│  Claude Code: claude mcp add bacnetio -- bacnetio mcp [Copy]│
+│  Others:      bacnetio mcp                         [Copy] │
+│  Over HTTP:   http://127.0.0.1:8081/mcp            [Copy] │
 └───────────────────────────────────────────────────────────┘
 ```
 
@@ -123,7 +124,7 @@ changes. `CHANGELOG.md`: Added, *AI access*. `docs/api.md`: the
 3. [x] *Settings → AI access*: switch, connection help, status bar, what the AI did. Browser test `ui/59-ai-access`.
 4. [ ] `bacnetio mcp`: stdio forwarded to the running bacnetio, started without a window if needed.
 5. [ ] A hand test with Claude Code against the simulators; README and manual. The manual has a
-   section *AI access* since step 2; the README comes with this step.
+   section *AI access* since step 2; the README line came with step 3.
 
 ## Open for the decision
 
