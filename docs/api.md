@@ -868,11 +868,12 @@ but the file is the capture's state `{ "running": true, "frames": 1234, "overflo
 
 An AI program on this computer can read what bacnetio reads through the MCP endpoint `/mcp`
 (docs/concept-ai.md). It is off by default; the switch is kept in the data folder
-(`ai-access.json`) over restarts.
+(`ai-access.json`) over restarts. Until *Settings → AI access* is built (step 3 of the concept),
+`POST /api/ai-access` is the switch.
 
 - `GET /api/ai-access`: `{ "on": false, "reading": null, "calls": [] }`. `reading` is the tool call
-  under way (the latest if several are), `{ "time", "tool", "device" }`, or `null`; the page polls it
-  to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, the last
+  under way (the latest if several are), `{ "time", "tool", "device" }`, or `null`; the settings page and
+  the status bar of step 3 will poll it to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, the last
   500: `time` (seconds since 1970, UTC), `tool`, `device` (`null` for a call about no device).
 - `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. `500` when the
   data folder cannot be written.
@@ -882,7 +883,8 @@ behind the same `Host`/`Origin` guard as `/api/`. Each request is one JSON-RPC m
 one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods:
 
 - `initialize`: `{ "protocolVersion", "capabilities": { "tools": {} }, "serverInfo": { "name":
-  "bacnetio", "version" } }`. `protocolVersion` is the one the client asks for when bacnetio speaks it
+  "bacnetio", "version" }, "instructions" }`, `instructions` a sentence for the AI that every tool
+  only reads. `protocolVersion` is the one the client asks for when bacnetio speaks it
   (`2025-06-18`, `2025-03-26`, `2024-11-05`), else `2025-06-18`.
 - `notifications/initialized` and every other notification: `202` without a body.
 - `ping`: `{}`.
@@ -890,13 +892,20 @@ one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods
   `annotations: { "readOnlyHint": true }`.
 - `tools/call` `{ "name", "arguments" }`: `{ "content": [{ "type": "text", "text": "…" }], "isError":
   false }`, the text compact JSON in English. A refusal by bacnetio or the device is a result with
-  `isError: true` and the reason as text. While AI access is off every call is refused so: *AI access
-  is off; switch it on in bacnetio under Settings → AI access.* `initialize` and `tools/list` work
-  while off.
+  `isError: true` and the reason as text, and so are arguments that do not fit (a missing or
+  unknown argument, a number out of the schema's range, a bad search setting), so that the AI can
+  correct them. While AI access is off every call is refused so: *AI access is off; switch it on in
+  bacnetio under Settings → AI access.* (until that page is built, with `POST /api/ai-access`).
+  `initialize` and `tools/list` work while off.
 
-JSON-RPC errors: `-32700` the body is no JSON, `-32600` no JSON-RPC 2.0 message, `-32601` no such
-method, `-32602` no such tool or arguments that do not fit (a device ID out of range, a missing
-argument, a bad search setting).
+JSON-RPC errors: `-32700` the body is no JSON; `-32600` no single JSON-RPC 2.0 message (a batch
+array, an `id` that is not a string, number or `null`, an `id` without a `method`); `-32601` no such
+method; `-32602` no such tool, or `arguments` that is not an object.
+
+A list longer than an answer holds is cut, and the answer says so under `truncated`, by the list's
+key: `"truncated": { "devices": { "shown": 500, "total": 1234 } }`. Lists hold at most 500 items
+unless the table names another number; a property value of `object` at most 2000 characters, with
+its own `truncated` in characters.
 
 Every tool only reads; none writes, releases, acknowledges, restarts, sets a clock or changes
 communication. Each goes through the handler of the route named, so the same checks, limits and
@@ -904,17 +913,17 @@ queue apply.
 
 | Tool | Arguments | Answer | Through |
 |---|---|---|---|
-| `status` | none | version, `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `site`, `search` state, device count, devices being read, the object list run, held values | `/api/info`, `/api/scan` |
-| `search` | as `POST /api/scan`: `interface`, `port`, `bbmd`, `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan` |
+| `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
+| `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the connection bacnetio has: the adapter, port and BBMD of the open BACnet/IP connection (as the page last searched), the default adapter and port 47808 without a BBMD when none is open; refused on an MS/TP trunk or SC network. The AI cannot choose them, so it never registers bacnetio with a BBMD. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan` |
 | `devices` | none | `{ "search", "devices": [{ instance, address, network, mac, name, vendor, model, objects, object_list, no_answer, error }] }`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request | `GET /api/scan` |
-| `read_device` | `device` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes }`, at most 500 points with a `note` | `POST /api/devices/{d}/read` |
-| `object` | `device`, `type`, `instance` | every property: `[{ property, value, error }]` | `GET .../objects/{t}/{i}/properties` |
+| `read_device` | `device` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes }`, with a `note` when it still runs or points were cut | `POST` and `GET /api/devices/{d}/read` |
+| `object` | `device`, `type` (0 to 1023), `instance` | every property: `{ properties: [{ property, value, error }] }` | `GET .../objects/{t}/{i}/properties` |
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
-| `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service; at most 500), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
-| `alarms` | `device` | `[{ object, type, instance, name, state, unacknowledged }]` | `GET /api/devices/{d}/alarms` |
+| `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
+| `alarms` | `device` | `{ device, alarms: [{ object, type, instance, name, state, unacknowledged }] }` | `GET /api/devices/{d}/alarms` |
 | `request_log` | `device` | `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, the last 200 | `GET /api/devices/{d}/read` |
 | `read_property` | `device`, `type`, `instance`, `property`, `array_index` | as `POST /api/devices/{d}/read-property` | `POST /api/devices/{d}/read-property` |
-| `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ records, records_read, gaps, truncated }`, the latest `count` records | `GET .../objects/20/{i}/trend` |
+| `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ columns, records, records_read, gaps, truncated }`, the latest `count` records; `truncated` here is the trend route's own: more than 20 000 records, the rest not read | `GET .../objects/20/{i}/trend` |
 | `held` | none | `{ held, log }`: the values held as `/api/held`, the last 100 entries of `/api/log` | `/api/held`, `/api/log` |
 
 ## Excel files
