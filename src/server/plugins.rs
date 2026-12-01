@@ -138,7 +138,7 @@ fn set_off(dir: &Path, id: &str, off: bool) -> io::Result<()> {
 }
 
 /// Written beside and renamed, so a crash never leaves half a file.
-fn replace(path: &Path, text: &str) -> io::Result<()> {
+pub(super) fn replace(path: &Path, text: &str) -> io::Result<()> {
     let temporary = path.with_extension("tmp");
     fs::write(&temporary, text)?;
     fs::rename(temporary, path)

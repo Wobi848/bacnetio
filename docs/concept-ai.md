@@ -1,6 +1,6 @@
 # Concept: an AI that reads the plant with bacnetio
 
-Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum.
+Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum. Steps 1 and 2 built (the endpoint `/mcp` with every tool, the switch and the list of calls under `/api/ai-access`, docs/api.md); steps 3 to 5 open.
 
 ## Why
 
@@ -48,7 +48,8 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
 
 - Off: the MCP endpoint refuses every call and says how to switch it on.
 - On: the switch stays on over restarts; the status bar shows **AI access on**.
-- While the AI reads, the status bar says so (*AI: reading AHU-01 …*), as for a search.
+- While the AI reads, the status bar says so (*AI: reading AHU-01 …*), as for a search; it reads
+  `reading` from `GET /api/ai-access`.
 
 ### How the AI program connects
 
@@ -63,17 +64,17 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
 
 | Tool | What it gives | Through |
 |---|---|---|
-| `status` | bacnetio's version, the connection (IP, MS/TP, SC), the open site, what is running | `/api/info` |
-| `search` | starts a search with the given settings (subnet, networks, ID range …) and returns the devices and notes | `/api/scan` |
+| `status` | bacnetio's version, the connection (IP, MS/TP, SC), the open site, what is running | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
+| `search` | starts a search with the given settings (subnet, address, networks, ID range, object lists) on the connection bacnetio has, and returns the devices and notes; no adapter, port or BBMD of its own, so it never registers with a BBMD | `POST /api/scan` |
 | `devices` | the devices of the open site with address, vendor, model, object count, state | `/api/scan` |
-| `read_device` | reads one device; returns its points with value, unit, state, flags | `/api/devices/{d}/read`, `/points` |
-| `object` | every property of one object, as the details show it | `/api/devices/{d}/objects/{t}/{i}` |
-| `priorities` | who holds a commandable value: the set priorities, value and holder | `/api/devices/{d}/priorities` |
-| `problems` | faults, alarms, overrides, out of service, incomplete lists, devices that do not answer | the data of *Site problems* |
+| `read_device` | reads one device; returns its points with value, unit, state, flags | `POST` and `GET /api/devices/{d}/read` |
+| `object` | every property of one object, as the details show it | `GET /api/devices/{d}/objects/{t}/{i}/properties` |
+| `priorities` | who holds a commandable value: the set priorities, value and holder | `GET /api/devices/{d}/objects/{t}/{i}` |
+| `problems` | faults, alarms, overrides, out of service, incomplete lists, devices that do not answer | the data of *Site problems*: `GET /api/scan`, `/api/site/points`, `/api/held`, `/api/events` |
 | `alarms` | active alarms of a device | `/api/devices/{d}/alarms` |
-| `request_log` | the device's request log: requests, answers, refusals, times | the device data |
+| `request_log` | the device's request log: requests, answers, refusals, times | `GET /api/devices/{d}/read` |
 | `read_property` | one property of one object, with the answer time or the refusal | `/api/devices/{d}/read-property` |
-| `trend` | a trend log's records | the trend log read |
+| `trend` | a trend log's records | `GET /api/devices/{d}/objects/20/{i}/trend` |
 | `held` | values held by this bacnetio and the write log | `/api/held`, `/api/log` |
 
 Each tool goes through the same server function as the interface, so the same checks, limits and
@@ -108,17 +109,21 @@ bar chip, `bacnetio mcp`, `/mcp`. Each enters `docs/concept.md` 3.3 with its tes
 
 ## Compatibility
 
-New setting, off. No stored data changes. `CHANGELOG.md`: Added, *AI access*. `docs/api.md`: the
+New setting, off, kept in a new file `ai-access.json` in the data folder; no other stored data
+changes. `CHANGELOG.md`: Added, *AI access*. `docs/api.md`: the
 `/mcp` endpoint and its tools; `docs/manual.md`: a section *AI access*.
 
 ## Order of building
 
-1. MCP over HTTP at `/mcp` (the protocol's JSON-RPC: `initialize`, `tools/list`, `tools/call`), off
-   by default, with `status` and `devices`. A Rust test calls it as a client would.
-2. The other tools, each with a test against the simulators.
-3. *Settings → AI access*: switch, connection help, status bar, what the AI did. Browser test.
-4. `bacnetio mcp`: stdio forwarded to the running bacnetio, started without a window if needed.
-5. A hand test with Claude Code against the simulators; README and manual.
+1. [x] MCP over HTTP at `/mcp` (the protocol's JSON-RPC: `initialize`, `tools/list`, `tools/call`), off
+   by default, with `status` and `devices`. A Rust test calls it as a client would (`tests/mcp.rs`).
+2. [x] The other tools, each with a test against the simulators (`tests/mcp.rs`). The switch is
+   `POST /api/ai-access`; `GET /api/ai-access` gives the calls of the session and the one under way
+   (`reading`) for the settings page and the status bar chip of step 3.
+3. [ ] *Settings → AI access*: switch, connection help, status bar, what the AI did. Browser test.
+4. [ ] `bacnetio mcp`: stdio forwarded to the running bacnetio, started without a window if needed.
+5. [ ] A hand test with Claude Code against the simulators; README and manual. The manual has a
+   section *AI access* since step 2; the README comes with this step.
 
 ## Open for the decision
 

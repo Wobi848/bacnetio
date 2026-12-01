@@ -1,6 +1,7 @@
 //! The local web server: the user interface from `web/` and the JSON API it talks to
 //! (docs/api.md). Listens on 127.0.0.1 only, because the API can write to the plant.
 
+mod ai_access;
 mod capturing;
 mod commands;
 mod console;
@@ -12,6 +13,9 @@ mod guard;
 mod json;
 mod list_runs;
 mod logs;
+mod mcp;
+mod mcp_answers;
+mod mcp_tools;
 mod narrowing;
 mod object_lists;
 mod plugin_folder;
@@ -247,6 +251,11 @@ pub fn router(state: Shared) -> Router {
         .route("/api/capture/stop", post(capturing::stop))
         .route("/api/capture/clear", post(capturing::clear))
         .route("/api/capture.pcapng", get(capturing::file))
+        .route(
+            "/api/ai-access",
+            get(ai_access::state).post(ai_access::switch),
+        )
+        .route("/mcp", post(mcp::endpoint))
         .fallback(static_file)
         .layer(axum::middleware::from_fn_with_state(
             Arc::clone(&state),
