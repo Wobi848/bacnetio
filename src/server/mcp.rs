@@ -33,21 +33,29 @@ pub async fn endpoint(State(state): State<Shared>, body: Bytes) -> Response {
     let Ok(message) = serde_json::from_slice::<Value>(&body) else {
         return failure(Value::Null, PARSE_ERROR, "the body is not JSON");
     };
+    // a batch is an array: refused like any other message that is no single request
+    if !message.is_object() || message.get("jsonrpc") != Some(&json!("2.0")) {
+        return failure(Value::Null, INVALID_REQUEST, "not a JSON-RPC 2.0 message");
+    }
     let id = message.get("id").cloned();
-    if message.get("jsonrpc") != Some(&json!("2.0")) || !message.is_object() {
+    if id
+        .as_ref()
+        .is_some_and(|id| !(id.is_string() || id.is_number() || id.is_null()))
+    {
         return failure(
-            id.unwrap_or(Value::Null),
+            Value::Null,
             INVALID_REQUEST,
-            "not a JSON-RPC 2.0 message",
+            "the id is a string, a number or null",
         );
     }
-    let Some(method) = message.get("method").and_then(Value::as_str) else {
-        // an answer to a request of ours: bacnetio sends none, so there is nothing to take
-        return StatusCode::ACCEPTED.into_response();
-    };
-    // a notification (no id) gets no answer, whatever it says
-    let Some(id) = id else {
-        return StatusCode::ACCEPTED.into_response();
+    let method = message.get("method").and_then(Value::as_str);
+    let (Some(id), Some(method)) = (id, method) else {
+        // a notification (no id) gets no answer, whatever it says; bacnetio sends no requests, so
+        // a message with an id but no method is no answer to one of ours
+        return match message.get("id") {
+            None => StatusCode::ACCEPTED.into_response(),
+            Some(id) => failure(id.clone(), INVALID_REQUEST, "the method is missing"),
+        };
     };
     let params = message.get("params").cloned().unwrap_or(json!({}));
     match answer(&state, method, &params).await {
@@ -99,11 +107,11 @@ async fn call(state: &Shared, params: &Value) -> Result<Value, RpcError> {
     let _reading = state
         .ai
         .begin(name, arguments.get("device").and_then(as_u32));
-    match mcp_tools::call(state, tool, &arguments).await {
-        Ok(result) => Ok(tool_result(result.to_string(), false)),
-        Err(Failure::Refused(reason)) => Ok(tool_result(reason, true)),
-        Err(Failure::Arguments(reason)) => Err(invalid_params(reason)),
-    }
+    // arguments that do not fit come back as a result too (MCP 2025-06-18), so the AI corrects them
+    Ok(match mcp_tools::call(state, tool, &arguments).await {
+        Ok(result) => tool_result(result.to_string(), false),
+        Err(Failure(reason)) => tool_result(reason, true),
+    })
 }
 
 fn invalid_params(message: impl ToString) -> RpcError {

@@ -7,13 +7,12 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
 use bacnet_types::enums::ObjectType;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use super::mcp_answers::{self, keep, latest};
+use super::mcp_answers::{self, Keep, MOST_ITEMS, keep, put_capped};
 use super::session::{ScanStatus, Shared};
 use super::{ApiError, devices, list_runs, logs, reading, scanning, single_read, writing};
 use crate::address::Link;
@@ -29,6 +28,8 @@ const MOST_TREND_RECORDS: u32 = 1000;
 const MOST_REQUESTS: usize = 200;
 /// Entries of the write log a call answers, the latest.
 const MOST_LOG_ENTRIES: usize = 100;
+/// The highest BACnet object type number: the type is 10 bits of an object identifier.
+const MAX_OBJECT_TYPE: u32 = 1023;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tool {
@@ -89,7 +90,7 @@ impl Tool {
                 "bacnetio's version, the connection (BACnet/IP, MS/TP, BACnet/SC), the open site and what is running."
             }
             Tool::Search => {
-                "Searches the network for BACnet devices with the given settings and returns the devices and notes. Sends requests to the plant; refused while a search runs."
+                "Searches the network for BACnet devices with the given settings and returns the devices and notes. Searches on the connection bacnetio has (adapter, port and BBMD as last used in bacnetio). Sends requests to the plant; refused while a search runs."
             }
             Tool::Devices => {
                 "The devices of the open site: address, name, vendor, model, object count, state of the object list."
@@ -123,9 +124,6 @@ impl Tool {
             Tool::Status | Tool::Devices | Tool::Problems | Tool::Held => schema(json!({}), &[]),
             Tool::Search => schema(
                 json!({
-                    "interface": { "type": "string", "description": "IPv4 address of the adapter; the default one without" },
-                    "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "UDP port, 47808 without" },
-                    "bbmd": { "type": "string", "description": "Register with this BBMD: IP or IP:PORT" },
                     "subnet": { "type": "string", "description": "Ask every address of this subnet, e.g. 192.168.10.0/24" },
                     "address": { "type": "string", "description": "Ask only this IP or IP:PORT" },
                     "networks": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 65535 }, "description": "Only devices on these network numbers" },
@@ -148,7 +146,7 @@ impl Tool {
             Tool::Trend => schema(
                 json!({
                     "device": device_id("The device ID"),
-                    "instance": { "type": "integer", "minimum": 0, "description": "Instance of the Trend Log object" },
+                    "instance": instance("Instance of the Trend Log object"),
                     "count": { "type": "integer", "minimum": 1, "maximum": MOST_TREND_RECORDS, "description": "How many of the latest records, 100 without" },
                 }),
                 &["device", "instance"],
@@ -167,11 +165,15 @@ fn device_id(description: &str) -> Value {
     json!({ "type": "integer", "minimum": 0, "maximum": MAX_INSTANCE, "description": description })
 }
 
+fn instance(description: &str) -> Value {
+    json!({ "type": "integer", "minimum": 0, "maximum": MAX_INSTANCE, "description": description })
+}
+
 fn object_properties() -> Value {
     json!({
         "device": device_id("The device ID"),
-        "type": { "type": "integer", "minimum": 0, "maximum": 1023, "description": "BACnet object type number: 0 analog input, 1 analog output, 2 analog value, 3 binary input, 4 binary output, 5 binary value, 13 multi-state input, 14 multi-state output, 19 multi-state value, 20 trend log" },
-        "instance": { "type": "integer", "minimum": 0, "description": "Object instance" },
+        "type": { "type": "integer", "minimum": 0, "maximum": MAX_OBJECT_TYPE, "description": "BACnet object type number: 0 analog input, 1 analog output, 2 analog value, 3 binary input, 4 binary output, 5 binary value, 13 multi-state input, 14 multi-state output, 19 multi-state value, 20 trend log" },
+        "instance": instance("Object instance"),
     })
 }
 
@@ -190,29 +192,31 @@ pub fn list() -> Vec<Value> {
         .collect()
 }
 
-/// Why a call gives no result: arguments that do not fit (a JSON-RPC error), or a refusal by
-/// bacnetio or the device (a tool result marked as error, so that the AI reads why).
-pub enum Failure {
-    Arguments(String),
-    Refused(String),
-}
+/// Why a call gives no result: arguments that do not fit or a refusal by bacnetio or the device.
+/// Either is a tool result marked as error, so that the AI reads why and can correct itself.
+pub struct Failure(pub String);
 
 impl From<ApiError> for Failure {
     fn from(error: ApiError) -> Self {
-        if error.status == StatusCode::BAD_REQUEST {
-            Failure::Arguments(error.message)
-        } else {
-            Failure::Refused(error.message)
-        }
+        Failure(error.message)
     }
 }
 
 pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Value, Failure> {
     let state = || State(Arc::clone(shared));
+    only_known(tool, arguments)?;
     match tool {
         Tool::Status => Ok(status(shared).await),
         Tool::Search => {
-            let request: scanning::ScanRequest = parsed(arguments)?;
+            // on the connection bacnetio has: the AI must not choose a BBMD to register with, as
+            // that writes an entry into the BBMD's table
+            let network = shared.open_network().await.ok_or_else(|| {
+                Failure(
+                    "bacnetio is on an MS/TP trunk or a BACnet/SC network; search there from bacnetio's page"
+                        .to_string(),
+                )
+            })?;
+            let request = parsed::<scanning::ScanRequest>(arguments)?.on(network);
             scanning::start_scan(state(), Json(request)).await?;
             wait_while(|| matches!(*crate::locked(&shared.scan), ScanStatus::Running(_))).await;
             Ok(mcp_answers::search(&scan(shared).await))
@@ -227,10 +231,7 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
         }
         Tool::Object => {
             let properties = devices::properties(state(), Path(object(arguments)?)).await?;
-            Ok(keep(
-                &to_json(properties.0),
-                &["property", "value", "error"],
-            ))
+            Ok(json!({ "properties": mcp_answers::properties(&to_json(properties.0)) }))
         }
         Tool::Priorities => {
             let view = devices::object(state(), Path(object(arguments)?)).await?;
@@ -238,8 +239,9 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
         }
         Tool::Problems => Ok(problems(shared).await),
         Tool::Alarms => {
-            let alarms = devices::alarms(state(), Path(device(arguments)?)).await?;
-            Ok(keep(
+            let device = device(arguments)?;
+            let alarms = devices::alarms(state(), Path(device)).await?;
+            let alarms = keep(
                 &to_json(alarms.0),
                 &[
                     "object",
@@ -249,22 +251,33 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
                     "state",
                     "unacknowledged",
                 ],
-            ))
+            );
+            let mut answer = json!({ "device": device });
+            put_capped(&mut answer, "alarms", &alarms, MOST_ITEMS, Keep::First);
+            Ok(answer)
         }
         Tool::RequestLog => {
             let device = device(arguments)?;
             let read = to_json(reading::progress(state(), Path(device)).await.0);
-            Ok(json!({ "device": device, "requests": latest(&read["requests"], MOST_REQUESTS) }))
+            let mut answer = json!({ "device": device });
+            put_capped(
+                &mut answer,
+                "requests",
+                &read["requests"],
+                MOST_REQUESTS,
+                Keep::Latest,
+            );
+            Ok(answer)
         }
         Tool::ReadProperty => {
-            let device = device(arguments)?;
+            let (device, _, _) = object(arguments)?;
             let request: single_read::ReadPropertyRequest = parsed(arguments)?;
             let answer = single_read::read_property(state(), Path(device), Json(request)).await?;
             Ok(to_json(answer.0))
         }
         Tool::Trend => {
             let device = device(arguments)?;
-            let instance = number(arguments, "instance", u32::MAX)?;
+            let instance = number(arguments, "instance", MAX_INSTANCE)?;
             let count = optional_number(arguments, "count", MOST_TREND_RECORDS)?
                 .unwrap_or(TREND_RECORDS)
                 .max(1);
@@ -272,10 +285,14 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
             let trend = logs::trend(state(), Path((device, trend_log, instance))).await?;
             Ok(mcp_answers::trend(&to_json(trend.0), count as usize))
         }
-        Tool::Held => Ok(json!({
-            "held": to_json(writing::held(state()).await.0),
-            "log": latest(&to_json(writing::log(state()).await.0), MOST_LOG_ENTRIES),
-        })),
+        Tool::Held => {
+            let mut answer = json!({});
+            let held = to_json(writing::held(state()).await.0);
+            put_capped(&mut answer, "held", &held, MOST_ITEMS, Keep::First);
+            let log = to_json(writing::log(state()).await.0);
+            put_capped(&mut answer, "log", &log, MOST_LOG_ENTRIES, Keep::Latest);
+            Ok(answer)
+        }
     }
 }
 
@@ -340,7 +357,29 @@ fn to_json(view: impl Serialize) -> Value {
 }
 
 fn parsed<T: DeserializeOwned>(arguments: &Value) -> Result<T, Failure> {
-    serde_json::from_value(arguments.clone()).map_err(|error| Failure::Arguments(error.to_string()))
+    serde_json::from_value(arguments.clone()).map_err(|error| Failure(error.to_string()))
+}
+
+/// Refuses an argument the tool's input schema does not name, so that nothing reaches the web
+/// API's handler that the tool does not offer (a search's adapter, port or BBMD).
+fn only_known(tool: Tool, arguments: &Value) -> Result<(), Failure> {
+    let schema = tool.input_schema();
+    let known = &schema["properties"];
+    let unknown: Vec<&str> = arguments
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, _)| name.as_str())
+        .filter(|name| known.get(name).is_none())
+        .collect();
+    if unknown.is_empty() {
+        return Ok(());
+    }
+    Err(Failure(format!(
+        "{} takes no argument {}",
+        tool.name(),
+        unknown.join(", ")
+    )))
 }
 
 fn device(arguments: &Value) -> Result<u32, Failure> {
@@ -350,14 +389,13 @@ fn device(arguments: &Value) -> Result<u32, Failure> {
 fn object(arguments: &Value) -> Result<(u32, u32, u32), Failure> {
     Ok((
         device(arguments)?,
-        number(arguments, "type", u32::MAX)?,
-        number(arguments, "instance", u32::MAX)?,
+        number(arguments, "type", MAX_OBJECT_TYPE)?,
+        number(arguments, "instance", MAX_INSTANCE)?,
     ))
 }
 
 fn number(arguments: &Value, name: &str, most: u32) -> Result<u32, Failure> {
-    optional_number(arguments, name, most)?
-        .ok_or_else(|| Failure::Arguments(format!("{name} is missing")))
+    optional_number(arguments, name, most)?.ok_or_else(|| Failure(format!("{name} is missing")))
 }
 
 fn optional_number(arguments: &Value, name: &str, most: u32) -> Result<Option<u32>, Failure> {
@@ -368,5 +406,5 @@ fn optional_number(arguments: &Value, name: &str, most: u32) -> Result<Option<u3
         .as_u64()
         .filter(|number| *number <= u64::from(most))
         .map(|number| Some(number as u32))
-        .ok_or_else(|| Failure::Arguments(format!("{name} is a whole number from 0 to {most}")))
+        .ok_or_else(|| Failure(format!("{name} is a whole number from 0 to {most}")))
 }

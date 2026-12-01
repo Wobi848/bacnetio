@@ -321,6 +321,24 @@ impl AppState {
 
     /// The kind of link bacnetio is on; BACnet/IP also when no connection is open, as one on the
     /// default adapter is opened then.
+    /// Adapter, port and BBMD of the open BACnet/IP connection, so that a search goes on it
+    /// without connecting anew; the defaults when none is open. `None` on an MS/TP trunk or an SC
+    /// network.
+    pub(super) async fn open_network(&self) -> Option<NetworkRequest> {
+        match &*self.connection.lock().await {
+            Some(Open {
+                key: Key::Ip(interface, port, bbmd),
+                ..
+            }) => Some(NetworkRequest {
+                interface: Some(*interface),
+                port: Some(*port),
+                bbmd: bbmd.map(|bbmd| bbmd.to_string()),
+            }),
+            Some(_) => None,
+            None => Some(NetworkRequest::default()),
+        }
+    }
+
     async fn link(&self) -> Link {
         match &*self.connection.lock().await {
             Some(Open {

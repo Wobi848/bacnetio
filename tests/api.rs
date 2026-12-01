@@ -203,10 +203,14 @@ async fn foreign_pages_cannot_reach_the_mcp_endpoint() {
     let mut state = AppState::default();
     state.web_address = Some(std::net::SocketAddr::from(([127, 0, 0, 1], 18098)));
     let app = server::router(Arc::new(state));
-    let ping = |host: &'static str, origin: Option<&'static str>| {
+    let send = |method: Method,
+                path: &'static str,
+                body: &'static str,
+                host: &'static str,
+                origin: Option<&'static str>| {
         let mut request = Request::builder()
-            .method(Method::POST)
-            .uri("/mcp")
+            .method(method)
+            .uri(path)
             .header("host", host)
             .header("content-type", "application/json");
         if let Some(origin) = origin {
@@ -214,21 +218,43 @@ async fn foreign_pages_cannot_reach_the_mcp_endpoint() {
         }
         let app = app.clone();
         async move {
-            let request = request
-                .body(Body::from(r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#))
-                .unwrap();
-            app.oneshot(request).await.unwrap().status()
+            let request = request.body(Body::from(body)).unwrap();
+            let response = app.oneshot(request).await.unwrap();
+            let status = response.status();
+            let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            (
+                status,
+                serde_json::from_slice::<Value>(&bytes).unwrap_or(Value::Null),
+            )
         }
     };
+    let own = "127.0.0.1:18098";
+    let ping = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
+    let mcp = |host, origin| send(Method::POST, "/mcp", ping, host, origin);
     assert_eq!(
-        ping("127.0.0.1:18098", Some("http://evil.example")).await,
+        mcp(own, Some("http://evil.example")).await.0,
         StatusCode::FORBIDDEN
     );
+    // a sandboxed page, a plugin's among them, sends Origin: null
+    assert_eq!(mcp(own, Some("null")).await.0, StatusCode::FORBIDDEN);
     assert_eq!(
-        ping("evil.example:18098", None).await,
+        mcp("evil.example:18098", None).await.0,
         StatusCode::FORBIDDEN
     );
-    assert_eq!(ping("127.0.0.1:18098", None).await, StatusCode::OK);
+    assert_eq!(mcp(own, None).await.0, StatusCode::OK);
+    assert_eq!(
+        send(Method::GET, "/mcp", "", own, None).await.0,
+        StatusCode::METHOD_NOT_ALLOWED
+    );
+
+    let switch_on = r#"{"on":true}"#;
+    for origin in ["http://evil.example", "null"] {
+        let (status, _) = send(Method::POST, "/api/ai-access", switch_on, own, Some(origin)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{origin}");
+    }
+    let (status, access) = send(Method::GET, "/api/ai-access", "", own, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(access["on"], false, "the switch stays off");
 }
 
 #[cfg(not(target_os = "android"))]

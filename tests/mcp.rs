@@ -13,8 +13,9 @@ use bacnet_objects::trend::TrendLogObject;
 use bacnet_types::constructed::{BACnetLogRecord, LogDatum};
 use bacnet_types::enums::{EngineeringUnits, ObjectType, PropertyIdentifier, Segmentation};
 use bacnet_types::primitives::{Date, ObjectIdentifier, PropertyValue, Time};
+use bacnetio::bbmd;
 use bacnetio::server::AppState;
-use common::{call, on_loopback, simulated_device};
+use common::{at, call, connect, on_loopback, search, simulated_bbmd, simulated_device};
 use serde_json::{Value, json};
 
 const SWITCHED_OFF: &str = "AI access is off; switch it on in bacnetio under Settings → AI access.";
@@ -57,8 +58,13 @@ async fn switch_on(state: &Arc<AppState>) {
     assert_eq!(answer["on"], true);
 }
 
-fn search_arguments(local_port: u16, device_port: u16) -> Value {
-    json!({ "interface": "127.0.0.1", "port": local_port, "address": format!("127.0.0.1:{device_port}") })
+/// The search the AI starts, on the connection bacnetio has: first the page searches on
+/// `local_port` as the user would, then the AI asks the device at `device_port`.
+async fn search_as_the_ai(state: &Arc<AppState>, local_port: u16, device_port: u16) -> Value {
+    let page = json!({ "interface": "127.0.0.1", "port": local_port, "address": format!("127.0.0.1:{device_port}") });
+    search(state, &page.to_string()).await;
+    let address = json!({ "address": format!("127.0.0.1:{device_port}") });
+    read(state, "search", address).await
 }
 
 #[tokio::test]
@@ -102,18 +108,126 @@ async fn wrong_requests_are_json_rpc_errors() {
     let no_tool = rpc(&state, "tools/call", json!({ "name": "write_value" })).await;
     assert_eq!(no_tool["error"]["code"], -32602);
     assert_eq!(no_tool["error"]["message"], "no tool write_value");
-    switch_on(&state).await;
-    let no_device = rpc(
-        &state,
-        "tools/call",
-        json!({ "name": "read_device", "arguments": {} }),
-    )
-    .await;
-    assert_eq!(no_device["error"]["code"], -32602);
-    assert_eq!(no_device["error"]["message"], "device is missing");
     let (status, answer) = call(&state, Method::POST, "/mcp", "not json").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(answer["error"]["code"], -32700);
+    for (body, id) in [
+        (
+            json!([{ "jsonrpc": "2.0", "id": 1, "method": "ping" }]),
+            Value::Null,
+        ),
+        (
+            json!({ "jsonrpc": "2.0", "id": { "a": 1 }, "method": "ping" }),
+            Value::Null,
+        ),
+        (
+            json!({ "jsonrpc": "2.0", "id": [1], "method": "ping" }),
+            Value::Null,
+        ),
+        (json!({ "jsonrpc": "2.0", "id": 3 }), json!(3)),
+        (json!({ "jsonrpc": "2.0", "id": 4, "method": 5 }), json!(4)),
+        (json!({ "id": 5, "method": "ping" }), Value::Null),
+    ] {
+        let (status, answer) = call(&state, Method::POST, "/mcp", &body.to_string()).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(answer["error"]["code"], -32600, "{body}: {answer}");
+        assert_eq!(answer["id"], id, "{body}");
+    }
+    let by_name = json!({ "jsonrpc": "2.0", "id": "a", "method": "ping" });
+    let (_, answer) = call(&state, Method::POST, "/mcp", &by_name.to_string()).await;
+    assert_eq!(answer, json!({ "jsonrpc": "2.0", "id": "a", "result": {} }));
+}
+
+/// Arguments that do not fit come back as a tool result marked as error, so that the AI reads
+/// why and corrects them (MCP 2025-06-18); the tool's schema and its check agree on the ranges.
+#[tokio::test]
+async fn wrong_arguments_are_tool_errors() {
+    let state = Arc::new(AppState::default());
+    switch_on(&state).await;
+    for (name, arguments, reason) in [
+        ("read_device", json!({}), "device is missing"),
+        (
+            "read_device",
+            json!({ "device": "1001" }),
+            "device is a whole number from 0 to 4194302",
+        ),
+        (
+            "object",
+            json!({ "device": 1, "type": 1024, "instance": 1 }),
+            "type is a whole number from 0 to 1023",
+        ),
+        (
+            "priorities",
+            json!({ "device": 1, "type": 1, "instance": 4_294_967_295_u64 }),
+            "instance is a whole number from 0 to 4194302",
+        ),
+        (
+            "read_property",
+            json!({ "device": 1, "type": 2000, "instance": 1, "property": "present-value" }),
+            "type is a whole number from 0 to 1023",
+        ),
+        (
+            "status",
+            json!({ "verbose": true }),
+            "status takes no argument verbose",
+        ),
+    ] {
+        let (content, is_error) = tool(&state, name, arguments).await;
+        assert!(is_error, "{name}");
+        assert_eq!(content, reason, "{name}");
+    }
+    let schemas = rpc(&state, "tools/list", json!({})).await;
+    let object = schemas["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "object")
+        .unwrap();
+    let properties = &object["inputSchema"]["properties"];
+    assert_eq!(properties["type"]["maximum"], 1023);
+    assert_eq!(properties["instance"]["maximum"], 4_194_302);
+}
+
+/// The AI searches on the connection bacnetio has: it cannot choose an adapter, a port or a BBMD,
+/// so it never registers bacnetio as a foreign device, which would write into the BBMD's table.
+#[tokio::test]
+async fn the_ai_cannot_choose_the_connection_of_a_search() {
+    let mut bbmd_device = simulated_bbmd(1300, 48_940, true).await;
+    let state = on_loopback();
+    switch_on(&state).await;
+    for arguments in [
+        json!({ "bbmd": "127.0.0.1:48940" }),
+        json!({ "interface": "127.0.0.1" }),
+        json!({ "port": 48_941 }),
+    ] {
+        let (content, is_error) = tool(&state, "search", arguments.clone()).await;
+        assert!(is_error, "{arguments}");
+        assert!(
+            content
+                .as_str()
+                .unwrap()
+                .starts_with("search takes no argument"),
+            "{content}"
+        );
+    }
+    let schemas = rpc(&state, "tools/list", json!({})).await;
+    let search_schema = schemas["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "search")
+        .unwrap()["inputSchema"]["properties"]
+        .clone();
+    for setting in ["bbmd", "interface", "port"] {
+        assert!(search_schema.get(setting).is_none(), "{setting}");
+    }
+    let (_, scan) = call(&state, Method::GET, "/api/scan", "").await;
+    assert_eq!(scan["state"], "idle", "no search started: {scan}");
+    let looking = connect(48_942).await;
+    let tables = bbmd::read_tables(&looking.client, at(48_940)).await;
+    looking.close().await.unwrap();
+    bbmd_device.stop().await.unwrap();
+    assert_eq!(tables.foreign.expect("the FDT"), Vec::new());
 }
 
 /// The tools only read: no tool may reach a route that writes, releases, acknowledges, restarts,
@@ -254,12 +368,11 @@ async fn the_ai_reads_the_simulated_plant() {
     let state = on_loopback();
     switch_on(&state).await;
 
-    let found = read(&state, "search", search_arguments(48_930, 48_931)).await;
+    let found = search_as_the_ai(&state, 48_930, 48_931).await;
     assert_eq!(found["search"], "done", "{found}");
     assert_eq!(found["devices"][0]["instance"], 1001);
-    let backwards = json!({ "name": "search", "arguments": { "id_from": 5, "id_to": 1 } });
-    let refused = rpc(&state, "tools/call", backwards).await;
-    assert_eq!(refused["error"]["code"], -32602, "{refused}");
+    let (refused, is_error) = tool(&state, "search", json!({ "id_from": 5, "id_to": 1 })).await;
+    assert!(is_error, "{refused}");
 
     let status = read(&state, "status", json!({})).await;
     assert_eq!(status["connection"], "BACnet/IP");
@@ -285,7 +398,7 @@ async fn the_ai_reads_the_simulated_plant() {
     let analog_input = json!({ "device": 1001, "type": 0, "instance": 1 });
     let properties = read(&state, "object", analog_input.clone()).await;
     assert!(
-        properties
+        properties["properties"]
             .as_array()
             .unwrap()
             .iter()
@@ -319,11 +432,9 @@ async fn the_ai_reads_the_simulated_plant() {
 
     let log = read(&state, "request_log", json!({ "device": 1001 })).await;
     assert!(!log["requests"].as_array().unwrap().is_empty(), "{log}");
-    assert!(
-        read(&state, "alarms", json!({ "device": 1001 }))
-            .await
-            .is_array()
-    );
+    let alarms = read(&state, "alarms", json!({ "device": 1001 })).await;
+    assert_eq!(alarms["device"], 1001);
+    assert!(alarms["alarms"].is_array(), "{alarms}");
     assert_eq!(
         read(&state, "held", json!({})).await,
         json!({ "held": [], "log": [] })
@@ -374,7 +485,7 @@ async fn priorities_name_who_holds_an_output() {
     .await;
     let state = on_loopback();
     switch_on(&state).await;
-    read(&state, "search", search_arguments(48_932, 48_933)).await;
+    search_as_the_ai(&state, 48_932, 48_933).await;
     let held = read(
         &state,
         "priorities",

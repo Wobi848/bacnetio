@@ -3,11 +3,14 @@
 
 use serde_json::{Value, json};
 
-/// Points one `read_device` answers; the others are named by count, to be asked one by one.
-const MOST_POINTS: usize = 500;
-/// Problems and alarm messages `problems` answers, the worst and the latest.
-const MOST_PROBLEMS: usize = 500;
+/// Items of one list an answer holds at most: points, devices, problems, alarms, held values. An
+/// AI reads every word, and a plant has thousands; the others are named by count, to be asked one
+/// by one.
+pub const MOST_ITEMS: usize = 500;
+/// Alarm messages `problems` answers, the latest.
 const MOST_ALARM_MESSAGES: usize = 50;
+/// Characters of one property value `object` answers: a device's object list as text is long.
+const MOST_VALUE_CHARS: usize = 2000;
 /// The object type of a device's own object, which is no point.
 const DEVICE_TYPE: u64 = 8;
 
@@ -40,10 +43,51 @@ fn says_something(value: &Value) -> bool {
     }
 }
 
-/// The last `most` items of a list.
-pub fn latest(list: &Value, most: usize) -> Value {
+/// Which end of a list an answer keeps when it is too long.
+#[derive(Clone, Copy)]
+pub enum Keep {
+    First,
+    Latest,
+}
+
+/// Puts at most `most` items of `list` under `key` of `answer`; when there are more, says so under
+/// `truncated`: `{ key: { "shown", "total" } }`.
+pub fn put_capped(answer: &mut Value, key: &str, list: &Value, most: usize, end: Keep) {
     let items = list.as_array().map(Vec::as_slice).unwrap_or_default();
-    Value::Array(items[items.len().saturating_sub(most)..].to_vec())
+    let total = items.len();
+    let shown = match end {
+        Keep::First => &items[..total.min(most)],
+        Keep::Latest => last(items, most),
+    };
+    answer[key] = Value::Array(shown.to_vec());
+    if total > most {
+        answer["truncated"][key] = json!({ "shown": most, "total": total });
+    }
+}
+
+fn last(items: &[Value], most: usize) -> &[Value] {
+    &items[items.len().saturating_sub(most)..]
+}
+
+/// An object's properties, each value at most [`MOST_VALUE_CHARS`] long; a longer one is cut and
+/// says so under `truncated`: `{ "shown", "total" }` in characters.
+pub fn properties(properties: &Value) -> Value {
+    let mut answer = keep(properties, &["property", "value", "error"]);
+    for property in answer.as_array_mut().into_iter().flatten() {
+        let Some(text) = property["value"].as_str() else {
+            continue;
+        };
+        let total = text.chars().count();
+        if total > MOST_VALUE_CHARS {
+            property["value"] = text
+                .chars()
+                .take(MOST_VALUE_CHARS)
+                .collect::<String>()
+                .into();
+            property["truncated"] = json!({ "shown": MOST_VALUE_CHARS, "total": total });
+        }
+    }
+    answer
 }
 
 /// A search as it ended (or still runs): the devices and what the search noted.
@@ -58,13 +102,22 @@ pub fn search(scan: &Value) -> Value {
     answer
 }
 
-/// The devices of the site shown, from the scan as `GET /api/scan` answers it.
+/// The devices of the site shown, from the scan as `GET /api/scan` answers it, at most
+/// [`MOST_ITEMS`].
 pub fn devices(scan: &Value) -> Value {
     let devices: Vec<Value> = scan["devices"]
         .as_array()
         .map(|devices| devices.iter().map(device).collect())
         .unwrap_or_default();
-    json!({ "search": scan["state"], "devices": devices })
+    let mut answer = json!({ "search": scan["state"] });
+    put_capped(
+        &mut answer,
+        "devices",
+        &Value::Array(devices),
+        MOST_ITEMS,
+        Keep::First,
+    );
+    answer
 }
 
 fn device(device: &Value) -> Value {
@@ -111,30 +164,23 @@ fn texts(notes: &Value) -> Value {
     Value::Array(texts)
 }
 
-/// A device's reading as it ended (or still runs), its points capped at [`MOST_POINTS`].
+/// A device's reading as it ended (or still runs), its points capped at [`MOST_ITEMS`].
 pub fn read_device(device: u32, read: &Value) -> Value {
-    let points = read["points"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
     let mut answer = json!({
         "device": device,
         "state": read["state"],
-        "points": keep(&Value::Array(points.iter().take(MOST_POINTS).cloned().collect()), &POINT_FIELDS),
         "notes": texts(&read["notes"]),
     });
+    let points = keep(&read["points"], &POINT_FIELDS);
+    put_capped(&mut answer, "points", &points, MOST_ITEMS, Keep::First);
     if read["error"].is_string() {
         answer["error"] = read["error"].clone();
     }
     if read["state"] == "running" {
         answer["note"] = "the reading still runs; call read_device again for the rest".into();
     }
-    if points.len() > MOST_POINTS {
-        answer["note"] = format!(
-            "{MOST_POINTS} of {} points shown; ask the others with object or read_property",
-            points.len()
-        )
-        .into();
+    if answer["truncated"].is_object() {
+        answer["note"] = "ask the points not shown with object or read_property".into();
     }
     answer
 }
@@ -179,7 +225,8 @@ pub fn priorities(object: &Value) -> Value {
 pub fn trend(trend: &Value, count: usize) -> Value {
     let mut answer = keep(trend, &["columns", "gaps", "truncated"]);
     answer["records_read"] = trend["records"].as_array().map_or(0, Vec::len).into();
-    answer["records"] = latest(&trend["records"], count);
+    let records = trend["records"].as_array().map(Vec::as_slice);
+    answer["records"] = Value::Array(last(records.unwrap_or_default(), count).to_vec());
     answer
 }
 
@@ -225,16 +272,25 @@ pub fn problems(scan: &Value, points: &Value, held: &Value, events: &Value) -> V
         }
     }
     found.sort_by_key(|(severity, _)| *severity);
-    let total = found.len();
-    let mut answer = json!({
-        "devices": devices.len(),
-        "devices_not_read": unread,
-        "points": found.into_iter().take(MOST_PROBLEMS).map(|(_, row)| row).collect::<Vec<_>>(),
-        "object_lists": lists,
-        "alarm_messages": latest(events, MOST_ALARM_MESSAGES),
-    });
-    if total > MOST_PROBLEMS {
-        answer["note"] = format!("{MOST_PROBLEMS} of {total} problem points shown").into();
+    let found: Vec<Value> = found.into_iter().map(|(_, row)| row).collect();
+    let mut answer = json!({ "devices": devices.len() });
+    for (key, list, most, end) in [
+        (
+            "devices_not_read",
+            Value::Array(unread),
+            MOST_ITEMS,
+            Keep::First,
+        ),
+        ("points", Value::Array(found), MOST_ITEMS, Keep::First),
+        ("object_lists", Value::Array(lists), MOST_ITEMS, Keep::First),
+        (
+            "alarm_messages",
+            events.clone(),
+            MOST_ALARM_MESSAGES,
+            Keep::Latest,
+        ),
+    ] {
+        put_capped(&mut answer, key, &list, most, end);
     }
     answer
 }
@@ -268,6 +324,44 @@ fn held_here(held: &Value, device: &Value, point: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_list_is_cut_and_says_how_long_it_was() {
+        let list = json!([1, 2, 3, 4, 5]);
+        let mut first = json!({});
+        put_capped(&mut first, "items", &list, 2, Keep::First);
+        assert_eq!(
+            first,
+            json!({ "items": [1, 2], "truncated": { "items": { "shown": 2, "total": 5 } } })
+        );
+        let mut latest = json!({});
+        put_capped(&mut latest, "items", &list, 2, Keep::Latest);
+        assert_eq!(latest["items"], json!([4, 5]));
+        let mut whole = json!({});
+        put_capped(&mut whole, "items", &list, 5, Keep::First);
+        assert_eq!(whole, json!({ "items": [1, 2, 3, 4, 5] }));
+    }
+
+    #[test]
+    fn a_long_property_value_is_cut() {
+        let object_list = "(analog-input, 1), ".repeat(500);
+        let answer = properties(&json!([
+            { "property": "object-list", "value": object_list, "error": null },
+            { "property": "object-name", "value": "AHU", "error": null },
+        ]));
+        assert_eq!(
+            answer[0]["value"].as_str().unwrap().chars().count(),
+            MOST_VALUE_CHARS
+        );
+        assert_eq!(
+            answer[0]["truncated"],
+            json!({ "shown": MOST_VALUE_CHARS, "total": object_list.chars().count() })
+        );
+        assert_eq!(
+            answer[1],
+            json!({ "property": "object-name", "value": "AHU" })
+        );
+    }
 
     #[test]
     fn keep_leaves_out_what_says_nothing() {
