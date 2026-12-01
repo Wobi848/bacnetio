@@ -15,7 +15,8 @@ shows it, then a test against it.
   written into a folder (docs/concept-sc.md); the browser tests choose those files
 - `simulated_controller.rs`: a controller named by paths like a DDC4000, 170+ points, no segmentation
 
-The current list is `examples/`; README.md describes each one.
+The current list is `examples/`; the README's table and `docs/manual.md` (Simulators) describe each
+one.
 
 Each takes `<IP> [port]`, binds to its own address (`share_port_by_address`), so several share one
 host and port; the browser tests run them on `127.0.0.2` / `127.0.0.3`, port 47809
@@ -30,6 +31,7 @@ host and port; the browser tests run them on `127.0.0.2` / `127.0.0.3`, port 478
 3. Make the behaviour explicit and commented: `Segmentation::NONE`, a small max APDU, objects out of
    service, state texts, long names, a service the device refuses.
 4. Names and numbers are made up; never copy a real site's names or addresses.
-5. A new example is described in `README.md` (`tests/docs.rs` fails otherwise).
+5. A new example gets a row in the README's simulator table (`tests/docs.rs` fails otherwise) and in
+   `docs/manual.md` (Simulators), with how to start it.
 6. Update tests that count objects of the example (`tests/ui/*.test.mjs` match names and counts).
 7. Run the full check set (skill browser-tests).
