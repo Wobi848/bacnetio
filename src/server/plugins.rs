@@ -163,7 +163,10 @@ pub async fn list(State(state): State<Shared>) -> Result<Json<Vec<PluginView>>, 
             PluginView::new(&state, manifest, on)
         })
         .collect();
-    plugins.sort_by(|a, b| a.manifest.name.cmp(&b.manifest.name));
+    // by name, and two of the same name by id: the folder's order differs between systems
+    plugins.sort_by(|a, b| {
+        (&a.manifest.name, &a.manifest.id).cmp(&(&b.manifest.name, &b.manifest.id))
+    });
     Ok(Json(plugins))
 }
 
