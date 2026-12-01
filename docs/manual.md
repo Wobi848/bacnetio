@@ -281,9 +281,10 @@ bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the addres
 client supports). It opens no BACnet connection itself: it forwards each message to the bacnetio
 already running, found by the data folder or on `--web-port` (default 8081), so there is still one
 bacnetio on port 47808 and you see in its window what the AI found. If none runs, it starts one
-without a window, which goes on after the AI program ends, and waits up to 15 seconds for it. If
-bacnetio cannot be started or reached, every request of the AI is answered with an error that says
-so. Messages for people go to stderr; stdout carries protocol lines only. AI access must be on (see
+without a window, which goes on after the AI program ends, and waits up to 15 seconds for it; two
+AI programs starting at once share that one. A request that bacnetio does not answer within two
+minutes, or answers with an error status, gets an error in words. If bacnetio cannot be started or
+reached, every request of the AI is answered with an error that says so. Messages for people go to stderr; stdout carries protocol lines only. AI access must be on (see
 above), or the AI is told how to switch it on.
 
 - **Claude Code**: `claude mcp add bacnetio -- bacnetio mcp`
