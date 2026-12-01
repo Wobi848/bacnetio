@@ -31,7 +31,7 @@ pub fn remember(data_dir: &Path, address: SocketAddr) -> std::io::Result<()> {
 }
 
 /// Another program may have taken the port since: only bacnetio's own answer counts.
-async fn is_bacnetio(address: SocketAddr) -> bool {
+pub async fn is_bacnetio(address: SocketAddr) -> bool {
     let Ok(mut stream) = TcpStream::connect(address).await else {
         return false;
     };
