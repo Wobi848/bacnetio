@@ -196,7 +196,7 @@ export default {
   },
   plugins: {
     title: "Erweiterungen",
-    intro: "Eine Erweiterung bringt eine Prüfung, einen Bericht oder eine Ansicht, je eine Datei (….bacnetio-plugin.html). Sie liest, was bacnetio liest, kann aber nie in die Anlage schreiben.",
+    intro: "Eine Erweiterung bringt eine Prüfung, einen Bericht oder eine Ansicht, je eine Datei (….bacnetio-plugin oder ….bacnetio-plugin.html). Sie liest, was bacnetio liest, kann aber nie in die Anlage schreiben.",
     steps: [
       "{btn:tab.settings} öffnen und in {btn:plugins.title} {btn:plugins.install} drücken. Die Datei wählen.",
       "Die Erweiterung bekommt eine Seite im Navigationsbereich und kann Geräte und Punkte in den Listen markieren.",

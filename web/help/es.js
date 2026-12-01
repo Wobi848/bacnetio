@@ -197,7 +197,7 @@ export default {
   },
   plugins: {
     title: "Extensiones",
-    intro: "Una extensión añade una comprobación, un informe o una vista, un archivo cada una (….bacnetio-plugin.html). Lee lo que lee bacnetio, pero nunca puede escribir en la instalación.",
+    intro: "Una extensión añade una comprobación, un informe o una vista, un archivo cada una (….bacnetio-plugin o ….bacnetio-plugin.html). Lee lo que lee bacnetio, pero nunca puede escribir en la instalación.",
     steps: [
       "Abra {btn:tab.settings} y, en {btn:plugins.title}, pulse {btn:plugins.install}. Elija el archivo.",
       "La extensión recibe una página en el panel de navegación y puede marcar dispositivos y puntos en las listas.",

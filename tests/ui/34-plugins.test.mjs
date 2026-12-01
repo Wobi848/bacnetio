@@ -1,9 +1,57 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { crc32 } from "node:zlib";
 import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
 
 // A plugin is installed from its file, runs in a sandbox, asks only what plugin API 1 answers,
-// marks a device and a point, and goes again when switched off and removed.
+// marks a device and a point, and goes again when switched off and removed. A plugin as a package
+// loads its own files beside its page and still reaches nothing else.
 const PLUGIN = fileURLToPath(new URL("./fixtures/test.bacnetio-plugin.html", import.meta.url));
+const PACKAGE = fileURLToPath(new URL("./fixtures/test-package", import.meta.url));
+
+/** Every file below `dir`, with its path inside it. */
+function filesIn(dir, prefix = "") {
+  return readdirSync(dir).sort().flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? filesIn(path, `${prefix}${name}/`) : [[`${prefix}${name}`, readFileSync(path)]];
+  });
+}
+
+/** The folder as a ZIP (stored, not compressed), as a ZIP program makes it from the plugin's folder. */
+function zipped(dir) {
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const [path, content] of filesIn(dir)) {
+    const name = Buffer.from(path);
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt32LE(crc32(content), 14);
+    header.writeUInt32LE(content.length, 18);
+    header.writeUInt32LE(content.length, 22);
+    header.writeUInt16LE(name.length, 26);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(20, 4);
+    entry.writeUInt16LE(20, 6);
+    header.copy(entry, 16, 14, 26);
+    entry.writeUInt16LE(name.length, 28);
+    entry.writeUInt32LE(offset, 42);
+    local.push(header, name, content);
+    central.push(entry, name);
+    offset += header.length + name.length + content.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(central.length / 2, 8);
+  end.writeUInt16LE(central.length / 2, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, directory, end]);
+}
 
 export default {
   name: "Plugins: install, ask, mark, switch off, remove",
@@ -90,5 +138,17 @@ export default {
     assert.ok(await page.evaluate(() => document.querySelector(".modal-box").contains(document.activeElement)));
     await page.click("button[data-act=plugin-remove-yes]");
     await page.waitForSelector("text=No extension installed");
+
+    // a package: its page loads its script file and reads a data file of its own, nothing more
+    await page.setInputFiles("#plugin-file", { name: "test.bacnetio-plugin", mimeType: "application/zip", buffer: zipped(PACKAGE) });
+    await page.waitForSelector(".plugins .plugin:has-text('Package plugin')");
+    await page.click(".tabs a:has-text('Package plugin')");
+    const packaged = page.frameLocator("iframe.plugin-frame");
+    await packaged.locator("#done").waitFor({ timeout: 30000 });
+    assert.equal(await packaged.locator("#failed").count(), 0);
+    assert.equal(await packaged.locator("#script").textContent(), "loaded after ran");
+    assert.equal(await packaged.locator("#text").textContent(), "Hello from a file");
+    assert.equal(await packaged.locator("#outside").textContent(), "not a file of the plugin: ../../info");
+    assert.equal(await packaged.locator("#server").textContent(), "blocked");
   },
 };

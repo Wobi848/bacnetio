@@ -358,7 +358,7 @@ export const actions = {
   "plugin-remove": (element) => { state.pluginRemoving = element.dataset.id; render(); document.querySelector(".modal-box button")?.focus(); },
   "plugin-remove-yes": (element) => removePlugin(element.dataset.id),
   "plugin-remove-no": () => { state.pluginRemoving = null; render(); },
-  "plugin-replace-yes": () => installPlugin(state.pluginReplacing.page, true),
+  "plugin-replace-yes": () => installPlugin(state.pluginReplacing.file, true),
   "plugin-replace-no": () => { state.pluginReplacing = null; render(); },
   accent: (element) => { setAccent(element.dataset.accent); render(); },
   background: (element) => { setBackground(element.dataset.scheme, element.dataset.background); render(); },

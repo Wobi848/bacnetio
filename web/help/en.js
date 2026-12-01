@@ -197,7 +197,7 @@ export default {
   },
   plugins: {
     title: "Extensions",
-    intro: "An extension adds a check, a report or a view, one file each (….bacnetio-plugin.html). It reads what bacnetio reads, but it can never write to the plant.",
+    intro: "An extension adds a check, a report or a view, one file each (….bacnetio-plugin or ….bacnetio-plugin.html). It reads what bacnetio reads, but it can never write to the plant.",
     steps: [
       "Open {btn:tab.settings} and, in {btn:plugins.title}, press {btn:plugins.install}. Choose the file.",
       "The extension gets a page in the navigation pane and can mark devices and points in the lists.",

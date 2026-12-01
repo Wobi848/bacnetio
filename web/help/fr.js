@@ -197,7 +197,7 @@ export default {
   },
   plugins: {
     title: "Extensions",
-    intro: "Une extension ajoute un contrôle, un rapport ou une vue, un fichier chacune (….bacnetio-plugin.html). Elle lit ce que bacnetio lit, mais ne peut jamais écrire dans l'installation.",
+    intro: "Une extension ajoute un contrôle, un rapport ou une vue, un fichier chacune (….bacnetio-plugin ou ….bacnetio-plugin.html). Elle lit ce que bacnetio lit, mais ne peut jamais écrire dans l'installation.",
     steps: [
       "Ouvrez {btn:tab.settings} et, dans {btn:plugins.title}, appuyez sur {btn:plugins.install}. Choisissez le fichier.",
       "L'extension obtient une page dans le volet de navigation et peut marquer des appareils et des points dans les listes.",

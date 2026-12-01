@@ -197,7 +197,7 @@ export default {
   },
   plugins: {
     title: "Estensioni",
-    intro: "Un'estensione aggiunge un controllo, un rapporto o una vista, un file ciascuna (….bacnetio-plugin.html). Legge ciò che legge bacnetio, ma non può mai scrivere nell'impianto.",
+    intro: "Un'estensione aggiunge un controllo, un rapporto o una vista, un file ciascuna (….bacnetio-plugin o ….bacnetio-plugin.html). Legge ciò che legge bacnetio, ma non può mai scrivere nell'impianto.",
     steps: [
       "Aprite {btn:tab.settings} e, in {btn:plugins.title}, premete {btn:plugins.install}. Scegliete il file.",
       "L'estensione ottiene una pagina nel riquadro di navigazione e può segnare dispositivi e punti negli elenchi.",

@@ -28,29 +28,19 @@ export async function loadPlugins() {
   }
 }
 
-/** Name and version of a plugin about to replace another; the server has checked the page already. */
-function newcomer(page) {
-  const description = /id="bacnetio-plugin">([\s\S]*?)<\/script>/.exec(page);
-  try {
-    const { name = "", version = "" } = JSON.parse(description?.[1] ?? "{}");
-    return { name, version };
-  } catch {
-    return { name: "", version: "" };
-  }
-}
-
+/** A package or a single page, as chosen; the server checks it and says why it refuses. */
 export async function installPlugin(file, replace = false) {
-  const page = typeof file === "string" ? file : await file.text();
   try {
-    const plugin = await api.installPlugin(page, replace);
+    const plugin = await api.installPlugin(file, replace);
     state.pluginReplacing = null;
     toast(t("plugins.installed", { name: plugin.name, version: plugin.version }));
   } catch (error) {
-    if (error.status !== 409) {
+    if (error.status !== 409 || !error.answer?.plugin) {
       toast(error.message, true);
       return;
     }
-    state.pluginReplacing = { page, ...newcomer(page) };
+    const { name, version } = error.answer.plugin;
+    state.pluginReplacing = { file, name, version };
   }
   await loadPlugins();
   render();
@@ -157,6 +147,7 @@ const QUESTIONS = {
   download: (id, [name, text]) => download(name, text),
   mark: (id, [marks]) => setMarks(id, marks),
   priorities: (id, [names]) => setPriorityNames(id, names),
+  file: (id, [path]) => api.pluginFile(id, path),
 };
 
 /** A plugin opened by a reload starts at once; it gets answers once bacnetio has its own state back. */

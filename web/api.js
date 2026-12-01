@@ -30,6 +30,8 @@ async function call(method, path, body, contentType = "application/json") {
 function answerError(response, data) {
   const error = new Error(data?.error ? errorText(data.error) : `${response.status} ${response.statusText}`);
   error.status = response.status;
+  // what else the refusal says, such as the plugin that would replace an installed one
+  error.answer = data;
   return error;
 }
 
@@ -51,16 +53,24 @@ async function fetchFile(path) {
   throw answerError(response, data);
 }
 
+/** A file of a plugin's package; `..` is refused here, as the browser would resolve it before the server sees it. */
+export function pluginFileUrl(id, path) {
+  const parts = String(path).split("/");
+  if (parts.some((part) => !part || part === "." || part === "..")) throw new Error(`not a file of the plugin: ${path}`);
+  return `/api/plugins/${encodeURIComponent(id)}/files/${parts.map(encodeURIComponent).join("/")}`;
+}
+
 const objectPath = (device, type, instance) => `/api/devices/${device}/objects/${type}/${instance}`;
 
 export const api = {
   info: () => call("GET", "/api/info"),
   plugins: () => call("GET", "/api/plugins"),
-  installPlugin: (page, replace) => call("POST", `/api/plugins${replace ? "?replace=true" : ""}`, page, "text/html"),
+  installPlugin: (file, replace) => call("POST", `/api/plugins${replace ? "?replace=true" : ""}`, file, "application/octet-stream"),
   switchPlugin: (id, on) => call("POST", `/api/plugins/${encodeURIComponent(id)}/switch`, { on }),
   removePlugin: (id) => call("POST", `/api/plugins/${encodeURIComponent(id)}/remove`),
   pluginStore: (id) => call("GET", `/api/plugins/${encodeURIComponent(id)}/store`),
   savePluginStore: (id, data) => call("POST", `/api/plugins/${encodeURIComponent(id)}/store`, data),
+  pluginFile: (id, path) => fetchFile(pluginFileUrl(id, path)).then((file) => file.text()),
   update: () => call("GET", "/api/update"),
   adapters: () => call("GET", "/api/adapters"),
   serialPorts: () => call("GET", "/api/serial-ports"),
