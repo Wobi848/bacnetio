@@ -1,0 +1,338 @@
+# bacnetio manual
+
+Every function in detail. The short overview is in the [README](../README.md); the guides in the
+program (key `?`) lead through the usual tasks step by step.
+
+- [Starting](#starting)
+- [The screen](#the-screen)
+- [Searching](#searching)
+- [Object lists](#object-lists)
+- [Slow devices](#slow-devices)
+- [MS/TP](#mstp)
+- [BACnet/SC](#bacnetsc)
+- [A device and its points](#a-device-and-its-points)
+- [Choosing rows and keys](#choosing-rows-and-keys)
+- [Site problems, watch list, recording](#site-problems-watch-list-recording)
+- [Writing and held values](#writing-and-held-values)
+- [Exports and sites](#exports-and-sites)
+- [Capture, help, extensions](#capture-help-extensions)
+- [New versions](#new-versions)
+- [Command line](#command-line)
+- [Simulators](#simulators)
+- [Windows binary on Linux](#windows-binary-on-linux)
+
+## Starting
+
+`bacnetio` without a command starts the local web server on http://127.0.0.1:8081/ and opens the
+page in a window of its own, without address bar and tabs:
+
+- **Windows:** Microsoft Edge or Google Chrome.
+- **Linux:** Google Chrome or Chromium (`google-chrome`, `chromium` or `chromium-browser` on the
+  PATH).
+- **Otherwise** (none of them, macOS, or the browser does not start): a tab of the default browser;
+  the console says so.
+
+The window uses the browser's normal profile, so the settings stay as in a tab.
+
+- A second start opens the running bacnetio again.
+- Closing the window leaves bacnetio running; it quits when its console is closed.
+- Started by double click on Windows, the console is minimised to the taskbar once the window shows
+  the page.
+- A reload keeps the area, the search result, the open device and the search settings.
+- A changed adapter address, a VPN coming up or a cable plugged in shows without a restart.
+
+| Flag | Effect |
+|------|--------|
+| `--tab` | always a tab in the default browser |
+| `--no-browser` | open nothing |
+| `--web-port N` | another port than 8081 |
+| `--data-dir DIR` | folder for the write log, recording backup and references |
+
+## The screen
+
+The layout follows mbusio's:
+
+- **Navigation pane** (left): the site, the search settings, a search across the site, the devices
+  as a tree (routers and their networks, the plant parts of a device), then *Site problems*,
+  *Watch list*, *Recording*, *Held by you*, and *Settings* and *Help* last.
+- **Title bar**: one line with the title, its facts and the next step (*Read again*, *More …*).
+- **Table**: the device list or a device's points, with the details beside it once a row is
+  chosen.
+- **Status bar**: what is running, hidden notes, the connection.
+
+Light and dark theme; the system's language (English, German, French, Italian or Spanish).
+
+On a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current area's
+name, and the views of a point list become a select field.
+
+## Searching
+
+With the site chosen, the table is the device list. A search sends a Who-Is and also asks every
+address of the subnet directly (up to /22): direct answers get through the Windows firewall even
+when broadcast answers are dropped.
+
+Under *Search settings* in the navigation pane:
+
+- **Plant subnet** for a plant behind a VPN, **BBMD**, **port**.
+- **Device ID range** (*From device ID*, *To device ID*).
+- **Only networks**: numbers and ranges such as `166, 170-175`, up to 64 networks behind routers,
+  one Who-Is each.
+- **Only this IP or router** (BACnet/IP only): a device, or a router with the devices behind it.
+- **Timeout** and **Retries** for slow devices.
+- **Read the object lists during the search** (off by default, remembered in the browser).
+
+What the search does:
+
+- It finds the devices, their names, networks and routers, and stops. The column *Objects* says
+  *not read* until a device is opened; such a device is not offline.
+- A search of a device ID range, networks, an IP or a router **adds** to the site's devices: those
+  it finds are updated, the others stay. A line above the list says so.
+- A search with all narrowing fields empty searches anew and drops devices that are gone.
+- Device IDs, networks and object lists work the same on MS/TP and BACnet/SC.
+- A device the search does not reach opens by its IP address (*Device by IP …*).
+
+Notes above the list (port taken, firewall, self-assigned address, duplicate device ID …) are one
+line each: what happened and what to do.
+
+- *Details* shows the technical text.
+- *Hide* moves them into the status bar until the next search.
+- A refused search keeps the list and says why above it.
+
+## Object lists
+
+*Read object lists …* above the device list reads the lists after the search, in the background:
+
+- *Of all devices* or *Of the selected devices*.
+- Eight devices at a time over BACnet/IP, one at a time on each MS/TP bus, with the pause set under
+  *Object list*.
+- The status bar says how far it is (*Object lists 7 of 20*) and stops it. The column *Objects*
+  counts up.
+- A stop keeps what was read; the next run goes on where each list stopped. Complete lists are not
+  read again.
+- Opening a device during the run reads its list first.
+
+*Object list* in a device's details reads its list on its own:
+
+- entries read of all, and a pause between requests for a slow bus;
+- *Stop reading the list*, and *Continue object list* goes on after the last entry read;
+- *Read object list again* keeps the complete list until the new one is complete.
+
+On MS/TP the list is asked for entry by entry from the start.
+
+A device that answered the search but whose list stopped is never shown offline. The tree and the
+device list show a chip with the entries read, such as *97 / 118*, or *not read*, with the whole
+sentence (*List incomplete: 97 of 118*) and the reason as its tooltip; the details and *Site
+problems* say it in full.
+
+Reading a device takes a list that is already complete and reads only the values; only *Read
+object list again* asks the device for the whole list once more. The number of entries of every
+list read is kept with the site; a site opened from memory asks for the list at its first reading.
+
+## Slow devices
+
+- The search settings take a **timeout** and **retries**, such as for a busy MS/TP trunk; a device
+  keeps its own under *Waiting for answers* in its details.
+- *Send one ReadProperty* in the details reads one property of one object (by default the device's
+  name) and shows the answer or the refusal and how long it took. It tells a device that does not
+  answer from one that does not take ReadPropertyMultiple.
+- A device that answered the search but not requests says so in *Site problems*, with what to try:
+  a longer timeout, smaller requests, and behind a router that it may not pass directed requests.
+
+## MS/TP
+
+Windows and Linux, with a USB RS-485 adapter on an MS/TP trunk, chosen under *Search settings*.
+
+1. bacnetio first **listens**, sending nothing: the trunk's speed, the stations on it, a free
+   address.
+2. Then it **joins** the trunk and searches it. Its devices are read, written and recorded as on IP.
+3. *Leave the trunk* in the navigation pane frees the port.
+
+On Linux the user must be in the group `dialout` once.
+
+## BACnet/SC
+
+Every platform: a plant whose devices talk through a hub over TLS, chosen under *Search settings*.
+
+1. Enter the hub's address, and optionally a *Failover hub*.
+2. Choose the site's three files: its CA, bacnetio's certificate and its key, as PEM, DER or one
+   PKCS#12 file. Each is checked in words (valid until, not from this CA, key does not match,
+   needs its password).
+3. The devices on the SC network are read, written and recorded as on IP.
+4. *Leave the SC network* in the navigation pane ends it.
+
+The files are kept for the next start, the key readable only for you; *Settings* forgets it again.
+
+## A device and its points
+
+A device's title bar names its points, the time of the last reading, address and vendor, with *Read
+again* and *More …*.
+
+The point list:
+
+- grouped by plant part where the names are paths (`/21/000/00/00/HZ_Kessel.01/temp`), otherwise
+  by kind; by object type under *More → Grouping …*;
+- its search (Ctrl+F), the views (faults, overrides, changes since a saved reference) and *Object
+  types ▾*;
+- CSV, a page to print, a comparison with another device by point name;
+- one property changed at many points at once, behind the unlock.
+
+The chosen point beside the list: its value live (COV where offered), state texts, who holds it
+(priority array), write and release after unlocking, every property, trend logs as chart and CSV.
+
+The device's own data (facts, alarms, request log, commands, BBMD tables, clock, device ID) open
+beside the points with a click on the device in the navigation pane, with *More → Device data* or
+from the context menu, and close with *Close* (on a phone *← Back*) or Esc. The clock can be set to
+this computer's time.
+
+## Choosing rows and keys
+
+Rows are chosen as in a file manager:
+
+| Action | Effect |
+|--------|--------|
+| Click | choose one row |
+| Ctrl+click | add or take away one |
+| Shift+click, Shift+arrow | choose a range |
+| Ctrl+A | all rows shown |
+| Esc | clear the choice |
+| Double click, Enter | open a device or a point |
+| Right-click, Shift+F10 | the menu of what can be done there |
+| F5 | read the open device again |
+| F2 | change the value of the chosen point |
+| Ctrl+C | copy the chosen rows for a spreadsheet |
+| `1`–`6`, `/`, `?` | areas, search, help |
+
+*Watch* and *Record* stand in the details; for several chosen points as *Watch all* and *Record
+all*. *More → Choose several* turns on tick boxes.
+
+## Site problems, watch list, recording
+
+- **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
+  read, and devices whose object list is incomplete or not read.
+- **Watch list**: points across devices with their values live.
+- **Recording**: chosen values every 5 s to 1 min as charts and CSV, backed up every minute.
+
+## Writing and held values
+
+Every write from the program stays behind *Allow changes for this session*, asks once more and is
+logged.
+
+**Held by you** lists:
+
+- the values you still hold, also after a restart, with their unit and priority;
+- every write, with the device's reason where it refused, also as CSV.
+
+*Leave the site* (in the menu of the site field) releases what you hold first.
+
+## Exports and sites
+
+- Device list and points as CSV and as Excel files, also with priorities.
+- The whole site in one Excel file.
+- EDE files with state texts, per device or for the whole site.
+- A device's points as a page to print or save as PDF, with the list's filter.
+
+**Sites**: each site searched is kept, named by you, opened again, saved to and read from a file;
+its points grouped by the paths in their names or by your own pattern.
+
+## Capture, help, extensions
+
+- **Capture for Wireshark** (*Settings*): bacnetio's own BACnet traffic as a pcapng file, without
+  installing anything; on MS/TP every frame on the trunk.
+- **Help** (*Help* in the navigation pane or the key `?`): guides for the usual tasks. Each names
+  the buttons as the program shows them and leads to the first step.
+- **Extensions** (*Settings → Extensions*): plugins installed from one file each. Each gets a page
+  in the navigation pane and can mark devices and points in the lists. A plugin reads only, it can
+  never write to the plant. Writing one: [plugins.md](plugins.md).
+
+The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build step); the JSON API it
+uses is in [api.md](api.md).
+
+## New versions
+
+Once a day bacnetio asks GitHub whether a newer release is out and, if so, shows a link to it in the
+navigation pane. GitHub sees the computer's internet address, nothing else; bacnetio never
+downloads or installs anything by itself. *Settings → Version* switches the check off, and then
+bacnetio does not go online at all. Without internet, as on most plants, nothing is shown.
+
+## Command line
+
+```text
+bacnetio interfaces                   list network adapters (* = used by default)
+bacnetio scan                         find BACnet devices
+bacnetio scan --no-sweep              Who-Is only, do not ask each address directly
+bacnetio scan --csv devices.csv       also save the device list for Excel
+bacnetio scan --range 1000-1999       only devices with an ID in this range
+bacnetio scan --subnet 192.168.10.0/24  ask this subnet, e.g. a plant behind a VPN
+bacnetio scan --network 36            only the devices on network 36 behind a router (1 to 65534)
+bacnetio scan --network 166,170-175   only the devices on these networks (at most 64)
+bacnetio scan --address 192.168.10.2  ask only this address, a device or a router
+bacnetio read 1001                    read all data points of device 1001
+bacnetio read --address 192.168.10.20 read the device at that address
+bacnetio read 1001 --csv points.csv   also save the point list for Excel
+bacnetio write 1001 ao:1 42.5 --priority 8   write a present value
+bacnetio release 1001 ao:1 --priority 8      release it again
+```
+
+All commands take:
+
+| Option | Meaning |
+|--------|---------|
+| `--interface IP` | the network adapter |
+| `--port` | the BACnet port (default 47808) |
+| `--wait` | seconds for Who-Is answers |
+| `--bbmd IP[:PORT]` | register as foreign device at a BBMD, to reach devices in other subnets |
+
+**Over a VPN** Who-Is does not arrive (VPNs do not pass on broadcasts), and the adapter's own subnet
+is the VPN's, not the plant's. Choose the VPN adapter with `--interface` and give the plant's subnet
+with `--subnet`, or register at the plant's BBMD with `--bbmd`; opening a device by address works
+too.
+
+**`scan`** sends a Who-Is broadcast, then asks every address of the subnet directly (up to /22).
+
+- `--network`, `--address` and `--range` narrow the search as the program does: the Who-Is goes to
+  those networks one after another, or to that address only (a router there and the devices behind
+  it are listed); `--range` limits the device IDs.
+- Networks or one address, not both. The subnet sweep is then left out, so `--no-sweep` and
+  `--subnet` are refused with them.
+- `scan` never reads object lists; `read` does.
+
+**`read`** gets the object list and the name, value, unit, status and description of every object.
+A list that does not fit in one answer is read in parts (32 entries per ReadPropertyMultiple, one by
+one only without it); a device without ReadPropertyMultiple is read value by value. The output says
+when that happened.
+
+**`write`** and **`release`** change one present value (objects as `ai ao av bi bo bv msi mso msv`
+and the instance, or a type number). They use the same write log as the program, so the program
+lists values the command line still holds.
+
+## Simulators
+
+Simulated devices to try bacnetio without a plant:
+
+| Command | What it is |
+|---------|------------|
+| `cargo run --example simulated_plant -- <IP>` | a device on that address (AHU-01) |
+| `cargo run --example simulated_controller -- <IP>` | a controller named by paths, about a hundred points |
+| `cargo run --example simulated_commands -- <IP>` | a controller whose outputs are held at several priorities |
+| `cargo run --example simulated_mstp -- [station]` | Linux: an MS/TP device on a pseudo-terminal |
+| `cargo run --example simulated_sc -- <folder> [port]` | a BACnet/SC hub on `wss://localhost:47443/` with a device |
+
+- The IP simulators have to run on another machine or network namespace than bacnetio: two
+  programs on one host cannot both use port 47808 properly. The browser tests run them on loopback
+  addresses with port 47809.
+- `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which bacnetio opens like a USB
+  RS-485 adapter.
+- `simulated_sc` writes the certificate files bacnetio needs into the folder: `ca.pem`,
+  `bacnetio.pem`, `bacnetio.key`, and the same with the password `demo` in `bacnetio.p12` and
+  `bacnetio-locked.key`.
+
+## Windows binary on Linux
+
+Without MinGW: install [zig](https://ziglang.org) (for example `pip install ziglang`) and
+`cargo install cargo-zigbuild`, then
+
+```sh
+cargo zigbuild --release --target x86_64-pc-windows-gnu
+```
+
+A tag `v…` builds the Windows and Linux binaries on GitHub and publishes a release.
