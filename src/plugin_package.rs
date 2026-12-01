@@ -84,7 +84,9 @@ fn unpack(bytes: &[u8]) -> Result<Package, String> {
         content_type(&name).ok_or_else(|| format!("a file of this type is not allowed: {name}"))?;
         names.file(&name)?;
         if files.len() == MOST_FILES {
-            return Err(too_large(&format!("more than {MOST_FILES} files")));
+            return Err(format!(
+                "the package is too large: more than {MOST_FILES} files"
+            ));
         }
         // the size in the header is the packer's word; what counts is what comes out
         let mut content = Vec::new();
@@ -94,10 +96,10 @@ fn unpack(bytes: &[u8]) -> Result<Package, String> {
             .read_to_end(&mut content)
             .map_err(|error| format!("the package cannot be read: {name}: {error}"))?;
         if content.len() as u64 > left {
-            return Err(too_large(&format!(
-                "more than {} unpacked",
+            return Err(format!(
+                "the package is too large: more than {} unpacked",
                 megabytes(MOST_UNPACKED_BYTES)
-            )));
+            ));
         }
         unpacked += content.len() as u64;
         files.push((name, content));
@@ -209,14 +211,10 @@ fn outside(path: &str) -> String {
 
 /// Also said by the server when the body it reads is longer.
 pub fn too_large_packed() -> String {
-    too_large(&format!(
-        "more than {} packed",
+    format!(
+        "the package is too large: more than {} packed",
         megabytes(MOST_PLUGIN_BYTES as u64)
-    ))
-}
-
-fn too_large(what: &str) -> String {
-    format!("the package is too large: {what}")
+    )
 }
 
 fn megabytes(bytes: u64) -> String {

@@ -387,7 +387,7 @@ test("every message the server sends for a wrong request has a translation", asy
   const refusals = (await Promise.all((await rustSources()).map(text))).join("\n");
   const messages = [...refusals.matchAll(/ApiError::(?:bad_request|conflict|device)\(\s*(?:format!\(\s*)?"((?:[^"\\]|\\.)*)"/gs)].map((match) => match[1]);
   // these modules check what was typed and hand their sentence to ApiError unchanged
-  const checks = ["src/write.rs", "src/typed.rs", "src/connection.rs", "src/sc_connection.rs", "src/sc_certificates.rs", "src/interfaces.rs", "src/record.rs", "src/plugin.rs"];
+  const checks = ["src/write.rs", "src/typed.rs", "src/connection.rs", "src/sc_connection.rs", "src/sc_certificates.rs", "src/interfaces.rs", "src/record.rs", "src/plugin.rs", "src/plugin_package.rs"];
   const checked = (await Promise.all(checks.map(text))).join("\n");
   messages.push(...[...checked.matchAll(/(?:Err|bail!|format!)\(\s*"((?:[^"\\]|\\.)*)"/gs)].map((match) => match[1]));
   assert.ok(messages.length > 40, `found ${messages.length}`);
