@@ -8,6 +8,7 @@ use bacnetio::address::Address;
 use bacnetio::connection::{self, BACNET_PORT, Connection, Endpoint};
 use bacnetio::diagnosis;
 use bacnetio::interfaces::{self, Adapter, Subnet};
+use bacnetio::mcp_bridge;
 use bacnetio::points::{self, DeviceReading};
 use bacnetio::scan::{self, Device, Reach, ScanReport, Search};
 use bacnetio::server::{self, Open};
@@ -26,7 +27,7 @@ struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
     /// Port of the local web server
-    #[arg(long, default_value_t = server::DEFAULT_PORT)]
+    #[arg(long, default_value_t = server::DEFAULT_PORT, global = true)]
     web_port: u16,
     /// Do not open the browser
     #[arg(long)]
@@ -110,6 +111,8 @@ enum Command {
     },
     /// List network adapters
     Interfaces,
+    /// Let an AI program read the plant: MCP over stdin and stdout, forwarded to the running bacnetio
+    Mcp,
 }
 
 /// A device by ID, or by address when it does not answer Who-Is.
@@ -215,6 +218,10 @@ async fn main() -> anyhow::Result<()> {
             priority,
         } => write_cli::release(&target, object, priority, data_dir.as_deref()).await,
         Command::Interfaces => list_interfaces(),
+        Command::Mcp => {
+            let input = tokio::io::BufReader::new(tokio::io::stdin());
+            mcp_bridge::run(cli.web_port, data_dir, input, tokio::io::stdout()).await
+        }
     }
 }
 

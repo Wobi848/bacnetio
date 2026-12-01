@@ -1,6 +1,7 @@
 // The frames plugins run in. They live beside the work area, not in it: the work area is drawn anew
 // all the time, and a frame drawn anew would start its plugin again.
 
+import { pluginFileUrl } from "./api.js";
 import { PLUGIN_AREA } from "./plugins.js";
 
 const frames = new Map();
@@ -13,14 +14,16 @@ export function pluginOfWindow(source) {
   return null;
 }
 
-function frameFor(host, id) {
+function frameFor(host, plugin) {
+  const { id, entry } = plugin;
   const frame = document.createElement("iframe");
   // also sandboxed by the page's own policy (server); the frame says it again for older browsers
   frame.setAttribute("sandbox", "allow-scripts");
   frame.className = "plugin-frame";
   frame.title = id;
   frame.hidden = true;
-  frame.src = `/api/plugins/${encodeURIComponent(id)}/page`;
+  // the entry among its package's files, so the page loads the others beside it
+  frame.src = pluginFileUrl(plugin, entry);
   host.append(frame);
   return frame;
 }
@@ -31,14 +34,15 @@ function frameFor(host, id) {
  */
 export function syncFrames(state) {
   const host = document.getElementById("plugin-frames");
-  const on = new Set(state.plugins.filter((plugin) => plugin.on).map((plugin) => plugin.id));
+  const running = state.plugins.filter((plugin) => plugin.on);
+  const on = new Set(running.map((plugin) => plugin.id));
   for (const [id, frame] of frames) {
     if (on.has(id)) continue;
     frame.remove();
     frames.delete(id);
   }
   const open = state.area.startsWith(PLUGIN_AREA) && !state.siteSearch.trim() ? state.area.slice(PLUGIN_AREA.length) : null;
-  for (const id of on) if (!frames.has(id)) frames.set(id, frameFor(host, id));
+  for (const plugin of running) if (!frames.has(plugin.id)) frames.set(plugin.id, frameFor(host, plugin));
   for (const [id, frame] of frames) frame.hidden = id !== open || !on.has(open);
   tellDevices(state);
   const showing = Boolean(open && on.has(open));

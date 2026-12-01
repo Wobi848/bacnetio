@@ -4,6 +4,9 @@ The maintainer wants extensions such as a check of devices against a standard to
 installed apart from bacnetio, not built in (5 November 2026: "ich will plugin system"). This
 concept says what a plugin is, what it may do and how it is installed. Built on 5 November
 2026 (`src/plugin.rs`, `src/server/plugins.rs`, `web/plugin*.js`); for authors: `docs/plugins.md`.
+Since 1 December 2026 a plugin can also be a package (a ZIP with a manifest):
+[concept-plugin-package.md](concept-plugin-package.md), built in `src/plugin_package.rs` and
+`src/server/plugin_folder.rs`.
 
 ## Aims
 
@@ -15,8 +18,14 @@ concept says what a plugin is, what it may do and how it is installed. Built on 
 
 ## What a plugin is
 
-**One file**, `name.bacnetio-plugin.html`: an HTML page with its script, style and data inside.
-At the top it carries its description as JSON:
+**One file** in one of two forms:
+
+- `name.bacnetio-plugin.html`: an HTML page with its script, style and data inside. At the top it
+  carries its description as JSON (below).
+- `name.bacnetio-plugin`: a package, a ZIP with `manifest.json` (the same fields), the page and its
+  other files ([concept-plugin-package.md](concept-plugin-package.md)).
+
+The description of the single page:
 
 ```html
 <script type="application/json" id="bacnetio-plugin">
@@ -25,14 +34,15 @@ At the top it carries its description as JSON:
 </script>
 ```
 
-One file needs no unpacking (no zip library) and is easy to pass on by mail or USB stick.
+Either form is one file, easy to pass on by mail or USB stick; the single page needs no unpacking.
 
 ## Install, switch, remove
 
 **Settings → Extensions:**
 
 - **Install…** opens a file choice. The server checks the description (id, version, `api` it knows),
-  then keeps the file in the data folder under `plugins/`. A second install of the same id replaces
+  then keeps it in the data folder in a folder of its own, `plugins/<id>/` (a single page as its
+  `index.html`), its store beside it as `plugins/<id>.store.json`. A second install of the same id replaces
   it after asking, showing the old and new version.
 - Each plugin shows with name, version and description, an on/off switch and **Remove**.
 - On, it gets an entry in the sidebar below the areas, with its name.
@@ -113,3 +123,4 @@ Nothing in bacnetio moves into a plugin.
 
 5 November 2026, with the maintainer: one file per plugin, installed through *Settings →
 Extensions*; read-only in API version 1; plugins mark what they find in bacnetio's lists.
+1 December 2026: the file may also be a package (ZIP); the single page stays.

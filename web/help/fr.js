@@ -195,9 +195,23 @@ export default {
       "Les valeurs sont anciennes : un site rouvert montre ce qui a été lu alors. Relancez une recherche pour lire l'installation maintenant.",
     ],
   },
+  ai: {
+    title: "Laisser un programme d'IA lire l'installation",
+    intro: "Un programme d'IA sur cet ordinateur (Claude Desktop, Claude Code et d'autres) peut lire ce que bacnetio lit. Il ne peut jamais écrire dans l'installation. Ce qu'il lit va chez le fournisseur de l'IA.",
+    steps: [
+      "Ouvrir {btn:tab.settings} et, dans {btn:ai.title}, appuyer sur {btn:ai.allow}.",
+      "Connecter le programme d'IA avec la commande ou l'adresse affichée ; {btn:ai.copy} la copie.",
+      "Poser des questions à l'IA sur l'installation. {btn:ai.did} liste ce qu'elle a lu ; la barre d'état l'indique pendant la lecture.",
+      "Appuyer sur {btn:ai.switchOff} quand c'est fini.",
+    ],
+    causes: [
+      "L'IA dit que l'accès IA est désactivé : il l'est tant que vous n'avez pas appuyé sur {btn:ai.allow}, et après chaque nouvelle installation.",
+      "L'IA ne trouve aucun appareil : chercher d'abord l'installation dans bacnetio, ou laisser l'IA lancer une recherche.",
+    ],
+  },
   plugins: {
     title: "Extensions",
-    intro: "Une extension ajoute un contrôle, un rapport ou une vue, un fichier chacune (….bacnetio-plugin.html). Elle lit ce que bacnetio lit, mais ne peut jamais écrire dans l'installation.",
+    intro: "Une extension ajoute un contrôle, un rapport ou une vue, un fichier chacune (….bacnetio-plugin ou ….bacnetio-plugin.html). Elle lit ce que bacnetio lit, mais ne peut jamais écrire dans l'installation.",
     steps: [
       "Ouvrez {btn:tab.settings} et, dans {btn:plugins.title}, appuyez sur {btn:plugins.install}. Choisissez le fichier.",
       "L'extension obtient une page dans le volet de navigation et peut marquer des appareils et des points dans les listes.",

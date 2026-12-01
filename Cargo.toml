@@ -10,7 +10,7 @@ edition = "2024"
 # its TLS stack, should that ever not build on a platform
 [features]
 default = ["sc"]
-sc = ["bacnet-transport/sc-tls", "dep:getrandom", "dep:base64", "dep:p12-keystore", "dep:pkcs8"]
+sc = ["bacnet-transport/sc-tls", "dep:base64", "dep:p12-keystore", "dep:pkcs8"]
 
 [dependencies]
 anyhow = "1.0.104"
@@ -26,8 +26,9 @@ bacnet-transport = "=0.15.0"
 bacnet-types = "=0.15.0"
 bytes = "1"
 clap = { version = "4.6.7", features = ["derive"] }
-# bacnetio's own device UUID on BACnet/SC; the version bacnet-transport uses
-getrandom = { version = "0.3", optional = true }
+# bacnetio's own device UUID on BACnet/SC and the token in the address of plugin files; the version
+# bacnet-transport uses
+getrandom = "0.3"
 if-addrs = "0.15.0"
 # SC certificates in a PKCS#12 file, also the old 3DES/RC2 form many tools still write (src/sc_files.rs)
 p12-keystore = { version = "0.4.1", optional = true, features = ["pbes1"] }
@@ -41,21 +42,21 @@ rust_xlsxwriter = "0.102.0"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util", "io-std"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 webpki-roots = "1"
+# plugins as a package (docs/concept-plugin-package.md); the version rust_xlsxwriter writes with
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 # paused time for the tests of bacnetio's own timer (src/waiting/client.rs)
-tokio = { version = "1.54.1", features = ["test-util"] }
+tokio = { version = "1.54.1", features = ["test-util", "process"] }
 bacnet-objects = "=0.15.0"
 bacnet-server = { version = "=0.15.0", features = ["sc-tls"] }
 # certificates for the hub and devices the SC tests make, and keys with a password
 pkcs8 = { version = "0.11", features = ["getrandom"] }
 rcgen = "0.14"
 tower = { version = "0.5", features = ["util"] }
-# opens the Excel files again in tests; the version rust_xlsxwriter writes them with
-zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # simulated_mstp: clears the exclusive mark a killed bacnetio leaves on its pseudo-terminal
 [target.'cfg(unix)'.dev-dependencies]

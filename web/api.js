@@ -30,6 +30,8 @@ async function call(method, path, body, contentType = "application/json") {
 function answerError(response, data) {
   const error = new Error(data?.error ? errorText(data.error) : `${response.status} ${response.statusText}`);
   error.status = response.status;
+  // what else the refusal says, such as the plugin that would replace an installed one
+  error.answer = data;
   return error;
 }
 
@@ -51,16 +53,27 @@ async function fetchFile(path) {
   throw answerError(response, data);
 }
 
+/**
+ * A file of a plugin's package, under the folder the server names for it (with a token only this
+ * page learns); `..` is refused here, as the browser would resolve it before the server sees it.
+ */
+export function pluginFileUrl(plugin, path) {
+  const parts = String(path).split("/");
+  if (parts.some((part) => !part || part === "." || part === "..")) throw new Error(`not a file of the plugin: ${path}`);
+  return `${plugin.files}${parts.map(encodeURIComponent).join("/")}`;
+}
+
 const objectPath = (device, type, instance) => `/api/devices/${device}/objects/${type}/${instance}`;
 
 export const api = {
   info: () => call("GET", "/api/info"),
   plugins: () => call("GET", "/api/plugins"),
-  installPlugin: (page, replace) => call("POST", `/api/plugins${replace ? "?replace=true" : ""}`, page, "text/html"),
+  installPlugin: (file, replace) => call("POST", `/api/plugins${replace ? "?replace=true" : ""}`, file, "application/octet-stream"),
   switchPlugin: (id, on) => call("POST", `/api/plugins/${encodeURIComponent(id)}/switch`, { on }),
   removePlugin: (id) => call("POST", `/api/plugins/${encodeURIComponent(id)}/remove`),
   pluginStore: (id) => call("GET", `/api/plugins/${encodeURIComponent(id)}/store`),
   savePluginStore: (id, data) => call("POST", `/api/plugins/${encodeURIComponent(id)}/store`, data),
+  pluginFile: (plugin, path) => fetchFile(pluginFileUrl(plugin, path)).then((file) => file.text()),
   update: () => call("GET", "/api/update"),
   adapters: () => call("GET", "/api/adapters"),
   serialPorts: () => call("GET", "/api/serial-ports"),
@@ -130,6 +143,8 @@ export const api = {
   log: () => call("GET", "/api/log"),
   recording: () => call("GET", "/api/recording"),
   capture: () => call("GET", "/api/capture"),
+  aiAccess: () => call("GET", "/api/ai-access"),
+  setAiAccess: (on) => call("POST", "/api/ai-access", { on }),
   captureAction: (action) => call("POST", `/api/capture/${action}`),
   recordAdd: (device, type, instance) => call("POST", "/api/recording/points", { device, type, instance }),
   recordRemove: (device, type, instance) => call("POST", "/api/recording/points/remove", { device, type, instance }),

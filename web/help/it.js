@@ -195,9 +195,23 @@ export default {
       "I valori sono vecchi: un impianto riaperto mostra ciò che è stato letto allora. Cercate di nuovo per leggere l'impianto adesso.",
     ],
   },
+  ai: {
+    title: "Lasciare leggere l'impianto a un programma di IA",
+    intro: "Un programma di IA su questo computer (Claude Desktop, Claude Code e altri) può leggere ciò che legge bacnetio. Non può mai scrivere nell'impianto. Ciò che legge va al fornitore dell'IA.",
+    steps: [
+      "Aprire {btn:tab.settings} e, in {btn:ai.title}, premere {btn:ai.allow}.",
+      "Collegare il programma di IA con il comando o l'indirizzo mostrato; {btn:ai.copy} lo copia.",
+      "Interrogare l'IA sull'impianto. {btn:ai.did} elenca ciò che ha letto; la barra di stato lo mostra mentre legge.",
+      "Premere {btn:ai.switchOff} quando ha finito.",
+    ],
+    causes: [
+      "L'IA dice che l'accesso IA è disattivato: lo è finché non premi {btn:ai.allow}, e dopo ogni nuova installazione.",
+      "L'IA non trova dispositivi: cercare prima l'impianto in bacnetio, oppure lasciare che l'IA avvii una ricerca.",
+    ],
+  },
   plugins: {
     title: "Estensioni",
-    intro: "Un'estensione aggiunge un controllo, un rapporto o una vista, un file ciascuna (….bacnetio-plugin.html). Legge ciò che legge bacnetio, ma non può mai scrivere nell'impianto.",
+    intro: "Un'estensione aggiunge un controllo, un rapporto o una vista, un file ciascuna (….bacnetio-plugin o ….bacnetio-plugin.html). Legge ciò che legge bacnetio, ma non può mai scrivere nell'impianto.",
     steps: [
       "Aprite {btn:tab.settings} e, in {btn:plugins.title}, premete {btn:plugins.install}. Scegliete il file.",
       "L'estensione ottiene una pagina nel riquadro di navigazione e può segnare dispositivi e punti negli elenchi.",

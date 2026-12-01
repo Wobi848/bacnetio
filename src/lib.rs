@@ -16,6 +16,7 @@ pub mod file_object;
 pub mod interfaces;
 pub mod limits;
 pub mod log_buffer;
+pub mod mcp_bridge;
 #[cfg(not(target_os = "android"))]
 pub mod mstp;
 pub mod object;
@@ -23,6 +24,7 @@ pub mod object_list;
 pub mod observe;
 pub mod pcap;
 pub mod plugin;
+pub mod plugin_package;
 pub mod points;
 pub mod precedence;
 pub mod present;

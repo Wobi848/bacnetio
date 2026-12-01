@@ -170,3 +170,8 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .help-steps, .help-causes { display: grid; gap: 6px; margin: 0; padding-left: 1.4em; }
 .help-guide .acts { margin: 4px 0; }
 .help-list button[aria-pressed="true"], .help-list button[aria-pressed="true"]:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 700; }
+
+/* A command or address to copy: its name above, the text and its Copy button on one line */
+.copy-row { display: grid; gap: 4px; }
+.copy-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.copy-line code { flex: 1 1 auto; max-width: 100%; padding: 6px 8px; background: var(--sunken); border-radius: 6px; font-size: 12px; white-space: nowrap; overflow-x: auto; user-select: text; }

@@ -51,6 +51,13 @@ pub struct ScanRequest {
     timing: Timing,
 }
 
+impl ScanRequest {
+    /// The same search on `network` instead of the adapter, port and BBMD the request named.
+    pub(super) fn on(self, network: NetworkRequest) -> Self {
+        ScanRequest { network, ..self }
+    }
+}
+
 /// What one scan asks, besides the connection.
 struct ScanPlan {
     sweep: bool,

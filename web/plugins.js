@@ -53,7 +53,7 @@ export function pluginsCardHtml(state) {
   const list = state.plugins.length ? `<ul class="plugins">${state.plugins.map((plugin) => pluginRow(state, plugin)).join("")}</ul>` : `<p class="hint">${t("plugins.none")}</p>`;
   return `<section class="card"><h2>${t("plugins.title")}</h2>
     ${list}
-    <div class="acts"><label class="button">${t("plugins.install")}<input id="plugin-file" type="file" accept=".html,text/html" hidden></label></div>
+    <div class="acts"><label class="button">${t("plugins.install")}<input id="plugin-file" type="file" accept=".bacnetio-plugin,.html,text/html" hidden></label></div>
     <p class="hint">${t("plugins.safety")}</p></section>`;
 }
 

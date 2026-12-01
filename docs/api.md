@@ -3,7 +3,8 @@
 `bacnetio` without a command starts a local web server on `http://127.0.0.1:8081/` (next free
 port if taken, `--web-port` to choose) and opens the page in a window of its own (a tab with
 `--tab`, nothing with `--no-browser`). The server serves the user interface
-from `web/` and this JSON API under `/api/`.
+from `web/`, this JSON API under `/api/` and, for AI programs, the MCP endpoint `/mcp` (see
+[AI access](#ai-access)).
 
 - Only `127.0.0.1` is served, because the API can write to the plant. There is no CORS: the UI
   has to be served by bacnetio itself (put it into `web/`, `index.html` is the start page).
@@ -863,6 +864,67 @@ but the file is the capture's state `{ "running": true, "frames": 1234, "overflo
 - `GET /api/capture.pcapng`: what was captured, as a pcapng file (`bacnetio.pcapng`): BACnet/IP as
   IPv4/UDP packets whose headers are built from the addresses, MS/TP frames as on the line.
 
+## AI access
+
+An AI program on this computer can read what bacnetio reads through the MCP endpoint `/mcp`
+(docs/concept-ai.md). It is off by default; the switch is kept in the data folder
+(`ai-access.json`) over restarts. *Settings → AI access* uses the two routes below.
+
+- `GET /api/ai-access`: `{ "on": false, "reading": null, "calls": [] }`. `reading` is the tool call
+  under way (the latest if several are), `{ "time", "tool", "device" }`, or `null`; the settings page and
+  the status bar poll it to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, the last
+  500: `time` (seconds since 1970, UTC), `tool`, `device` (`null` for a call about no device).
+- `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. `500` when the
+  data folder cannot be written.
+
+`POST /mcp` is a Model Context Protocol server (JSON-RPC 2.0 over the Streamable HTTP transport),
+behind the same `Host`/`Origin` guard as `/api/`. Each request is one JSON-RPC message, each answer
+one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods:
+
+- `initialize`: `{ "protocolVersion", "capabilities": { "tools": {} }, "serverInfo": { "name":
+  "bacnetio", "version" }, "instructions" }`, `instructions` a sentence for the AI that every tool
+  only reads. `protocolVersion` is the one the client asks for when bacnetio speaks it
+  (`2025-06-18`, `2025-03-26`, `2024-11-05`), else `2025-06-18`.
+- `notifications/initialized` and every other notification: `202` without a body.
+- `ping`: `{}`.
+- `tools/list`: the tools below, each with `name`, `description`, `inputSchema` (JSON Schema) and
+  `annotations: { "readOnlyHint": true }`.
+- `tools/call` `{ "name", "arguments" }`: `{ "content": [{ "type": "text", "text": "…" }], "isError":
+  false }`, the text compact JSON in English. A refusal by bacnetio or the device is a result with
+  `isError: true` and the reason as text, and so are arguments that do not fit (a missing or
+  unknown argument, a number out of the schema's range, a bad search setting), so that the AI can
+  correct them. While AI access is off every call is refused so: *AI access is off; switch it on in
+  bacnetio under Settings → AI access.*
+  `initialize` and `tools/list` work while off.
+
+JSON-RPC errors: `-32700` the body is no JSON; `-32600` no single JSON-RPC 2.0 message (a batch
+array, an `id` that is not a string, number or `null`, an `id` without a `method`); `-32601` no such
+method; `-32602` no such tool, or `arguments` that is not an object.
+
+A list longer than an answer holds is cut, and the answer says so under `truncated`, by the list's
+key: `"truncated": { "devices": { "shown": 500, "total": 1234 } }`. Lists hold at most 500 items
+unless the table names another number; a property value of `object` at most 2000 characters, with
+its own `truncated` in characters.
+
+Every tool only reads; none writes, releases, acknowledges, restarts, sets a clock or changes
+communication. Each goes through the handler of the route named, so the same checks, limits and
+queue apply.
+
+| Tool | Arguments | Answer | Through |
+|---|---|---|---|
+| `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
+| `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the connection bacnetio has: the adapter, port and BBMD of the open BACnet/IP connection (as the page last searched), the default adapter and port 47808 without a BBMD when none is open; refused on an MS/TP trunk or SC network. The AI cannot choose them, so it never registers bacnetio with a BBMD. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan` |
+| `devices` | none | `{ "search", "devices": [{ instance, address, network, mac, name, vendor, model, objects, object_list, no_answer, error }] }`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request | `GET /api/scan` |
+| `read_device` | `device` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes }`, with a `note` when it still runs or points were cut | `POST` and `GET /api/devices/{d}/read` |
+| `object` | `device`, `type` (0 to 1023), `instance` | every property: `{ properties: [{ property, value, error }] }` | `GET .../objects/{t}/{i}/properties` |
+| `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
+| `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
+| `alarms` | `device` | `{ device, alarms: [{ object, type, instance, name, state, unacknowledged }] }` | `GET /api/devices/{d}/alarms` |
+| `request_log` | `device` | `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, the last 200 | `GET /api/devices/{d}/read` |
+| `read_property` | `device`, `type`, `instance`, `property`, `array_index` | as `POST /api/devices/{d}/read-property` | `POST /api/devices/{d}/read-property` |
+| `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ columns, records, records_read, gaps, truncated }`, the latest `count` records; `truncated` here is the trend route's own: more than 20 000 records, the rest not read | `GET .../objects/20/{i}/trend` |
+| `held` | none | `{ held, log }`: the values held as `/api/held`, the last 100 entries of `/api/log` | `/api/held`, `/api/log` |
+
 ## Excel files
 
 The lists as `.xlsx` beside their CSV (docs/concept-excel.md), with the same rows: the header bold,
@@ -883,20 +945,39 @@ or heads that are no JSON object of texts answer `400`.
 
 ## Plugins
 
-Plugins (docs/concept-plugins.md, docs/plugins.md) are kept in the data folder under `plugins/`.
-Without a data folder every request answers `409` `plugins need a data folder`.
+Plugins (docs/concept-plugins.md, docs/concept-plugin-package.md, docs/plugins.md) are kept in the
+data folder, each in its own folder `plugins/<id>/` with its `manifest.json`, its store beside it as
+`plugins/<id>.store.json`. Without a data folder every request answers `409` `plugins need a data
+folder`. Plugins kept by an earlier version as `plugins/<id>.bacnetio-plugin.html` move into their
+folder at the start, with their store and on/off state.
 
-- `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "on": true }]`,
-  by name.
-- `POST /api/plugins` with the plugin file as the body (`text/html`, up to 8 MB): install and
-  switch on; answers the plugin as above. `400` when the file is not a plugin bacnetio can run
-  (description missing or wrong, other API version), `409` `plugin Site check 1.0.0 is installed
-  already` when the id is taken. `POST /api/plugins?replace=true` replaces it.
+- `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "entry": "index.html", "on": true, "files": "/api/plugins/check/files/<token>/" }]`,
+  by name. `files` is where the plugin's files are served; its token is new at each start and only
+  given here, to bacnetio's own page.
+- `POST /api/plugins` with the plugin file as the body, up to 8 MB: a package (a ZIP, told by its
+  first bytes) or a single page. Checked whole before anything is kept (docs/plugins.md lists the
+  checks), then unpacked beside the plugin's folder and put in its place in one step; installed and
+  switched on, answers the plugin as above. `400` with the reason when it is not a plugin bacnetio
+  can run (`not a bacnetio plugin: manifest.json is missing`, `the package holds a path outside
+  itself: ../x.js`, `the package is too large: more than 32 MB unpacked`, `a file of this type is
+  not allowed: run.exe`, a wrong description, another API version). `409` when the id is taken:
+  `{ "error": "plugin Site check 1.0.0 is installed already", "plugin": { …the new one… } }`.
+  `POST /api/plugins?replace=true` replaces it; a refused package leaves the old one as it was.
 - `POST /api/plugins/{id}/switch` `{ "on": false }`: switch off or on.
-- `POST /api/plugins/{id}/remove`: remove the plugin and its store.
-- `GET /api/plugins/{id}/page`: the plugin's page for its frame, with the policy
-  `sandbox allow-scripts; default-src 'none'; …`: it runs its own script and reaches nothing.
-  `409` while switched off.
+- `POST /api/plugins/{id}/remove`: remove the plugin's folder and its store.
+- `GET /api/plugins/{id}/files/{token}/{path}`: a file of the plugin's package, such as
+  `/api/plugins/check/files/<token>/texts/de.json`, by its type (`text/javascript`, `image/svg+xml`, …),
+  with `X-Content-Type-Options: nosniff`, `Access-Control-Allow-Origin: *` (fonts and module
+  scripts from the frame's opaque origin) and the policy `sandbox allow-scripts; default-src
+  'none'; script-src 'unsafe-inline' http://<host>/api/plugins/<id>/files/<token>/; …;
+  connect-src 'none'`: the page runs its own scripts, styles, pictures and fonts and reaches
+  nothing. Only this route takes `Origin: null`, the sandbox's origin, and only with the token: a
+  page elsewhere can frame bacnetio's address too, but cannot guess it. `404` without the valid
+  token, whatever else (not even whether the plugin is there or on); with it, `400` for a path out
+  of the folder, `404` for a file that is not there or of another type, `409` while the plugin is
+  switched off.
+- `GET /api/plugins/{id}/page`: the plugin's entry page, as `files/` serves it, to bacnetio's own
+  page only (no `Access-Control-Allow-Origin`).
 - `GET /api/plugins/{id}/store` and `POST` with JSON (up to 1 MB): the plugin's own store,
   `null` until it saved something.
 

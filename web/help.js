@@ -27,6 +27,7 @@ export const GUIDES = [
   { id: "capture", group: "exports", target: "settings" },
   { id: "sites", group: "more", target: "sites" },
   { id: "plugins", group: "more", target: "settings" },
+  { id: "ai", group: "more", target: "settings" },
   { id: "keys", group: "more" },
 ];
 
