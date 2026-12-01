@@ -147,7 +147,11 @@ const QUESTIONS = {
   download: (id, [name, text]) => download(name, text),
   mark: (id, [marks]) => setMarks(id, marks),
   priorities: (id, [names]) => setPriorityNames(id, names),
-  file: (id, [path]) => api.pluginFile(state.plugins.find((plugin) => plugin.id === id), path),
+  file: (id, [path]) => {
+    const plugin = state.plugins.find((installed) => installed.id === id);
+    if (!plugin) throw new Error(`plugin ${id} is not installed`);
+    return api.pluginFile(plugin, path);
+  },
 };
 
 /** A plugin opened by a reload starts at once; it gets answers once bacnetio has its own state back. */

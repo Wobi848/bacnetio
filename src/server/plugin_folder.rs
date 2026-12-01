@@ -86,11 +86,12 @@ pub fn remove(dir: &Path, id: &str) -> io::Result<()> {
 
 /// What an install stopped half way (a crash, a power cut) left behind is set right at the start:
 /// a plugin whose folder was moved aside gets it back, and what was being unpacked goes.
-pub fn finish_interrupted(data_dir: &Path) -> io::Result<()> {
+pub fn finish_interrupted(data_dir: &Path) -> Vec<String> {
     let dir = data_dir.join(FOLDER);
     let Ok(entries) = fs::read_dir(&dir) else {
-        return Ok(());
+        return Vec::new();
     };
+    let mut problems = Vec::new();
     for name in entries
         .flatten()
         .filter_map(|entry| entry.file_name().into_string().ok())
@@ -99,17 +100,22 @@ pub fn finish_interrupted(data_dir: &Path) -> io::Result<()> {
             continue;
         };
         let path = dir.join(&name);
-        if hidden.ends_with(UNPACKING_SUFFIX) {
-            remove_if_there(&path)?;
+        let done = if hidden.ends_with(UNPACKING_SUFFIX) {
+            remove_if_there(&path)
         } else if let Some(id) = hidden.strip_suffix(REPLACED_SUFFIX) {
             if dir.join(id).exists() {
-                remove_if_there(&path)?;
+                remove_if_there(&path)
             } else {
-                fs::rename(&path, dir.join(id))?;
+                fs::rename(&path, dir.join(id))
             }
+        } else {
+            Ok(())
+        };
+        if let Err(error) = done {
+            problems.push(format!("{name}: {error}"));
         }
     }
-    Ok(())
+    problems
 }
 
 /// Plugins kept as one page by earlier versions (`plugins/<id>.bacnetio-plugin.html`) move into

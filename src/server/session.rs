@@ -131,8 +131,8 @@ impl AppState {
             eprintln!("Note: the remembered site could not be read and starts empty: {reason}");
             None
         });
-        if let Err(error) = super::plugin_folder::finish_interrupted(&data_dir) {
-            eprintln!("Note: an interrupted plugin install could not be set right: {error}");
+        for problem in super::plugin_folder::finish_interrupted(&data_dir) {
+            eprintln!("Note: an interrupted plugin install could not be set right: {problem}");
         }
         for problem in super::plugin_folder::move_old_plugins(&data_dir) {
             eprintln!("Note: an installed plugin could not be moved into its folder: {problem}");

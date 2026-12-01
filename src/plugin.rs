@@ -60,6 +60,13 @@ pub fn described(text: &str) -> Result<Manifest, String> {
     Ok(manifest)
 }
 
+/// Names Windows keeps for devices, with any extension: `nul.js` is no file there, and a plugin
+/// `con` would get no folder.
+pub const DEVICE_NAMES: &[&str] = &[
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
 fn check(manifest: &Manifest) -> Result<(), String> {
     let id = &manifest.id;
     let id_ok = !id.is_empty()
@@ -71,6 +78,11 @@ fn check(manifest: &Manifest) -> Result<(), String> {
     if !id_ok {
         return Err(format!(
             "the plugin id \"{id}\" must be up to {MOST_ID_CHARS} small letters, digits and dashes"
+        ));
+    }
+    if DEVICE_NAMES.contains(&id.as_str()) {
+        return Err(format!(
+            "the plugin id \"{id}\" is a name Windows keeps for devices"
         ));
     }
     if manifest.name.trim().is_empty() || manifest.name.chars().count() > MOST_NAME_CHARS {
@@ -134,6 +146,8 @@ mod tests {
         // the id becomes a file name: nothing that could leave the plugin folder
         assert!(refused(r#"{"id":"../x","name":"n","version":"1","api":1}"#).contains("id"));
         assert!(refused(r#"{"id":"Big","name":"n","version":"1","api":1}"#).contains("id"));
+        // the id is also a folder name: none Windows keeps for a device
+        assert!(refused(r#"{"id":"con","name":"n","version":"1","api":1}"#).contains("devices"));
         assert!(refused(r#"{"id":"x","name":" ","version":"1","api":1}"#).contains("name"));
         assert!(refused(r#"{"id":"x","name":"n","version":"","api":1}"#).contains("version"));
         assert!(

@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::io::{Cursor, Read};
 
-use crate::plugin::{self, DEFAULT_ENTRY, MOST_PLUGIN_BYTES, Manifest};
+use crate::plugin::{self, DEFAULT_ENTRY, DEVICE_NAMES, MOST_PLUGIN_BYTES, Manifest};
 
 /// The description of a package, at its top.
 pub const MANIFEST_FILE: &str = "manifest.json";
@@ -168,12 +168,6 @@ impl Names {
 fn twice(path: &str) -> String {
     format!("the package holds a name twice: {path}")
 }
-
-/// Names Windows keeps for devices, with any extension: `nul.js` is no file there.
-const DEVICE_NAMES: &[&str] = &[
-    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
-    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
-];
 
 /// A path that stays inside the plugin's folder on every system: relative, forward slashes only,
 /// no `..`, no drive letter or other colon, nothing empty, no device name of Windows.
