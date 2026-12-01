@@ -20,7 +20,8 @@ merge without that OK, never tag or release (skill release).
 ## In the same pull request as the code
 
 - `CHANGELOG.md` under "Unreleased": what a user notices.
-- `README.md` (Usage) for what a user sees; `docs/api.md` for routes (`tests/docs.rs` checks every
+- `docs/manual.md` for what a user sees, `README.md` only when the overview changes (keep it
+  short: tables and one line per point); `docs/api.md` for routes (`tests/docs.rs` checks every
   route and simulator); `docs/plugins.md` for the plugin API; the concept's status line.
 - `docs/concept.md` section 3.3 when a function is added or moves, with its test.
 - Texts in all five languages (skill new-text).

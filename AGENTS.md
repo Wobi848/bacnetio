@@ -41,9 +41,9 @@ commands, paths or rules they name change.
   "the next step would be".
 - Bigger changes: concept in `docs/` first, then code.
 - User-facing changes go in `CHANGELOG.md` under "Unreleased".
-- Docs change in the same pull request as the code: what a user sees in `README.md` (Usage), the
-  web API in `docs/api.md`, the plugin API in `docs/plugins.md`, a concept's state in its
-  `docs/concept-*.md`. `tests/docs.rs` fails when a route of the API or a simulator in `examples/`
+- Docs change in the same pull request as the code: what a user sees in `docs/manual.md` (and in
+  the short `README.md` when the overview changes), the web API in `docs/api.md`, the plugin API in
+  `docs/plugins.md`, a concept's state in its `docs/concept-*.md`. `tests/docs.rs` fails when a route of the API or a simulator in `examples/`
   is not described.
 
 ## Never lose a function
