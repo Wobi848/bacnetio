@@ -5,6 +5,11 @@
 A BACnet browser for the work on a plant. It finds the devices reliably, also without
 administrator rights, and says in plain words why when it cannot.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/points-dark.png">
+  <img src="docs/screenshots/points-light.png" alt="A device's data points grouped by plant part, the chosen point's value and who sets it beside the list">
+</picture>
+
 ## Download
 
 Get the latest [release](https://github.com/Wobi848/bacnetio/releases/latest):
@@ -43,6 +48,11 @@ Press `?` in the program for guides to the usual tasks.
 - **Extend** with plugins that read only ([docs/plugins.md](docs/plugins.md)).
 
 In English, German, French, Italian and Spanish, light and dark.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/devices-dark.png">
+  <img src="docs/screenshots/devices-light.png" alt="The device list of a site with the chosen device's facts beside it">
+</picture>
 
 Every function in detail: **[docs/manual.md](docs/manual.md)**.
 
