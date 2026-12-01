@@ -194,6 +194,20 @@ export default {
       "Die Werte sind alt: Eine geöffnete Anlage zeigt, was damals gelesen wurde. Neu suchen, um die Anlage jetzt zu lesen.",
     ],
   },
+  ai: {
+    title: "Ein KI-Programm die Anlage lesen lassen",
+    intro: "Ein KI-Programm auf diesem Computer (Claude Desktop, Claude Code und andere) kann lesen, was bacnetio liest. Es kann nie in die Anlage schreiben. Was es liest, geht an den Anbieter der KI.",
+    steps: [
+      "{btn:tab.settings} öffnen und in {btn:ai.title} {btn:ai.allow} drücken.",
+      "Das KI-Programm mit dem Befehl oder der Adresse verbinden, die dort stehen; {btn:ai.copy} kopiert sie.",
+      "Die KI nach der Anlage fragen. {btn:ai.did} listet, was sie gelesen hat; die Statuszeile zeigt, während sie liest.",
+      "Wenn sie fertig ist, {btn:ai.switchOff} drücken.",
+    ],
+    causes: [
+      "Die KI meldet, der KI-Zugriff sei aus: Er ist aus, bis du {btn:ai.allow} drückst, auch nach jeder neuen Installation.",
+      "Die KI findet keine Geräte: Zuerst die Anlage in bacnetio suchen oder die KI eine Suche starten lassen.",
+    ],
+  },
   plugins: {
     title: "Erweiterungen",
     intro: "Eine Erweiterung bringt eine Prüfung, einen Bericht oder eine Ansicht, je eine Datei (….bacnetio-plugin oder ….bacnetio-plugin.html). Sie liest, was bacnetio liest, kann aber nie in die Anlage schreiben.",

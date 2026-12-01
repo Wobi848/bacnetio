@@ -195,6 +195,20 @@ export default {
       "Values are old: an opened site shows what was read then. Search again to read the plant now.",
     ],
   },
+  ai: {
+    title: "Let an AI program read the plant",
+    intro: "An AI program on this computer (Claude Desktop, Claude Code and others) can read what bacnetio reads. It can never write to the plant. What it reads goes to the AI's provider.",
+    steps: [
+      "Open {btn:tab.settings} and, in {btn:ai.title}, press {btn:ai.allow}.",
+      "Connect your AI program with the command or the address shown there; {btn:ai.copy} copies it.",
+      "Ask the AI about the plant. {btn:ai.did} lists what it read; the status bar shows while it reads.",
+      "Press {btn:ai.switchOff} when it is done.",
+    ],
+    causes: [
+      "The AI says AI access is off: it is off until you press {btn:ai.allow}, and after every new installation.",
+      "The AI finds no devices: search the site in bacnetio first, or let the AI start a search.",
+    ],
+  },
   plugins: {
     title: "Extensions",
     intro: "An extension adds a check, a report or a view, one file each (….bacnetio-plugin or ….bacnetio-plugin.html). It reads what bacnetio reads, but it can never write to the plant.",

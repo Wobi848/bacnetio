@@ -44,6 +44,7 @@ Press `?` in the program for guides to the usual tasks.
 - **Watch and record** points across devices, as charts and CSV.
 - **Export** CSV, Excel, EDE files and a page to print.
 - **Keep sites** with their devices, named by you, also as a file.
+- **AI access**: an AI program on this computer can read what bacnetio reads, never write; off by default.
 - **Capture** bacnetio's traffic for Wireshark, without installing anything.
 - **Extend** with plugins that read only ([docs/plugins.md](docs/plugins.md)).
 

@@ -195,6 +195,20 @@ export default {
       "Los valores son viejos: una instalación abierta muestra lo que se leyó entonces. Busque de nuevo para leer la instalación ahora.",
     ],
   },
+  ai: {
+    title: "Dejar que un programa de IA lea la instalación",
+    intro: "Un programa de IA en este ordenador (Claude Desktop, Claude Code y otros) puede leer lo que lee bacnetio. Nunca puede escribir en la instalación. Lo que lee va al proveedor de la IA.",
+    steps: [
+      "Abrir {btn:tab.settings} y, en {btn:ai.title}, pulsar {btn:ai.allow}.",
+      "Conectar el programa de IA con el comando o la dirección que se muestra; {btn:ai.copy} la copia.",
+      "Preguntar a la IA por la instalación. {btn:ai.did} lista lo que ha leído; la barra de estado lo indica mientras lee.",
+      "Pulsar {btn:ai.switchOff} cuando termine.",
+    ],
+    causes: [
+      "La IA dice que el acceso de IA está desactivado: lo está hasta que pulse {btn:ai.allow}, y tras cada nueva instalación.",
+      "La IA no encuentra dispositivos: busque primero la instalación en bacnetio, o deje que la IA inicie una búsqueda.",
+    ],
+  },
   plugins: {
     title: "Extensiones",
     intro: "Una extensión añade una comprobación, un informe o una vista, un archivo cada una (….bacnetio-plugin o ….bacnetio-plugin.html). Lee lo que lee bacnetio, pero nunca puede escribir en la instalación.",

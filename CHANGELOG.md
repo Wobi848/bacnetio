@@ -13,8 +13,11 @@ All notable changes for users of bacnetio.
   write, release, acknowledge, restart, set a clock or change communication, and its search goes on
   the connection bacnetio has, so it never registers with a BBMD. Long lists are cut and say so. Off
   by default; the switch is kept over restarts, and every call of the AI is listed for the session.
-  The refusal while off names *Settings → AI access*, which follows with the connection help; until
-  then the switch is `POST /api/ai-access`.
+  *Settings → AI access* has the switch (*Allow AI access*, in German *KI-Zugriff*), the connection
+  help with the command for Claude Code and the address, each with a *Copy* button, and *What the AI
+  did* (time, tool, device). The status bar shows *AI access on* while it is on and *AI: reading
+  <device> …* while a call runs. A help guide explains it in all five languages. The switch is also
+  `POST /api/ai-access`.
 - Extensions as a package: one file `….bacnetio-plugin`, a ZIP with `manifest.json`, the page and
   its scripts, styles, pictures, fonts and data beside it, installed under *Settings → Extensions*
   like the single page `….bacnetio-plugin.html`, which still works. A package is checked whole

@@ -262,14 +262,19 @@ port and BBMD you last searched with; the AI cannot choose them. It can never wr
 restarts, sets a clock or changes communication.
 
 AI access is **off** by default. While it is off, bacnetio answers every request of the AI with
-*AI access is off; switch it on in bacnetio under Settings → AI access.* That page is not built
-yet: until it is, the switch is the web API's `POST /api/ai-access` `{ "on": true }`
-([api.md](api.md#ai-access)). Once on, it stays on over
-restarts. bacnetio itself sends nothing anywhere, but what the AI program reads goes to that
+*AI access is off; switch it on in bacnetio under Settings → AI access.* There, the card
+*AI access* has the button *Allow AI access* (*Switch off AI access* while it is on). Once on, it
+stays on over restarts, and the status bar shows the chip *AI access on* (in German *KI-Zugriff an*);
+while the AI reads it says *AI: reading <device> …*. The same switch is the web API's `POST
+/api/ai-access` ([api.md](api.md#ai-access)). bacnetio itself sends nothing anywhere, but what the AI program reads goes to that
 program's provider: on a site whose data must stay there, leave it off. Every call of the AI is
-listed for the session (time, tool, device).
+listed for the session (time, tool, device) under *What the AI did* on the same card, the latest 20,
+newest first.
 
-The switch in *Settings*, the connection help and the status bar while the AI reads are being built.
+To connect an AI program, the card shows the command for Claude Code (`claude mcp add bacnetio --
+bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the address
+`http://127.0.0.1:<port>/mcp`, each with a *Copy* button. The command `bacnetio mcp` is not built
+yet; the address works now.
 
 ## New versions
 

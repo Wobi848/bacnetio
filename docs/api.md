@@ -868,12 +868,11 @@ but the file is the capture's state `{ "running": true, "frames": 1234, "overflo
 
 An AI program on this computer can read what bacnetio reads through the MCP endpoint `/mcp`
 (docs/concept-ai.md). It is off by default; the switch is kept in the data folder
-(`ai-access.json`) over restarts. Until *Settings → AI access* is built (step 3 of the concept),
-`POST /api/ai-access` is the switch.
+(`ai-access.json`) over restarts. *Settings → AI access* uses the two routes below.
 
 - `GET /api/ai-access`: `{ "on": false, "reading": null, "calls": [] }`. `reading` is the tool call
   under way (the latest if several are), `{ "time", "tool", "device" }`, or `null`; the settings page and
-  the status bar of step 3 will poll it to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, the last
+  the status bar poll it to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, the last
   500: `time` (seconds since 1970, UTC), `tool`, `device` (`null` for a call about no device).
 - `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. `500` when the
   data folder cannot be written.
@@ -895,7 +894,7 @@ one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods
   `isError: true` and the reason as text, and so are arguments that do not fit (a missing or
   unknown argument, a number out of the schema's range, a bad search setting), so that the AI can
   correct them. While AI access is off every call is refused so: *AI access is off; switch it on in
-  bacnetio under Settings → AI access.* (until that page is built, with `POST /api/ai-access`).
+  bacnetio under Settings → AI access.*.
   `initialize` and `tools/list` work while off.
 
 JSON-RPC errors: `-32700` the body is no JSON; `-32600` no single JSON-RPC 2.0 message (a batch

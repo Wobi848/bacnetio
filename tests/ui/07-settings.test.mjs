@@ -5,8 +5,9 @@ export default {
   name: "Settings: language and theme",
   async run({ page, base }) {
     await open(page, base, { area: "settings" });
-    // no next step on this page, so nothing on it is filled: a chosen choice is light, every tool quiet
-    const filled = await page.$$eval(".work button, .work a, .work label.button", (controls) => controls.filter((control) => {
+    // no next step on this page, so nothing on it is filled: a chosen choice is light, every tool
+    // quiet; the one filled button is the switch of AI access, which the concept asks to stand out
+    const filled = await page.$$eval(".work button:not([data-act=ai-switch]), .work a, .work label.button", (controls) => controls.filter((control) => {
       const ground = getComputedStyle(control).backgroundColor;
       const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
       const probe = document.createElement("span");
