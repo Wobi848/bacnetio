@@ -53,6 +53,7 @@ use rust_embed::RustEmbed;
 use serde_json::json;
 use tokio::net::TcpListener;
 
+pub use running::{already_running, is_bacnetio};
 pub use session::{AppState, Shared};
 pub use window::Open;
 
@@ -266,20 +267,25 @@ pub fn router(state: Shared) -> Router {
 
 /// Serves until the process ends. Takes the next free port if `port` is taken. The write log is
 /// kept in `data_dir`; without one, it lasts only as long as the process. Started to `open` the
-/// page while a bacnetio already serves `data_dir`, it opens that one and ends (running.rs).
+/// page while a bacnetio already serves `data_dir`, it opens that one and ends (running.rs); without
+/// a page to open it ends with a note, so two starts of the same folder never make two servers.
 pub async fn serve(
     port: u16,
     open: Option<Open>,
     data_dir: Option<PathBuf>,
     loopback: bool,
 ) -> anyhow::Result<()> {
-    if let Some(open) = open
-        && let Some(dir) = &data_dir
+    if let Some(dir) = &data_dir
         && let Some(running) = running::already_running(dir).await
     {
         let url = local_url(running);
-        println!("bacnetio is already running at {url}; opening it there.");
-        window::open_page(open, &url);
+        match open {
+            Some(open) => {
+                println!("bacnetio is already running at {url}; opening it there.");
+                window::open_page(open, &url);
+            }
+            None => println!("bacnetio is already running at {url}."),
+        }
         return Ok(());
     }
     let mut state = match &data_dir {
@@ -308,9 +314,13 @@ pub async fn serve(
     {
         app = console::minimise_when_loaded(app);
     }
-    axum::serve(listener, app)
+    let served = axum::serve(listener, app)
         .await
-        .context("the web server stopped")
+        .context("the web server stopped");
+    if let Some(dir) = &data_dir {
+        running::forget(dir);
+    }
+    served
 }
 
 fn local_url(address: SocketAddr) -> String {

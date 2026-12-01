@@ -11,6 +11,9 @@ use tokio::net::TcpStream;
 
 /// Holds the web port of the bacnetio serving the folder.
 const PORT_FILE: &str = "web-port";
+/// Holds the process id of the bacnetio serving the folder, so a program that started it (or a
+/// test) can end exactly that process.
+const PID_FILE: &str = "pid";
 /// A bacnetio on this computer answers at once; a stale port must not hold up the start.
 const ASK_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -24,14 +27,22 @@ pub async fn already_running(data_dir: &Path) -> Option<SocketAddr> {
 }
 
 /// Notes the port for the next start; after a crash the note stays, and the next start finds
-/// nobody answering there.
+/// nobody answering there. Notes the process id as well, until [`forget`].
 pub fn remember(data_dir: &Path, address: SocketAddr) -> std::io::Result<()> {
     std::fs::create_dir_all(data_dir)?;
+    std::fs::write(data_dir.join(PID_FILE), std::process::id().to_string())?;
     std::fs::write(data_dir.join(PORT_FILE), address.port().to_string())
 }
 
+/// Removes the process id note when the server ends. The port note stays: the next start finds
+/// nobody answering there, as after a crash.
+pub fn forget(data_dir: &Path) {
+    // missing already: nothing to remove
+    let _ = std::fs::remove_file(data_dir.join(PID_FILE));
+}
+
 /// Another program may have taken the port since: only bacnetio's own answer counts.
-async fn is_bacnetio(address: SocketAddr) -> bool {
+pub async fn is_bacnetio(address: SocketAddr) -> bool {
     let Ok(mut stream) = TcpStream::connect(address).await else {
         return false;
     };

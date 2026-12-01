@@ -81,6 +81,7 @@ bacnetio explains each case in the program as well.
 | `bacnetio read 1001 --csv points.csv` | read the points of device 1001 |
 | `bacnetio write 1001 ao:1 42.5 --priority 8` | write a value |
 | `bacnetio release 1001 ao:1 --priority 8` | release it again |
+| `bacnetio mcp` | for AI programs: MCP over stdin and stdout, forwarded to the running bacnetio |
 
 All options: [docs/manual.md](docs/manual.md#command-line).
 

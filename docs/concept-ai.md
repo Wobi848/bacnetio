@@ -1,6 +1,6 @@
 # Concept: an AI that reads the plant with bacnetio
 
-Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum. Steps 1 to 3 built (the endpoint `/mcp` with every tool, the switch and the list of calls under `/api/ai-access`, docs/api.md; the settings card and the status bar chip); steps 4 and 5 open.
+Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum. Steps 1 to 4 built (the endpoint `/mcp` with every tool, the switch and the list of calls under `/api/ai-access`, docs/api.md; the settings card and the status bar chip; the command `bacnetio mcp`); step 5 open.
 
 ## Why
 
@@ -122,9 +122,9 @@ changes. `CHANGELOG.md`: Added, *AI access*. `docs/api.md`: the
    `POST /api/ai-access`; `GET /api/ai-access` gives the calls of the session and the one under way
    (`reading`) for the settings page and the status bar chip of step 3.
 3. [x] *Settings → AI access*: switch, connection help, status bar, what the AI did. Browser test `ui/59-ai-access`.
-4. [ ] `bacnetio mcp`: stdio forwarded to the running bacnetio, started without a window if needed.
+4. [x] `bacnetio mcp`: stdio forwarded to the running bacnetio, started without a window if needed (`src/mcp_bridge.rs`, `tests/mcp_bridge.rs`).
 5. [ ] A hand test with Claude Code against the simulators; README and manual. The manual has a
-   section *AI access* since step 2; the README line came with step 3.
+   section *AI access* since step 2, the README line came with step 3, `bacnetio mcp` is in both.
 
 ## Open for the decision
 
