@@ -253,8 +253,15 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 
 - Raspberry Pi: not a target
 - BACnet/IPv6, BACnet Ethernet: not planned
-- BACnet/SC: proposed in [concept-sc.md](concept-sc.md), not built
+- BACnet/SC: built ([concept-sc.md](concept-sc.md))
 - Acting as a BACnet server: only the minimum (a device object for devices that ask back)
+
+### Approved (1 December 2026), being built
+
+- AI access: bacnetio's reading functions as an MCP server for AI programs, read only, off by
+  default ([concept-ai.md](concept-ai.md))
+- Plugins as a package (a ZIP with a manifest) beside the single HTML file
+  ([concept-plugin-package.md](concept-plugin-package.md)); then the KBOB plugin moves to it
 
 ## 5. Stack (open)
 
