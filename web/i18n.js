@@ -148,6 +148,7 @@ const ERROR_PATTERNS = [
   [/^not a bacnetio plugin: the description is not closed$/, "pluginOpenDescription"],
   [/^the plugin's description cannot be read: (.*)$/, "pluginUnreadable"],
   [/^the plugin id (.*) must be up to (\d+) small letters, digits and dashes$/, "pluginId"],
+  [/^the plugin id (.*) is a name Windows keeps for devices$/, "pluginDeviceName"],
   [/^the plugin's name must be 1 to (\d+) characters$/, "pluginName"],
   [/^the plugin's version must be 1 to (\d+) characters$/, "pluginVersion"],
   [/^the plugin's description must be at most (\d+) characters$/, "pluginDescription"],
