@@ -66,7 +66,7 @@ fn unpack(bytes: &[u8]) -> Result<Package, String> {
     let unreadable = |error: zip::result::ZipError| format!("the package cannot be read: {error}");
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(unreadable)?;
     let mut files = Vec::new();
-    let mut seen = HashSet::new();
+    let mut names = Names::default();
     let mut unpacked = 0;
     for index in 0..archive.len() {
         let mut file = archive.by_index(index).map_err(unreadable)?;
@@ -75,15 +75,14 @@ fn unpack(bytes: &[u8]) -> Result<Package, String> {
             return Err(outside(&name));
         }
         if file.is_dir() {
-            check_path(name.trim_end_matches('/'))?;
+            let folder = name.trim_end_matches('/');
+            check_path(folder)?;
+            names.folder(folder)?;
             continue;
         }
         check_path(&name)?;
         content_type(&name).ok_or_else(|| format!("a file of this type is not allowed: {name}"))?;
-        // Windows does not tell big and small letters apart: two such names would be one file
-        if !seen.insert(name.to_lowercase()) {
-            return Err(format!("the package holds a file twice: {name}"));
-        }
+        names.file(&name)?;
         if files.len() == MOST_FILES {
             return Err(too_large(&format!("more than {MOST_FILES} files")));
         }
@@ -125,15 +124,78 @@ fn unpack(bytes: &[u8]) -> Result<Package, String> {
     Ok(Package { manifest, files })
 }
 
+/// The names of a package so far, as Windows sees them: big and small letters are the same, and a
+/// name is either a file or a folder. Two such names would be one, and unpacking would fail.
+#[derive(Default)]
+struct Names {
+    files: HashSet<String>,
+    folders: HashSet<String>,
+}
+
+impl Names {
+    fn file(&mut self, path: &str) -> Result<(), String> {
+        let name = path.to_lowercase();
+        self.parents(&name, path)?;
+        if self.folders.contains(&name) || !self.files.insert(name) {
+            return Err(twice(path));
+        }
+        Ok(())
+    }
+
+    fn folder(&mut self, path: &str) -> Result<(), String> {
+        let name = path.to_lowercase();
+        self.parents(&name, path)?;
+        if self.files.contains(&name) {
+            return Err(twice(path));
+        }
+        self.folders.insert(name);
+        Ok(())
+    }
+
+    /// The folders a name lies in, none of them a file.
+    fn parents(&mut self, name: &str, path: &str) -> Result<(), String> {
+        for (end, _) in name.match_indices('/') {
+            let parent = &name[..end];
+            if self.files.contains(parent) {
+                return Err(twice(path));
+            }
+            self.folders.insert(parent.to_string());
+        }
+        Ok(())
+    }
+}
+
+fn twice(path: &str) -> String {
+    format!("the package holds a name twice: {path}")
+}
+
+/// Names Windows keeps for devices, with any extension: `nul.js` is no file there.
+const DEVICE_NAMES: &[&str] = &[
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
 /// A path that stays inside the plugin's folder on every system: relative, forward slashes only,
-/// no `..`, no drive letter or other colon, nothing empty.
+/// no `..`, no drive letter or other colon, nothing empty, no device name of Windows.
 pub fn check_path(path: &str) -> Result<(), String> {
     let inside = !path.is_empty()
         && !path.contains(['\\', ':', '\0'])
         && path
             .split('/')
             .all(|part| !part.is_empty() && part != "." && part != "..");
-    if inside { Ok(()) } else { Err(outside(path)) }
+    if !inside {
+        return Err(outside(path));
+    }
+    let device = path.split('/').any(|part| {
+        let stem = part.split('.').next().unwrap_or(part).to_ascii_lowercase();
+        DEVICE_NAMES.contains(&stem.as_str())
+    });
+    if device {
+        return Err(format!(
+            "the package holds a name Windows keeps for devices: {path}"
+        ));
+    }
+    Ok(())
 }
 
 /// How a file of the package is served, or `None` for a type a package may not hold.
@@ -191,6 +253,16 @@ mod tests {
                 check_path(bad).unwrap_err().contains("outside itself"),
                 "{bad}"
             );
+        }
+    }
+
+    #[test]
+    fn device_names_of_windows_are_refused() {
+        for bad in ["nul.js", "CON.txt", "a/com1.css", "lpt9/x.js", "aux"] {
+            assert!(check_path(bad).unwrap_err().contains("devices"), "{bad}");
+        }
+        for good in ["console.js", "com10.js", "null.json", "auxiliary/x.js"] {
+            assert!(check_path(good).is_ok(), "{good}");
         }
     }
 
