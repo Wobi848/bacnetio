@@ -2,7 +2,7 @@
 
 All notable changes for users of bacnetio.
 
-## Unreleased
+## v0.5.1 (01.12.2026)
 
 ### Fixed
 
