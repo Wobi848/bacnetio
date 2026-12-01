@@ -37,8 +37,8 @@ function callsHtml(state) {
 export function aiCardHtml(state) {
   const on = Boolean(state.ai?.on);
   const toggle = on
-    ? `<button type="button" data-act="ai-switch" data-on="false">${t("ai.switchOff")}</button>`
-    : `<button type="button" data-act="ai-switch" data-on="true">${t("ai.allow")}</button>`;
+    ? `<button type="button" class="tonal" data-act="ai-switch" data-on="false">${t("ai.switchOff")}</button>`
+    : `<button type="button" class="tonal" data-act="ai-switch" data-on="true">${t("ai.allow")}</button>`;
   return `<section class="card ai-access"><h2>${t("ai.title")}</h2>
     <p class="hint">${t("ai.lead")}</p>
     <p class="hint">${t("ai.provider")}</p>
