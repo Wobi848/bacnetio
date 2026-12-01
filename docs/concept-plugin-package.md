@@ -1,6 +1,8 @@
 # Concept: plugins as a package
 
-Status: approved on 1 December 2026. Decided with the recommendations: the ending `.bacnetio-plugin` with a ZIP inside; no signing for now; the single HTML file stays. Extends
+Status: approved on 1 December 2026, built in bacnetio (steps 1 to 4 below); the KBOB plugin (step 5)
+is open, in its own repo. Decided with the recommendations: the ending `.bacnetio-plugin` with a ZIP
+inside; no signing for now; the single HTML file stays. Extends
 [concept-plugins.md](concept-plugins.md); plugin API 1 stays as it is.
 
 ## Why
@@ -31,7 +33,7 @@ kbob.bacnetio-plugin          (ZIP)
 ├── page.js  rules.js  …      scripts, loaded by index.html as usual (<script src="rules.js">)
 ├── texts/de.json  …          data
 ├── icon.svg                  pictures, fonts
-└── LICENSE                   anything else is kept, not served unless asked for
+└── LICENSE.txt               notes, kept and served like the rest
 ```
 
 `manifest.json` carries what the `<script id="bacnetio-plugin">` block carries today:
@@ -129,13 +131,24 @@ None. A package cannot do more than an HTML plugin: same sandbox, same read-only
 
 ## Order of building
 
-1. Server: read and check a package, unpack into `plugins/<id>/` in one step; Rust tests for every
+1. ✓ Server: read and check a package, unpack into `plugins/<id>/` in one step; Rust tests for every
    refusal (path out of the folder, too large, wrong type, no manifest).
-2. Server: serve `files/{path}` with the folder policy; move installed HTML plugins once.
-3. Web: the file choice takes both; the frame loads `files/<entry>`; `file(path)` in the bridge.
+2. ✓ Server: serve `files/{path}` with the folder policy; move installed HTML plugins once.
+3. ✓ Web: the file choice takes both; the frame loads `files/<entry>`; `file(path)` in the bridge.
    The test plugin in `tests/ui/fixtures/` as a package, the HTML one kept for the old way.
-4. `docs/plugins.md`, `docs/api.md`, manual, CHANGELOG.
+4. ✓ `docs/plugins.md`, `docs/api.md`, manual, CHANGELOG.
 5. The KBOB plugin, steps 1–5 above, in its own repo.
+
+### What building it showed
+
+- The frame's origin is opaque, so `'self'` in its policy matches nothing: the policy names the
+  plugin's folder with the address the page was asked at (`http://127.0.0.1:8081/api/plugins/<id>/files/`).
+- Firefox sends `Origin: null` when such a page loads its own scripts; fonts and module scripts are
+  fetched with CORS. bacnetio lets `Origin: null` through only for reading `/api/plugins/{id}/files/…`
+  and answers those files with `Access-Control-Allow-Origin: *`; every other route still refuses it.
+- A file without one of the allowed endings (such as `LICENSE`) is refused, as the table says; name
+  it `LICENSE.txt`. A ZIP whose files sit in a folder of their own (`kbob/manifest.json`) is refused
+  as without a manifest: zip the folder's content, not the folder.
 
 ## Open for the decision
 

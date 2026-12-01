@@ -2,6 +2,19 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- Extensions as a package: one file `….bacnetio-plugin`, a ZIP with `manifest.json`, the page and
+  its scripts, styles, pictures, fonts and data beside it, installed under *Settings → Extensions*
+  like the single page `….bacnetio-plugin.html`, which still works. A package is checked whole
+  before anything is kept and refused in words (no manifest, a path out of its folder, too large,
+  a file type a page does not use); an update that fails leaves the old one working. Its page loads
+  its own files and still reaches nothing else. Plugin API 1 gains `file(path)`, the text of a file
+  of the plugin's package. Extensions installed earlier move into their own folder at the first
+  start, with their store and on/off state.
+
 ## v0.4.0 (30.11.2026)
 
 ### Changed

@@ -883,20 +883,34 @@ or heads that are no JSON object of texts answer `400`.
 
 ## Plugins
 
-Plugins (docs/concept-plugins.md, docs/plugins.md) are kept in the data folder under `plugins/`.
-Without a data folder every request answers `409` `plugins need a data folder`.
+Plugins (docs/concept-plugins.md, docs/concept-plugin-package.md, docs/plugins.md) are kept in the
+data folder, each in its own folder `plugins/<id>/` with its `manifest.json`, its store beside it as
+`plugins/<id>.store.json`. Without a data folder every request answers `409` `plugins need a data
+folder`. Plugins kept by an earlier version as `plugins/<id>.bacnetio-plugin.html` move into their
+folder at the start, with their store and on/off state.
 
-- `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "on": true }]`,
+- `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "entry": "index.html", "on": true }]`,
   by name.
-- `POST /api/plugins` with the plugin file as the body (`text/html`, up to 8 MB): install and
-  switch on; answers the plugin as above. `400` when the file is not a plugin bacnetio can run
-  (description missing or wrong, other API version), `409` `plugin Site check 1.0.0 is installed
-  already` when the id is taken. `POST /api/plugins?replace=true` replaces it.
+- `POST /api/plugins` with the plugin file as the body, up to 8 MB: a package (a ZIP, told by its
+  first bytes) or a single page. Checked whole before anything is kept (docs/plugins.md lists the
+  checks), then unpacked beside the plugin's folder and put in its place in one step; installed and
+  switched on, answers the plugin as above. `400` with the reason when it is not a plugin bacnetio
+  can run (`not a bacnetio plugin: manifest.json is missing`, `the package holds a path outside
+  itself: ../x.js`, `the package is too large: more than 32 MB unpacked`, `a file of this type is
+  not allowed: run.exe`, a wrong description, another API version). `409` when the id is taken:
+  `{ "error": "plugin Site check 1.0.0 is installed already", "plugin": { …the new one… } }`.
+  `POST /api/plugins?replace=true` replaces it; a refused package leaves the old one as it was.
 - `POST /api/plugins/{id}/switch` `{ "on": false }`: switch off or on.
-- `POST /api/plugins/{id}/remove`: remove the plugin and its store.
-- `GET /api/plugins/{id}/page`: the plugin's page for its frame, with the policy
-  `sandbox allow-scripts; default-src 'none'; …`: it runs its own script and reaches nothing.
-  `409` while switched off.
+- `POST /api/plugins/{id}/remove`: remove the plugin's folder and its store.
+- `GET /api/plugins/{id}/files/{path}`: a file of the plugin's package, such as
+  `/api/plugins/check/files/texts/de.json`, by its type (`text/javascript`, `image/svg+xml`, …),
+  with `X-Content-Type-Options: nosniff`, `Access-Control-Allow-Origin: *` (fonts and module
+  scripts from the frame's opaque origin) and the policy `sandbox allow-scripts; default-src
+  'none'; script-src 'unsafe-inline' http://<host>/api/plugins/<id>/files/; …; connect-src
+  'none'`: the page runs its own scripts, styles, pictures and fonts and reaches nothing. Only
+  this route takes `Origin: null`, the sandbox's origin. `400` for a path out of the folder,
+  `404` for a file that is not there or of another type, `409` while the plugin is switched off.
+- `GET /api/plugins/{id}/page`: the plugin's entry page, as `files/` serves it.
 - `GET /api/plugins/{id}/store` and `POST` with JSON (up to 1 MB): the plugin's own store,
   `null` until it saved something.
 

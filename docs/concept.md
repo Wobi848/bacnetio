@@ -196,6 +196,11 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Language and theme, following the system | settings | `ui/07-settings` |
 | Keys `1`–`6`, `/`, `?`, arrows, Enter, Escape (and the keys of a desktop program, see above) | everywhere; the overview in *Help → Keys*, reached from *Settings* too | `ui/11-keys`, `ui/49-help` |
 | Help: guides for the usual tasks with the interface's button names, each leading to its first step | navigation pane under *Settings*, key `?` (concept-help.md) | `web/help.test.js`, `ui/49-help` |
+| Install an extension from one file: a package `….bacnetio-plugin` (a ZIP with `manifest.json`) or a single page `….bacnetio-plugin.html`; refused in words before anything is kept (no manifest, bad manifest, a path out of the folder, too large, a file type a page does not use) | *Settings → Extensions*, *Install extension …* | `tests/plugins.rs`, `plugin_package.rs`, `ui/34-plugins` |
+| Replace an extension after asking, with the new version; a failed update leaves the old one working | *Settings → Extensions* | `tests/plugins.rs` (`a_package_is_installed_served_replaced_and_removed`), `ui/34-plugins` |
+| Switch an extension on and off, remove it with its folder and store | *Settings → Extensions* | `tests/plugins.rs`, `ui/34-plugins` |
+| An extension's page in a sandbox, its files served beside it only while it is on, no requests; plugin API 1 with `file(path)` | navigation pane, one entry per extension | `tests/plugins.rs`, `tests/web/plugin-files.test.js`, `ui/34-plugins` |
+| Extensions kept as one page by an earlier version move into their folder at the start, with store and state | data folder `plugins/` | `tests/plugins.rs` (`an_old_installed_plugin_moves_into_its_folder`) |
 | A reload keeps area, devices, open device, settings | browser | `ui/04-reload` |
 | Last search and points read stay after a restart, marked as remembered | devices, data points | `ui/17-site-memory`, `site.rs` (test) |
 | Only pages of this bacnetio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
@@ -261,7 +266,8 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 - AI access: bacnetio's reading functions as an MCP server for AI programs, read only, off by
   default ([concept-ai.md](concept-ai.md))
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
-  ([concept-plugin-package.md](concept-plugin-package.md)); then the KBOB plugin moves to it
+  ([concept-plugin-package.md](concept-plugin-package.md)): built in bacnetio; the KBOB plugin
+  moves to it next, in its own repo
 
 ## 5. Stack (open)
 

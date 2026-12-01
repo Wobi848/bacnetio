@@ -6,9 +6,49 @@ bacnetio's server or the user's files. Why it is built this way: `concept-plugin
 
 ## The file
 
-A plugin is **one HTML file** named `something.bacnetio-plugin.html`, with its script, style and
-data inside: the page may not load anything from elsewhere. It carries its description exactly
-like this, as the first such script in the file:
+A plugin is **one file**, in one of two forms:
+
+- a **package** `something.bacnetio-plugin`: a ZIP archive with `manifest.json` at its top, the page
+  and any scripts, styles, pictures, fonts and data beside it (why: `concept-plugin-package.md`);
+- a **single page** `something.bacnetio-plugin.html`, with its script, style and data inside. The
+  simplest start for a small plugin.
+
+### A package
+
+```
+check.bacnetio-plugin          (ZIP)
+├── manifest.json              the description
+├── index.html                 the page bacnetio opens (the entry)
+├── page.js  rules.js          loaded by the page as usual: <script src="rules.js"></script>
+├── texts/de.json              data, read with ask("file", "texts/de.json")
+└── icon.svg  LICENSE.txt      pictures, fonts, notes
+```
+
+`manifest.json`:
+
+```json
+{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1,
+  "description": "Checks the devices of a site against the owner's rules",
+  "entry": "index.html" }
+```
+
+Zip the content of the plugin's folder with any ZIP program (not the folder itself: `manifest.json`
+must be at the top) and rename the `.zip` to `.bacnetio-plugin`. The page loads the other files by
+their path beside it, as on any web page; files from elsewhere are blocked.
+
+bacnetio checks the package whole before it keeps anything, and refuses it in words when:
+
+| Check | Refused with |
+|---|---|
+| `manifest.json` at the top | *not a bacnetio plugin: manifest.json is missing* |
+| the manifest follows the rules below, the entry is an `.html` file in the package | what is wrong with it |
+| every path stays inside: no `..`, no absolute path, no drive letter, no `\`, no links | *the package holds a path outside itself: …* |
+| at most 8 MB packed, 32 MB unpacked, 500 files | *the package is too large: …* |
+| only `html`, `js`, `css`, `json`, `svg`, `png`, `jpg`, `jpeg`, `webp`, `woff2`, `txt`, `md`, `csv` | *a file of this type is not allowed: …* |
+
+### A single page
+
+The page carries its description exactly like this, as the first such script in the file:
 
 ```html
 <script type="application/json" id="bacnetio-plugin">
@@ -17,6 +57,11 @@ like this, as the first such script in the file:
 </script>
 ```
 
+The page may not load anything from elsewhere. bacnetio keeps it as the entry `index.html` of the
+plugin's folder.
+
+### The description
+
 | Field | Rule |
 |---|---|
 | `id` | up to 40 small letters, digits and dashes; a second plugin with the same id replaces it |
@@ -24,6 +69,7 @@ like this, as the first such script in the file:
 | `version` | 1 to 20 characters, shown in the settings |
 | `api` | `1`, the plugin API below |
 | `description` | up to 300 characters, optional |
+| `entry` | a package's page, `index.html` when not given; not used in a single page |
 
 The user installs it under *Settings → Extensions → Install extension …*. Once on, it has an
 entry in the navigation pane, and its page fills the work area. The page keeps running while the user is
@@ -66,6 +112,7 @@ Then, for example, `const devices = await ask("devices");`.
 | `ask("save", data)` | keeps `data` (JSON, up to 1 MB) in the plugin's store, in bacnetio's data folder |
 | `ask("download", name, text)` | hands the user a file, such as a report as CSV |
 | `ask("mark", marks)` | replaces the plugin's marks; answers how many it took (see below) |
+| `ask("file", path)` | the text of a file of the plugin's own package, such as `"texts/de.json"` (a path inside it, no `..`); for a single page only `index.html` and `manifest.json`. bacnetio 0.4.0 and older answer `unknown question` |
 | `ask("priorities", names)` | names the priorities, such as a standard's use of them: `{ "7": "Manual on site", "16": "Automatic mode" }`, keys 1 to 16, up to 24 characters each, in the interface's language. bacnetio shows them under the numbers of the priority grid and in the choice of priority when writing, before BACnet's own names; replaces the plugin's names given before. Answers how many it took. bacnetio before 0.1.3 answers `unknown question` |
 
 Reading goes through bacnetio's own queue, so a slow network (MS/TP behind a router) is not
