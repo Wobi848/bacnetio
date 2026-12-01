@@ -1,10 +1,11 @@
-//! A plugin file and the description it carries (docs/concept-plugins.md), without files or HTTP.
+//! A plugin's description and the page that carries it (docs/concept-plugins.md), without files or
+//! HTTP. A package of several files (docs/concept-plugin-package.md) is read in `plugin_package`.
 
 use serde::{Deserialize, Serialize};
 
 /// The plugin API this bacnetio answers (docs/plugins.md).
 pub const API_VERSION: u32 = 1;
-/// A plugin is one page with its script and data inside; a few megabytes are plenty.
+/// A plugin's page or package as sent; a few megabytes are plenty.
 pub const MOST_PLUGIN_BYTES: usize = 8 * 1024 * 1024;
 
 const DESCRIPTION_START: &str = r#"<script type="application/json" id="bacnetio-plugin">"#;
@@ -12,6 +13,8 @@ const MOST_ID_CHARS: usize = 40;
 const MOST_NAME_CHARS: usize = 60;
 const MOST_VERSION_CHARS: usize = 20;
 const MOST_DESCRIPTION_CHARS: usize = 300;
+/// The page a package opens with unless its manifest names another; a single page is kept as it.
+pub const DEFAULT_ENTRY: &str = "index.html";
 
 /// What a plugin says about itself.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,6 +25,13 @@ pub struct Manifest {
     pub api: u32,
     #[serde(default)]
     pub description: String,
+    /// The page of the package the frame opens.
+    #[serde(default = "default_entry")]
+    pub entry: String,
+}
+
+fn default_entry() -> String {
+    DEFAULT_ENTRY.to_string()
 }
 
 /// The description of a plugin page, checked, or why it is not a plugin bacnetio can run.
@@ -34,7 +44,17 @@ pub fn manifest(page: &str) -> Result<Manifest, String> {
         .find("</script>")
         .ok_or("not a bacnetio plugin: the description is not closed")?
         + start;
-    let manifest: Manifest = serde_json::from_str(&page[start..end])
+    let manifest = described(&page[start..end])?;
+    // a single page is kept as the entry of its folder, whatever its description says
+    Ok(Manifest {
+        entry: default_entry(),
+        ..manifest
+    })
+}
+
+/// A description as JSON (a package's `manifest.json`), checked.
+pub fn described(text: &str) -> Result<Manifest, String> {
+    let manifest: Manifest = serde_json::from_str(text)
         .map_err(|error| format!("the plugin's description cannot be read: {error}"))?;
     check(&manifest)?;
     Ok(manifest)

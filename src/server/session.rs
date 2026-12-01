@@ -126,6 +126,9 @@ impl AppState {
             eprintln!("Note: the remembered site could not be read and starts empty: {reason}");
             None
         });
+        if let Err(error) = super::plugins::move_old_plugins(&data_dir) {
+            eprintln!("Note: the installed plugins could not be moved into their folders: {error}");
+        }
         let state = AppState {
             site: Mutex::new(site),
             journal: Mutex::new(journal),

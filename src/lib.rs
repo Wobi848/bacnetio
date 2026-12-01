@@ -23,6 +23,7 @@ pub mod object_list;
 pub mod observe;
 pub mod pcap;
 pub mod plugin;
+pub mod plugin_package;
 pub mod points;
 pub mod precedence;
 pub mod present;

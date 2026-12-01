@@ -185,15 +185,11 @@ pub fn router(state: Shared) -> Router {
                 .post(site_file::import)
                 .layer(DefaultBodyLimit::max(MOST_SITE_BYTES)),
         )
-        .route(
-            "/api/plugins",
-            get(plugins::list)
-                .post(plugins::install)
-                .layer(DefaultBodyLimit::max(crate::plugin::MOST_PLUGIN_BYTES)),
-        )
+        .route("/api/plugins", get(plugins::list).post(plugins::install))
         .route("/api/plugins/{id}/switch", post(plugins::switch))
         .route("/api/plugins/{id}/remove", post(plugins::remove))
         .route("/api/plugins/{id}/page", get(plugins::page))
+        .route("/api/plugins/{id}/files/{*path}", get(plugins::file))
         .route(
             "/api/plugins/{id}/store",
             get(plugins::store)
