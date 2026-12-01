@@ -1,6 +1,6 @@
 # Concept: an AI that reads the plant with bacnetio
 
-Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum.
+Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum. Steps 1 and 2 built (the endpoint `/mcp` with every tool, the switch and the list of calls under `/api/ai-access`, docs/api.md); steps 3 to 5 open.
 
 ## Why
 
@@ -113,12 +113,14 @@ New setting, off. No stored data changes. `CHANGELOG.md`: Added, *AI access*. `d
 
 ## Order of building
 
-1. MCP over HTTP at `/mcp` (the protocol's JSON-RPC: `initialize`, `tools/list`, `tools/call`), off
-   by default, with `status` and `devices`. A Rust test calls it as a client would.
-2. The other tools, each with a test against the simulators.
-3. *Settings → AI access*: switch, connection help, status bar, what the AI did. Browser test.
-4. `bacnetio mcp`: stdio forwarded to the running bacnetio, started without a window if needed.
-5. A hand test with Claude Code against the simulators; README and manual.
+1. [x] MCP over HTTP at `/mcp` (the protocol's JSON-RPC: `initialize`, `tools/list`, `tools/call`), off
+   by default, with `status` and `devices`. A Rust test calls it as a client would (`tests/mcp.rs`).
+2. [x] The other tools, each with a test against the simulators (`tests/mcp.rs`). The switch is
+   `POST /api/ai-access`; `GET /api/ai-access` gives the calls of the session and the one under way
+   (`reading`) for the settings page and the status bar chip of step 3.
+3. [ ] *Settings → AI access*: switch, connection help, status bar, what the AI did. Browser test.
+4. [ ] `bacnetio mcp`: stdio forwarded to the running bacnetio, started without a window if needed.
+5. [ ] A hand test with Claude Code against the simulators; README and manual.
 
 ## Open for the decision
 

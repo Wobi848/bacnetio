@@ -252,6 +252,23 @@ its points grouped by the paths in their names or by your own pattern.
 The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build step); the JSON API it
 uses is in [api.md](api.md).
 
+## AI access
+
+An AI program on this computer (Claude Desktop, Claude Code and others that speak the Model Context
+Protocol, MCP) can read what bacnetio reads: devices, points, values, alarms, logs. It asks bacnetio
+through `http://127.0.0.1:8081/mcp` (the port bacnetio runs on) and can start a search or read a
+device as the buttons do. It can never write to the plant: no tool writes, releases, acknowledges,
+restarts, sets a clock or changes communication.
+
+AI access is **off** by default. While it is off, bacnetio answers every request of the AI with
+*AI access is off; switch it on in bacnetio under Settings → AI access.* Once on, it stays on over
+restarts. bacnetio itself sends nothing anywhere, but what the AI program reads goes to that
+program's provider: on a site whose data must stay there, leave it off. Every call of the AI is
+listed for the session (time, tool, device).
+
+The switch in *Settings*, the connection help and the status bar while the AI reads are being built;
+until then the switch is the web API's `POST /api/ai-access` ([api.md](api.md#ai-access)).
+
 ## New versions
 
 Once a day bacnetio asks GitHub whether a newer release is out and, if so, shows a link to it in the

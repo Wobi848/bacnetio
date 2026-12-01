@@ -196,6 +196,41 @@ async fn foreign_pages_are_refused() {
     assert_eq!(status(own).await, StatusCode::BAD_REQUEST);
 }
 
+/// The MCP endpoint sits behind the same guard: a page elsewhere cannot read the plant through it,
+/// an AI program on this computer (no `Origin`) can.
+#[tokio::test]
+async fn foreign_pages_cannot_reach_the_mcp_endpoint() {
+    let mut state = AppState::default();
+    state.web_address = Some(std::net::SocketAddr::from(([127, 0, 0, 1], 18098)));
+    let app = server::router(Arc::new(state));
+    let ping = |host: &'static str, origin: Option<&'static str>| {
+        let mut request = Request::builder()
+            .method(Method::POST)
+            .uri("/mcp")
+            .header("host", host)
+            .header("content-type", "application/json");
+        if let Some(origin) = origin {
+            request = request.header("origin", origin);
+        }
+        let app = app.clone();
+        async move {
+            let request = request
+                .body(Body::from(r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#))
+                .unwrap();
+            app.oneshot(request).await.unwrap().status()
+        }
+    };
+    assert_eq!(
+        ping("127.0.0.1:18098", Some("http://evil.example")).await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        ping("evil.example:18098", None).await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(ping("127.0.0.1:18098", None).await, StatusCode::OK);
+}
+
 #[cfg(not(target_os = "android"))]
 #[tokio::test]
 async fn serial_ports_are_listed() {

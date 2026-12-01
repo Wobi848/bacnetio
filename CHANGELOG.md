@@ -6,6 +6,13 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- AI access, the server part: an AI program on this computer (Claude Desktop, Claude Code and others
+  that speak MCP over HTTP) can read the plant through `http://127.0.0.1:8081/mcp`: bacnetio's
+  status, a search, the devices, a device's points, an object's properties and priorities, the site's
+  problems, alarms, the request log, one property, a trend log and the values held. It can never
+  write, release, acknowledge, restart, set a clock or change communication. Off by default; the
+  switch (`POST /api/ai-access`) is kept over restarts, and every call of the AI is listed for the
+  session. The settings page and the connection help follow.
 - Extensions as a package: one file `….bacnetio-plugin`, a ZIP with `manifest.json`, the page and
   its scripts, styles, pictures, fonts and data beside it, installed under *Settings → Extensions*
   like the single page `….bacnetio-plugin.html`, which still works. A package is checked whole

@@ -78,6 +78,8 @@ pub struct AppState {
     /// Held by every route that changes the plugins folder, so two installs of the same plugin
     /// (a double click, two tabs) or an install and a removal never mix their files.
     pub(super) plugin_writes: Mutex<()>,
+    /// Whether an AI program may read through `/mcp`, and what it read (docs/concept-ai.md).
+    pub(super) ai: super::ai_access::AiAccess,
 }
 
 pub type Shared = Arc<AppState>;
@@ -138,6 +140,7 @@ impl AppState {
             eprintln!("Note: an installed plugin could not be moved into its folder: {problem}");
         }
         let state = AppState {
+            ai: super::ai_access::AiAccess::load(&data_dir),
             site: Mutex::new(site),
             journal: Mutex::new(journal),
             data_dir: Some(data_dir),

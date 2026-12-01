@@ -3,7 +3,8 @@
 `bacnetio` without a command starts a local web server on `http://127.0.0.1:8081/` (next free
 port if taken, `--web-port` to choose) and opens the page in a window of its own (a tab with
 `--tab`, nothing with `--no-browser`). The server serves the user interface
-from `web/` and this JSON API under `/api/`.
+from `web/`, this JSON API under `/api/` and, for AI programs, the MCP endpoint `/mcp` (see
+[AI access](#ai-access)).
 
 - Only `127.0.0.1` is served, because the API can write to the plant. There is no CORS: the UI
   has to be served by bacnetio itself (put it into `web/`, `index.html` is the start page).
@@ -862,6 +863,59 @@ but the file is the capture's state `{ "running": true, "frames": 1234, "overflo
 - `POST /api/capture/clear`: forget what was captured.
 - `GET /api/capture.pcapng`: what was captured, as a pcapng file (`bacnetio.pcapng`): BACnet/IP as
   IPv4/UDP packets whose headers are built from the addresses, MS/TP frames as on the line.
+
+## AI access
+
+An AI program on this computer can read what bacnetio reads through the MCP endpoint `/mcp`
+(docs/concept-ai.md). It is off by default; the switch is kept in the data folder
+(`ai-access.json`) over restarts.
+
+- `GET /api/ai-access`: `{ "on": false, "reading": null, "calls": [] }`. `reading` is the tool call
+  under way (the latest if several are), `{ "time", "tool", "device" }`, or `null`; the page polls it
+  to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, the last
+  500: `time` (seconds since 1970, UTC), `tool`, `device` (`null` for a call about no device).
+- `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. `500` when the
+  data folder cannot be written.
+
+`POST /mcp` is a Model Context Protocol server (JSON-RPC 2.0 over the Streamable HTTP transport),
+behind the same `Host`/`Origin` guard as `/api/`. Each request is one JSON-RPC message, each answer
+one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods:
+
+- `initialize`: `{ "protocolVersion", "capabilities": { "tools": {} }, "serverInfo": { "name":
+  "bacnetio", "version" } }`. `protocolVersion` is the one the client asks for when bacnetio speaks it
+  (`2025-06-18`, `2025-03-26`, `2024-11-05`), else `2025-06-18`.
+- `notifications/initialized` and every other notification: `202` without a body.
+- `ping`: `{}`.
+- `tools/list`: the tools below, each with `name`, `description`, `inputSchema` (JSON Schema) and
+  `annotations: { "readOnlyHint": true }`.
+- `tools/call` `{ "name", "arguments" }`: `{ "content": [{ "type": "text", "text": "…" }], "isError":
+  false }`, the text compact JSON in English. A refusal by bacnetio or the device is a result with
+  `isError: true` and the reason as text. While AI access is off every call is refused so: *AI access
+  is off; switch it on in bacnetio under Settings → AI access.* `initialize` and `tools/list` work
+  while off.
+
+JSON-RPC errors: `-32700` the body is no JSON, `-32600` no JSON-RPC 2.0 message, `-32601` no such
+method, `-32602` no such tool or arguments that do not fit (a device ID out of range, a missing
+argument, a bad search setting).
+
+Every tool only reads; none writes, releases, acknowledges, restarts, sets a clock or changes
+communication. Each goes through the handler of the route named, so the same checks, limits and
+queue apply.
+
+| Tool | Arguments | Answer | Through |
+|---|---|---|---|
+| `status` | none | version, `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `site`, `search` state, device count, devices being read, the object list run, held values | `/api/info`, `/api/scan` |
+| `search` | as `POST /api/scan`: `interface`, `port`, `bbmd`, `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan` |
+| `devices` | none | `{ "search", "devices": [{ instance, address, network, mac, name, vendor, model, objects, object_list, no_answer, error }] }`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request | `GET /api/scan` |
+| `read_device` | `device` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes }`, at most 500 points with a `note` | `POST /api/devices/{d}/read` |
+| `object` | `device`, `type`, `instance` | every property: `[{ property, value, error }]` | `GET .../objects/{t}/{i}/properties` |
+| `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
+| `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service; at most 500), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
+| `alarms` | `device` | `[{ object, type, instance, name, state, unacknowledged }]` | `GET /api/devices/{d}/alarms` |
+| `request_log` | `device` | `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, the last 200 | `GET /api/devices/{d}/read` |
+| `read_property` | `device`, `type`, `instance`, `property`, `array_index` | as `POST /api/devices/{d}/read-property` | `POST /api/devices/{d}/read-property` |
+| `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ records, records_read, gaps, truncated }`, the latest `count` records | `GET .../objects/20/{i}/trend` |
+| `held` | none | `{ held, log }`: the values held as `/api/held`, the last 100 entries of `/api/log` | `/api/held`, `/api/log` |
 
 ## Excel files
 
