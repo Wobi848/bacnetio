@@ -194,7 +194,8 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .time-change { display: inline-block; margin-right: 10px; white-space: nowrap; }
 .dates { margin: 0; padding-left: 18px; }
 .section-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--text); font-size: 14px; font-weight: 650; cursor: pointer; height: auto; }
-.section-toggle:hover { color: var(--text); }
+/* a section head, not a filled button: the hover of filled buttons must not paint it (button.… to outweigh it) */
+button.section-toggle:hover { color: var(--text); background: none; border-color: transparent; }
 .live-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .exports { display: grid; gap: 6px; min-width: 220px; }
 .exports a.quiet, .exports button { justify-content: flex-start; width: 100%; }
