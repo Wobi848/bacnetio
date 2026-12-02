@@ -4,7 +4,7 @@
 import { h } from "./html.js";
 import { t } from "./i18n.js";
 import { releaseLabel } from "./log.js";
-import { narrowFieldsHtml } from "./narrowing.js";
+import { hintHtml } from "./search-folds.js";
 
 /** The speeds MS/TP trunks run at, as the server takes them. */
 export const MSTP_SPEEDS = [9600, 19200, 38400, 76800, 115200];
@@ -41,13 +41,12 @@ export function mstpFieldsHtml(state) {
   const field = (id, label, input) => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>`;
   const station = canJoin(mstp)
     ? `${field("mstp-station", t("mstp.ownAddress"), `<input id="mstp-station" class="mono" inputmode="numeric" value="${h(mstp.station)}">`)}
-    <dd class="hint">${t("mstp.joinHint", { baud: mstp.heard.baud })}</dd>`
+    ${hintHtml(state, "join", t("mstp.joinShort", { baud: mstp.heard.baud }), t("mstp.joinHint", { baud: mstp.heard.baud }))}`
     : "";
   return `${field("mstp-port", t("mstp.port"), portField(mstp))}
     ${field("mstp-baud", t("mstp.speed"), speedField(mstp))}
-    <dd class="hint">${t("mstp.listenHint")}</dd>
-    ${station}
-    ${narrowFieldsHtml(state.settings, false)}`;
+    ${hintHtml(state, "listen", t("mstp.listenShort"), t("mstp.listenHint"))}
+    ${station}`;
 }
 
 /** Joining needs a speed heard on this port: listening comes first (docs/concept-mstp.md). */

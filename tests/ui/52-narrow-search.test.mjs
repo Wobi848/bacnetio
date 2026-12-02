@@ -1,8 +1,9 @@
-import { assert, open, SIM_PORT } from "./helpers.mjs";
+import { assert, open, openFold, SIM_PORT } from "./helpers.mjs";
 
 /** Opens the search settings, enters one address and searches with the settings. */
 async function searchAddress(page, address) {
   await page.click("#search-settings");
+  await openFold(page, "narrow");
   await page.fill("#narrow-address", address);
   await page.click(".search-settings [data-act=find]");
 }
@@ -12,6 +13,7 @@ const listed = (page) => page.$$eval(".row[data-device] .name", (cells) => cells
 /** Searches the device IDs of one device only, with the other narrowing fields empty. */
 async function searchIds(page, id) {
   await page.click("#search-settings");
+  await openFold(page, "narrow");
   await page.fill("#narrow-address", "");
   await page.fill("#id-from", id);
   await page.fill("#id-to", id);
@@ -43,6 +45,8 @@ export default {
     await page.reload();
     await page.waitForSelector(".side-card", { state: "attached" });
     await page.click("#search-settings");
+    await openFold(page, "narrow");
+    await openFold(page, "slow");
     for (const field of ["#narrow-network", "#narrow-address", "#id-from", "#id-to"]) await page.waitForSelector(`.search-settings ${field}`);
     assert.equal(await page.isChecked("#object-lists"), false, "the search reads no object lists unless switched on");
     await page.click(".search-settings [data-act=close-menu]");
@@ -62,6 +66,7 @@ export default {
 
     // switched on, the search reads the list too
     await page.click("#search-settings");
+    await openFold(page, "slow");
     await page.check("#object-lists");
     await page.click(".search-settings [data-act=close-menu]");
     await searchAddress(page, `127.0.0.3:${SIM_PORT}`);
@@ -74,11 +79,12 @@ export default {
     await page.reload();
     await page.waitForSelector(".side-card", { state: "attached" });
     await page.click("#search-settings");
-    assert.equal(await page.isChecked("#object-lists"), true);
+    assert.equal(await page.isChecked("#object-lists"), true, "a group with something set is open");
     assert.equal(await page.inputValue("#narrow-address"), `127.0.0.3:${SIM_PORT}`);
     await page.uncheck("#object-lists");
 
-    assert.match(await page.textContent(".search-settings"), /networks, an IP, a router or a device ID range adds to the site/);
+    await page.click("#more-adds");
+    assert.match(await page.innerText(".search-settings"), /networks, an IP, a router or a device ID range adds to the site/);
     await page.click(".search-settings [data-act=close-menu]");
 
     // a device ID range adds too: each device is asked alone, and the other stays
@@ -99,7 +105,9 @@ export default {
     assert.match(strips, /No device with an ID from 4194000 to 4194000 answered/);
 
     await page.click("#search-settings");
-    assert.match(await page.textContent(".search-settings"), /Leave all narrowing fields empty to search anew/);
+    await page.click("#more-adds");
+    assert.match(await page.innerText(".search-settings"), /Leave all narrowing fields empty to search anew/);
+    await openFold(page, "narrow");
     await page.fill("#id-from", "");
     await page.fill("#id-to", "");
     await page.fill("#narrow-address", "");
@@ -113,6 +121,7 @@ export default {
     await page.waitForFunction(() => /65535 is no network number: 1 to 65534/.test(document.body.textContent));
     assert.equal((await api("scan")).devices.length, 2);
     await page.click("#search-settings");
+    await openFold(page, "narrow");
 
     // several networks: each gets its Who-Is; no router reaches them here, so nobody answers, and
     // the devices found before stay

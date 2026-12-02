@@ -3,6 +3,7 @@
 
 import { h } from "./html.js";
 import { t } from "./i18n.js";
+import { foldGroupHtml, hintHtml } from "./search-folds.js";
 
 /** Settings typed as whole numbers, by the name the API takes them under. */
 const NUMBERS = [["idFrom", "id_from"], ["idTo", "id_to"]];
@@ -10,23 +11,48 @@ const NUMBERS = [["idFrom", "id_from"], ["idTo", "id_to"]];
 /** The highest number a network can be typed with; the server says which ones it takes. */
 const HIGHEST_TYPED = 65535;
 
+/** The lowest and highest device ID, shown where one end of the range is left empty. */
+const LOWEST_ID = 0;
+const HIGHEST_ID = 4194302;
+
 /** The fields of the search settings that narrow the search; `withAddress` over IP only. */
-export function narrowFieldsHtml(settings, withAddress) {
+function narrowFields(state, withAddress) {
+  const settings = state.settings;
   const value = (key) => h(settings[key]);
   const field = (id, label, input) => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>`;
   const address = withAddress
     ? `${field("narrow-address", t("narrow.address"), `<input id="narrow-address" class="mono" placeholder="192.168.10.20" value="${value("address")}">`)}
-      <dd class="hint">${t("narrow.addressHint")}</dd>`
+      ${hintHtml(state, "address", t("narrow.addressShort"), t("narrow.addressHint"))}`
     : "";
   return `${field("narrow-network", t("narrow.network"), `<input id="narrow-network" class="mono" inputmode="numeric" placeholder="166, 170-175" value="${value("network")}">`)}
-      <dd class="hint">${t("narrow.networkHint")}</dd>
+      ${hintHtml(state, "network", t("narrow.networkShort"), t("narrow.networkHint"))}
       ${address}
-      ${field("id-from", t("range.from"), `<input id="id-from" class="mono" inputmode="numeric" placeholder="0" value="${value("idFrom")}">`)}
-      ${field("id-to", t("range.to"), `<input id="id-to" class="mono" inputmode="numeric" placeholder="4194302" value="${value("idTo")}">`)}
-      <dd class="hint">${t("range.hint")}</dd>
-      <dd class="hint">${t(withAddress ? "narrow.addsWithAddress" : "narrow.adds")}</dd>
-      <dd class="narrow-check"><label><input id="object-lists" type="checkbox"${settings.listsInSearch ? " checked" : ""}> ${t("narrow.objectLists")}</label></dd>
-      <dd class="hint">${t("narrow.objectListsHint")}</dd>`;
+      ${field("id-from", t("range.from"), `<input id="id-from" class="mono" inputmode="numeric" placeholder="${LOWEST_ID}" value="${value("idFrom")}">`)}
+      ${field("id-to", t("range.to"), `<input id="id-to" class="mono" inputmode="numeric" placeholder="${HIGHEST_ID}" value="${value("idTo")}">`)}
+      ${hintHtml(state, "range", t("range.short"), t("range.hint"))}
+      ${hintHtml(state, "adds", t("narrow.addsShort"), t(withAddress ? "narrow.addsWithAddress" : "narrow.adds"))}`;
+}
+
+/** What is set in the group, for its title: "networks 166, 170-175", "address …", "IDs 5–9". */
+function narrowSummary(settings, withAddress) {
+  const parts = [];
+  if (settings.network.trim()) parts.push(t("fold.networks", { networks: settings.network.trim() }));
+  if (withAddress && settings.address.trim()) parts.push(t("fold.address", { address: settings.address.trim() }));
+  if (settings.idFrom.trim() || settings.idTo.trim()) {
+    parts.push(t("narrow.scopeIds", { from: settings.idFrom.trim() || LOWEST_ID, to: settings.idTo.trim() || HIGHEST_ID }));
+  }
+  return parts;
+}
+
+/** The group "Narrow the search" of the search settings; `withAddress` over IP only. */
+export function narrowGroupHtml(state, withAddress) {
+  return foldGroupHtml(state, "narrow", t("fold.narrow"), narrowSummary(state.settings, withAddress), narrowFields(state, withAddress));
+}
+
+/** The switch for reading the object lists in the search itself, a field of the group "Slow devices". */
+export function objectListsFieldHtml(state) {
+  return `<dd class="narrow-check"><label><input id="object-lists" type="checkbox"${state.settings.listsInSearch ? " checked" : ""}> ${t("narrow.objectLists")}</label></dd>
+      ${hintHtml(state, "lists", t("narrow.objectListsShort"), t("narrow.objectListsHint"))}`;
 }
 
 /**

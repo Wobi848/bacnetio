@@ -96,6 +96,16 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .search-settings .facts dd.hint { grid-column: 2; margin-top: -4px; }
 /* the three kinds of connection in one row; on a phone they wrap and share the width */
 .modal-box.search-settings { width: min(620px, 100%); }
+/* the buttons stay at the bottom while the fields scroll */
+.modal-box.search-settings { display: flex; flex-direction: column; overflow: hidden; gap: 0; }
+.search-settings .settings-body { display: grid; gap: 10px; overflow: auto; min-height: 0; padding: 2px; margin: -2px; }
+.search-settings > .acts { flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* the two groups: a bordered head, the fields below it */
+.search-settings .fold-group { display: grid; gap: 8px; }
+.search-settings .fold-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; height: auto; min-height: 32px; padding-top: 5px; padding-bottom: 5px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.search-settings .fold-head .caret { flex: none; }
+.search-settings .facts dd.hint { line-height: 1.4; }
+.search-settings button.more { height: auto; min-height: 22px; padding: 0 8px; font-size: 12px; font-weight: 500; vertical-align: baseline; }
 .search-settings .seg { flex-wrap: wrap; max-width: 100%; }
 .search-settings .seg button { flex: 1 1 auto; }
 /* BACnet/SC: a certificate line with its file, what was found in it and the button for another */

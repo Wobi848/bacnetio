@@ -6,7 +6,7 @@ import { h } from "./html.js";
 import { t } from "./i18n.js";
 import { heardHtml, linkChoiceHtml, mstpActsHtml, mstpFieldsHtml, trunkHtml } from "./mstp.js";
 import { listRunRunning, listRunText } from "./list-scan.js";
-import { narrowFieldsHtml } from "./narrowing.js";
+import { narrowGroupHtml } from "./narrowing.js";
 import { hiddenNotesHtml } from "./notes.js";
 import { resizeHandle } from "./panels.js";
 import { pluginOfArea, pluginTabsHtml } from "./plugins.js";
@@ -14,7 +14,8 @@ import { hubHost, linkState, scActsHtml, scFieldsHtml, scNetworkHtml } from "./s
 import { siteProblems } from "./problems.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { treeHtml } from "./tree.js";
-import { searchTimingFields } from "./waiting.js";
+import { hintHtml } from "./search-folds.js";
+import { slowGroupHtml } from "./waiting.js";
 
 const ICON = (path) => `<svg class="nav-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 export const AREA_ICONS = {
@@ -104,14 +105,17 @@ export function searchDialog(state) {
   const next = mstp ? mstpActsHtml(state) : sc ? scActsHtml(state) : `<button type="button" data-act="find">${t("searchWithSettings")}</button>`;
   const fields = mstp ? mstpFieldsHtml(state) : sc ? scFieldsHtml(state) : ipFields(state);
   return `<div class="modal"><div class="modal-box search-settings" role="dialog" aria-modal="true" aria-labelledby="net-title">
+    <div class="settings-body" data-keep="search-settings">
     <h2 id="net-title">${t("net.title")}</h2>
     <p class="sub">${t("net.lead")}</p>
     <dl class="facts">
       ${linkChoiceHtml(state)}
       ${fields}
-      ${searchTimingFields(state)}
     </dl>
     ${mstp ? heardHtml(state) : ""}
+    ${narrowGroupHtml(state, !mstp && !sc)}
+    ${slowGroupHtml(state)}
+    </div>
     <div class="acts"><button type="button" class="quiet" data-act="close-menu">${t("cancel")}</button>${next}</div>
   </div></div>`;
 }
@@ -121,11 +125,10 @@ function ipFields(state) {
   const value = (key) => h(state.settings[key]);
   const field = (id, label, input) => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>`;
   return `${field("adapter", t("adapter.title"), adapterField(state))}
-      <dd class="hint">${t("vpn.hint")}</dd>
+      ${hintHtml(state, "vpn", t("vpn.short"), t("vpn.hint"))}
       ${field("subnet", t("subnet"), `<input id="subnet" class="mono" placeholder="192.168.10.0/24" value="${value("subnet")}">`)}
       ${field("bbmd", t("bbmd"), `<input id="bbmd" class="mono" placeholder="10.20.0.10" value="${value("bbmd")}">`)}
-      ${field("port", t("port"), `<input id="port" class="mono" inputmode="numeric" value="${value("port")}">`)}
-      ${narrowFieldsHtml(state.settings, true)}`;
+      ${field("port", t("port"), `<input id="port" class="mono" inputmode="numeric" value="${value("port")}">`)}`;
 }
 
 /** The site as a select field: the known sites, the open one marked, the page of all sites last. */

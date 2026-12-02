@@ -4,7 +4,7 @@
 import { h } from "./html.js";
 import { currentLocale, t } from "./i18n.js";
 import { releaseLabel } from "./log.js";
-import { narrowFieldsHtml } from "./narrowing.js";
+import { hintHtml } from "./search-folds.js";
 
 const LINES = ["ca", "own", "key"];
 const GOOD = new Set(["valid", "matches"]);
@@ -51,18 +51,17 @@ export function scFieldsHtml(state) {
   const certificates = sc.view?.certificates;
   const remember = certificates?.key_password
     ? `<dd class="sc-remember"><label><input id="sc-remember" type="checkbox"${sc.rememberKey ? " checked" : ""}> ${t("sc.rememberKey")}</label></dd>
-      <dd class="hint">${t("sc.rememberHint")}</dd>`
+      ${hintHtml(state, "remember", t("sc.rememberShort"), t("sc.rememberHint"))}`
     : "";
   return `<dt><label for="sc-hub">${t("sc.hub")}</label></dt>
     <dd><input id="sc-hub" class="mono" placeholder="wss://hub.example:443/" value="${h(sc.hub)}"></dd>
-    <dd class="hint">${t("sc.hubHint")}</dd>
+    ${hintHtml(state, "hub", t("sc.hubShort"), t("sc.hubHint"))}
     <dt><label for="sc-failover">${t("sc.failoverHub")}</label></dt>
     <dd><input id="sc-failover" class="mono" placeholder="wss://hub2.example:443/" value="${h(sc.failoverHub)}"></dd>
-    <dd class="hint">${t("sc.failoverHint")}</dd>
+    ${hintHtml(state, "failover", t("sc.failoverShort"), t("sc.failoverHint"))}
     ${LINES.map((name) => lineHtml(sc, name)).join("")}
-    <dd class="hint">${t("sc.filesHint")}</dd>
-    ${remember}
-    ${narrowFieldsHtml(state.settings, false)}`;
+    ${hintHtml(state, "files", t("sc.filesShort"), t("sc.filesHint"))}
+    ${remember}`;
 }
 
 /** Connecting needs a hub and the three files that belong together. */

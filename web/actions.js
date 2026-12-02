@@ -17,6 +17,7 @@ import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./r
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
+import { toggleFold } from "./search-folds.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./compare-actions.js";
 import { switchAiAccess } from "./ai-access-actions.js";
@@ -49,6 +50,7 @@ export const actions = {
   network: () => { state.menu = state.menu === "network" ? null : "network"; render(); document.getElementById("subnet")?.focus(); },
   "locate-menu": () => { state.menu = state.menu === "locate" ? null : "locate"; render(); document.getElementById("locate-address")?.focus(); },
   "close-menu": () => closeMenu(),
+  "search-fold": (element) => { toggleFold(state, element); render(); },
   link: (element) => chooseLink(element.dataset.link),
   "mstp-ports": () => loadSerialPorts(),
   "mstp-listen": () => listenToTrunk(),

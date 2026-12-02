@@ -75,12 +75,20 @@ when broadcast answers are dropped.
 Under *Search settings* in the navigation pane:
 
 - **Plant subnet** for a plant behind a VPN, **BBMD**, **port**.
-- **Device ID range** (*From device ID*, *To device ID*).
-- **Only networks**: numbers and ranges such as `166, 170-175`, up to 64 networks behind routers,
-  one Who-Is each.
-- **Only this IP or router** (BACnet/IP only): a device, or a router with the devices behind it.
-- **Timeout** and **Retries** for slow devices.
-- **Read the object lists during the search** (off by default, remembered in the browser).
+- The group **Narrow the search**:
+  - **Only networks**: numbers and ranges such as `166, 170-175`, up to 64 networks behind routers,
+    one Who-Is each.
+  - **Only this IP or router** (BACnet/IP only): a device, or a router with the devices behind it.
+  - **Device IDs from** and **to**.
+- The group **Slow devices**:
+  - **Read the object lists during the search** (off by default, remembered in the browser).
+  - **Timeout** and **Retries**.
+
+The two groups are closed while nothing in them is set. When something is set, the group is open
+and its title names it (*Narrow the search · networks 166, 170-175*, *Slow devices · timeout 5 s,
+lists read*). Opened or closed by hand, a group stays so while the dialog is open. Each hint is one
+line; *More* beside it shows the full text. *Cancel* and *Search with these settings* stay at the
+bottom of the dialog while the fields scroll.
 
 What the search does:
 

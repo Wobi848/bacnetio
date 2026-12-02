@@ -1,6 +1,6 @@
 # Concept: shorter search settings
 
-Status: approved on 2 December 2026 (the maintainer chose "groups + short hints").
+Status: approved on 2 December 2026 (the maintainer chose "groups + short hints"); **built** on 2 December 2026, all three steps.
 
 ## Why
 
@@ -66,7 +66,7 @@ No stored setting changes. `CHANGELOG.md`: Changed, the search settings shorter.
 
 ## Order of building
 
-1. The groups with their open state and titles; tests that open them.
-2. Short hints with *More*; texts in five languages.
-3. The buttons at the bottom; screenshots at 390, 1366 and 1920 px, light and dark, for IP, MS/TP
+1. ✓ The groups with their open state and titles; tests that open them (`ui/60-search-folds`).
+2. ✓ Short hints with *More*; texts in five languages.
+3. ✓ The buttons at the bottom; screenshots at 390, 1366 and 1920 px, light and dark, for IP, MS/TP
    and SC.
