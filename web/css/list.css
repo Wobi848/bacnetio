@@ -61,6 +61,10 @@
 .rows .row:not(.head):hover { background: var(--sunken); }
 /* the group says which plant part the rows below belong to, also when scrolled far down */
 .rows .row.group[data-group] { position: sticky; top: 30px; z-index: 1; }
+/* a group sticking at the top covers the rows and the outer groups scrolled under it: groups are
+   only text, so it needs the list's own ground, and the hover of other rows */
+.rows .row.group[data-group] { background: var(--surface); }
+.rows .row.group[data-group]:hover { background: var(--sunken); }
 /* chosen rows as in a file manager: grey while another pane has the focus, filled in the accent while this list has it */
 .rows .row.active, .rows .row.active:hover { background: var(--line); }
 .rows:focus-within .row.active, .rows:focus-within .row.active:hover { background: var(--accent); color: var(--accent-ink); }
