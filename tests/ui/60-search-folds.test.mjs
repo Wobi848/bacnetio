@@ -3,10 +3,10 @@ import { assert, open, openFold } from "./helpers.mjs";
 const expanded = (page, name) => page.getAttribute(`#fold-${name}`, "aria-expanded");
 
 // The search settings keep the fields most searches leave empty in two groups, each closed while
-// nothing in it is set; every hint is one line with the rest behind "More"; the buttons stay at the
-// bottom of the dialog (docs/concept-search-settings.md).
+// nothing in it is set; the explanations are hidden until *Show explanations*, which is remembered;
+// the buttons stay at the bottom of the dialog (docs/concept-search-settings.md).
 export default {
-  name: "Search settings: two groups, short hints with More, buttons always visible",
+  name: "Search settings: two groups, explanations on request, buttons always visible",
   async run({ page, base }) {
     await open(page, base);
     await page.click("#search-settings");
@@ -36,7 +36,8 @@ export default {
 
     // closed by hand with something set: it stays closed through a redraw, the title still says what is set
     await page.click("#fold-narrow");
-    await page.click("#more-vpn");
+    await page.click("#explanations");
+    await page.click("#explanations");
     assert.equal(await expanded(page, "narrow"), "false");
     assert.match(await page.innerText("#fold-narrow"), /networks 166, 170-175$/);
     assert.equal(await page.isVisible("#narrow-network"), false);
@@ -51,23 +52,29 @@ export default {
     assert.equal(await expanded(page, "narrow"), "false");
     assert.equal(await expanded(page, "slow"), "false");
     await openFold(page, "narrow");
-    await page.click("#more-vpn");
+    await page.click("#explanations");
+    await page.click("#explanations");
     assert.equal(await expanded(page, "narrow"), "true", "opened by hand, kept through a redraw");
     assert.equal(await page.isVisible("#narrow-network"), true);
 
-    // More shows today's long text under the short line
-    assert.equal(await page.isVisible("#more-network-text"), false);
-    assert.equal(await page.getAttribute("#more-network", "aria-expanded"), "false");
-    const short = await page.innerText("#more-network-text >> xpath=preceding-sibling::dd[1]");
-    assert.match(short, /^Network numbers, such as 166, 170-175\. Empty: all\./);
-    await page.click("#more-network");
-    assert.equal(await page.isVisible("#more-network-text"), true);
-    assert.match(await page.innerText("#more-network-text"), /^Numbers and ranges separated by commas, such as 166, 170-175, at most 64 networks\. A Who-Is goes to each of them/);
+    // no explanations at first: no hint and no lead line; one button shows them all, with today's words
+    assert.equal(await page.locator(".search-settings .hint").count(), 0);
+    assert.equal(await page.locator(".search-settings .sub").count(), 0);
+    assert.equal(await page.innerText("#explanations"), "Show explanations");
+    await page.click("#explanations");
+    assert.equal(await page.getAttribute("#explanations", "aria-pressed"), "true");
+    assert.equal(await page.innerText("#explanations"), "Hide explanations");
+    assert.match(await page.innerText(".search-settings"), /Where bacnetio looks for devices/);
+    assert.match(await page.innerText(".search-settings"), /Numbers and ranges separated by commas, such as 166, 170-175, at most 64 networks\. A Who-Is goes to each of them/);
+    // remembered in this browser: after a reload they are still shown
+    await page.reload();
+    await page.click("#search-settings");
+    assert.equal(await page.getAttribute("#explanations", "aria-pressed"), "true");
+    assert.ok(await page.locator(".search-settings .hint").count() > 0);
 
     // at a phone's size the buttons are inside the window without scrolling, with the groups and a long text open
     await page.setViewportSize({ width: 390, height: 844 });
     await openFold(page, "slow");
-    await page.click("#more-wait");
     const place = await page.evaluate(() => {
       const box = document.querySelector(".modal-box").getBoundingClientRect();
       const search = document.querySelector(".search-settings [data-act=find]").getBoundingClientRect();
@@ -79,5 +86,10 @@ export default {
     assert.ok(place.right <= place.width, "buttons not cut at the right");
     assert.equal(place.scrolls, true, "the fields scroll, the buttons stay");
     assert.equal(place.wide, false, "no sideways scrolling");
+    // hidden again, and so after a reload
+    await page.click("#explanations");
+    await page.reload();
+    await page.click("#search-settings");
+    assert.equal(await page.locator(".search-settings .hint").count(), 0);
   },
 };

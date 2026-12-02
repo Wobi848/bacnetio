@@ -52,6 +52,8 @@ export const state = {
   /** Which menu is open: "network", "locate" or "export". */
   menu: null,
   /** Which folds of the search settings the user opened or closed by hand, by name (search-folds.js); reset when the dialog closes. */
+  /** Whether the search settings show their explanations; set from this browser at start (app.js). */
+  explanations: false,
   searchFolds: {},
   scan: { state: "idle" },
   /** On a narrow screen: the site, adapter and site search are unfolded. */

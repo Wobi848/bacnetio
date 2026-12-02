@@ -41,11 +41,11 @@ export function mstpFieldsHtml(state) {
   const field = (id, label, input) => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>`;
   const station = canJoin(mstp)
     ? `${field("mstp-station", t("mstp.ownAddress"), `<input id="mstp-station" class="mono" inputmode="numeric" value="${h(mstp.station)}">`)}
-    ${hintHtml(state, "join", t("mstp.joinShort", { baud: mstp.heard.baud }), t("mstp.joinHint", { baud: mstp.heard.baud }))}`
+    ${hintHtml(state, t("mstp.joinHint", { baud: mstp.heard.baud }))}`
     : "";
   return `${field("mstp-port", t("mstp.port"), portField(mstp))}
     ${field("mstp-baud", t("mstp.speed"), speedField(mstp))}
-    ${hintHtml(state, "listen", t("mstp.listenShort"), t("mstp.listenHint"))}
+    ${hintHtml(state, t("mstp.listenHint"))}
     ${station}`;
 }
 

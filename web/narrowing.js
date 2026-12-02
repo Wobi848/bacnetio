@@ -22,15 +22,15 @@ function narrowFields(state, withAddress) {
   const field = (id, label, input) => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>`;
   const address = withAddress
     ? `${field("narrow-address", t("narrow.address"), `<input id="narrow-address" class="mono" placeholder="192.168.10.20" value="${value("address")}">`)}
-      ${hintHtml(state, "address", t("narrow.addressShort"), t("narrow.addressHint"))}`
+      ${hintHtml(state, t("narrow.addressHint"))}`
     : "";
   return `${field("narrow-network", t("narrow.network"), `<input id="narrow-network" class="mono" inputmode="numeric" placeholder="166, 170-175" value="${value("network")}">`)}
-      ${hintHtml(state, "network", t("narrow.networkShort"), t("narrow.networkHint"))}
+      ${hintHtml(state, t("narrow.networkHint"))}
       ${address}
       ${field("id-from", t("range.from"), `<input id="id-from" class="mono" inputmode="numeric" placeholder="${LOWEST_ID}" value="${value("idFrom")}">`)}
       ${field("id-to", t("range.to"), `<input id="id-to" class="mono" inputmode="numeric" placeholder="${HIGHEST_ID}" value="${value("idTo")}">`)}
-      ${hintHtml(state, "range", t("range.short"), t("range.hint"))}
-      ${hintHtml(state, "adds", t("narrow.addsShort"), t(withAddress ? "narrow.addsWithAddress" : "narrow.adds"))}`;
+      ${hintHtml(state, t("range.hint"))}
+      ${hintHtml(state, t(withAddress ? "narrow.addsWithAddress" : "narrow.adds"))}`;
 }
 
 /** What is set in the group, for its title: "networks 166, 170-175", "address …", "IDs 5–9". */
@@ -52,7 +52,7 @@ export function narrowGroupHtml(state, withAddress) {
 /** The switch for reading the object lists in the search itself, a field of the group "Slow devices". */
 export function objectListsFieldHtml(state) {
   return `<dd class="narrow-check"><label><input id="object-lists" type="checkbox"${state.settings.listsInSearch ? " checked" : ""}> ${t("narrow.objectLists")}</label></dd>
-      ${hintHtml(state, "lists", t("narrow.objectListsShort"), t("narrow.objectListsHint"))}`;
+      ${hintHtml(state, t("narrow.objectListsHint"))}`;
 }
 
 /**

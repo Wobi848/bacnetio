@@ -44,7 +44,7 @@ function slowFields(state) {
   return `${objectListsFieldHtml(state)}
       <dt><label for="search-timeout">${t("wait.timeout")}</label></dt><dd><input id="search-timeout" class="mono" inputmode="decimal" placeholder="${seconds(fallback * 1000)}" value="${h(state.settings.timeout)}"></dd>
       <dt><label for="search-retries">${t("wait.retries")}</label></dt><dd><input id="search-retries" class="mono" inputmode="numeric" placeholder="1" value="${h(state.settings.retries)}"></dd>
-      ${hintHtml(state, "wait", t("wait.short", { seconds: seconds(fallback * 1000) }), t("wait.hint", { seconds: seconds(fallback * 1000) }))}`;
+      ${hintHtml(state, t("wait.hint", { seconds: seconds(fallback * 1000) }))}`;
 }
 
 /** What is set in the group, for its title: "timeout 5 s", "retries 2", "lists read". */

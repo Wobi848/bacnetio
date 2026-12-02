@@ -51,16 +51,16 @@ export function scFieldsHtml(state) {
   const certificates = sc.view?.certificates;
   const remember = certificates?.key_password
     ? `<dd class="sc-remember"><label><input id="sc-remember" type="checkbox"${sc.rememberKey ? " checked" : ""}> ${t("sc.rememberKey")}</label></dd>
-      ${hintHtml(state, "remember", t("sc.rememberShort"), t("sc.rememberHint"))}`
+      ${hintHtml(state, t("sc.rememberHint"))}`
     : "";
   return `<dt><label for="sc-hub">${t("sc.hub")}</label></dt>
     <dd><input id="sc-hub" class="mono" placeholder="wss://hub.example:443/" value="${h(sc.hub)}"></dd>
-    ${hintHtml(state, "hub", t("sc.hubShort"), t("sc.hubHint"))}
+    ${hintHtml(state, t("sc.hubHint"))}
     <dt><label for="sc-failover">${t("sc.failoverHub")}</label></dt>
     <dd><input id="sc-failover" class="mono" placeholder="wss://hub2.example:443/" value="${h(sc.failoverHub)}"></dd>
-    ${hintHtml(state, "failover", t("sc.failoverShort"), t("sc.failoverHint"))}
+    ${hintHtml(state, t("sc.failoverHint"))}
     ${LINES.map((name) => lineHtml(sc, name)).join("")}
-    ${hintHtml(state, "files", t("sc.filesShort"), t("sc.filesHint"))}
+    ${hintHtml(state, t("sc.filesHint"))}
     ${remember}`;
 }
 

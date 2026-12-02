@@ -86,9 +86,10 @@ Under *Search settings* in the navigation pane:
 
 The two groups are closed while nothing in them is set. When something is set, the group is open
 and its title names it (*Narrow the search · networks 166, 170-175*, *Slow devices · timeout 5 s,
-lists read*). Opened or closed by hand, a group stays so while the dialog is open. Each hint is one
-line; *More* beside it shows the full text. *Cancel* and *Search with these settings* stay at the
-bottom of the dialog while the fields scroll.
+lists read*). Opened or closed by hand, a group stays so while the dialog is open. The explanations
+under the fields are hidden at first: *Show explanations* in the head of the dialog shows them all,
+and this browser remembers the choice. *Cancel* and *Search with these settings* stay at the bottom
+of the dialog while the fields scroll.
 
 What the search does:
 

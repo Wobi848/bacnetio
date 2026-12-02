@@ -83,7 +83,8 @@ export default {
     assert.equal(await page.inputValue("#narrow-address"), `127.0.0.3:${SIM_PORT}`);
     await page.uncheck("#object-lists");
 
-    await page.click("#more-adds");
+    // the explanations are hidden until asked for; then they stay shown
+    await page.click("#explanations");
     assert.match(await page.innerText(".search-settings"), /networks, an IP, a router or a device ID range adds to the site/);
     await page.click(".search-settings [data-act=close-menu]");
 
@@ -105,7 +106,6 @@ export default {
     assert.match(strips, /No device with an ID from 4194000 to 4194000 answered/);
 
     await page.click("#search-settings");
-    await page.click("#more-adds");
     assert.match(await page.innerText(".search-settings"), /Leave all narrowing fields empty to search anew/);
     await openFold(page, "narrow");
     await page.fill("#id-from", "");

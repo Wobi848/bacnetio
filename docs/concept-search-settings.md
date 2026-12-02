@@ -1,6 +1,7 @@
 # Concept: shorter search settings
 
-Status: approved on 2 December 2026 (the maintainer chose "groups + short hints"); **built** on 2 December 2026, all three steps.
+Status: built on 2 December 2026 (branch `search-settings-short`); approved the same day (the maintainer chose the groups, then: explanations off by
+default, one switch in the dialog head, "die comments sind eh unnötig wenn der user die app kennt").
 
 ## Why
 
@@ -15,14 +16,11 @@ their hints are needed once.
 The same on every width and for BACnet/IP, MS/TP and BACnet/SC:
 
 ```
-Search settings
-Where bacnetio looks for devices. Changes apply to the next search.
+Search settings                               [Show explanations]
 
 Connection   [BACnet/IP | MS/TP | BACnet/SC]
 Adapter      [Wi-Fi 192.168.10.5        v]
-  The adapter on the plant's network. More
 Plant subnet [192.168.10.0/24           ]
-  For a plant behind a VPN. More
 BBMD         [                          ]
 Port         [47808                     ]
 
@@ -41,9 +39,10 @@ Port         [47808                     ]
    what is set (*Narrow the search · networks 166, 170-175*, *Slow devices · timeout 5 s, lists
    read*), so nothing set is ever hidden. Opened or closed by hand, it stays so while the dialog is
    open, also when the page is drawn anew.
-2. **One line per hint.** Each hint says in one short line what the field is for; the rest of
-   today's text is behind *More* beside it (a small fold of its own, closed by default). No hint
-   loses its words: today's text is the long one.
+2. **Explanations off by default.** The lead line and the hints under the fields are hidden. A
+   button in the dialog head, *Show explanations* / *Hide explanations*, shows or hides all of them
+   at once, with today's full words; the choice is remembered in this browser. The in-app help (key
+   `?`) and the manual explain the fields as well.
 3. **The buttons stay visible**: *Cancel* and *Search with these settings* (or the MS/TP and SC
    buttons) stand at the bottom of the dialog and do not scroll away.
 
@@ -56,7 +55,7 @@ Nothing else changes: the same fields, the same checks, the same keys (Enter sea
 | Only networks, only this IP or router, device ID range | in the dialog, always open | group *Narrow the search*, open when set | `ui/` search settings tests (opened first where needed), new test for the groups |
 | Read the object lists during the search | in the dialog | group *Slow devices* | as above |
 | Timeout, retries of the search | in the dialog | group *Slow devices* | as above |
-| Hints of every field | 2–4 lines | one line, *More* for the rest | language test: both texts in five languages |
+| Hints of every field and the lead line | always shown | hidden; *Show explanations* in the dialog head shows all, remembered | browser test; texts of the button in five languages |
 
 `docs/concept.md` 3.3 rows of these functions name the group as their place.
 
@@ -67,6 +66,6 @@ No stored setting changes. `CHANGELOG.md`: Changed, the search settings shorter.
 ## Order of building
 
 1. ✓ The groups with their open state and titles; tests that open them (`ui/60-search-folds`).
-2. ✓ Short hints with *More*; texts in five languages.
+2. ✓ The switch *Show explanations*, remembered (`web/memory.js`); its texts in five languages.
 3. ✓ The buttons at the bottom; screenshots at 390, 1366 and 1920 px, light and dark, for IP, MS/TP
    and SC.

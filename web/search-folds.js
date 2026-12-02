@@ -1,9 +1,11 @@
 // The folds of the search settings (docs/concept-search-settings.md): two groups for the fields most
-// searches leave empty, and a short line for each hint with the full text behind "More". What is
-// open is kept in `state.searchFolds` while the dialog is open (store.js resets it when it closes).
+// searches leave empty, and the explanations under the fields, hidden until *Show explanations*.
+// What is open is kept in `state.searchFolds` while the dialog is open (store.js resets it when it
+// closes); the explanations are kept in this browser.
 
 import { h } from "./html.js";
 import { t } from "./i18n.js";
+import { saveExplanations } from "./memory.js";
 
 /** Open by hand if it was set so, else open when `isSet`, so nothing set is ever hidden. */
 const foldOpen = (state, name, isSet = false) => state.searchFolds[name] ?? isSet;
@@ -23,11 +25,17 @@ export function foldGroupHtml(state, name, title, parts, body) {
   </section>`;
 }
 
-/** A hint of one short line, with the full text behind a "More" button beside it, closed at first. */
-export function hintHtml(state, name, short, long) {
-  const open = foldOpen(state, `more-${name}`);
-  return `<dd class="hint">${short} <button type="button" id="more-${name}" class="quiet more" data-act="search-fold" data-fold="more-${name}" aria-expanded="${open}" aria-controls="more-${name}-text">${t("fold.more")}</button></dd>
-      <dd class="hint hint-long" id="more-${name}-text"${open ? "" : " hidden"}>${long}</dd>`;
+/** A field's explanation, shown only while the explanations are on (*Show explanations*). */
+export const hintHtml = (state, text) => (state.explanations ? `<dd class="hint">${text}</dd>` : "");
+
+/** The button in the dialog head that shows or hides every explanation at once, remembered. */
+export const explanationsButtonHtml = (state) =>
+  `<button type="button" id="explanations" class="quiet" data-act="explanations" aria-pressed="${Boolean(state.explanations)}">${t(state.explanations ? "explain.hide" : "explain.show")}</button>`;
+
+/** Shows or hides the explanations, and keeps the choice for the next visit. */
+export function toggleExplanations(state) {
+  state.explanations = !state.explanations;
+  saveExplanations(state.explanations);
 }
 
 /** Opens or closes the fold of a button by hand. */

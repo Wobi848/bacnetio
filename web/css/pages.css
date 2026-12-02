@@ -105,7 +105,9 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .search-settings .fold-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; height: auto; min-height: 32px; padding-top: 5px; padding-bottom: 5px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .search-settings .fold-head .caret { flex: none; }
 .search-settings .facts dd.hint { line-height: 1.4; }
-.search-settings button.more { height: auto; min-height: 22px; padding: 0 8px; font-size: 12px; font-weight: 500; vertical-align: baseline; }
+/* the title and the button that shows the explanations, side by side, wrapping on a phone */
+.search-settings .settings-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.search-settings .settings-head h2 { margin: 0; }
 .search-settings .seg { flex-wrap: wrap; max-width: 100%; }
 .search-settings .seg button { flex: 1 1 auto; }
 /* BACnet/SC: a certificate line with its file, what was found in it and the button for another */
