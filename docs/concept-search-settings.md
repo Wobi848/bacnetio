@@ -1,6 +1,6 @@
 # Concept: shorter search settings
 
-Status: approved on 2 December 2026 (the maintainer chose the groups, then: explanations off by
+Status: built on 2 December 2026 (branch `search-settings-short`); approved the same day (the maintainer chose the groups, then: explanations off by
 default, one switch in the dialog head, "die comments sind eh unnötig wenn der user die app kennt").
 
 ## Why
@@ -65,7 +65,7 @@ No stored setting changes. `CHANGELOG.md`: Changed, the search settings shorter.
 
 ## Order of building
 
-1. The groups with their open state and titles; tests that open them.
-2. The switch *Show explanations*, remembered; its texts in five languages.
-3. The buttons at the bottom; screenshots at 390, 1366 and 1920 px, light and dark, for IP, MS/TP
+1. ✓ The groups with their open state and titles; tests that open them (`ui/60-search-folds`).
+2. ✓ The switch *Show explanations*, remembered (`web/memory.js`); its texts in five languages.
+3. ✓ The buttons at the bottom; screenshots at 390, 1366 and 1920 px, light and dark, for IP, MS/TP
    and SC.

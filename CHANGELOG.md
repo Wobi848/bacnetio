@@ -2,6 +2,17 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Changed
+
+- Search settings are shorter. The fields most searches leave empty sit in two groups, *Narrow the
+  search* (networks, IP or router, device IDs) and *Slow devices* (object lists, timeout, retries),
+  closed while nothing in them is set and open, with what is set in their title, when something is.
+  The explanations under the fields are hidden; *Show explanations* in the head of the dialog shows
+  them all and is remembered in this browser. *Cancel* and *Search with these settings* (or the MS/TP
+  and BACnet/SC buttons) stay at the bottom while the fields scroll.
+
 ## v0.5.1 (01.12.2026)
 
 ### Fixed

@@ -51,6 +51,10 @@ export const state = {
   sc: { hub: "", failoverHub: "", view: null, passwords: {}, rememberKey: false, leaving: false },
   /** Which menu is open: "network", "locate" or "export". */
   menu: null,
+  /** Which folds of the search settings the user opened or closed by hand, by name (search-folds.js); reset when the dialog closes. */
+  /** Whether the search settings show their explanations; set from this browser at start (app.js). */
+  explanations: false,
+  searchFolds: {},
   scan: { state: "idle" },
   /** On a narrow screen: the site, adapter and site search are unfolded. */
   headOpen: false,
@@ -281,6 +285,7 @@ function restore({ scroll, focus }) {
 }
 
 export function render() {
+  if (state.menu !== "network") state.searchFolds = {};
   const kept = remember();
   const view = state.siteSearch.trim() ? viewSearch(state) : (isPluginArea(state.area) ? viewPlugin : VIEWS[state.area])(state);
   document.getElementById("side").innerHTML = sideHtml(state);
