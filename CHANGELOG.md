@@ -12,6 +12,9 @@ All notable changes for users of bacnetio.
   The explanations under the fields are hidden; *Show explanations* in the head of the dialog shows
   them all and is remembered in this browser. *Cancel* and *Search with these settings* (or the MS/TP
   and BACnet/SC buttons) stay at the bottom while the fields scroll.
+- The details column stands apart from the list: its own ground and a clearer border in the light
+  and the dark theme. Text and buttons in it wrap instead of being cut at the right edge, at any
+  window width and on the phone.
 
 ### Fixed
 

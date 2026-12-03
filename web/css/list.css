@@ -204,7 +204,13 @@ button.section-toggle:hover { color: var(--text); background: none; border-color
 .empty { padding: 24px 20px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
 .empty h2 { font-size: 15px; color: var(--text); }
 
-.detail { min-height: 0; overflow: auto; padding: 20px; background: var(--surface); }
+.detail { min-width: 0; min-height: 0; overflow: auto; padding: 20px; background: var(--sunken); overflow-wrap: anywhere; }
+/* nothing in the column keeps a width of its own: it wraps or shrinks instead of running out at the right */
+.detail > *, .detail .actions, .detail .chips, .detail .seg, .detail .props, .detail .props > * { min-width: 0; max-width: 100%; }
+.detail img, .detail svg, .detail canvas, .detail table, .detail pre { max-width: 100%; }
+.detail pre { overflow-x: auto; white-space: pre-wrap; }
+.detail button, .detail a.button, .detail a.quiet { max-width: 100%; }
+.detail input, .detail select, .detail textarea { min-width: 0; max-width: 100%; }
 .detail .back, .detail .close-data { display: none; }
 /* on the phone the details cover the page head and its next step, so they repeat it */
 .detail .phone-only { display: none; }
