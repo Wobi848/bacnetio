@@ -316,6 +316,7 @@ export default {
     listStopped: "La lecture de la liste d’objets a été arrêtée.",
     readingStopped: "La lecture de l’appareil a été arrêtée.",
     listLength: "Impossible de lire la longueur de la liste d’objets : $1",
+    notInTable: "bacnetio ne sait pas où se trouve l’appareil $1 sur ce réseau. Rechercher l’appareil à nouveau.",
     listBusy: "La liste d’objets de l’appareil $1 est en cours de lecture. Arrêtez-la ou attendez-la.",
     readingBusy: "L’appareil $1 est en cours de lecture ; sa liste d’objets vient avec la lecture.",
     searchListBusy: "Une liste d’objets est en cours de lecture. Arrêtez-la ou attendez-la avant de rechercher.", listsBusy: "Les listes d’objets sont déjà en cours de lecture.", listsNoDevice: "Aucun appareil choisi.", listsNoDevices: "L’installation n’a aucun appareil.",

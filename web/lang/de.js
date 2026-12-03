@@ -328,6 +328,7 @@ export default {
     listStopped: "Das Lesen der Objektliste wurde abgebrochen.",
     readingStopped: "Das Lesen des Geräts wurde abgebrochen.",
     listLength: "Die Länge der Objektliste lässt sich nicht lesen: $1",
+    notInTable: "bacnetio weiss nicht, wo Gerät $1 in diesem Netz ist. Erneut nach dem Gerät suchen.",
     listBusy: "Die Objektliste von Gerät $1 wird gerade gelesen. Abbrechen oder abwarten.",
     readingBusy: "Gerät $1 wird gerade gelesen; seine Objektliste kommt mit dem Lesen.",
     searchListBusy: "Eine Objektliste wird gerade gelesen. Vor dem Suchen abbrechen oder abwarten.", listsBusy: "Die Objektlisten werden schon gelesen.", listsNoDevice: "Kein Gerät gewählt.", listsNoDevices: "Die Anlage hat keine Geräte.",

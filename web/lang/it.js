@@ -316,6 +316,7 @@ export default {
     listStopped: "La lettura della lista oggetti è stata interrotta.",
     readingStopped: "La lettura del dispositivo è stata interrotta.",
     listLength: "Impossibile leggere la lunghezza della lista oggetti: $1",
+    notInTable: "bacnetio non sa dove si trova il dispositivo $1 in questa rete. Cercare di nuovo il dispositivo.",
     listBusy: "La lista degli oggetti del dispositivo $1 è in lettura. Interromperla o attenderla.",
     readingBusy: "Il dispositivo $1 è in lettura; la sua lista degli oggetti arriva con la lettura.",
     searchListBusy: "Una lista degli oggetti è in lettura. Interromperla o attenderla prima di cercare.", listsBusy: "Le liste oggetti sono già in lettura.", listsNoDevice: "Nessun dispositivo scelto.", listsNoDevices: "L’impianto non ha dispositivi.",

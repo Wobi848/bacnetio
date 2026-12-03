@@ -316,6 +316,7 @@ export default {
     listStopped: "La lectura de la lista de objetos se detuvo.",
     readingStopped: "La lectura del dispositivo se detuvo.",
     listLength: "No se puede leer la longitud de la lista de objetos: $1",
+    notInTable: "bacnetio no sabe dónde está el dispositivo $1 en esta red. Buscar de nuevo el dispositivo.",
     listBusy: "La lista de objetos del dispositivo $1 se está leyendo. Deténgala o espérela.",
     readingBusy: "El dispositivo $1 se está leyendo; su lista de objetos llega con la lectura.",
     searchListBusy: "Se está leyendo una lista de objetos. Deténgala o espérela antes de buscar.", listsBusy: "Las listas de objetos ya se están leyendo.", listsNoDevice: "Ningún dispositivo elegido.", listsNoDevices: "La instalación no tiene dispositivos.",

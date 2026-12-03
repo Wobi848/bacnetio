@@ -36,7 +36,7 @@ pub async fn read_file(
     .map_err(|error| anyhow::anyhow!("cannot read how the file is accessed: {error}"))?;
     let records = matches!(method, PropertyValue::Enumerated(RECORD_ACCESS));
     let found = client
-        .get_device(device)
+        .known_device(device)
         .await
         .with_context(|| format!("device {device} is not known; search for it first"))?;
     if found.source_network.is_some() {

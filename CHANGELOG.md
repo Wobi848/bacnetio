@@ -13,6 +13,13 @@ All notable changes for users of bacnetio.
   them all and is remembered in this browser. *Cancel* and *Search with these settings* (or the MS/TP
   and BACnet/SC buttons) stay at the bottom while the fields scroll.
 
+### Fixed
+
+- Reads keep working in a bacnetio that runs for long: after ten minutes without an I-Am, or after
+  a search with another timeout, a device was "not in device table" and could not be read until
+  bacnetio restarted. bacnetio now remembers where it reached each device and uses that address.
+  A device it never reached says so in words.
+
 ## v0.5.1 (01.12.2026)
 
 ### Fixed
