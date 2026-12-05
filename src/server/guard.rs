@@ -134,15 +134,15 @@ mod tests {
                 .unwrap();
             plugin_file(&request, &token)
         };
-        let path = token.path_of("check");
+        let path = token.path_of("sample");
         assert!(file(Method::GET, &format!("{path}page.js")));
         assert!(!file(Method::POST, &format!("{path}page.js")));
-        assert!(!file(Method::GET, "/api/plugins/check/files/page.js"));
+        assert!(!file(Method::GET, "/api/plugins/sample/files/page.js"));
         assert!(!file(
             Method::GET,
-            "/api/plugins/check/files/00000000000000000000000000000000/page.js"
+            "/api/plugins/sample/files/00000000000000000000000000000000/page.js"
         ));
-        assert!(!file(Method::GET, "/api/plugins/check/store"));
+        assert!(!file(Method::GET, "/api/plugins/sample/store"));
         assert!(!file(Method::GET, "/api/info"));
     }
 }
