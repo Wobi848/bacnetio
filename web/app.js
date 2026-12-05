@@ -219,3 +219,6 @@ window.addEventListener("resize", () => {
   cancelAnimationFrame(resizing);
   resizing = requestAnimationFrame(() => render());
 });
+
+// Settings offers the backgrounds of the theme shown; theme.js, listening first, has switched it
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render());

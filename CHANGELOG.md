@@ -12,6 +12,8 @@ All notable changes for users of bacnetio.
   The explanations under the fields are hidden; *Show explanations* in the head of the dialog shows
   them all and is remembered in this browser. *Cancel* and *Search with these settings* (or the MS/TP
   and BACnet/SC buttons) stay at the bottom while the fields scroll.
+- *Settings → Look* offers only the backgrounds of the theme shown, the light or the dark ones; with
+  *Automatic* those of the system's theme, changing with it. Each theme keeps its chosen background.
 
 ### Fixed
 

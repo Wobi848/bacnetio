@@ -89,6 +89,9 @@ As wished on 2 November: beside the accent, a background under *Settings → App
 Each is checked for contrast as the accents are (text at least 4.5:1, states and accent at least
 3:1 on every surface). The sidebar stays darker than the content in every choice.
 
+*Settings* offers the backgrounds of the theme shown only (with *Automatic* the system's, changing
+with it); each theme keeps its own choice.
+
 ## 9. Logo
 
 The maintainer offers *Glossy Blue AI Network Emblem* (blue to white network shape). Its right

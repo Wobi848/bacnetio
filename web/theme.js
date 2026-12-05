@@ -34,12 +34,18 @@ function storedBackground(theme) {
   }
 }
 
-function applyTheme() {
+/** The theme shown now, "light" or "dark": the chosen one, or the system's with "auto". */
+function activeTheme() {
   const choice = storedTheme();
-  const dark = choice === "dark" || (choice === "auto" && darkQuery.matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  return choice === "dark" || (choice === "auto" && darkQuery.matches) ? "dark" : "light";
+}
+
+function applyTheme() {
+  const theme = activeTheme();
+  const dark = theme === "dark";
+  document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.accent = storedAccent();
-  document.documentElement.dataset.background = storedBackground(dark ? "dark" : "light");
+  document.documentElement.dataset.background = storedBackground(theme);
   // the Android app paints its status and navigation bars like the page (android/…/MainActivity.kt)
   const surface = getComputedStyle(document.documentElement).getPropertyValue("--surface").trim();
   globalThis.bacnetioAndroid?.systemBars(surface, dark);
