@@ -134,15 +134,15 @@ mod tests {
                 .unwrap();
             plugin_file(&request, &token)
         };
-        let path = token.path_of("kbob");
+        let path = token.path_of("sample");
         assert!(file(Method::GET, &format!("{path}page.js")));
         assert!(!file(Method::POST, &format!("{path}page.js")));
-        assert!(!file(Method::GET, "/api/plugins/kbob/files/page.js"));
+        assert!(!file(Method::GET, "/api/plugins/sample/files/page.js"));
         assert!(!file(
             Method::GET,
-            "/api/plugins/kbob/files/00000000000000000000000000000000/page.js"
+            "/api/plugins/sample/files/00000000000000000000000000000000/page.js"
         ));
-        assert!(!file(Method::GET, "/api/plugins/kbob/store"));
+        assert!(!file(Method::GET, "/api/plugins/sample/store"));
         assert!(!file(Method::GET, "/api/info"));
     }
 }

@@ -267,8 +267,7 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 - AI access: bacnetio's reading functions as an MCP server for AI programs, read only, off by
   default ([concept-ai.md](concept-ai.md)): built; the hand test with an AI program is open
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
-  ([concept-plugin-package.md](concept-plugin-package.md)): built in bacnetio; the KBOB plugin
-  moves to it next, in its own repo
+  ([concept-plugin-package.md](concept-plugin-package.md)): built
 
 ## 5. Stack (open)
 
