@@ -1,7 +1,6 @@
 # Concept: plugins as a package
 
-Status: approved on 1 December 2026, built in bacnetio (steps 1 to 4 below); the KBOB plugin (step 5)
-is open, in its own repo. Decided with the recommendations: the ending `.bacnetio-plugin` with a ZIP
+Status: approved on 1 December 2026, built in bacnetio (steps 1 to 4 below). Decided with the recommendations: the ending `.bacnetio-plugin` with a ZIP
 inside; no signing for now; the single HTML file stays. Extends
 [concept-plugins.md](concept-plugins.md); plugin API 1 stays as it is.
 
@@ -13,9 +12,8 @@ sind, werden … richtig installiert."
 
 What we see today:
 
-- The KBOB plugin is written as six files (`page.html`, `page.js`, `rules.js`, `aks.js`,
-  `check.js`, `texts.js`) and needs its own build script to glue them into one 96 kB HTML file.
-  Every plugin author would need such a script.
+- A larger plugin is written as several files (page, scripts, rules, texts) and needs its own
+  build script to glue them into one HTML file. Every plugin author would need such a script.
 - Pictures and fonts must be inlined as `data:` URLs; a large table of rules must sit in a script.
 - One file has no room for a licence, a changelog or a second page.
 
@@ -27,7 +25,7 @@ A plugin is **one file `name.bacnetio-plugin`**: a ZIP archive, still one file t
 USB stick.
 
 ```
-kbob.bacnetio-plugin          (ZIP)
+check.bacnetio-plugin         (ZIP)
 ├── manifest.json             id, name, version, api, description, entry
 ├── index.html                the page (the "entry", index.html unless the manifest says otherwise)
 ├── page.js  rules.js  …      scripts, loaded by index.html as usual (<script src="rules.js">)
@@ -39,8 +37,8 @@ kbob.bacnetio-plugin          (ZIP)
 `manifest.json` carries what the `<script id="bacnetio-plugin">` block carries today:
 
 ```json
-{ "id": "kbob", "name": "KBOB check", "version": "2.0.0", "api": 1,
-  "description": "Checks devices against KBOB BACnet Anwendung V2.0",
+{ "id": "check", "name": "Point check", "version": "1.0.0", "api": 1,
+  "description": "Checks devices against a labelling guideline",
   "entry": "index.html" }
 ```
 
@@ -91,18 +89,6 @@ with a manifest taken from its description block. Plugins already installed as
 `plugins/<id>.bacnetio-plugin.html` are moved into that form at the first start, with their store and
 their on/off state.
 
-### The KBOB plugin afterwards
-
-In its own repo (`kbob-check`), in this order:
-
-1. Shipped as a package: its folder zipped as it is, the build script left with only the zip step.
-2. Its browser test brought up to bacnetio 0.4: the priority grid is folded behind *Show all 16
-   priorities* since design round 2 (the test stops there today; what it checks before passes).
-3. Reading object lists itself: the search no longer reads them, so *Check all devices* reads each
-   device's list first, and says how far it is.
-4. The look of design round 2: sentence case, the quieter table, buttons with words.
-5. Its rules checked again against KBOB V2.0 with the skill *standards*, each with its chapter.
-
 ## Writing to plants
 
 None. A package cannot do more than an HTML plugin: same sandbox, same read-only API.
@@ -137,7 +123,6 @@ None. A package cannot do more than an HTML plugin: same sandbox, same read-only
 3. ✓ Web: the file choice takes both; the frame loads `files/<entry>`; `ask("file", path)` in the bridge.
    The test plugin in `tests/ui/fixtures/` as a package, the HTML one kept for the old way.
 4. ✓ `docs/plugins.md`, `docs/api.md`, manual, CHANGELOG.
-5. The KBOB plugin, steps 1–5 above, in its own repo.
 
 ### What building it showed
 
@@ -147,7 +132,7 @@ None. A package cannot do more than an HTML plugin: same sandbox, same read-only
   fetched with CORS. bacnetio lets `Origin: null` through only for reading `/api/plugins/{id}/files/…`
   and answers those files with `Access-Control-Allow-Origin: *`; every other route still refuses it.
 - A file without one of the allowed endings (such as `LICENSE`) is refused, as the table says; name
-  it `LICENSE.txt`. A ZIP whose files sit in a folder of their own (`kbob/manifest.json`) is refused
+  it `LICENSE.txt`. A ZIP whose files sit in a folder of their own (`check/manifest.json`) is refused
   as without a manifest: zip the folder's content, not the folder.
 
 ## Decided
