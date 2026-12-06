@@ -167,7 +167,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row.group .count { color: var(--muted); font-weight: 500; font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
 /* ---------------------------------------------------------------- The tree */
 
-/* the devices in the navigation pane (dark, its colours come from .side); a phone has no tree */
+/* the devices in the navigation pane (its colours come from .side); a phone has no tree */
 .tree { display: none; flex: 1 1 auto; min-height: 96px; overflow: auto; padding: 2px 0 6px; font-size: 13px; }
 .node { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 1px 12px; cursor: default; }
 .node:hover { background: var(--sunken); }

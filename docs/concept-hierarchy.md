@@ -132,7 +132,7 @@ each four lines: label, value in 15 px bold, detail in `muted` (network or addre
 the site the state), one tool button of natural width on the left. *Site*: the name, or *Give the
 site a name* in its place. *Searching on*: the adapter's name and its address; the adapter is
 chosen in *Search settings* now, where the other search settings are (an empty device list still
-offers it directly). The dark sidebar gets a card ground of its own in every background. The
+offers it directly). The sidebar gets a card ground of its own in every background. The
 search stays below the card, on its own.
 
 Last, on the *SidebarHead* as it stands now (6 November): one card with one part. *Site* as a

@@ -8,6 +8,11 @@
   --sunken: #e9edf4;
   --line: #dce2ec;
   --hair: #edf0f5;
+  /* the navigation pane of the light theme: its ground, hover, border and field frames */
+  --side: #e0e6f1;
+  --side-hover: #d1d9e8;
+  --side-line: #bac5d8;
+  --side-line-strong: #66728a;
   /* frame of fields: 3:1 to the surface, otherwise they can hardly be seen */
   --line-strong: #7f8ba0;
   --text: #0f1728;
@@ -87,8 +92,8 @@
 /* Backgrounds to choose per theme (settings): only the surfaces and their text change. White and
    navy are the values above. Each checked like the accents: text and muted text at least 4.5:1,
    states, accents and field frames at least 3:1 on every surface. */
-:root[data-background="grey"] { --bg: #e3e5e9; --surface: #f5f6f8; --sunken: #e6e8ec; --line: #d0d4db; --hair: #e1e4e9; --line-strong: #737a88; --text: #14171d; --muted: #4b525f; }
-:root[data-background="warm"] { --bg: #efeae2; --surface: #fcfaf6; --sunken: #ede7dd; --line: #ddd5c8; --hair: #e9e3d8; --line-strong: #7f7364; --text: #1d1913; --muted: #574e42; }
+:root[data-background="grey"] { --bg: #e3e5e9; --surface: #f5f6f8; --sunken: #e6e8ec; --line: #d0d4db; --hair: #e1e4e9; --line-strong: #737a88; --text: #14171d; --muted: #4b525f; --side: #d3d7de; --side-hover: #c6cbd4; --side-line: #b0b6c2; --side-line-strong: #5f6673; }
+:root[data-background="warm"] { --bg: #efeae2; --surface: #fcfaf6; --sunken: #ede7dd; --line: #ddd5c8; --hair: #e9e3d8; --line-strong: #7f7364; --text: #1d1913; --muted: #574e42; --side: #e3dbcc; --side-hover: #d8cebc; --side-line: #c4b8a2; --side-line-strong: #706456; }
 :root[data-background="graphite"] { --bg: #131416; --surface: #1c1d20; --sunken: #25272b; --line: #313338; --hair: #232529; --line-strong: #666a73; --text: #ececee; --muted: #adb0b8; }
 :root[data-background="black"] { --bg: #000000; --surface: #0d0d0f; --sunken: #18181b; --line: #27272b; --hair: #1a1a1d; --line-strong: #5f5f68; --text: #f0f0f2; --muted: #a9a9b2; }
 .swatch.background-white { background: #ffffff; box-shadow: inset 0 0 0 1px #7f8ba0; }

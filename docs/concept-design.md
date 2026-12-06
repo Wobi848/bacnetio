@@ -89,6 +89,12 @@ As wished on 2 November: beside the accent, a background under *Settings → Loo
 Each is checked for contrast as the accents are (text at least 4.5:1, states and accent at least
 3:1 on every surface). The sidebar stays darker than the content in every choice.
 
+Decided on 5 December 2026: the sidebar follows the theme. In the light theme it is light, a darker,
+tinted ground of the chosen background (`--side` in `web/css/tokens.css`) with a border, so that the
+light theme is light as a whole and the pane still separates from the content at first sight; the
+site card, fields, buttons and menus in it stay on the content's surface. In the dark theme it stays
+dark.
+
 *Settings* offers the backgrounds of the theme shown only (with *Automatic* the system's, changing
 with it); each theme keeps its own choice.
 

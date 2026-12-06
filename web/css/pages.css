@@ -89,7 +89,7 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .modal-box ul { margin: 0; padding-left: 18px; }
 .modal-box .sub { margin: 0; color: var(--muted); }
 .modal-box .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-/* the dialogs float above the page, outside the sidebar and its dark colours */
+/* the dialogs float above the page, outside the sidebar and its own colours */
 .dialog-host { display: contents; }
 .search-settings .facts { grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 8px 10px; }
 .search-settings .facts dd input, .search-settings .facts dd select { width: 100%; }

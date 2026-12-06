@@ -6,6 +6,8 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- In the light theme the navigation pane is light too, a shade darker than the content, in every
+  background; in the dark theme it stays dark.
 - Search settings are shorter. The fields most searches leave empty sit in two groups, *Narrow the
   search* (networks, IP or router, device IDs) and *Slow devices* (object lists, timeout, retries),
   closed while nothing in them is set and open, with what is set in their title, when something is.
