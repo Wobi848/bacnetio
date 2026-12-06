@@ -21,6 +21,16 @@ async function shoot(page, name) {
 }
 const shown = (page) => page.isVisible("#activity");
 
+/** Where an element is; the drawer is drawn anew twice a second, so one that was just replaced is asked again. */
+async function placed(locator) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const box = await locator.boundingBox().catch(() => null);
+    if (box) return box;
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error("the element never had a place");
+}
+
 export default {
   name: "Activity drawer of the status bar",
   async run({ page, base, api }) {
@@ -131,10 +141,11 @@ export default {
     const box = await page.locator("#activity").boundingBox();
     assert.deepEqual([box.x, box.y, box.width, box.height], [0, 0, 390, 844]);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), "sideways scrolling");
-    const close = await page.locator("#activity [data-act=activity-close]").boundingBox();
+    const close = await placed(page.locator("#activity [data-act=activity-close]"));
     assert.ok(close.x >= 0 && close.x + close.width <= 390 && close.y + close.height <= 844);
-    for (const control of await page.locator("#activity .act-head > *").all()) {
-      const place = await control.boundingBox();
+    const controls = page.locator("#activity .act-head > *");
+    for (let index = 0; index < await controls.count(); index++) {
+      const place = await placed(controls.nth(index));
       assert.ok(place.x >= 0 && place.x + place.width <= 391, "a control runs out of the window");
     }
     await shoot(page, "phone");
