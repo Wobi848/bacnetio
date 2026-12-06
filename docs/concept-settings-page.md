@@ -1,6 +1,6 @@
 # Concept: a settings page that reads like a list
 
-Date: 2026-12-06 · Status: **proposal** (branch `concept-traffic-drawer`)
+Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of the open questions (branch `concept-traffic-drawer`)
 
 ## 1. Why
 
