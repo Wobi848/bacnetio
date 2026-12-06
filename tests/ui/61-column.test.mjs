@@ -104,7 +104,8 @@ export default {
     const choice = ".detail .act-row .seg button[aria-pressed=false] >> nth=0";
     await page.hover(choice);
     const [tint, fill] = await page.$eval(choice, async (button) => {
-      await Promise.all(button.getAnimations().map((animation) => animation.finished));
+      // a redraw may cancel the transition (WebKit rejects with AbortError); either way it has ended
+      await Promise.allSettled(button.getAnimations().map((animation) => animation.finished));
       return [button, button.parentElement].map((element) => getComputedStyle(element).backgroundColor);
     });
     assert.notEqual(tint, fill, "a choice under the pointer is tinted");
