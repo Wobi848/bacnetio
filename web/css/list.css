@@ -152,8 +152,9 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
   .row.points > .chips:empty { display: none; }
   .row.points.head > :nth-child(6) { display: none; }
 }
-/* a chip in a list is a state: it wraps inside its column rather than being cut off */
-.row .chip { height: auto; min-height: 22px; white-space: normal; }
+/* a chip in a list or in the details is a state: it wraps inside its column rather than being cut off */
+.row .chip, .detail .chip { height: auto; min-height: 22px; white-space: normal; }
+.detail .chip { max-width: 100%; }
 /* a group of points: one plant part */
 /* quieter than the point names below it: the names are the data (concept-hierarchy.md, F) */
 /* a group is a line of muted text with its count, not a grey bar */
@@ -205,6 +206,13 @@ button.section-toggle:hover { color: var(--text); background: none; border-color
 .empty h2 { font-size: 15px; color: var(--text); }
 
 .detail { min-width: 0; min-height: 0; overflow: auto; padding: 20px; background: var(--sunken); overflow-wrap: anywhere; }
+/* inside it, what fills itself with the sunken ground (chips, tracks, copy lines, sticky table heads,
+   the hover of plain buttons) takes the surface instead, or it would vanish into the column */
+.detail { --column-ground: var(--sunken); }
+.detail > * { --sunken: var(--surface); }
+/* the segmented rows are filled with the surface too (the chosen one's soft accent hardly differs from
+   the column's ground), so the pointer tints a choice in them with that ground */
+.detail .seg { background: var(--surface); --sunken: var(--column-ground); }
 /* nothing in the column keeps a width of its own: it wraps or shrinks instead of running out at the right */
 .detail > *, .detail .actions, .detail .chips, .detail .seg, .detail .props, .detail .props > * { min-width: 0; max-width: 100%; }
 .detail img, .detail svg, .detail canvas, .detail table, .detail pre { max-width: 100%; }

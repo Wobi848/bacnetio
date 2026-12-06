@@ -100,6 +100,11 @@
   .resize[data-panel=detail] { display: none; }
 }
 
+/* the phone's details fill the window: no edge to set them apart from */
+@media (max-width: 999px) {
+  .detail.open { border-left: 0; }
+}
+
 /* ---------------------------------------------------------------- Sidebar (wide windows) */
 
 @media (min-width: 1000px) {
