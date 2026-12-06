@@ -57,9 +57,9 @@ export default {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.waitForSelector("button[data-act=background][data-background=graphite][aria-pressed=true]");
     assert.deepEqual(await offered(), ["navy", "graphite", "black"]);
-    // French, Italian and Spanish wait for a review: not in the menu, but open with ?lang=
+    // all five languages are in the menu; ?lang= still opens one for a review
     const menu = await page.$$eval("button[data-code]", (buttons) => buttons.map((button) => button.dataset.code));
-    assert.deepEqual(menu, ["auto", "en", "de"]);
+    assert.deepEqual(menu, ["auto", "en", "de", "fr", "it", "es"]);
     await page.goto(`${base}/?lang=fr#/settings`);
     await page.waitForSelector(".side-card", { state: "attached" });
     assert.equal(await page.textContent(".pagehead h1"), "Réglages");

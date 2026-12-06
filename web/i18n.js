@@ -8,9 +8,9 @@ import fr from "./lang/fr.js";
 import it from "./lang/it.js";
 
 export const LANGUAGE_FILES = { en, de, fr, it, es };
-/** Languages in the menu. The others wait for a review by someone from the trade; reviewers open
- * them with ?lang=fr, ?lang=it or ?lang=es. */
-export const LANGUAGES = [["en", "English"], ["de", "Deutsch"]];
+/** Languages in the menu. French, Italian and Spanish still want a check by someone from the
+ * trade; ?lang=fr, ?lang=it or ?lang=es opens one for review. */
+export const LANGUAGES = [["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["it", "Italiano"], ["es", "Español"]];
 const STORAGE_KEY = "bacnetio.language";
 
 /** Server errors by pattern; each language names the key's text. */

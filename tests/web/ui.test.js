@@ -298,8 +298,9 @@ test("every language has every text, note, error and object type", () => {
   sameKeys("noteLines", LANGUAGE_FILES.en.noteLines);
 });
 
-test("only reviewed languages are in the menu", () => {
-  assert.deepEqual(LANGUAGES.map(([code]) => code), ["en", "de"]);
+test("the menu offers all five languages", () => {
+  assert.deepEqual(LANGUAGES.map(([code]) => code), ["en", "de", "fr", "it", "es"]);
+  assert.deepEqual(LANGUAGES.map(([, name]) => name), ["English", "Deutsch", "Français", "Italiano", "Español"]);
   setLanguage("fr");
   assert.equal(t("tab.devices"), "Appareils");
   assert.equal(valueWord("21.5 °C"), "21,5 °C");
@@ -678,4 +679,17 @@ test("stopping a whole run of object lists says so in the status bar and cannot 
   const stopping = statusHtml({ ...state, listRun: { ...state.listRun, stopping: true } });
   assert.match(stopping, /Stopping after the request in flight …/);
   assert.match(stopping, /data-act="lists-stop" disabled>Stop</);
+});
+
+test("a system set to French, Italian or Spanish starts in that language", async () => {
+  const start = async (languages) => {
+    Object.defineProperty(globalThis, "navigator", { value: { languages }, configurable: true });
+    const fresh = await import(`../../web/i18n.js?system=${languages.join()}`);
+    return fresh.currentLanguage();
+  };
+  assert.equal(await start(["fr-CH", "en"]), "fr");
+  assert.equal(await start(["it"]), "it");
+  assert.equal(await start(["es-ES"]), "es");
+  assert.equal(await start(["pt-BR", "fr"]), "fr");
+  assert.equal(await start(["pt-BR"]), "en");
 });
