@@ -112,6 +112,9 @@ export default {
     }
     assert.notEqual(tint, fill, "a choice under the pointer is tinted");
     const { handle, column } = await places(page);
+    // the list's scroll bar ends where the border to drag begins: one is never grabbed for the other
+    const scroller = await page.$eval(".listwrap .rows", (rows) => rows.getBoundingClientRect().right);
+    assert.ok(scroller <= handle.x + 0.5, `the list scrolls up to ${scroller}, the border to drag starts at ${handle.x}`);
     assert.ok(Math.abs(handle.x + handle.width - column.x) <= 1, `the border to drag ends at ${handle.x + handle.width}, the column starts at ${column.x}`);
     await page.mouse.move(handle.x + handle.width / 2, handle.y + 200);
     await page.mouse.down();

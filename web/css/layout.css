@@ -173,4 +173,7 @@
   /* its own ground (list.css) and a clear border, so the list and the details read as two areas */
   .workspace > .listwrap { border-right: 0; }
   .detail { border-left: 2px solid var(--line-strong); padding: 20px 24px; }
+  /* the border to drag gets a strip of its own at the list's right edge, so the list's scroll bar
+     sits left of it and the two are never grabbed for one another */
+  .workspace:has(> .detail) > .listwrap { padding-right: 7px; }
 }

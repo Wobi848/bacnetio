@@ -9,6 +9,8 @@ All notable changes for users of bacnetio.
 - Dragging a column border in a list moves the border with the pointer, as in a spreadsheet: the column
   left of it grows and the one right of it gives the room. Before, the border stayed and the columns
   to its left moved.
+- The border to widen the details column has a strip of its own beside the list's scroll bar; before, it
+  lay on the scroll bar, and scrolling the list widened the column instead.
 
 ## v0.6.0 (06.12.2026)
 
