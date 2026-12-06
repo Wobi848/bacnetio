@@ -181,7 +181,7 @@ export function sideHtml(state) {
   const helpCurrent = state.area === "help" ? ' aria-current="page"' : "";
   const open = headOpen(state);
   // the devices as a tree stand between the first area and the others; on a phone the tree is hidden
-  return `<a class="brand" href="#/workspace"><img src="icon.svg" alt=""><span class="brand-name">bacnetio</span></a>
+  return `<a class="brand" href="#/workspace"><img src="icon.svg" alt=""><span class="brand-name">BACnetIO</span></a>
     ${headToggle(state, open)}
     ${updateNoteHtml(state)}
     <div class="head-more${open ? " open" : ""}" id="head-more">

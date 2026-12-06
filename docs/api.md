@@ -1,4 +1,4 @@
-# bacnetio HTTP API
+# BACnetIO HTTP API
 
 `bacnetio` without a command starts a local web server on `http://127.0.0.1:8081/` (next free
 port if taken, `--web-port` to choose) and opens the page in a window of its own (a tab with
@@ -7,7 +7,7 @@ from `web/`, this JSON API under `/api/` and, for AI programs, the MCP endpoint 
 [AI access](#ai-access)).
 
 - Only `127.0.0.1` is served, because the API can write to the plant. There is no CORS: the UI
-  has to be served by bacnetio itself (put it into `web/`, `index.html` is the start page).
+  has to be served by BACnetIO itself (put it into `web/`, `index.html` is the start page).
   Every request must name this server as `Host` (`127.0.0.1:PORT` or `localhost:PORT`), and an
   `Origin`, when sent, must be this server too; otherwise `403`. This keeps pages elsewhere out,
   also through DNS rebinding.
@@ -24,7 +24,7 @@ from `web/`, this JSON API under `/api/` and, for AI programs, the MCP endpoint 
 ## Version
 
 `GET /api/info`: `{ "version": "0.1.0", "mstp": true, "sc": true }`. `mstp` says whether this
-bacnetio can use MS/TP over a serial port (not the Android app), `sc` whether it was built with
+BACnetIO can use MS/TP over a serial port (not the Android app), `sc` whether it was built with
 BACnet/SC (every release is).
 
 `GET /api/update` asks GitHub for the newest release (docs/concept-update-check.md):
@@ -43,7 +43,7 @@ BACnet/SC (every release is).
 ```
 
 `kind` is `cable`, `wireless` or `virtual` (VPN, VM, container). `default` marks the adapter
-bacnetio would pick. `description` is the system's adapter description where it has one apart
+BACnetIO would pick. `description` is the system's adapter description where it has one apart
 from the name (Windows: `"VirtualBox Host-Only Ethernet Adapter"` behind `"Ethernet 2"`), else
 `null`.
 
@@ -82,23 +82,23 @@ speed (38400, 76800, 19200, 9600, 115200) until one gives clean frames. The answ
 `max_master` is the highest address their polls reach, `proposed_station` the highest free
 address: the first free one right above a station heard, up to Max_Master. `400` for a port the
 system does not list or a speed MS/TP does not use, `409` when the port cannot be opened (in use, no
-permission: the text says what to do) or bacnetio is on that trunk already.
+permission: the text says what to do) or BACnetIO is on that trunk already.
 
 `POST /api/mstp/search` `{ "port": "/dev/ttyACM0", "baud": 38400, "station": 9 }`: joins the trunk
 as that station and searches it like `POST /api/scan` (Who-Is; no sweep, no BBMD); the progress
 and the result come from `GET /api/scan`. It takes `id_from`, `id_to`, `network`, `networks` and
 `object_lists` as `POST /api/scan` does, checked the same way; without `"object_lists": true` the
-search ends after the names. bacnetio first waits until a master has taken it into the
+search ends after the names. BACnetIO first waits until a master has taken it into the
 token ring. `202` when the search runs. `409` before listening to that port, at another speed than
 the one heard, or at an address that answered while listening: joining a trunk takes part in its
-timing (`docs/concept-mstp.md`). `502` when no master takes bacnetio into the ring. Joining is
+timing (`docs/concept-mstp.md`). `502` when no master takes BACnetIO into the ring. Joining is
 logged (`GET /api/log`, under device 4194303, action `command`).
 
-`GET /api/mstp/trunk`: the trunk bacnetio is on, `{ "port": "/dev/ttyACM0", "baud": 38400,
+`GET /api/mstp/trunk`: the trunk BACnetIO is on, `{ "port": "/dev/ttyACM0", "baud": 38400,
 "station": 9, "max_master": 127 }`, or `null`.
 
 `POST /api/mstp/leave`: leaves the trunk and closes its port; logged like joining. `204`, also when
-bacnetio is on no trunk.
+BACnetIO is on no trunk.
 
 Devices on a trunk have the `address` `MS/TP 5`. Written entries keep it as `mstp:5`; IP addresses
 stay as they were.
@@ -106,7 +106,7 @@ stay as they were.
 
 In builds with the feature `sc`, which every release has (`docs/concept-sc.md`).
 
-`GET /api/sc`: the three certificate lines as bacnetio checked them, the hub bacnetio is connected
+`GET /api/sc`: the three certificate lines as BACnetIO checked them, the hub BACnetIO is connected
 to (`hub`, its failover hub in `failover_hub`, else `null`), how that connection stands (`link`), and
 the hubs of the last connection (`last_hub`, `last_failover_hub`), kept in the data folder:
 
@@ -129,7 +129,7 @@ the hubs of the last connection (`last_hub`, `last_failover_hub`), kept in the d
 ```
 
 `state` says in a code what the line holds: `missing`, `valid`, `expires_soon` (within 30 days,
-`days` left), `expired`, `not_yet_valid`, `not_from_ca` (bacnetio's certificate is not signed by the
+`days` left), `expired`, `not_yet_valid`, `not_from_ca` (BACnetIO's certificate is not signed by the
 CA chosen), `matches` and `mismatch` (the key against the certificate), `unusable`, `chosen`
 (nothing to check it against yet), or why the file gave nothing: `needs_password`,
 `wrong_password`, `old_encrypted_pem`, `too_large`, `nothing`, `no_key`, `no_certificate`. `from`
@@ -145,7 +145,7 @@ a file with more in it fills every line it holds. At most 1 MB.
 with its password; answers like `GET /api/sc`. The password is not kept. `409` when no file waits
 for one.
 
-`link.connected` is false while the connection dropped and bacnetio connects again by itself (after
+`link.connected` is false while the connection dropped and BACnetIO connects again by itself (after
 1 s, then up to every 30 s, for as long as it stays on the network); `link.failover` while it is on
 the failover hub, where the primary did not answer. `link` is `null` on another kind of link.
 
@@ -155,7 +155,7 @@ the hub; no sweep, no BBMD); the progress and the result come from `GET /api/sca
 `id_from`, `id_to`, `network`, `networks` and `object_lists` as `POST /api/scan` does. `202` when the
 search runs. `400` for an address that is no `wss://` URL, `409` while a line is missing, `502` when
 the hub cannot be reached, with the reason in words (no hub answers, the hub's certificate is not
-from the CA chosen or made out to another name, the hub refuses bacnetio's certificate). The files
+from the CA chosen or made out to another name, the hub refuses BACnetIO's certificate). The files
 are then kept in the data folder for the next start, the key only when it came without a password
 or `remember_key` is set: readable only for the user, on Windows encrypted for the user with DPAPI.
 Connecting is logged (`GET /api/log`, under device 4194303, action `command`).
@@ -164,7 +164,7 @@ Connecting is logged (`GET /api/log`, under device 4194303, action `command`).
 empties the key line; the certificates stay, a connection open now keeps running until it is left.
 Answers like `GET /api/sc`.
 
-`POST /api/sc/leave`: leaves the SC network; logged like connecting. `204`, also when bacnetio is on
+`POST /api/sc/leave`: leaves the SC network; logged like connecting. `204`, also when BACnetIO is on
 none.
 
 Devices on an SC network have the `address` `SC 22:00:00:00:00:01` (their VMAC). Written entries keep
@@ -270,7 +270,7 @@ now.
   `error` says why it stopped; `read` and `total` then tell how far it got, and the entries read
   are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
   search is not offline because its list failed. `silent` is true when no request for the list got
-  any answer; with `found_by` `who_is` the device answered the search, but not requests. On MS/TP (bacnetio on the trunk, or a device
+  any answer; with `found_by` `who_is` the device answered the search, but not requests. On MS/TP (BACnetIO on the trunk, or a device
   behind a router with a one-octet MAC) the list is asked for small from the start:
   object-list[0], then entry by entry.
 - `notes`: diagnosis, worth showing prominently when no device was found. Each note has a `code`,
@@ -513,7 +513,7 @@ A finished search on another network or trunk, like opening another site, starts
 points read before.
 
 `GET /api/site.ede.csv` and `GET /api/site.ede-states.csv` download the same for all devices read
-since bacnetio started, sorted by device; without `?project=` the files are `site_EDE.csv` and
+since BACnetIO started, sorted by device; without `?project=` the files are `site_EDE.csv` and
 `site_StateTexts.csv`. `409` if none was read. The interface reads the devices not read yet before it asks for it.
 
 `GET /api/devices/{instance}/points-priorities.csv` downloads the point list CSV with two more
@@ -595,7 +595,7 @@ background (docs/concept-search-stages.md section 2.2). Each list is read as by
 `POST /api/devices/{instance}/object-list`, with the same `pause_ms`: small on MS/TP, going on
 after the last entry of a list that stopped. A list that is complete already counts as read at once
 and is not asked for again. Eight devices are read at a time over BACnet/IP, and one at a time on
-each MS/TP bus: the trunk bacnetio is on, or behind the same router to MS/TP. `400` for a pause
+each MS/TP bus: the trunk BACnetIO is on, or behind the same router to MS/TP. `400` for a pause
 out of range or an empty `devices`, `404` for a device not in the site, `409` while a search or
 another run runs, or when the site has no devices. While the run runs, a new search answers `409`.
 Opening a device during the run (`POST /api/devices/{instance}/read`) ends the run's scan of its
@@ -677,7 +677,7 @@ see whether it took it. Like every write it goes into the log (`action` `clock`)
 ```
 
 - `commandable`: the object has a priority array; writes need a priority
-- `priority_array`: always 16 slots, priority 1 first; `value: null` is free; `mine` means bacnetio
+- `priority_array`: always 16 slots, priority 1 first; `value: null` is free; `mine` means BACnetIO
   wrote it and has not released it yet. `null` as a whole when not commandable.
 - `relinquish_default`: the value when all slots are free
 
@@ -754,8 +754,8 @@ read again after the write.
 
 Frees the slot (writes NULL), so the next lower priority or the relinquish default takes over.
 With `only_mine` (as the list of held values sends it) the slot is read first and released only
-while it still holds what bacnetio wrote; otherwise `409`, e.g. `priority 8 holds 60 % now, not
-what bacnetio wrote: another system wrote over it, so it was not released`, and the value drops
+while it still holds what BACnetIO wrote; otherwise `409`, e.g. `priority 8 holds 60 % now, not
+what BACnetIO wrote: another system wrote over it, so it was not released`, and the value drops
 out of the held values. Without it the slot is released as it is.
 
 A refused write gives `502` with the device's reason, e.g. `the device refused: write access
@@ -763,7 +763,7 @@ denied`. Every attempt, refused or not, lands in the log.
 
 ## Held values and log
 
-`GET /api/held`: what bacnetio left in the plant: values written at a priority and not released,
+`GET /api/held`: what BACnetIO left in the plant: values written at a priority and not released,
 objects put out of service and not taken back, and devices whose communication was stopped without
 end and not resumed. Show these before the user leaves, with a way to release each: a stop is
 taken back with `POST .../communication` and `"enable": true`, which reaches the silent device at
@@ -792,8 +792,8 @@ Both return the same entries:
 `true` for a stop of the device's communication without end, which stays held until it is resumed;
 `sending_only` is `true` when that stop is of its sending only. `address` is where the device
 was reached (`10.0.0.20`, `MS/TP 5`), `null` behind a router. A device on an MS/TP trunk is written
-and released only while bacnetio is on a trunk, one on BACnet/IP only while it is not: `409` says
-which, as bacnetio never joins a trunk by itself. `action` is one of five:
+and released only while BACnetIO is on a trunk, one on BACnet/IP only while it is not: `409` says
+which, as BACnetIO never joins a trunk by itself. `action` is one of five:
 
 - `write` — a value written at a priority, or directly on an object without a priority array.
 - `release` — a priority given up again.
@@ -808,7 +808,7 @@ which, as bacnetio never joins a trunk by itself. `action` is one of five:
 BOM): time at the viewer's offset from UTC, device, object type, instance, priority, action, value
 and why the device refused, if it did.
 
-A page that shows the log has to take all five; the list grows with what bacnetio can change.
+A page that shows the log has to take all five; the list grows with what BACnetIO can change.
 
 ## Recording
 
@@ -852,7 +852,7 @@ number. All write requests below answer with this same object.
 
 ## Capture for Wireshark
 
-bacnetio's own BACnet traffic, captured on request (docs/concept-toolbox.md part 3). Each answer
+BACnetIO's own BACnet traffic, captured on request (docs/concept-toolbox.md part 3). Each answer
 but the file is the capture's state `{ "running": true, "frames": 1234, "overflowed": 0 }`;
 `overflowed` counts the oldest frames left out past 100 000.
 
@@ -866,7 +866,7 @@ but the file is the capture's state `{ "running": true, "frames": 1234, "overflo
 
 ## AI access
 
-An AI program on this computer can read what bacnetio reads through the MCP endpoint `/mcp`
+An AI program on this computer can read what BACnetIO reads through the MCP endpoint `/mcp`
 (docs/concept-ai.md). It is off by default; the switch is kept in the data folder
 (`ai-access.json`) over restarts. *Settings → AI access* uses the two routes below.
 
@@ -883,18 +883,18 @@ one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods
 
 - `initialize`: `{ "protocolVersion", "capabilities": { "tools": {} }, "serverInfo": { "name":
   "bacnetio", "version" }, "instructions" }`, `instructions` a sentence for the AI that every tool
-  only reads. `protocolVersion` is the one the client asks for when bacnetio speaks it
+  only reads. `protocolVersion` is the one the client asks for when BACnetIO speaks it
   (`2025-06-18`, `2025-03-26`, `2024-11-05`), else `2025-06-18`.
 - `notifications/initialized` and every other notification: `202` without a body.
 - `ping`: `{}`.
 - `tools/list`: the tools below, each with `name`, `description`, `inputSchema` (JSON Schema) and
   `annotations: { "readOnlyHint": true }`.
 - `tools/call` `{ "name", "arguments" }`: `{ "content": [{ "type": "text", "text": "…" }], "isError":
-  false }`, the text compact JSON in English. A refusal by bacnetio or the device is a result with
+  false }`, the text compact JSON in English. A refusal by BACnetIO or the device is a result with
   `isError: true` and the reason as text, and so are arguments that do not fit (a missing or
   unknown argument, a number out of the schema's range, a bad search setting), so that the AI can
   correct them. While AI access is off every call is refused so: *AI access is off; switch it on in
-  bacnetio under Settings → AI access.*
+  BACnetIO under Settings → AI access.*
   `initialize` and `tools/list` work while off.
 
 JSON-RPC errors: `-32700` the body is no JSON; `-32600` no single JSON-RPC 2.0 message (a batch
@@ -913,7 +913,7 @@ queue apply.
 | Tool | Arguments | Answer | Through |
 |---|---|---|---|
 | `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
-| `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the connection bacnetio has: the adapter, port and BBMD of the open BACnet/IP connection (as the page last searched), the default adapter and port 47808 without a BBMD when none is open; refused on an MS/TP trunk or SC network. The AI cannot choose them, so it never registers bacnetio with a BBMD. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan` |
+| `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the connection BACnetIO has: the adapter, port and BBMD of the open BACnet/IP connection (as the page last searched), the default adapter and port 47808 without a BBMD when none is open; refused on an MS/TP trunk or SC network. The AI cannot choose them, so it never registers BACnetIO with a BBMD. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan` |
 | `devices` | none | `{ "search", "devices": [{ instance, address, network, mac, name, vendor, model, objects, object_list, no_answer, error }] }`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request | `GET /api/scan` |
 | `read_device` | `device` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes }`, with a `note` when it still runs or points were cut | `POST` and `GET /api/devices/{d}/read` |
 | `object` | `device`, `type` (0 to 1023), `instance` | every property: `{ properties: [{ property, value, error }] }` | `GET .../objects/{t}/{i}/properties` |
@@ -953,11 +953,11 @@ folder at the start, with their store and on/off state.
 
 - `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "entry": "index.html", "on": true, "files": "/api/plugins/check/files/<token>/" }]`,
   by name. `files` is where the plugin's files are served; its token is new at each start and only
-  given here, to bacnetio's own page.
+  given here, to BACnetIO's own page.
 - `POST /api/plugins` with the plugin file as the body, up to 8 MB: a package (a ZIP, told by its
   first bytes) or a single page. Checked whole before anything is kept (docs/plugins.md lists the
   checks), then unpacked beside the plugin's folder and put in its place in one step; installed and
-  switched on, answers the plugin as above. `400` with the reason when it is not a plugin bacnetio
+  switched on, answers the plugin as above. `400` with the reason when it is not a plugin BACnetIO
   can run (`not a bacnetio plugin: manifest.json is missing`, `the package holds a path outside
   itself: ../x.js`, `the package is too large: more than 32 MB unpacked`, `a file of this type is
   not allowed: run.exe`, a wrong description, another API version). `409` when the id is taken:
@@ -972,11 +972,11 @@ folder at the start, with their store and on/off state.
   'none'; script-src 'unsafe-inline' http://<host>/api/plugins/<id>/files/<token>/; …;
   connect-src 'none'`: the page runs its own scripts, styles, pictures and fonts and reaches
   nothing. Only this route takes `Origin: null`, the sandbox's origin, and only with the token: a
-  page elsewhere can frame bacnetio's address too, but cannot guess it. `404` without the valid
+  page elsewhere can frame BACnetIO's address too, but cannot guess it. `404` without the valid
   token, whatever else (not even whether the plugin is there or on); with it, `400` for a path out
   of the folder, `404` for a file that is not there or of another type, `409` while the plugin is
   switched off.
-- `GET /api/plugins/{id}/page`: the plugin's entry page, as `files/` serves it, to bacnetio's own
+- `GET /api/plugins/{id}/page`: the plugin's entry page, as `files/` serves it, to BACnetIO's own
   page only (no `Access-Control-Allow-Origin`).
 - `GET /api/plugins/{id}/store` and `POST` with JSON (up to 1 MB): the plugin's own store,
   `null` until it saved something.

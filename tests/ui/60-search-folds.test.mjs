@@ -64,7 +64,7 @@ export default {
     await page.click("#explanations");
     assert.equal(await page.getAttribute("#explanations", "aria-pressed"), "true");
     assert.equal(await page.innerText("#explanations"), "Hide explanations");
-    assert.match(await page.innerText(".search-settings"), /Where bacnetio looks for devices/);
+    assert.match(await page.innerText(".search-settings"), /Where BACnetIO looks for devices/);
     assert.match(await page.innerText(".search-settings"), /Numbers and ranges separated by commas, such as 166, 170-175, at most 64 networks\. A Who-Is goes to each of them/);
     // remembered in this browser: after a reload they are still shown
     await page.reload();

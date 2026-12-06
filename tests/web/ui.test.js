@@ -102,7 +102,7 @@ test("known server errors are translated, unknown ones stay as they are", () => 
   // the library's words, also inside another message
   assert.equal(
     errorText("cannot read the object list (encoding error: device 21 not in device table), nor its length (encoding error: device 21 not in device table)"),
-    "bacnetio weiss nicht, wo Gerät 21 in diesem Netz ist. Erneut nach dem Gerät suchen.",
+    "BACnetIO weiss nicht, wo Gerät 21 in diesem Netz ist. Erneut nach dem Gerät suchen.",
   );
   // an SC address has colons of its own
   assert.equal(

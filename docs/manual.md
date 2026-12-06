@@ -1,4 +1,4 @@
-# bacnetio manual
+# BACnetIO manual
 
 Every function in detail. The short overview is in the [README](../README.md); the guides in the
 program (key `?`) lead through the usual tasks step by step.
@@ -35,8 +35,8 @@ page in a window of its own, without address bar and tabs:
 
 The window uses the browser's normal profile, so the settings stay as in a tab.
 
-- A second start opens the running bacnetio again.
-- Closing the window leaves bacnetio running; it quits when its console is closed.
+- A second start opens the running BACnetIO again.
+- Closing the window leaves BACnetIO running; it quits when its console is closed.
 - Started by double click on Windows, the console is minimised to the taskbar once the window shows
   the page.
 - A reload keeps the area, the search result, the open device and the search settings.
@@ -156,7 +156,7 @@ list read is kept with the site; a site opened from memory asks for the list at 
 
 Windows and Linux, with a USB RS-485 adapter on an MS/TP trunk, chosen under *Search settings*.
 
-1. bacnetio first **listens**, sending nothing: the trunk's speed, the stations on it, a free
+1. BACnetIO first **listens**, sending nothing: the trunk's speed, the stations on it, a free
    address.
 2. Then it **joins** the trunk and searches it. Its devices are read, written and recorded as on IP.
 3. *Leave the trunk* in the navigation pane frees the port.
@@ -168,7 +168,7 @@ On Linux the user must be in the group `dialout` once.
 Every platform: a plant whose devices talk through a hub over TLS, chosen under *Search settings*.
 
 1. Enter the hub's address, and optionally a *Failover hub*.
-2. Choose the site's three files: its CA, bacnetio's certificate and its key, as PEM, DER or one
+2. Choose the site's three files: its CA, BACnetIO's certificate and its key, as PEM, DER or one
    PKCS#12 file. Each is checked in words (valid until, not from this CA, key does not match,
    needs its password).
 3. The devices on the SC network are read, written and recorded as on IP.
@@ -250,7 +250,7 @@ its points grouped by the paths in their names or by your own pattern.
 
 ## Capture, help, extensions
 
-- **Capture for Wireshark** (*Settings*): bacnetio's own BACnet traffic as a pcapng file, without
+- **Capture for Wireshark** (*Settings*): BACnetIO's own BACnet traffic as a pcapng file, without
   installing anything; on MS/TP every frame on the trunk.
 - **Help** (*Help* in the navigation pane or the key `?`): guides for the usual tasks. Each names
   the buttons as the program shows them and leads to the first step.
@@ -260,7 +260,7 @@ its points grouped by the paths in their names or by your own pattern.
   and an update that fails leaves the old one working. Each gets a page in the navigation pane and
   can mark devices and points in the lists. A plugin reads only, it can never write to the plant.
   Its files are served under a key that changes with every start, so no other web page can read
-  them; a page left open while bacnetio restarts needs a reload for its extensions. Writing one:
+  them; a page left open while BACnetIO restarts needs a reload for its extensions. Writing one:
   [plugins.md](plugins.md).
 
 The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build step); the JSON API it
@@ -269,20 +269,20 @@ uses is in [api.md](api.md).
 ## AI access
 
 An AI program on this computer (Claude Desktop, Claude Code and others that speak the Model Context
-Protocol, MCP) can read what bacnetio reads: devices, points, values, alarms, logs. It asks bacnetio
+Protocol, MCP) can read what BACnetIO reads: devices, points, values, alarms, logs. It asks BACnetIO
 through `http://127.0.0.1:<port>/mcp` and can start a search or read a device as the buttons do.
 The port is 8081 unless another program has it; the card *AI access* shows the real address. A
-search of the AI goes on the connection bacnetio has, with the adapter, port and BBMD you last
+search of the AI goes on the connection BACnetIO has, with the adapter, port and BBMD you last
 searched with; the AI cannot choose them, and on an MS/TP trunk or a BACnet/SC network it cannot
 search at all (it can read). It can never write to the plant: no tool writes, releases,
 acknowledges, restarts, sets a clock or changes communication.
 
-AI access is **off** by default. While it is off, bacnetio answers every request of the AI with
-*AI access is off; switch it on in bacnetio under Settings → AI access.* There, the card
+AI access is **off** by default. While it is off, BACnetIO answers every request of the AI with
+*AI access is off; switch it on in BACnetIO under Settings → AI access.* There, the card
 *AI access* has the button *Allow AI access* (*Switch off AI access* while it is on). Once on, it
 stays on over restarts, and the status bar shows the chip *AI access on* (in German *KI-Zugriff an*);
 while the AI reads it says *AI: reading <device> …*. The same switch is the web API's `POST
-/api/ai-access` ([api.md](api.md#ai-access)). bacnetio itself sends nothing anywhere, but what the
+/api/ai-access` ([api.md](api.md#ai-access)). BACnetIO itself sends nothing anywhere, but what the
 AI program reads goes to that program's provider: on a site whose data must stay there, leave it
 off. Every call of the AI is
 listed for the session (time, tool, device) under *What the AI did* on the same card, the latest 20,
@@ -295,12 +295,12 @@ bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the addres
 ### `bacnetio mcp`
 
 `bacnetio mcp` is the command an AI program starts (MCP over stdin and stdout, which every MCP
-client supports). It opens no BACnet connection itself: it forwards each message to the bacnetio
+client supports). It opens no BACnet connection itself: it forwards each message to the BACnetIO
 already running, found by the data folder or on `--web-port` (default 8081), so there is still one
-bacnetio on port 47808 and you see in its window what the AI found. If none runs, it starts one
+BACnetIO on port 47808 and you see in its window what the AI found. If none runs, it starts one
 without a window, which goes on after the AI program ends, and waits up to 15 seconds for it; two
-AI programs starting at once share that one. A request that bacnetio does not answer within two
-minutes, or answers with an error status, gets an error in words. If bacnetio cannot be started or
+AI programs starting at once share that one. A request that BACnetIO does not answer within two
+minutes, or answers with an error status, gets an error in words. If BACnetIO cannot be started or
 reached, every request of the AI is answered with an error that says so. Messages for people go
 to stderr; stdout carries protocol lines only. AI access must be on (see above), or the AI is told
 how to switch it on.
@@ -317,14 +317,14 @@ how to switch it on.
 - **Other programs**: a server with the command `bacnetio mcp`; or, if they speak MCP over HTTP,
   the address the card *AI access* shows (`http://127.0.0.1:8081/mcp` unless 8081 was taken).
 
-Add `--web-port` or `--data-dir` to the arguments if bacnetio runs on another port or folder.
+Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another port or folder.
 
 ## New versions
 
-Once a day bacnetio asks GitHub whether a newer release is out and, if so, shows a link to it in the
-navigation pane. GitHub sees the computer's internet address, nothing else; bacnetio never
+Once a day BACnetIO asks GitHub whether a newer release is out and, if so, shows a link to it in the
+navigation pane. GitHub sees the computer's internet address, nothing else; BACnetIO never
 downloads or installs anything by itself. *Settings → Version* switches the check off, and then
-bacnetio does not go online at all. Without internet, as on most plants, nothing is shown.
+BACnetIO does not go online at all. Without internet, as on most plants, nothing is shown.
 
 ## Command line
 
@@ -380,7 +380,7 @@ lists values the command line still holds.
 
 ## Simulators
 
-Simulated devices to try bacnetio without a plant:
+Simulated devices to try BACnetIO without a plant:
 
 | Command | What it is |
 |---------|------------|
@@ -390,12 +390,12 @@ Simulated devices to try bacnetio without a plant:
 | `cargo run --example simulated_mstp -- [station]` | Linux: an MS/TP device on a pseudo-terminal |
 | `cargo run --example simulated_sc -- <folder> [port]` | a BACnet/SC hub on `wss://localhost:47443/` with a device |
 
-- The IP simulators have to run on another machine or network namespace than bacnetio: two
+- The IP simulators have to run on another machine or network namespace than BACnetIO: two
   programs on one host cannot both use port 47808 properly. The browser tests run them on loopback
   addresses with port 47809.
-- `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which bacnetio opens like a USB
+- `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
   RS-485 adapter.
-- `simulated_sc` writes the certificate files bacnetio needs into the folder: `ca.pem`,
+- `simulated_sc` writes the certificate files BACnetIO needs into the folder: `ca.pem`,
   `bacnetio.pem`, `bacnetio.key`, and the same with the password `demo` in `bacnetio.p12` and
   `bacnetio-locked.key`.
 
