@@ -1,7 +1,7 @@
 # Concept: the same languages as mbusio
 
-Date: 2026-11-01 · Status: **built**; French, Italian and Spanish are translated, not reviewed and
-not in the menu
+Date: 2026-11-01 · Status: **built**; all five languages are in the menu; French, Italian and Spanish
+still want a check by someone from the trade
 
 Goal: English, German, French, Italian and Spanish, as in mbusio
 (`../mbusio/docs/concept-languages.md`). A further language is a matter of translating one file.
@@ -36,9 +36,10 @@ Values typed by the user accept both marks (`write.rs` already reads `21,5`).
 ## 3. Choosing the language
 
 - Without a choice the system's language is taken if it is in the menu, otherwise English.
-- The menu (Settings) shows English and German. French, Italian and Spanish join it only after
-  review by someone from the trade (AGENTS.md).
-- Reviewers open a language with `?lang=fr`, `?lang=it` or `?lang=es`; it is kept like a choice
+- The menu (Settings) shows English, German, French, Italian and Spanish (decided 5 December 2026).
+  French, Italian and Spanish should still be checked by someone from the trade; corrections are
+  welcome (AGENTS.md).
+- A reviewer can open a language with `?lang=fr`, `?lang=it` or `?lang=es`; it is kept like a choice
   from the menu until another language is chosen.
 
 ## 4. Terms
@@ -81,8 +82,8 @@ Protocol words (BACnet, BBMD, COV, Who-Is, I-Am, MS/TP, APDU) stay as they are.
   object type of English, and every key the interface uses exists.
 - `tests/ui/27-layout.test.mjs`: every page in every language at 390, 1000 and 1250 px, light and
   dark. French and Spanish are longer than English.
-- `tests/ui/07-settings.test.mjs`: the menu holds English and German only; `?lang=fr` opens French.
+- `tests/ui/07-settings.test.mjs`: the menu holds all five languages; `?lang=fr` opens French; French at phone width.
 
 ## 6. Open
 
-- Who reviews French, Italian and Spanish?
+- Who checks French, Italian and Spanish? They are in the menu meanwhile.

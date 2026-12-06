@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { pollScan } from "./device-actions.js";
 import { loadSitePoints, loadSites, renameSite } from "./site-actions.js";
 import { resumeRun } from "./list-scan-actions.js";
-import { loadMemory, loadPriorityGrid, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
+import { loadExplanations, loadMemory, loadPriorityGrid, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
 import { installColumns } from "./columns.js";
 import { installPanels } from "./panels.js";
 import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-actions.js";
@@ -166,6 +166,7 @@ async function start() {
   state.groupBy = loadGroupBy();
   state.propertyNames = loadPropertyNames();
   state.priorityGrid = loadPriorityGrid();
+  state.explanations = loadExplanations();
   state.area = areaOfHash(location.hash);
   installPanels();
   installColumns();
@@ -218,3 +219,6 @@ window.addEventListener("resize", () => {
   cancelAnimationFrame(resizing);
   resizing = requestAnimationFrame(() => render());
 });
+
+// Settings offers the backgrounds of the theme shown; theme.js, listening first, has switched it
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render());

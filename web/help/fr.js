@@ -4,7 +4,7 @@
 export default {
   find: {
     title: "Trouver les appareils",
-    intro: "bacnetio envoie un Who-Is et interroge aussi les adresses du réseau une par une, pour trouver même les appareils qui ne répondent pas à un Who-Is.",
+    intro: "BACnetIO envoie un Who-Is et interroge aussi les adresses du réseau une par une, pour trouver même les appareils qui ne répondent pas à un Who-Is.",
     steps: [
       "Raccordez cet ordinateur au réseau de l'installation.",
       "Ouvrez {btn:side.searchSettings} dans le volet de navigation et choisissez l'{btn:adapter.title} qui mène à l'installation.",
@@ -13,7 +13,7 @@ export default {
     ],
     causes: [
       "Aucun appareil trouvé : vérifiez l'adaptateur réseau. Un portable avec Wi-Fi et câble en a deux.",
-      "Un pare-feu sur cet ordinateur peut bloquer BACnet (port UDP 47808). Sous Windows, autorisez bacnetio quand il le demande au premier démarrage.",
+      "Un pare-feu sur cet ordinateur peut bloquer BACnet (port UDP 47808). Sous Windows, autorisez BACnetIO quand il le demande au premier démarrage.",
       "L'installation utilise un autre port : saisissez-le sous {btn:port}.",
       "L'installation se trouve dans un autre sous-réseau : voir {guide:vpn}.",
       "Un seul appareil manque : {btn:locate.short} l'ouvre par son adresse.",
@@ -21,7 +21,7 @@ export default {
   },
   vpn: {
     title: "Atteindre une installation derrière un VPN",
-    intro: "Un VPN ne transmet pas les broadcasts, donc un Who-Is n'atteint pas l'installation. bacnetio interroge alors directement chaque adresse du sous-réseau de l'installation, ou s'inscrit auprès du BBMD de l'installation.",
+    intro: "Un VPN ne transmet pas les broadcasts, donc un Who-Is n'atteint pas l'installation. BACnetIO interroge alors directement chaque adresse du sous-réseau de l'installation, ou s'inscrit auprès du BBMD de l'installation.",
     steps: [
       "Connectez le VPN.",
       "Ouvrez {btn:side.searchSettings} et choisissez l'adaptateur du VPN comme {btn:adapter.title}.",
@@ -37,17 +37,17 @@ export default {
   },
   write: {
     title: "Écrire et libérer une valeur",
-    intro: "Une valeur écrite agit immédiatement dans l'installation en service. bacnetio liste chaque valeur que vous maintenez sous {btn:tab.log}, même après un redémarrage, pour que vous puissiez la libérer avant de partir.",
+    intro: "Une valeur écrite agit immédiatement dans l'installation en service. BACnetIO liste chaque valeur que vous maintenez sous {btn:tab.log}, même après un redémarrage, pour que vous puissiez la libérer avant de partir.",
     steps: [
       "Ouvrez l'appareil et choisissez le point de données.",
-      "Dans ses détails, appuyez sur {btn:changeValue}, puis sur {btn:unlock.allow}. bacnetio le demande une fois par session.",
+      "Dans ses détails, appuyez sur {btn:changeValue}, puis sur {btn:unlock.allow}. BACnetIO le demande une fois par session.",
       "Saisissez la valeur et choisissez la {btn:priority} ; 8 (opérateur manuel) est la plus courante. Appuyez sur {btn:writeValue}.",
       "Quand vous avez terminé, libérez la valeur avec le bouton de libération de votre priorité dans les détails, ou avec {btn:release} sous {btn:tab.log}.",
       "Avant de quitter le site, {btn:leave} dans le menu du champ du site, dans le volet de navigation, à côté de {btn:side.allSites}, propose de libérer tout ce que vous maintenez encore.",
     ],
     causes: [
-      "bacnetio demande avant d'écrire : une priorité plus haute maintient une autre valeur, la vôtre n'agirait donc pas. Les priorités dans les détails montrent qui maintient quoi.",
-      "L'appareil a refusé : bacnetio affiche sa raison, par exemple pas d'accès en écriture ou un mauvais mot de passe, et la garde dans le journal.",
+      "BACnetIO demande avant d'écrire : une priorité plus haute maintient une autre valeur, la vôtre n'agirait donc pas. Les priorités dans les détails montrent qui maintient quoi.",
+      "L'appareil a refusé : BACnetIO affiche sa raison, par exemple pas d'accès en écriture ou un mauvais mot de passe, et la garde dans le journal.",
       "La valeur revient : un autre système, comme la gestion technique du bâtiment, la réécrit à la même priorité ou à une plus haute.",
       "Le point est forcé : un commutateur manuel sur site agit, et les priorités n'agissent à nouveau qu'une fois qu'il est relâché.",
     ],
@@ -56,7 +56,7 @@ export default {
     title: "Lire les points d'un appareil",
     intro: "Les points de données d'un appareil sont dans une liste, groupés par partie d'installation quand les noms sont des chemins, sinon par type. Le point choisi s'affiche à côté avec sa valeur en direct, qui le maintient et toutes ses propriétés.",
     steps: [
-      "Choisissez l'appareil dans la liste et appuyez sur {btn:dev.openPoints}. bacnetio lit ses points et indique l'avancement.",
+      "Choisissez l'appareil dans la liste et appuyez sur {btn:dev.openPoints}. BACnetIO lit ses points et indique l'avancement.",
       "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}, ou avec {btn:filter.types}. Ctrl+F va à la recherche.",
       "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet sont sous {btn:act.technical}.",
       "{btn:readAgain} et {btn:more} sont en haut à droite. {btn:more} contient ce qui sert de temps en temps : {btn:live.off}, {btn:dev.details}, {btn:many.select}, les exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} et {btn:ref.save}.",
@@ -69,12 +69,12 @@ export default {
   },
   bbmd: {
     title: "Un BBMD dans un autre sous-réseau",
-    intro: "Un BBMD transmet les broadcasts entre sous-réseaux. bacnetio s'y inscrit comme appareil étranger (foreign device), et le BBMD transmet le Who-Is à l'installation.",
+    intro: "Un BBMD transmet les broadcasts entre sous-réseaux. BACnetIO s'y inscrit comme appareil étranger (foreign device), et le BBMD transmet le Who-Is à l'installation.",
     steps: [
       "Ouvrez {btn:side.searchSettings}.",
       "Saisissez l'adresse du BBMD sous {btn:bbmd}, par exemple 10.20.0.10, avec :port s'il n'utilise pas 47808.",
       "Appuyez sur {btn:searchWithSettings}.",
-      "Pour voir comment les BBMD sont configurés, ouvrez les {btn:dev.details} d'un BBMD (clic sur lui dans le volet de navigation, ou {btn:more} → {btn:dev.details}) et appuyez sur {btn:bbmd.read}. bacnetio lit seulement ses tables et ne les modifie jamais.",
+      "Pour voir comment les BBMD sont configurés, ouvrez les {btn:dev.details} d'un BBMD (clic sur lui dans le volet de navigation, ou {btn:more} → {btn:dev.details}) et appuyez sur {btn:bbmd.read}. BACnetIO lit seulement ses tables et ne les modifie jamais.",
     ],
     causes: [
       "Le BBMD a refusé l'inscription : il n'accepte peut-être pas d'appareils étrangers, ou sa table est pleine.",
@@ -84,35 +84,35 @@ export default {
   },
   mstp: {
     title: "MS/TP par un adaptateur USB RS-485",
-    intro: "Avec un adaptateur USB RS-485, bacnetio travaille directement sur un bus MS/TP (Windows et Linux). Il écoute d'abord sans rien envoyer, puis entre dans l'anneau à jeton.",
+    intro: "Avec un adaptateur USB RS-485, BACnetIO travaille directement sur un bus MS/TP (Windows et Linux). Il écoute d'abord sans rien envoyer, puis entre dans l'anneau à jeton.",
     steps: [
       "Raccordez l'adaptateur au bus (A sur A, B sur B) et branchez-le sur cet ordinateur.",
       "Ouvrez {btn:side.searchSettings} et choisissez {btn:link.mstp} sous {btn:link.title}. Choisissez l'adaptateur sous {btn:mstp.port}.",
-      "Laissez {btn:mstp.speed} sur {btn:mstp.findSpeed} et appuyez sur {btn:mstp.listen}. bacnetio trouve la vitesse, les stations et une adresse libre pour lui-même.",
+      "Laissez {btn:mstp.speed} sur {btn:mstp.findSpeed} et appuyez sur {btn:mstp.listen}. BACnetIO trouve la vitesse, les stations et une adresse libre pour lui-même.",
       "Appuyez sur {btn:mstp.join}. Les appareils du bus sont lus, écrits et enregistrés comme sur IP.",
       "Quand vous avez terminé, appuyez sur {btn:mstp.leave} dans le volet de navigation : cela libère le port.",
     ],
     causes: [
       "Aucun port trouvé : branchez l'adaptateur et appuyez sur {btn:mstp.lookAgain}. Sous Linux, votre utilisateur doit être une fois ajouté au groupe dialout.",
       "Rien entendu : vérifiez le câblage (A et B), la terminaison et que l'adaptateur est bien sur le bus.",
-      "Seulement des trames endommagées : A et B sont peut-être inversés, la terminaison manque, ou le bus tourne à une vitesse que bacnetio n'essaie pas.",
-      "Aucun maître ne prend bacnetio dans l'anneau à jeton : écoutez à nouveau et entrez avec l'adresse proposée.",
+      "Seulement des trames endommagées : A et B sont peut-être inversés, la terminaison manque, ou le bus tourne à une vitesse que BACnetIO n'essaie pas.",
+      "Aucun maître ne prend BACnetIO dans l'anneau à jeton : écoutez à nouveau et entrez avec l'adresse proposée.",
     ],
   },
   sc: {
     title: "Ouvrir une installation BACnet/SC",
-    intro: "En BACnet/SC, les appareils communiquent par un hub, sur des connexions chiffrées par TLS. bacnetio a besoin de trois fichiers de l'intégrateur : la CA du site, un certificat pour bacnetio et sa clé privée, souvent tous dans un fichier PKCS#12.",
+    intro: "En BACnet/SC, les appareils communiquent par un hub, sur des connexions chiffrées par TLS. BACnetIO a besoin de trois fichiers de l'intégrateur : la CA du site, un certificat pour BACnetIO et sa clé privée, souvent tous dans un fichier PKCS#12.",
     steps: [
       "Ouvrez {btn:side.searchSettings} et choisissez {btn:link.sc} sous {btn:link.title}. Saisissez l'adresse du hub sous {btn:sc.hub}.",
       "Pour {btn:sc.line.ca}, {btn:sc.line.own} et {btn:sc.line.key}, appuyez sur {btn:sc.choose} et choisissez le fichier. Un fichier PKCS#12 remplit les trois lignes d'un coup.",
-      "Si un fichier a un mot de passe, saisissez-le et appuyez sur {btn:sc.open}. Chaque ligne dit ce que bacnetio a trouvé : valable jusqu'au, expiré, pas de cette CA, ne correspond pas.",
+      "Si un fichier a un mot de passe, saisissez-le et appuyez sur {btn:sc.open}. Chaque ligne dit ce que BACnetIO a trouvé : valable jusqu'au, expiré, pas de cette CA, ne correspond pas.",
       "Appuyez sur {btn:sc.connect}. Les appareils du réseau SC sont lus, écrits et enregistrés comme sur IP.",
       "Quand vous avez terminé, appuyez sur {btn:sc.leave} dans le volet de navigation.",
     ],
     causes: [
       "Aucun hub ne répond : vérifiez l'adresse et que cet ordinateur atteint le hub (VPN, pare-feu, port).",
       "Le certificat du hub ne vient pas de la CA du site : le fichier CA n'est pas le bon, ou l'adresse n'est pas le hub de ce site.",
-      "Le hub refuse le certificat de bacnetio : il vient d'une autre CA, a expiré, ou le hub ne l'admet pas encore. Demandez à l'intégrateur.",
+      "Le hub refuse le certificat de BACnetIO : il vient d'une autre CA, a expiré, ou le hub ne l'admet pas encore. Demandez à l'intégrateur.",
       "La clé ne correspond pas : le fichier de clé appartient à un autre certificat.",
     ],
   },
@@ -158,7 +158,7 @@ export default {
   },
   exports: {
     title: "Excel, CSV, impression, EDE",
-    intro: "Chaque liste quitte bacnetio sous forme de fichier : CSV et Excel, une page à imprimer ou à enregistrer en PDF, et des fichiers EDE pour les systèmes de gestion.",
+    intro: "Chaque liste quitte BACnetIO sous forme de fichier : CSV et Excel, une page à imprimer ou à enregistrer en PDF, et des fichiers EDE pour les systèmes de gestion.",
     steps: [
       "La liste des appareils et tout le site : {btn:export} au-dessus de la liste des appareils, avec {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} et {btn:ede.site}. Les appareils pas encore lus sont lus d'abord.",
       "Les points d'un appareil : {btn:more} dans sa liste de points, avec CSV, Excel, aussi avec les priorités, EDE et ses textes d'état.",
@@ -166,20 +166,20 @@ export default {
       "Les valeurs maintenues et l'enregistrement ont leurs propres boutons pour CSV et Excel.",
     ],
     causes: [
-      "Le fichier EDE ne contient pas tous les appareils : ceux qui n'ont pas pu être lus sont laissés de côté, et bacnetio dit combien.",
+      "Le fichier EDE ne contient pas tous les appareils : ceux qui n'ont pas pu être lus sont laissés de côté, et BACnetIO dit combien.",
       "Les fichiers du site portent le nom du site : donnez-lui d'abord un nom sous {btn:side.allSites}.",
     ],
   },
   capture: {
     title: "Capture pour Wireshark",
-    intro: "bacnetio enregistre son propre trafic BACnet dans un fichier que Wireshark ouvre, sans rien installer et sans droits d'administrateur. Sur MS/TP, toutes les trames du bus y figurent.",
+    intro: "BACnetIO enregistre son propre trafic BACnet dans un fichier que Wireshark ouvre, sans rien installer et sans droits d'administrateur. Sur MS/TP, toutes les trames du bus y figurent.",
     steps: [
       "Ouvrez {btn:tab.settings} et, dans {btn:capture.title}, appuyez sur {btn:capture.start}.",
       "Faites ce que vous voulez observer, par exemple lire un appareil.",
       "Appuyez sur {btn:capture.stop}, puis sur {btn:capture.save}, et ouvrez le fichier dans Wireshark.",
     ],
     causes: [
-      "Le trafic d'autres programmes manque : la capture ne contient que ce que bacnetio envoie et reçoit.",
+      "Le trafic d'autres programmes manque : la capture ne contient que ce que BACnetIO envoie et reçoit.",
       "La capture était pleine : au plus 100 000 paquets sont gardés, les plus anciens sont laissés de côté.",
     ],
   },
@@ -197,7 +197,7 @@ export default {
   },
   ai: {
     title: "Laisser un programme d'IA lire l'installation",
-    intro: "Un programme d'IA sur cet ordinateur (Claude Desktop, Claude Code et d'autres) peut lire ce que bacnetio lit. Il ne peut jamais écrire dans l'installation. Ce qu'il lit va chez le fournisseur de l'IA.",
+    intro: "Un programme d'IA sur cet ordinateur (Claude Desktop, Claude Code et d'autres) peut lire ce que BACnetIO lit. Il ne peut jamais écrire dans l'installation. Ce qu'il lit va chez le fournisseur de l'IA.",
     steps: [
       "Ouvrir {btn:tab.settings} et, dans {btn:ai.title}, appuyer sur {btn:ai.allow}.",
       "Connecter le programme d'IA avec la commande ou l'adresse affichée ; {btn:ai.copy} la copie.",
@@ -206,19 +206,19 @@ export default {
     ],
     causes: [
       "L'IA dit que l'accès IA est désactivé : il l'est tant que vous n'avez pas appuyé sur {btn:ai.allow}, et après chaque nouvelle installation.",
-      "L'IA ne trouve aucun appareil : chercher d'abord l'installation dans bacnetio, ou laisser l'IA lancer une recherche.",
+      "L'IA ne trouve aucun appareil : chercher d'abord l'installation dans BACnetIO, ou laisser l'IA lancer une recherche.",
     ],
   },
   plugins: {
     title: "Extensions",
-    intro: "Une extension ajoute un contrôle, un rapport ou une vue, un fichier chacune (….bacnetio-plugin ou ….bacnetio-plugin.html). Elle lit ce que bacnetio lit, mais ne peut jamais écrire dans l'installation.",
+    intro: "Une extension ajoute un contrôle, un rapport ou une vue, un fichier chacune (….bacnetio-plugin ou ….bacnetio-plugin.html). Elle lit ce que BACnetIO lit, mais ne peut jamais écrire dans l'installation.",
     steps: [
       "Ouvrez {btn:tab.settings} et, dans {btn:plugins.title}, appuyez sur {btn:plugins.install}. Choisissez le fichier.",
       "L'extension obtient une page dans le volet de navigation et peut marquer des appareils et des points dans les listes.",
       "Désactivez-la ou supprimez-la au même endroit.",
     ],
     causes: [
-      "N'installez que des extensions de confiance : elles voient tout ce que bacnetio lit.",
+      "N'installez que des extensions de confiance : elles voient tout ce que BACnetIO lit.",
     ],
   },
   keys: {

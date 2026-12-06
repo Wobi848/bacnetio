@@ -48,7 +48,7 @@ export default {
     await page.click("[data-act=device-details]");
     await page.waitForSelector(".detail .list-status[data-state=remembered]");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
-    assert.match(await page.textContent(".detail .list-status"), /Remembered with the site: \d+ entries\. bacnetio keeps their number, not the list itself/);
+    assert.match(await page.textContent(".detail .list-status"), /Remembered with the site: \d+ entries\. BACnetIO keeps their number, not the list itself/);
     assert.equal((await api("scan")).devices.find((device) => device.instance === instance).objects.remembered, true);
     await page.fill("#list-pause", "4000");
     assert.equal((await page.textContent("button[data-act=list-scan]")).trim(), "Read object list", "nothing kept to read again");

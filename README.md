@@ -1,6 +1,6 @@
 <img src="web/icon.svg" alt="" width="96" align="right">
 
-# bacnetio
+# BACnetIO
 
 A BACnet browser for the work on a plant. It finds the devices reliably, also without
 administrator rights, and says in plain words why when it cannot.
@@ -25,7 +25,7 @@ source once.
 
 ## First steps
 
-1. **Start bacnetio.** It opens in a window of its own (Edge or Chrome), else in a browser tab.
+1. **Start BACnetIO.** It opens in a window of its own (Edge or Chrome), else in a browser tab.
 2. **Search.** Click *Find devices*. Behind a VPN, enter the plant's subnet under *Search settings*
    first.
 3. **Open a device.** Double-click it in the list. Its points show grouped by plant part.
@@ -44,8 +44,8 @@ Press `?` in the program for guides to the usual tasks.
 - **Watch and record** points across devices, as charts and CSV.
 - **Export** CSV, Excel, EDE files and a page to print.
 - **Keep sites** with their devices, named by you, also as a file.
-- **AI access**: an AI program on this computer can read what bacnetio reads, never write; off by default.
-- **Capture** bacnetio's traffic for Wireshark, without installing anything.
+- **AI access**: an AI program on this computer can read what BACnetIO reads, never write; off by default.
+- **Capture** BACnetIO's traffic for Wireshark, without installing anything.
 - **Extend** with plugins that read only ([docs/plugins.md](docs/plugins.md)).
 
 In English, German, French, Italian and Spanish, light and dark.
@@ -62,11 +62,11 @@ Every function in detail: **[docs/manual.md](docs/manual.md)**.
 | Situation | What to do |
 |-----------|------------|
 | Behind a VPN | VPNs do not pass broadcasts. Enter the plant's subnet, or register at its BBMD. |
-| Windows firewall | Nothing to do: bacnetio asks every address directly, and those answers get through. |
+| Windows firewall | Nothing to do: BACnetIO asks every address directly, and those answers get through. |
 | Large or slow site | Search *Only networks* or *Only this IP or router*; raise the timeout. |
 | Device not found | Open it by its IP address. |
 
-bacnetio explains each case in the program as well.
+BACnetIO explains each case in the program as well.
 
 ## Command line
 
@@ -81,7 +81,7 @@ bacnetio explains each case in the program as well.
 | `bacnetio read 1001 --csv points.csv` | read the points of device 1001 |
 | `bacnetio write 1001 ao:1 42.5 --priority 8` | write a value |
 | `bacnetio release 1001 ao:1 --priority 8` | release it again |
-| `bacnetio mcp` | for AI programs: MCP over stdin and stdout, forwarded to the running bacnetio |
+| `bacnetio mcp` | for AI programs: MCP over stdin and stdout, forwarded to the running BACnetIO |
 
 All options: [docs/manual.md](docs/manual.md#command-line).
 
@@ -120,4 +120,4 @@ The Android app is in [android/](android/README.md). Builds of any commit: GitHu
 
 BACnet encoding, transactions, segmentation and the BACnet/IP transport come from
 [rusty-bacnet](https://github.com/jscott3201/rusty-bacnet) (MIT), pinned to an exact version.
-Discovery, fallbacks and diagnosis are bacnetio's own.
+Discovery, fallbacks and diagnosis are BACnetIO's own.

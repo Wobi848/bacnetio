@@ -1,4 +1,4 @@
-import { assert, open, showSite } from "./helpers.mjs";
+import { assert, open, openFold, showSite } from "./helpers.mjs";
 
 // The timeout and retries go with every search from the search settings, and a device keeps its
 // own with the site, also after a restart (docs/concept-mstp.md, "Waiting for answers").
@@ -7,7 +7,10 @@ export default {
   async run({ page, base, restart }) {
     await open(page, base);
     await page.click("#search-settings");
+    await openFold(page, "slow");
     assert.equal(await page.getAttribute("#search-timeout", "placeholder"), "2");
+    // the explanation says what the timeout counts for, once the explanations are shown
+    await page.click("#explanations");
     assert.match(await page.textContent(".search-settings"), /counts for the whole answer/);
     // out of the limits: said in words, and no search
     await page.fill("#search-timeout", "99");

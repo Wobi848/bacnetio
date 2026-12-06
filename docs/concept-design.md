@@ -81,13 +81,26 @@ by side from 1600 px.
 
 ## 8. Backgrounds to choose
 
-As wished on 2 November: beside the accent, a background under *Settings → Appearance*.
+As wished on 2 November: beside the accent, a background under *Settings → Look*.
 
 - Dark: *Navy* (now), *Graphite* (neutral grey), *Black* (for dark rooms and OLED screens).
 - Light: *White* (now), *Grey*, *Warm*.
 
 Each is checked for contrast as the accents are (text at least 4.5:1, states and accent at least
 3:1 on every surface). The sidebar stays darker than the content in every choice.
+
+Decided on 5 December 2026: the sidebar follows the theme. In the light theme it is light, a darker,
+tinted ground of the chosen background (`--side` in `web/css/tokens.css`) with a border, so that the
+light theme is light as a whole and the pane still separates from the content at first sight; the
+site card, fields, buttons and menus in it stay on the content's surface. In the dark theme it stays
+dark.
+
+Decided on 6 December 2026: on the phone (below 1000 px) the head of the navigation and the opened
+navigation are tinted the same way in the light theme, with the same border; in the dark theme they
+stay on the content's surface.
+
+*Settings* offers the backgrounds of the theme shown only (with *Automatic* the system's, changing
+with it); each theme keeps its own choice.
 
 ## 9. Logo
 

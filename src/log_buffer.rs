@@ -44,7 +44,7 @@ pub async fn read_buffer<T>(
     take: impl Fn(LogRecords) -> Option<Vec<T>>,
 ) -> anyhow::Result<Buffer<T>> {
     let found = client
-        .get_device(device)
+        .known_device(device)
         .await
         .with_context(|| format!("device {device} is not known; search for it first"))?;
     if found.source_network.is_some() {

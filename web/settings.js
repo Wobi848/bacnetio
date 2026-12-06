@@ -71,8 +71,10 @@ export function setBackground(theme, choice) {
   globalThis.applyTheme();
 }
 
-/** A row of backgrounds for the light or the dark theme, each with its own swatch. */
-function backgroundsHtml(theme) {
+/** The backgrounds of the theme shown now, each with its own swatch. */
+export function backgroundsHtml() {
+  // activeTheme comes from theme.js, as applyTheme does
+  const theme = globalThis.activeTheme();
   const buttons = BACKGROUNDS[theme].map((name) =>
     `<button type="button" data-act="background" data-scheme="${theme}" data-background="${name}" aria-pressed="${backgroundChoice(theme) === name}"><span class="swatch background-${name}"></span>${t(`set.background.${name}`)}</button>`).join("");
   return `<div class="choice-row"><span class="hint">${t("set.background")} · ${t(`set.background.${theme}`)}</span><span class="choices">${buttons}</span></div>`;
@@ -129,7 +131,7 @@ export function viewSettings(state) {
       <section class="card"><h2>${t("set.look")}</h2>
         <div class="choice-row"><span class="hint">${t("set.theme")}</span><span class="seg">${themes}</span></div>
         <div class="choice-row"><span class="hint">${t("set.accent")}</span><span class="choices">${accents}</span></div>
-        ${backgroundsHtml("light")}${backgroundsHtml("dark")}</section>
+        ${backgroundsHtml()}</section>
       ${updateCardHtml(state)}
       ${pluginsCardHtml(state)}
       ${aiCardHtml(state)}

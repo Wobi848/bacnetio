@@ -51,9 +51,15 @@ export async function searchInUi(page, devices = 2) {
   await page.waitForFunction((count) => document.querySelectorAll(".row[data-device]").length === count && !document.querySelector(".progress"), devices, { timeout: 30000 });
 }
 
+/** Opens a group of the search settings ("narrow" or "slow") if it is closed; the dialog is open. */
+export async function openFold(page, name) {
+  if ((await page.getAttribute(`#fold-${name}`, "aria-expanded")) === "false") await page.click(`#fold-${name}`);
+}
+
 /** Turns on *Read the object lists during the search*, off by default, for the next search. */
 export async function readListsInSearch(page) {
   await page.click("#search-settings");
+  await openFold(page, "slow");
   await page.check("#object-lists");
   await page.click(".search-settings [data-act=close-menu]");
 }

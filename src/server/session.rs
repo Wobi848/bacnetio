@@ -169,7 +169,7 @@ impl AppState {
         address: Option<Address>,
     ) -> Result<Arc<Client>, ApiError> {
         let client = self.reachable_client(device, address).await?;
-        if client.get_device(device).await.is_none() {
+        if client.known_device(device).await.is_none() {
             scan::locate(&client, Some(device), address, scan::DEFAULT_WHO_IS_WAIT)
                 .await
                 .map_err(|error| ApiError::device(format!("{error:#}")))?;
@@ -188,7 +188,7 @@ impl AppState {
             return self.client_for(device, None).await;
         };
         let client = self.reachable_client(device, Some(address)).await?;
-        if client.get_device(device).await.is_none() {
+        if client.known_device(device).await.is_none() {
             client
                 .add_device(device, &address.mac())
                 .await
@@ -383,7 +383,13 @@ impl AppState {
                 return Ok((Arc::clone(client), open.connection.port_unavailable.clone()));
             }
         }
+        // the same network opened again with another timeout keeps knowing its devices: a search
+        // on it need not hear them all again for them to be read
+        let mut known = Vec::new();
         if let Some(old) = current.take() {
+            if old.key == key {
+                known = old.connection.client.known_devices().await;
+            }
             old.connection.close_when_idle(REQUESTS_END_WAIT).await?;
             // a search over IP leaves the trunk as the button does, and the log says so; on the
             // same trunk or hub with another timeout bacnetio stays
@@ -401,6 +407,7 @@ impl AppState {
             }
         }
         let connection = open(timings).await?;
+        connection.client.take_over(known);
         self.capture.follow(&connection.client);
         tokio::spawn(follow_notifications(
             Arc::clone(self),

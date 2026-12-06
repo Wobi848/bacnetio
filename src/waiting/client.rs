@@ -1,8 +1,9 @@
 //! The client of a connection with bacnetio's own timer: it gives the requests to one device the
 //! same names as the library's client, so every caller goes through the timer without knowing it;
-//! everything else passes to the library's client unchanged. The one request to a device left
-//! outside is TimeSynchronization (`write.rs`, setting the clock): it is unconfirmed, nothing
-//! answers it, so there is nothing to wait for.
+//! everything else passes to the library's client unchanged. TimeSynchronization (`write.rs`,
+//! setting the clock) goes without the timer: it is unconfirmed, nothing answers it, so there is
+//! nothing to wait for. Before each request to a device the client makes sure the library still
+//! knows where the device is (`known.rs`).
 
 use std::future::Future;
 use std::ops::{Deref, DerefMut};
@@ -10,6 +11,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use bacnet_client::client::BACnetClient;
+use bacnet_client::discovery::DiscoveredDevice;
 use bacnet_client::log_reader::{LogCursor, LogPage};
 use bacnet_services::alarm_event::{AcknowledgeAlarmRequest, GetEventInformationAck};
 use bacnet_services::alarm_summary::GetAlarmSummaryAck;
@@ -20,8 +22,9 @@ use bacnet_transport::any::AnyTransport;
 use bacnet_types::constructed::ReadAccessSpecification;
 use bacnet_types::enums::{EnableDisable, PropertyIdentifier, ReinitializedState};
 use bacnet_types::error::Error;
-use bacnet_types::primitives::ObjectIdentifier;
+use bacnet_types::primitives::{Date, ObjectIdentifier, Time};
 
+use super::known::{self, Known};
 use super::{RETRIES, Timing, Timings, is_timeout, no_answer};
 
 /// The client of a connection, over any transport, so that a connection to an MS/TP trunk or a
@@ -33,6 +36,8 @@ pub struct Client {
     /// What the inner client was built with.
     timeout_ms: u64,
     timings: Mutex<Timings>,
+    /// Where each device was last reached, for when the library's table loses it.
+    known: Known,
 }
 
 impl Deref for Client {
@@ -62,6 +67,7 @@ impl Client {
             default_timeout_ms,
             timeout_ms: timings.client_timeout_ms(default_timeout_ms),
             timings: Mutex::new(timings),
+            known: Known::default(),
         }
     }
 
@@ -84,11 +90,51 @@ impl Client {
         *crate::locked(&self.timings) = timings;
     }
 
-    /// Runs `request` with the values set for `device`, see [`ask_timed`].
+    /// The device as the library's table holds it, put back there first if the table lost it since
+    /// the client last saw it: the library forgets a device ten minutes after its last I-Am.
+    pub async fn known_device(&self, device: u32) -> Option<DiscoveredDevice> {
+        if let Some(found) = self.inner.get_device(device).await {
+            self.known.note(found.clone());
+            return Some(found);
+        }
+        let last = self.known.get(device)?;
+        if let Err(reason) = known::restore(&self.inner, &last).await {
+            eprintln!("Warning: device {device} is not known again: {reason}");
+        }
+        self.inner.get_device(device).await
+    }
+
+    /// Puts `device` into the library's table as it was last known, with the limits it announced
+    /// where the library takes them.
+    pub async fn restore(&self, device: &DiscoveredDevice) -> Result<(), Error> {
+        self.known.note(device.clone());
+        known::restore(&self.inner, device).await
+    }
+
+    /// Every device this client reached or heard, for a new connection to the same network to know
+    /// them too ([`Client::take_over`]).
+    pub async fn known_devices(&self) -> Vec<DiscoveredDevice> {
+        for device in self.inner.discovered_devices().await {
+            self.known.note(device);
+        }
+        self.known.all()
+    }
+
+    /// Knows `devices` from the connection this one replaces; they go into the library's table at
+    /// the first request to each.
+    pub fn take_over(&self, devices: Vec<DiscoveredDevice>) {
+        for device in devices {
+            self.known.note(device);
+        }
+    }
+
+    /// Runs `request` with the values set for `device`, see [`ask_timed`], once the library's
+    /// table knows where `device` is.
     async fn ask<R, F>(&self, device: u32, request: impl Fn() -> F) -> Result<R, Error>
     where
         F: Future<Output = Result<R, Error>>,
     {
+        self.known_device(device).await;
         let timing = crate::locked(&self.timings).of(device);
         ask_timed(timing, request).await
     }
@@ -210,6 +256,18 @@ impl Client {
                 .subscribe_cov_to_device(device, process, object, confirmed, lifetime)
         })
         .await
+    }
+
+    pub async fn time_synchronization_from_device(
+        &self,
+        device: u32,
+        date: Date,
+        time: Time,
+    ) -> Result<(), Error> {
+        self.known_device(device).await;
+        self.inner
+            .time_synchronization_from_device(device, date, time)
+            .await
     }
 
     pub async fn get_alarm_summary_from_device(

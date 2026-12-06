@@ -20,7 +20,7 @@ export const HEADS = {
 function title(state, what) {
   const site = openSiteOf(state);
   const made = new Date().toLocaleString(currentLocale());
-  return [site ? siteName(site) ?? site.name : "", ...what, made, `bacnetio ${state.version ?? ""}`.trim()].filter(Boolean).join(" · ");
+  return [site ? siteName(site) ?? site.name : "", ...what, made, `BACnetIO ${state.version ?? ""}`.trim()].filter(Boolean).join(" · ");
 }
 
 /** The address of an Excel file: `path` with the heads, the title and the viewer's time zone. */

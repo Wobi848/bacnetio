@@ -62,7 +62,9 @@ commands, paths or rules they name change.
 
 ## Languages
 - New texts need every existing language; a test fails otherwise.
-- A new language enters the menu only after review by someone from the trade.
+- All five languages are in the menu. French, Italian and Spanish should still be checked by
+  someone from the trade; corrections are welcome. A further language enters the menu only after
+  review by someone from the trade.
 
 ## Real plants
 - Never write to a real BACnet device unasked, not even to test. Tests run against the simulators

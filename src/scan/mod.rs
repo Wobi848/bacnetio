@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use anyhow::Context;
 use bacnet_client::client::DiscoveredRouter;
-use bacnet_client::discovery::{DiscoveredDevice, RoutedDeviceConfig};
+use bacnet_client::discovery::DiscoveredDevice;
 use bacnet_services::who_is::DeviceInstanceRange;
 use std::future::Future;
 use tokio::sync::{Semaphore, mpsc};
@@ -215,37 +215,13 @@ pub async fn run_search(
 }
 
 /// Makes the devices known before a search known again where the search did not hear them.
-/// The client notes a local device only with stand-in limits (1476 bytes, no segmentation), so
-/// each is asked at its address to announce itself again with its own.
 async fn keep_known(client: &Client, before: Vec<DiscoveredDevice>) {
     for device in before {
         let instance = device.object_identifier.instance_number();
         if client.get_device(instance).await.is_some() {
             continue;
         }
-        let kept = match (device.source_network, device.source_address) {
-            (Some(network), Some(station)) => {
-                client
-                    .add_routed_device(RoutedDeviceConfig {
-                        instance,
-                        router_mac: device.mac_address.to_vec(),
-                        remote_network: network,
-                        remote_mac: station.to_vec(),
-                        max_apdu_length: device.max_apdu_length,
-                        segmentation_supported: device.segmentation_supported,
-                        max_segments_accepted: device.max_segments_accepted,
-                    })
-                    .await
-            }
-            _ => {
-                let noted = client.add_device(instance, &device.mac_address).await;
-                if noted.is_ok() {
-                    locate::ask_again_at(client, instance, &device.mac_address).await;
-                }
-                noted
-            }
-        };
-        if let Err(reason) = kept {
+        if let Err(reason) = client.restore(&device).await {
             eprintln!("Warning: device {instance} is not known after the search: {reason}");
         }
     }

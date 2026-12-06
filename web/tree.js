@@ -88,10 +88,15 @@ function typesHtml(device, points) {
   return headingHtml(t("filter.types")) + rows.join("");
 }
 
+/** The open device shows its parts unless the toggle closed it; any other only when expanded. */
+export function deviceExpanded(state, instance) {
+  return state.treeOpen[instance] ?? state.device?.instance === instance;
+}
+
 function deviceHtml(state, device) {
   const isOpen = state.device?.instance === device.instance;
   const points = knownPoints(state, device);
-  const expanded = isOpen || state.treeOpen[device.instance] === true;
+  const expanded = deviceExpanded(state, device.instance);
   const hasChildren = Boolean(points?.length || Object.keys(device.objects?.types ?? {}).length);
   const arrow = hasChildren
     ? `<span class="arrow" data-act="tree-toggle" data-device="${device.instance}" role="button" aria-label="${t("tree.toggle")}" aria-expanded="${expanded}">${expanded ? "▾" : "▸"}</span>`

@@ -5,6 +5,7 @@
 //! requests, fixed when it is built.
 
 mod client;
+mod known;
 
 use std::collections::BTreeMap;
 

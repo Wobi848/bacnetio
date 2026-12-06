@@ -1,8 +1,8 @@
-# Writing a bacnetio plugin
+# Writing a BACnetIO plugin
 
-A plugin adds a page to bacnetio: a check, a report, a view of its own. It reads what bacnetio
-reads and can mark devices and objects in bacnetio's lists. It cannot write to the plant, reach
-bacnetio's server or the user's files. Why it is built this way: `concept-plugins.md`.
+A plugin adds a page to BACnetIO: a check, a report, a view of its own. It reads what BACnetIO
+reads and can mark devices and objects in BACnetIO's lists. It cannot write to the plant, reach
+BACnetIO's server or the user's files. Why it is built this way: `concept-plugins.md`.
 
 ## The file
 
@@ -18,7 +18,7 @@ A plugin is **one file**, in one of two forms:
 ```
 check.bacnetio-plugin          (ZIP)
 ├── manifest.json              the description
-├── index.html                 the page bacnetio opens (the entry)
+├── index.html                 the page BACnetIO opens (the entry)
 ├── page.js  rules.js          loaded by the page as usual: <script src="rules.js"></script>
 ├── texts/de.json              data, read with ask("file", "texts/de.json")
 └── icon.svg  LICENSE.txt      pictures, fonts, notes
@@ -35,14 +35,14 @@ check.bacnetio-plugin          (ZIP)
 Zip the content of the plugin's folder with any ZIP program (not the folder itself: `manifest.json`
 must be at the top) and rename the `.zip` to `.bacnetio-plugin`. The page loads the other files by
 their path beside it, as on any web page (relative paths such as `rules.js` or `./word.js`, not
-`/rules.js`); files from elsewhere are blocked. bacnetio serves them under a key that changes with
+`/rules.js`); files from elsewhere are blocked. BACnetIO serves them under a key that changes with
 every start, so no other web page can read them: never write that address into the plugin.
 
-bacnetio checks the package whole before it keeps anything, and refuses it in words when:
+BACnetIO checks the package whole before it keeps anything, and refuses it in words when:
 
 | Check | Refused with |
 |---|---|
-| `manifest.json` at the top | *not a bacnetio plugin: manifest.json is missing* |
+| `manifest.json` at the top | *not a BACnetIO plugin: manifest.json is missing* |
 | the manifest follows the rules below, the entry is an `.html` file in the package | what is wrong with it |
 | every path stays inside: no `..`, no absolute path, no drive letter, no `\`, no links | *the package holds a path outside itself: …* |
 | at most 8 MB packed, 32 MB unpacked, 500 files | *the package is too large: …* |
@@ -59,7 +59,7 @@ The page carries its description exactly like this, as the first such script in 
 </script>
 ```
 
-The page may not load anything from elsewhere. bacnetio keeps it as the entry `index.html` of the
+The page may not load anything from elsewhere. BACnetIO keeps it as the entry `index.html` of the
 plugin's folder.
 
 ### The description
@@ -75,11 +75,11 @@ plugin's folder.
 
 The user installs it under *Settings → Extensions → Install extension …*. Once on, it has an
 entry in the navigation pane, and its page fills the work area. The page keeps running while the user is
-elsewhere in bacnetio, until the plugin is switched off.
+elsewhere in BACnetIO, until the plugin is switched off.
 
-## Asking bacnetio
+## Asking BACnetIO
 
-The page runs in a sandboxed frame and talks to bacnetio by messages. Copy this into the plugin:
+The page runs in a sandboxed frame and talks to BACnetIO by messages. Copy this into the plugin:
 
 ```js
 let next = 0;
@@ -106,21 +106,21 @@ Then, for example, `const devices = await ask("devices");`.
 
 | Question | Answer |
 |---|---|
-| `ask("context")` | `{ plugin, version, language, dark, tokens, device }`: the interface language (`en`, `de`, …), whether the dark look is on, bacnetio's colours as CSS values (`tokens["--accent"]`, …), the device open in *Devices* or `null` |
+| `ask("context")` | `{ plugin, version, language, dark, tokens, device }`: the interface language (`en`, `de`, …), whether the dark look is on, BACnetIO's colours as CSS values (`tokens["--accent"]`, …), the device open in *Devices* or `null` |
 | `ask("devices")` | the devices of the last search or the open site: `instance`, `name`, `address`, `network`, `mac`, `vendor`, `model` |
 | `ask("objects", device)` | reads the device's object list with names and values, as the point list does: `type`, `instance`, `name`, `description`, `value`, `units`, `status`, `state_texts`, `error` |
 | `ask("properties", device, type, instance)` | all properties of one object, as the details show them: `property` ("present-value"), `value` in words, `error`, `data_type`, and `items` for lists |
 | `ask("load")` | the plugin's own store, or `null` |
-| `ask("save", data)` | keeps `data` (JSON, up to 1 MB) in the plugin's store, in bacnetio's data folder |
+| `ask("save", data)` | keeps `data` (JSON, up to 1 MB) in the plugin's store, in BACnetIO's data folder |
 | `ask("download", name, text)` | hands the user a file, such as a report as CSV |
 | `ask("mark", marks)` | replaces the plugin's marks; answers how many it took (see below) |
-| `ask("file", path)` | the text of a file of the plugin's own package, such as `"texts/de.json"` (a path inside it, no `..`); for a single page only `index.html` and `manifest.json`. bacnetio 0.4.0 and older answer `unknown question` |
-| `ask("priorities", names)` | names the priorities, such as a standard's use of them: `{ "7": "Manual on site", "16": "Automatic mode" }`, keys 1 to 16, up to 24 characters each, in the interface's language. bacnetio shows them under the numbers of the priority grid and in the choice of priority when writing, before BACnet's own names; replaces the plugin's names given before. Answers how many it took. bacnetio before 0.1.3 answers `unknown question` |
+| `ask("file", path)` | the text of a file of the plugin's own package, such as `"texts/de.json"` (a path inside it, no `..`); for a single page only `index.html` and `manifest.json`. BACnetIO 0.4.0 and older answer `unknown question` |
+| `ask("priorities", names)` | names the priorities, such as a standard's use of them: `{ "7": "Manual on site", "16": "Automatic mode" }`, keys 1 to 16, up to 24 characters each, in the interface's language. BACnetIO shows them under the numbers of the priority grid and in the choice of priority when writing, before BACnet's own names; replaces the plugin's names given before. Answers how many it took. BACnetIO before 0.1.3 answers `unknown question` |
 
-Reading goes through bacnetio's own queue, so a slow network (MS/TP behind a router) is not
+Reading goes through BACnetIO's own queue, so a slow network (MS/TP behind a router) is not
 flooded: ask one device after the other.
 
-bacnetio also tells the plugin when something changed, as a message without `call`:
+BACnetIO also tells the plugin when something changed, as a message without `call`:
 `{ event: "devices" }` when the devices to ask for change (a search found more, another site was
 opened). Ask `devices` again then. The listener above passes over it until the plugin looks for it:
 
@@ -130,7 +130,7 @@ addEventListener("message", (event) => {
 });
 ```
 
-A question bacnetio does not answer fails with `unknown question …`. There is no question that
+A question BACnetIO does not answer fails with `unknown question …`. There is no question that
 writes to the plant, and there will not be one in version 1.
 
 ### Marks
@@ -142,14 +142,14 @@ await ask("mark", [
 ]);
 ```
 
-A mark without `type` and `instance` belongs to the device. bacnetio shows a small badge beside
+A mark without `type` and `instance` belongs to the device. BACnetIO shows a small badge beside
 the device in the device list and the tree, and beside the object in the point list; the text
 shows on hover. The badge says the plugin's name, or `label` when the mark gives one (up to 16
 characters, such as `"Check ✓"`); `state` `"ok"` makes it green, `"bad"` red, none leaves it
 neutral. Each call replaces all marks of the plugin; `[]` clears
 them. Switching the plugin off or removing it takes its marks away.
 
-### Looking like bacnetio
+### Looking like BACnetIO
 
 Set the page's colours from `context.tokens`, for example:
 
@@ -164,5 +164,5 @@ and use `var(--text)`, `var(--bg)`, `var(--accent)` in the style.
 
 - write to devices, give commands, release values;
 - send requests anywhere (`fetch` and the like are blocked by the page's policy);
-- read bacnetio's page, its settings or other plugins' stores;
-- open windows or navigate bacnetio.
+- read BACnetIO's page, its settings or other plugins' stores;
+- open windows or navigate BACnetIO.

@@ -32,9 +32,14 @@ export default {
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
     await page.click("button[data-accent=crimson]");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), "crimson");
-    // a background per theme: the dark one applies now, the light one when the theme changes
-    await page.click("button[data-act=background][data-background=graphite]");
+    // only the backgrounds of the theme shown are offered, and each theme keeps its own
+    const offered = () => page.$$eval("button[data-act=background]", (buttons) => buttons.map((button) => button.dataset.background));
+    await page.click("button[data-theme=light]");
+    assert.deepEqual(await offered(), ["white", "grey", "warm"]);
     await page.click("button[data-act=background][data-background=warm]");
+    await page.click("button[data-theme=dark]");
+    assert.deepEqual(await offered(), ["navy", "graphite", "black"]);
+    await page.click("button[data-act=background][data-background=graphite]");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.background), "graphite");
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(19, 20, 22)");
     await page.reload();
@@ -45,9 +50,16 @@ export default {
     assert.equal(await page.evaluate(() => document.documentElement.dataset.background), "graphite");
     await page.click("button[data-theme=light]");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.background), "warm");
-    // French, Italian and Spanish wait for a review: not in the menu, but open with ?lang=
+    // Automatic: the set follows the system's theme, also while the page is open
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.click("button[data-theme=auto]");
+    assert.deepEqual(await offered(), ["white", "grey", "warm"]);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForSelector("button[data-act=background][data-background=graphite][aria-pressed=true]");
+    assert.deepEqual(await offered(), ["navy", "graphite", "black"]);
+    // all five languages are in the menu; ?lang= still opens one for a review
     const menu = await page.$$eval("button[data-code]", (buttons) => buttons.map((button) => button.dataset.code));
-    assert.deepEqual(menu, ["auto", "en", "de"]);
+    assert.deepEqual(menu, ["auto", "en", "de", "fr", "it", "es"]);
     await page.goto(`${base}/?lang=fr#/settings`);
     await page.waitForSelector(".side-card", { state: "attached" });
     assert.equal(await page.textContent(".pagehead h1"), "Réglages");

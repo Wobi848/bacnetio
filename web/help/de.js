@@ -3,7 +3,7 @@
 export default {
   find: {
     title: "Geräte finden",
-    intro: "bacnetio sendet ein Who-Is und fragt zusätzlich die Adressen des Netzes einzeln ab. So werden auch Geräte gefunden, die auf ein Who-Is nicht antworten.",
+    intro: "BACnetIO sendet ein Who-Is und fragt zusätzlich die Adressen des Netzes einzeln ab. So werden auch Geräte gefunden, die auf ein Who-Is nicht antworten.",
     steps: [
       "Den Computer mit dem Netz der Anlage verbinden.",
       "Im Navigationsbereich {btn:side.searchSettings} öffnen und den {btn:adapter.title} wählen, der zur Anlage führt.",
@@ -12,7 +12,7 @@ export default {
     ],
     causes: [
       "Kein Gerät gefunden: den Netzwerkadapter prüfen. Ein Laptop mit WLAN und Kabel hat zwei.",
-      "Eine Firewall auf diesem Computer kann BACnet sperren (UDP-Port 47808). Unter Windows bacnetio zulassen, wenn beim ersten Start danach gefragt wird.",
+      "Eine Firewall auf diesem Computer kann BACnet sperren (UDP-Port 47808). Unter Windows BACnetIO zulassen, wenn beim ersten Start danach gefragt wird.",
       "Die Anlage nutzt einen anderen Port: ihn unter {btn:port} eintragen.",
       "Die Anlage liegt in einem anderen Subnetz: siehe {guide:vpn}.",
       "Ein einzelnes Gerät fehlt: {btn:locate.short} öffnet es über seine Adresse.",
@@ -20,7 +20,7 @@ export default {
   },
   vpn: {
     title: "Anlage hinter einem VPN erreichen",
-    intro: "Ein VPN leitet keine Broadcasts weiter, ein Who-Is erreicht die Anlage also nicht. bacnetio fragt dann jede Adresse im Subnetz der Anlage direkt ab oder meldet sich beim BBMD der Anlage an.",
+    intro: "Ein VPN leitet keine Broadcasts weiter, ein Who-Is erreicht die Anlage also nicht. BACnetIO fragt dann jede Adresse im Subnetz der Anlage direkt ab oder meldet sich beim BBMD der Anlage an.",
     steps: [
       "Das VPN verbinden.",
       "{btn:side.searchSettings} öffnen und als {btn:adapter.title} den Adapter des VPN wählen.",
@@ -36,17 +36,17 @@ export default {
   },
   write: {
     title: "Wert schreiben und freigeben",
-    intro: "Ein geschriebener Wert wirkt sofort in der laufenden Anlage. bacnetio führt jeden Wert, den du hältst, unter {btn:tab.log}, auch nach einem Neustart. So kannst du ihn freigeben, bevor du gehst.",
+    intro: "Ein geschriebener Wert wirkt sofort in der laufenden Anlage. BACnetIO führt jeden Wert, den du hältst, unter {btn:tab.log}, auch nach einem Neustart. So kannst du ihn freigeben, bevor du gehst.",
     steps: [
       "Das Gerät öffnen und den Datenpunkt wählen.",
-      "In seinen Details {btn:changeValue} drücken, dann {btn:unlock.allow}. bacnetio fragt das einmal pro Sitzung.",
+      "In seinen Details {btn:changeValue} drücken, dann {btn:unlock.allow}. BACnetIO fragt das einmal pro Sitzung.",
       "Den Wert eingeben und die {btn:priority} wählen; üblich ist 8 (manueller Bediener). {btn:writeValue} drücken.",
       "Wenn du fertig bist, den Wert freigeben: mit dem Freigabe-Button deiner Priorität in den Details oder mit {btn:release} unter {btn:tab.log}.",
       "Bevor du die Anlage verlässt, bietet {btn:leave} im Menü des Anlagenfelds im Navigationsbereich, neben {btn:side.allSites}, an, alles freizugeben, was du noch hältst.",
     ],
     causes: [
-      "bacnetio fragt vor dem Schreiben nach: Eine höhere Priorität hält einen anderen Wert, deiner würde nicht wirken. Die Prioritäten in den Details zeigen, wer was hält.",
-      "Das Gerät hat abgelehnt: bacnetio zeigt seinen Grund, zum Beispiel kein Schreibrecht oder ein falsches Passwort, und hält ihn im Protokoll fest.",
+      "BACnetIO fragt vor dem Schreiben nach: Eine höhere Priorität hält einen anderen Wert, deiner würde nicht wirken. Die Prioritäten in den Details zeigen, wer was hält.",
+      "Das Gerät hat abgelehnt: BACnetIO zeigt seinen Grund, zum Beispiel kein Schreibrecht oder ein falsches Passwort, und hält ihn im Protokoll fest.",
       "Der Wert springt zurück: Ein anderes System, etwa das Leitsystem, schreibt ihn mit gleicher oder höherer Priorität wieder.",
       "Der Punkt ist übersteuert: Vor Ort wirkt ein Handschalter. Die Prioritäten wirken erst wieder, wenn er zurückgestellt ist.",
     ],
@@ -55,7 +55,7 @@ export default {
     title: "Datenpunkte eines Geräts lesen",
     intro: "Die Datenpunkte eines Geräts stehen in einer Liste, nach Anlageteil gruppiert, wo die Namen Pfade sind, sonst nach Art. Der gewählte Punkt steht daneben, mit seinem Wert live, wer ihn hält und allen Eigenschaften.",
     steps: [
-      "Das Gerät in der Liste wählen und {btn:dev.openPoints} drücken. bacnetio liest seine Punkte und zeigt, wie weit es ist.",
+      "Das Gerät in der Liste wählen und {btn:dev.openPoints} drücken. BACnetIO liest seine Punkte und zeigt, wie weit es ist.",
       "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}, oder mit {btn:filter.types}. Strg+F springt in die Suche.",
       "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und unter {btn:act.technical} stehen alle Eigenschaften des Objekts.",
       "{btn:readAgain} und {btn:more} stehen oben rechts. Unter {btn:more} steht, was man ab und zu braucht: {btn:live.off}, {btn:dev.details}, {btn:many.select}, die Exporte, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} und {btn:ref.save}.",
@@ -68,12 +68,12 @@ export default {
   },
   bbmd: {
     title: "BBMD in einem anderen Subnetz",
-    intro: "Ein BBMD gibt Broadcasts zwischen Subnetzen weiter. bacnetio meldet sich bei ihm als Fremdgerät (Foreign Device) an, und der BBMD gibt das Who-Is an die Anlage weiter.",
+    intro: "Ein BBMD gibt Broadcasts zwischen Subnetzen weiter. BACnetIO meldet sich bei ihm als Fremdgerät (Foreign Device) an, und der BBMD gibt das Who-Is an die Anlage weiter.",
     steps: [
       "{btn:side.searchSettings} öffnen.",
       "Die Adresse des BBMD unter {btn:bbmd} eintragen, zum Beispiel 10.20.0.10, mit :Port, wenn er nicht 47808 nutzt.",
       "{btn:searchWithSettings} drücken.",
-      "Um zu sehen, wie die BBMDs eingerichtet sind, die {btn:dev.details} eines BBMD öffnen (Klick darauf im Navigationsbereich oder {btn:more} → {btn:dev.details}) und {btn:bbmd.read} drücken. bacnetio liest seine Tabellen nur und ändert sie nie.",
+      "Um zu sehen, wie die BBMDs eingerichtet sind, die {btn:dev.details} eines BBMD öffnen (Klick darauf im Navigationsbereich oder {btn:more} → {btn:dev.details}) und {btn:bbmd.read} drücken. BACnetIO liest seine Tabellen nur und ändert sie nie.",
     ],
     causes: [
       "Der BBMD hat die Anmeldung abgelehnt: Vielleicht nimmt er keine Fremdgeräte an, oder seine Tabelle dafür ist voll.",
@@ -83,35 +83,35 @@ export default {
   },
   mstp: {
     title: "MS/TP über einen USB-RS-485-Adapter",
-    intro: "Mit einem USB-RS-485-Adapter arbeitet bacnetio direkt an einem MS/TP-Strang (Windows und Linux). Es hört zuerst mit, ohne etwas zu senden, und nimmt dann am Token-Ring teil.",
+    intro: "Mit einem USB-RS-485-Adapter arbeitet BACnetIO direkt an einem MS/TP-Strang (Windows und Linux). Es hört zuerst mit, ohne etwas zu senden, und nimmt dann am Token-Ring teil.",
     steps: [
       "Den Adapter an den Strang anschliessen (A an A, B an B) und in diesen Computer stecken.",
       "{btn:side.searchSettings} öffnen und unter {btn:link.title} {btn:link.mstp} wählen. Unter {btn:mstp.port} den Adapter wählen.",
-      "{btn:mstp.speed} auf {btn:mstp.findSpeed} lassen und {btn:mstp.listen} drücken. bacnetio findet die Geschwindigkeit, die Stationen und eine freie Adresse für sich.",
+      "{btn:mstp.speed} auf {btn:mstp.findSpeed} lassen und {btn:mstp.listen} drücken. BACnetIO findet die Geschwindigkeit, die Stationen und eine freie Adresse für sich.",
       "{btn:mstp.join} drücken. Die Geräte am Strang werden gelesen, geschrieben und aufgezeichnet wie über IP.",
       "Wenn du fertig bist, im Navigationsbereich {btn:mstp.leave} drücken: Das gibt den Anschluss frei.",
     ],
     causes: [
       "Kein Anschluss gefunden: den Adapter einstecken und {btn:mstp.lookAgain} drücken. Unter Linux muss dein Benutzer einmal in die Gruppe dialout.",
       "Nichts gehört: die Verdrahtung (A und B), den Abschluss und den Sitz des Adapters am Strang prüfen.",
-      "Nur beschädigte Telegramme: A und B vielleicht vertauscht, der Abschluss fehlt, oder der Strang läuft mit einer Geschwindigkeit, die bacnetio nicht probiert.",
-      "Kein Master nimmt bacnetio in den Token-Ring auf: neu mithören und mit der angebotenen Adresse teilnehmen.",
+      "Nur beschädigte Telegramme: A und B vielleicht vertauscht, der Abschluss fehlt, oder der Strang läuft mit einer Geschwindigkeit, die BACnetIO nicht probiert.",
+      "Kein Master nimmt BACnetIO in den Token-Ring auf: neu mithören und mit der angebotenen Adresse teilnehmen.",
     ],
   },
   sc: {
     title: "Eine BACnet/SC-Anlage öffnen",
-    intro: "Bei BACnet/SC sprechen die Geräte über einen Hub mit TLS-verschlüsselten Verbindungen. bacnetio braucht vom Integrator drei Dateien: die CA der Anlage, ein Zertifikat für bacnetio und seinen privaten Schlüssel, oft alles in einer PKCS#12-Datei.",
+    intro: "Bei BACnet/SC sprechen die Geräte über einen Hub mit TLS-verschlüsselten Verbindungen. BACnetIO braucht vom Integrator drei Dateien: die CA der Anlage, ein Zertifikat für BACnetIO und seinen privaten Schlüssel, oft alles in einer PKCS#12-Datei.",
     steps: [
       "{btn:side.searchSettings} öffnen und unter {btn:link.title} {btn:link.sc} wählen. Unter {btn:sc.hub} die Adresse des Hubs eingeben.",
       "Bei {btn:sc.line.ca}, {btn:sc.line.own} und {btn:sc.line.key} jeweils {btn:sc.choose} drücken und die Datei wählen. Eine PKCS#12-Datei füllt alle drei Zeilen auf einmal.",
-      "Hat eine Datei ein Passwort, es eingeben und {btn:sc.open} drücken. Jede Zeile sagt, was bacnetio gefunden hat: gültig bis, abgelaufen, nicht von dieser CA, passt nicht.",
+      "Hat eine Datei ein Passwort, es eingeben und {btn:sc.open} drücken. Jede Zeile sagt, was BACnetIO gefunden hat: gültig bis, abgelaufen, nicht von dieser CA, passt nicht.",
       "{btn:sc.connect} drücken. Die Geräte im SC-Netz werden gelesen, geschrieben und aufgezeichnet wie über IP.",
       "Wenn du fertig bist, im Navigationsbereich {btn:sc.leave} drücken.",
     ],
     causes: [
       "Kein Hub antwortet: die Adresse prüfen, und ob dieser Computer den Hub erreicht (VPN, Firewall, Port).",
       "Das Zertifikat des Hubs ist nicht von der CA der Anlage: falsche CA-Datei, oder die Adresse ist nicht der Hub dieser Anlage.",
-      "Der Hub lehnt das Zertifikat von bacnetio ab: Es ist von einer anderen CA, abgelaufen, oder der Hub lässt es noch nicht zu. Beim Integrator nachfragen.",
+      "Der Hub lehnt das Zertifikat von BACnetIO ab: Es ist von einer anderen CA, abgelaufen, oder der Hub lässt es noch nicht zu. Beim Integrator nachfragen.",
       "Der Schlüssel passt nicht: Die Schlüsseldatei gehört zu einem anderen Zertifikat.",
     ],
   },
@@ -157,7 +157,7 @@ export default {
   },
   exports: {
     title: "Excel, CSV, Drucken, EDE",
-    intro: "Jede Liste verlässt bacnetio als Datei: CSV und Excel, eine Seite zum Drucken oder als PDF, und EDE-Dateien für Leitsysteme.",
+    intro: "Jede Liste verlässt BACnetIO als Datei: CSV und Excel, eine Seite zum Drucken oder als PDF, und EDE-Dateien für Leitsysteme.",
     steps: [
       "Die Geräteliste und die ganze Anlage: {btn:export} über der Geräteliste, mit {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} und {btn:ede.site}. Noch nicht gelesene Geräte werden zuerst gelesen.",
       "Die Punkte eines Geräts: {btn:more} in seiner Punkteliste, mit CSV, Excel, auch mit Prioritäten, EDE und seinen Zustandstexten.",
@@ -165,20 +165,20 @@ export default {
       "Die gehaltenen Werte und die Aufzeichnung haben eigene Buttons für CSV und Excel.",
     ],
     causes: [
-      "In der EDE-Datei fehlen Geräte: Was nicht gelesen werden konnte, fehlt, und bacnetio sagt, wie viele.",
+      "In der EDE-Datei fehlen Geräte: Was nicht gelesen werden konnte, fehlt, und BACnetIO sagt, wie viele.",
       "Die Dateien der Anlage heissen nach der Anlage: ihr zuerst unter {btn:side.allSites} einen Namen geben.",
     ],
   },
   capture: {
     title: "Mitschnitt für Wireshark",
-    intro: "bacnetio schneidet seinen eigenen BACnet-Verkehr als Datei mit, die Wireshark öffnet, ohne Installation und ohne Administratorrechte. Am MS/TP ist jedes Telegramm auf dem Strang darin.",
+    intro: "BACnetIO schneidet seinen eigenen BACnet-Verkehr als Datei mit, die Wireshark öffnet, ohne Installation und ohne Administratorrechte. Am MS/TP ist jedes Telegramm auf dem Strang darin.",
     steps: [
       "{btn:tab.settings} öffnen und in {btn:capture.title} {btn:capture.start} drücken.",
       "Tun, was du ansehen willst, zum Beispiel ein Gerät lesen.",
       "{btn:capture.stop} drücken, dann {btn:capture.save}, und die Datei in Wireshark öffnen.",
     ],
     causes: [
-      "Verkehr anderer Programme fehlt: Der Mitschnitt enthält nur, was bacnetio sendet und empfängt.",
+      "Verkehr anderer Programme fehlt: Der Mitschnitt enthält nur, was BACnetIO sendet und empfängt.",
       "Der Mitschnitt war voll: Höchstens 100 000 Pakete werden behalten, die ältesten fallen weg.",
     ],
   },
@@ -196,7 +196,7 @@ export default {
   },
   ai: {
     title: "Ein KI-Programm die Anlage lesen lassen",
-    intro: "Ein KI-Programm auf diesem Computer (Claude Desktop, Claude Code und andere) kann lesen, was bacnetio liest. Es kann nie in die Anlage schreiben. Was es liest, geht an den Anbieter der KI.",
+    intro: "Ein KI-Programm auf diesem Computer (Claude Desktop, Claude Code und andere) kann lesen, was BACnetIO liest. Es kann nie in die Anlage schreiben. Was es liest, geht an den Anbieter der KI.",
     steps: [
       "{btn:tab.settings} öffnen und in {btn:ai.title} {btn:ai.allow} drücken.",
       "Das KI-Programm mit dem Befehl oder der Adresse verbinden, die dort stehen; {btn:ai.copy} kopiert sie.",
@@ -205,19 +205,19 @@ export default {
     ],
     causes: [
       "Die KI meldet, der KI-Zugriff sei aus: Er ist aus, bis du {btn:ai.allow} drückst, auch nach jeder neuen Installation.",
-      "Die KI findet keine Geräte: Zuerst die Anlage in bacnetio suchen oder die KI eine Suche starten lassen.",
+      "Die KI findet keine Geräte: Zuerst die Anlage in BACnetIO suchen oder die KI eine Suche starten lassen.",
     ],
   },
   plugins: {
     title: "Erweiterungen",
-    intro: "Eine Erweiterung bringt eine Prüfung, einen Bericht oder eine Ansicht, je eine Datei (….bacnetio-plugin oder ….bacnetio-plugin.html). Sie liest, was bacnetio liest, kann aber nie in die Anlage schreiben.",
+    intro: "Eine Erweiterung bringt eine Prüfung, einen Bericht oder eine Ansicht, je eine Datei (….bacnetio-plugin oder ….bacnetio-plugin.html). Sie liest, was BACnetIO liest, kann aber nie in die Anlage schreiben.",
     steps: [
       "{btn:tab.settings} öffnen und in {btn:plugins.title} {btn:plugins.install} drücken. Die Datei wählen.",
       "Die Erweiterung bekommt eine Seite im Navigationsbereich und kann Geräte und Punkte in den Listen markieren.",
       "Am selben Ort wird sie ausgeschaltet oder entfernt.",
     ],
     causes: [
-      "Nur Erweiterungen installieren, denen du vertraust: Sie sehen alles, was bacnetio liest.",
+      "Nur Erweiterungen installieren, denen du vertraust: Sie sehen alles, was BACnetIO liest.",
     ],
   },
   keys: {

@@ -4,7 +4,7 @@
 export default {
   find: {
     title: "Find the devices",
-    intro: "bacnetio sends a Who-Is and also asks the addresses of the network one by one, so devices that do not answer a Who-Is are found too.",
+    intro: "BACnetIO sends a Who-Is and also asks the addresses of the network one by one, so devices that do not answer a Who-Is are found too.",
     steps: [
       "Connect this computer to the plant's network.",
       "Open {btn:side.searchSettings} in the navigation pane and choose the {btn:adapter.title} that leads to the plant.",
@@ -13,7 +13,7 @@ export default {
     ],
     causes: [
       "No device found: check the network adapter. A laptop with Wi-Fi and a cable has two.",
-      "A firewall on this computer can block BACnet (UDP port 47808). On Windows, allow bacnetio when it asks at the first start.",
+      "A firewall on this computer can block BACnet (UDP port 47808). On Windows, allow BACnetIO when it asks at the first start.",
       "The plant uses another port: enter it under {btn:port}.",
       "The plant lies in another subnet: see {guide:vpn}.",
       "A single device is missing: {btn:locate.short} opens it by its address.",
@@ -21,7 +21,7 @@ export default {
   },
   vpn: {
     title: "Reach a plant behind a VPN",
-    intro: "A VPN does not pass on broadcasts, so a Who-Is does not reach the plant. bacnetio then asks every address of the plant's subnet directly, or registers at the plant's BBMD.",
+    intro: "A VPN does not pass on broadcasts, so a Who-Is does not reach the plant. BACnetIO then asks every address of the plant's subnet directly, or registers at the plant's BBMD.",
     steps: [
       "Connect the VPN.",
       "Open {btn:side.searchSettings} and choose the VPN's adapter as {btn:adapter.title}.",
@@ -37,17 +37,17 @@ export default {
   },
   write: {
     title: "Write and release a value",
-    intro: "A value you write acts in the running plant at once. bacnetio lists every value you hold under {btn:tab.log}, also after a restart, so you can release it before you leave.",
+    intro: "A value you write acts in the running plant at once. BACnetIO lists every value you hold under {btn:tab.log}, also after a restart, so you can release it before you leave.",
     steps: [
       "Open the device and choose the data point.",
-      "In its details, press {btn:changeValue}, then {btn:unlock.allow}. bacnetio asks this once per session.",
+      "In its details, press {btn:changeValue}, then {btn:unlock.allow}. BACnetIO asks this once per session.",
       "Enter the value and choose the {btn:priority}; 8 (manual operator) is the usual one. Press {btn:writeValue}.",
       "When you are done, release the value with the release button of your priority in the details, or with {btn:release} under {btn:tab.log}.",
       "Before you leave the site, {btn:leave} in the menu of the site field in the navigation pane, beside {btn:side.allSites}, offers to release everything you still hold.",
     ],
     causes: [
-      "bacnetio asks before writing: a higher priority holds another value, so yours would not act. The priorities in the details show who holds what.",
-      "The device refused: bacnetio shows its reason, for example no write access or a wrong password, and keeps it in the log.",
+      "BACnetIO asks before writing: a higher priority holds another value, so yours would not act. The priorities in the details show who holds what.",
+      "The device refused: BACnetIO shows its reason, for example no write access or a wrong password, and keeps it in the log.",
       "The value goes back: another system, such as the building management, writes it again at the same or a higher priority.",
       "The point is overridden: a hand switch on site acts, and the priorities act again only once it ends.",
     ],
@@ -56,7 +56,7 @@ export default {
     title: "Read a device's points",
     intro: "A device's data points stand in a list, grouped by plant part where the names are paths, otherwise by kind. The chosen point stands beside it with its value live, who holds it and every property.",
     steps: [
-      "Choose the device in the list and press {btn:dev.openPoints}. bacnetio reads its points and shows how far it is.",
+      "Choose the device in the list and press {btn:dev.openPoints}. BACnetIO reads its points and shows how far it is.",
       "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}, or with {btn:filter.types}. Ctrl+F goes to the search.",
       "Choose a point: its value follows live, its priorities show who holds it, and every property of the object stands under {btn:act.technical}.",
       "{btn:readAgain} and {btn:more} stand at the top right. {btn:more} holds what is used now and then: {btn:live.off}, {btn:dev.details}, {btn:many.select}, the exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} and {btn:ref.save}.",
@@ -69,12 +69,12 @@ export default {
   },
   bbmd: {
     title: "A BBMD in another subnet",
-    intro: "A BBMD passes broadcasts between subnets. bacnetio registers at it as a foreign device, and the BBMD passes the Who-Is on to the plant.",
+    intro: "A BBMD passes broadcasts between subnets. BACnetIO registers at it as a foreign device, and the BBMD passes the Who-Is on to the plant.",
     steps: [
       "Open {btn:side.searchSettings}.",
       "Enter the BBMD's address under {btn:bbmd}, for example 10.20.0.10, with :port if it does not use 47808.",
       "Press {btn:searchWithSettings}.",
-      "To see how the BBMDs are set up, open a BBMD's {btn:dev.details} (click it in the navigation pane, or {btn:more} → {btn:dev.details}) and press {btn:bbmd.read}. bacnetio only reads its tables and never changes them.",
+      "To see how the BBMDs are set up, open a BBMD's {btn:dev.details} (click it in the navigation pane, or {btn:more} → {btn:dev.details}) and press {btn:bbmd.read}. BACnetIO only reads its tables and never changes them.",
     ],
     causes: [
       "The BBMD refused the registration: it may not take foreign devices, or its table of them is full.",
@@ -84,35 +84,35 @@ export default {
   },
   mstp: {
     title: "MS/TP over a USB RS-485 adapter",
-    intro: "With a USB RS-485 adapter, bacnetio works directly on an MS/TP trunk (Windows and Linux). It first listens without sending anything, then joins the token ring.",
+    intro: "With a USB RS-485 adapter, BACnetIO works directly on an MS/TP trunk (Windows and Linux). It first listens without sending anything, then joins the token ring.",
     steps: [
       "Connect the adapter to the trunk (A to A, B to B) and plug it into this computer.",
       "Open {btn:side.searchSettings} and choose {btn:link.mstp} under {btn:link.title}. Choose the adapter under {btn:mstp.port}.",
-      "Leave {btn:mstp.speed} at {btn:mstp.findSpeed} and press {btn:mstp.listen}. bacnetio finds the speed, the stations and a free address for itself.",
+      "Leave {btn:mstp.speed} at {btn:mstp.findSpeed} and press {btn:mstp.listen}. BACnetIO finds the speed, the stations and a free address for itself.",
       "Press {btn:mstp.join}. The devices on the trunk are read, written and recorded as on IP.",
       "When you are done, press {btn:mstp.leave} in the navigation pane: it frees the port.",
     ],
     causes: [
       "No port found: plug in the adapter and press {btn:mstp.lookAgain}. On Linux your user must be in the group dialout once.",
       "Nothing heard: check the wiring (A and B), the termination and that the adapter sits on the trunk.",
-      "Only damaged frames: A and B are possibly swapped, the termination is missing, or the trunk runs at a speed bacnetio does not try.",
-      "No master takes bacnetio into the token ring: listen again and join with the address offered.",
+      "Only damaged frames: A and B are possibly swapped, the termination is missing, or the trunk runs at a speed BACnetIO does not try.",
+      "No master takes BACnetIO into the token ring: listen again and join with the address offered.",
     ],
   },
   sc: {
     title: "Open a BACnet/SC plant",
-    intro: "On BACnet/SC, devices talk through a hub over TLS-encrypted connections. bacnetio needs three files from the integrator: the site's CA, a certificate for bacnetio and its private key, often all in one PKCS#12 file.",
+    intro: "On BACnet/SC, devices talk through a hub over TLS-encrypted connections. BACnetIO needs three files from the integrator: the site's CA, a certificate for BACnetIO and its private key, often all in one PKCS#12 file.",
     steps: [
       "Open {btn:side.searchSettings} and choose {btn:link.sc} under {btn:link.title}. Enter the hub's address under {btn:sc.hub}.",
       "For {btn:sc.line.ca}, {btn:sc.line.own} and {btn:sc.line.key}, press {btn:sc.choose} and choose the file. A PKCS#12 file fills all three lines at once.",
-      "If a file has a password, type it and press {btn:sc.open}. Each line says what bacnetio found: valid until, expired, not from this CA, does not match.",
+      "If a file has a password, type it and press {btn:sc.open}. Each line says what BACnetIO found: valid until, expired, not from this CA, does not match.",
       "Press {btn:sc.connect}. The devices on the SC network are read, written and recorded as on IP.",
       "When you are done, press {btn:sc.leave} in the navigation pane.",
     ],
     causes: [
       "No hub answers: check the address and that this computer reaches the hub (VPN, firewall, port).",
       "The hub's certificate is not from the site CA: the CA file is the wrong one, or the address is not the hub of this site.",
-      "The hub refuses bacnetio's certificate: it is from another CA, has run out, or the hub does not admit it yet. Ask the integrator.",
+      "The hub refuses BACnetIO's certificate: it is from another CA, has run out, or the hub does not admit it yet. Ask the integrator.",
       "Key does not match: the key file belongs to another certificate.",
     ],
   },
@@ -158,7 +158,7 @@ export default {
   },
   exports: {
     title: "Excel, CSV, print, EDE",
-    intro: "Every list leaves bacnetio as a file: CSV and Excel, a page to print or save as PDF, and EDE files for management systems.",
+    intro: "Every list leaves BACnetIO as a file: CSV and Excel, a page to print or save as PDF, and EDE files for management systems.",
     steps: [
       "The device list and the whole site: {btn:export} above the device list, with {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} and {btn:ede.site}. Devices not read yet are read first.",
       "A device's points: {btn:more} in its point list, with CSV, Excel, also with priorities, EDE and its state texts.",
@@ -166,20 +166,20 @@ export default {
       "The values held and the recording have their own buttons for CSV and Excel.",
     ],
     causes: [
-      "The EDE file lacks devices: those that could not be read are left out, and bacnetio says how many.",
+      "The EDE file lacks devices: those that could not be read are left out, and BACnetIO says how many.",
       "The site's files are named after the site: give it a name under {btn:side.allSites} first.",
     ],
   },
   capture: {
     title: "Capture for Wireshark",
-    intro: "bacnetio records its own BACnet traffic as a file that Wireshark opens, without installing anything and without administrator rights. On MS/TP every frame on the trunk is in it.",
+    intro: "BACnetIO records its own BACnet traffic as a file that Wireshark opens, without installing anything and without administrator rights. On MS/TP every frame on the trunk is in it.",
     steps: [
       "Open {btn:tab.settings} and, in {btn:capture.title}, press {btn:capture.start}.",
       "Do what you want to look at, for example read a device.",
       "Press {btn:capture.stop}, then {btn:capture.save}, and open the file in Wireshark.",
     ],
     causes: [
-      "Traffic of other programs is missing: the capture holds only what bacnetio sends and receives.",
+      "Traffic of other programs is missing: the capture holds only what BACnetIO sends and receives.",
       "The capture was full: at most 100 000 packets are kept, the oldest are left out.",
     ],
   },
@@ -197,7 +197,7 @@ export default {
   },
   ai: {
     title: "Let an AI program read the plant",
-    intro: "An AI program on this computer (Claude Desktop, Claude Code and others) can read what bacnetio reads. It can never write to the plant. What it reads goes to the AI's provider.",
+    intro: "An AI program on this computer (Claude Desktop, Claude Code and others) can read what BACnetIO reads. It can never write to the plant. What it reads goes to the AI's provider.",
     steps: [
       "Open {btn:tab.settings} and, in {btn:ai.title}, press {btn:ai.allow}.",
       "Connect your AI program with the command or the address shown there; {btn:ai.copy} copies it.",
@@ -206,19 +206,19 @@ export default {
     ],
     causes: [
       "The AI says AI access is off: it is off until you press {btn:ai.allow}, and after every new installation.",
-      "The AI finds no devices: search the site in bacnetio first, or let the AI start a search.",
+      "The AI finds no devices: search the site in BACnetIO first, or let the AI start a search.",
     ],
   },
   plugins: {
     title: "Extensions",
-    intro: "An extension adds a check, a report or a view, one file each (….bacnetio-plugin or ….bacnetio-plugin.html). It reads what bacnetio reads, but it can never write to the plant.",
+    intro: "An extension adds a check, a report or a view, one file each (….bacnetio-plugin or ….bacnetio-plugin.html). It reads what BACnetIO reads, but it can never write to the plant.",
     steps: [
       "Open {btn:tab.settings} and, in {btn:plugins.title}, press {btn:plugins.install}. Choose the file.",
       "The extension gets a page in the navigation pane and can mark devices and points in the lists.",
       "Switch it off or remove it in the same place.",
     ],
     causes: [
-      "Install only extensions you trust: they see everything bacnetio reads.",
+      "Install only extensions you trust: they see everything BACnetIO reads.",
     ],
   },
   keys: {

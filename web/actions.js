@@ -7,6 +7,7 @@ import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingle
 import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
+import { deviceExpanded } from "./tree.js";
 import { toggleLiveList } from "./live-list.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
@@ -17,6 +18,7 @@ import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./r
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
+import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./compare-actions.js";
 import { switchAiAccess } from "./ai-access-actions.js";
@@ -49,6 +51,8 @@ export const actions = {
   network: () => { state.menu = state.menu === "network" ? null : "network"; render(); document.getElementById("subnet")?.focus(); },
   "locate-menu": () => { state.menu = state.menu === "locate" ? null : "locate"; render(); document.getElementById("locate-address")?.focus(); },
   "close-menu": () => closeMenu(),
+  "search-fold": (element) => { toggleFold(state, element); render(); },
+  explanations: () => { toggleExplanations(state); render(); },
   link: (element) => chooseLink(element.dataset.link),
   "mstp-ports": () => loadSerialPorts(),
   "mstp-listen": () => listenToTrunk(),
@@ -74,12 +78,16 @@ export const actions = {
   go: (element) => enter(element.dataset.area),
   "tree-site": () => showSite(),
   "tree-device": (element) => {
+    const instance = Number(element.dataset.device);
+    // a click on the row of the open device also toggles it, before its points load so they do not
+    // delay it; Open in the context menu only opens
+    if (!element.onlyOpen && state.device?.instance === instance) state.treeOpen[instance] = !deviceExpanded(state, instance);
     leaveArea();
     state.node = null;
     state.selectedPoint = null;
     state.object = null;
     state.selected = [];
-    showDevice(Number(element.dataset.device));
+    showDevice(instance);
     // after the start of opening, which clears it for another device; below 1200 px the data cover
     // the list and open by More → Device data, so a click in the navigation only opens the device
     if (matchMedia("(min-width: 1200px)").matches) state.deviceData = true;

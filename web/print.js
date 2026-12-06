@@ -63,7 +63,7 @@ export function viewPrint(state) {
   const points = state.points.filter((point) => point.type !== DEVICE_TYPE);
   const groups = shownGroups(state, points, visiblePoints(state));
   const shownCount = groups.reduce((sum, group) => sum + group.items.length, 0);
-  const version = state.version ? `bacnetio ${h(state.version)}` : "bacnetio";
+  const version = state.version ? `BACnetIO ${h(state.version)}` : "BACnetIO";
   const list = shownCount ? tableHtml(state, groups) : `<p>${t("filter.none")}</p>`;
   return {
     title: deviceName(state.device),
