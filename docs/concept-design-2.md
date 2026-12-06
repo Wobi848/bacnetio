@@ -114,7 +114,8 @@ each device repeated in the tree. A desktop program has one navigation, one list
 └──────────────────┴ ● Ready · BACnet/IP · 192.168.10.5 · port 47809                       1 note      ┘
 ```
 
-- **One navigation pane** (dark, as the sidebar today): the site field, the found devices and the
+- **One navigation pane** (as the sidebar today; light in the light theme since 5 December 2026, see
+  concept-design.md 8): the site field, the found devices and the
   search across the site at the top; then the devices as a tree (routers and the networks behind
   them, the plant parts of a device under it, problem counts beside it); the areas *Site
   problems*, *Watch list*, *Recording*, *Held by you* after the devices; *Settings* and *Help* at its foot.

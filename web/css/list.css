@@ -61,6 +61,10 @@
 .rows .row:not(.head):hover { background: var(--sunken); }
 /* the group says which plant part the rows below belong to, also when scrolled far down */
 .rows .row.group[data-group] { position: sticky; top: 30px; z-index: 1; }
+/* a group sticking at the top covers the rows and the outer groups scrolled under it: groups are
+   only text, so it needs the list's own ground, and the hover of other rows */
+.rows .row.group[data-group] { background: var(--surface); }
+.rows .row.group[data-group]:hover { background: var(--sunken); }
 /* chosen rows as in a file manager: grey while another pane has the focus, filled in the accent while this list has it */
 .rows .row.active, .rows .row.active:hover { background: var(--line); }
 .rows:focus-within .row.active, .rows:focus-within .row.active:hover { background: var(--accent); color: var(--accent-ink); }
@@ -148,8 +152,9 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
   .row.points > .chips:empty { display: none; }
   .row.points.head > :nth-child(6) { display: none; }
 }
-/* a chip in a list is a state: it wraps inside its column rather than being cut off */
-.row .chip { height: auto; min-height: 22px; white-space: normal; }
+/* a chip in a list or in the details is a state: it wraps inside its column rather than being cut off */
+.row .chip, .detail .chip { height: auto; min-height: 22px; white-space: normal; }
+.detail .chip { max-width: 100%; }
 /* a group of points: one plant part */
 /* quieter than the point names below it: the names are the data (concept-hierarchy.md, F) */
 /* a group is a line of muted text with its count, not a grey bar */
@@ -162,7 +167,7 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row.group .count { color: var(--muted); font-weight: 500; font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
 /* ---------------------------------------------------------------- The tree */
 
-/* the devices in the navigation pane (dark, its colours come from .side); a phone has no tree */
+/* the devices in the navigation pane (its colours come from .side); a phone has no tree */
 .tree { display: none; flex: 1 1 auto; min-height: 96px; overflow: auto; padding: 2px 0 6px; font-size: 13px; }
 .node { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 1px 12px; cursor: default; }
 .node:hover { background: var(--sunken); }
@@ -190,7 +195,8 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .time-change { display: inline-block; margin-right: 10px; white-space: nowrap; }
 .dates { margin: 0; padding-left: 18px; }
 .section-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--text); font-size: 14px; font-weight: 650; cursor: pointer; height: auto; }
-.section-toggle:hover { color: var(--text); }
+/* a section head, not a filled button: the hover of filled buttons must not paint it (button.… to outweigh it) */
+button.section-toggle:hover { color: var(--text); background: none; border-color: transparent; }
 .live-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .exports { display: grid; gap: 6px; min-width: 220px; }
 .exports a.quiet, .exports button { justify-content: flex-start; width: 100%; }
@@ -199,7 +205,20 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .empty { padding: 24px 20px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
 .empty h2 { font-size: 15px; color: var(--text); }
 
-.detail { min-height: 0; overflow: auto; padding: 20px; background: var(--surface); }
+.detail { min-width: 0; min-height: 0; overflow: auto; padding: 20px; background: var(--sunken); overflow-wrap: anywhere; }
+/* inside it, what fills itself with the sunken ground (chips, tracks, copy lines, sticky table heads,
+   the hover of plain buttons) takes the surface instead, or it would vanish into the column */
+.detail { --column-ground: var(--sunken); }
+.detail > * { --sunken: var(--surface); }
+/* the segmented rows are filled with the surface too (the chosen one's soft accent hardly differs from
+   the column's ground), so the pointer tints a choice in them with that ground */
+.detail .seg { background: var(--surface); --sunken: var(--column-ground); }
+/* nothing in the column keeps a width of its own: it wraps or shrinks instead of running out at the right */
+.detail > *, .detail .actions, .detail .chips, .detail .seg, .detail .props, .detail .props > * { min-width: 0; max-width: 100%; }
+.detail img, .detail svg, .detail canvas, .detail table, .detail pre { max-width: 100%; }
+.detail pre { overflow-x: auto; white-space: pre-wrap; }
+.detail button, .detail a.button, .detail a.quiet { max-width: 100%; }
+.detail input, .detail select, .detail textarea { min-width: 0; max-width: 100%; }
 .detail .back, .detail .close-data { display: none; }
 /* on the phone the details cover the page head and its next step, so they repeat it */
 .detail .phone-only { display: none; }

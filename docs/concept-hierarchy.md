@@ -132,7 +132,7 @@ each four lines: label, value in 15 px bold, detail in `muted` (network or addre
 the site the state), one tool button of natural width on the left. *Site*: the name, or *Give the
 site a name* in its place. *Searching on*: the adapter's name and its address; the adapter is
 chosen in *Search settings* now, where the other search settings are (an empty device list still
-offers it directly). The dark sidebar gets a card ground of its own in every background. The
+offers it directly). The sidebar gets a card ground of its own in every background. The
 search stays below the card, on its own.
 
 Last, on the *SidebarHead* as it stands now (6 November): one card with one part. *Site* as a
@@ -241,7 +241,7 @@ the sentence, readable on hover, so the plain sentence leads.
 
 Built on 7 November 2026 after the design system's *PageSettings* and *Card* (branch
 `hierarchy-settings`): nothing on the page is filled. Language as light choices; *Look* with the
-theme as segments, the accent and the backgrounds of both themes as choices with their swatch;
+theme as segments, the accent and the backgrounds (since 5 December 2026 of the theme shown only) as choices with their swatch;
 *Version* with the version large, one sentence for what the check found (*Open the download page*
 as a tool beside a newer version), a failure as a strip with the technical text behind *Show
 details*, *Check on · Check off*, and *Look now* as a tool button; *Extensions* as before, asking in a
@@ -251,7 +251,7 @@ a list. Cards in a row keep their own height. Functions, each with its test:
 | Function | Where | Test |
 |---|---|---|
 | Language, automatic or chosen; French, Italian and Spanish only with `?lang=` until reviewed | *Language* | `ui/07-settings` |
-| Theme, accent, background per theme, kept after a reload | *Look* | `ui/07-settings` |
+| Theme, accent, background per theme, kept after a reload | *Look* | `ui/07-settings`, `tests/web/background.test.js` |
 | This version, look for a new one now or once a day, switched off, the download page | *Version*, the note in the sidebar | `ui/30-update` |
 | What went wrong, in words and on request technically | *Version*, *Show details* | `ui/30-update` |
 | Install, switch, replace and remove extensions | *Extensions* and its dialogs | `ui/34-plugins` |

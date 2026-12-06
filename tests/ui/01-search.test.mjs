@@ -1,4 +1,4 @@
-import { assert, open, searchInUi } from "./helpers.mjs";
+import { assert, open, openFold, searchInUi } from "./helpers.mjs";
 
 // The overview's next step searches; devices fill in with names, the sidebar counts them.
 export default {
@@ -62,6 +62,7 @@ export default {
     assert.ok((await objects()).every((text) => /: not read$/.test(text)), `object counts: ${await objects()}`);
     // switched on, the search also knows each device's objects, without anyone opening a device
     await page.click("#search-settings");
+    await openFold(page, "slow");
     await page.check("#object-lists");
     await page.click(".search-settings [data-act=find]");
     await page.waitForFunction(() => document.querySelectorAll(".row[data-device]").length === 2 && !document.querySelector(".progress") && [...document.querySelectorAll(".row[data-device] .objects")].every((cell) => /\d$/.test(cell.textContent)), null, { timeout: 30000 });

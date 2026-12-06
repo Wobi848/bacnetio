@@ -313,7 +313,7 @@ pub(super) async fn journaled(
             .map_err(|error| ApiError::device(format!("{error:#}")))?;
     }
     let address = client
-        .get_device(device)
+        .known_device(device)
         .await
         .filter(|found| found.source_network.is_none())
         .and_then(|found| Address::from_mac(crate::connection::link(&client), &found.mac_address));

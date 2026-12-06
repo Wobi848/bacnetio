@@ -2,6 +2,36 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Changed
+
+- In the navigation pane a click on a device's name expands and collapses it, not only the arrow: a device not yet open opens and expands, the open one folds and unfolds and stays open.
+- French, Italian and Spanish can be chosen in *Settings → Language*; with the system set to one of them the interface starts in it. A check by someone from the trade is still welcome.
+- The product is called BACnetIO wherever a person reads its name: page title, brand, texts and help in all five languages, the Android app label and the documentation. The command `bacnetio`, file names, settings and the API stay as they are.
+- In the light theme the navigation pane is light too, a shade darker than the content, in every
+  background; in the dark theme it stays dark.
+- On the phone the head of the navigation and the opened navigation are tinted like the sidebar in the light theme; the dark theme stays as it is.
+- Search settings are shorter. The fields most searches leave empty sit in two groups, *Narrow the
+  search* (networks, IP or router, device IDs) and *Slow devices* (object lists, timeout, retries),
+  closed while nothing in them is set and open, with what is set in their title, when something is.
+  The explanations under the fields are hidden; *Show explanations* in the head of the dialog shows
+  them all and is remembered in this browser. *Cancel* and *Search with these settings* (or the MS/TP
+  and BACnet/SC buttons) stay at the bottom while the fields scroll.
+- *Settings → Look* offers only the backgrounds of the theme shown, the light or the dark ones; with
+  *Automatic* those of the system's theme, changing with it. Each theme keeps its chosen background.
+- The details column stands apart from the list: its own ground and a clearer border in the light
+  and the dark theme. Text, buttons and long state chips in it wrap instead of being cut at the right
+  edge, at any window width and on the phone.
+
+### Fixed
+
+- Navigation tree: the toggle closes the open device again; before, it stayed expanded.
+- Reads keep working in a bacnetio that runs for long: after ten minutes without an I-Am, or after
+  a search with another timeout, a device was "not in device table" and could not be read until
+  bacnetio restarted. bacnetio now remembers where it reached each device and uses that address.
+  A device it never reached says so in words.
+
 ## v0.5.1 (01.12.2026)
 
 ### Fixed

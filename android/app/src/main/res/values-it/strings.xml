@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="running">bacnetio è in esecuzione</string>
+    <string name="running">BACnetIO è in esecuzione</string>
     <string name="running_text">Le registrazioni continuano in background. Toccare per aprire.</string>
-    <string name="channel">bacnetio in esecuzione</string>
+    <string name="channel">BACnetIO in esecuzione</string>
     <string name="stop">Terminare</string>
-    <string name="starting">bacnetio si avvia …</string>
-    <string name="failed">bacnetio non si avvia. Vedere bacnetio.log nei dati dell’app.</string>
+    <string name="starting">BACnetIO si avvia …</string>
+    <string name="failed">BACnetIO non si avvia. Vedere bacnetio.log nei dati dell’app.</string>
     <string name="saved">Salvato in Download: %1$s</string>
     <string name="save_failed">Salvataggio non riuscito: %1$s</string>
-    <string name="leave_title">Uscire da bacnetio?</string>
-    <string name="leave_text">bacnetio continua in background, anche le registrazioni. Terminare lo chiude.</string>
+    <string name="leave_title">Uscire da BACnetIO?</string>
+    <string name="leave_text">BACnetIO continua in background, anche le registrazioni. Terminare lo chiude.</string>
     <string name="leave">Esci</string>
     <string name="stay">Resta</string>
     <plurals name="leave_held">

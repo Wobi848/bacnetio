@@ -116,7 +116,7 @@ export default {
     assert.ok(!(await api("sites")).some((kept) => kept.name === "Plant B"));
     // a file that is no JSON says so in a sentence, not with the engine's parser message
     await page.setInputFiles("#site-file", { name: "broken.json", mimeType: "application/json", buffer: Buffer.from("<html>no site file</html>") });
-    await page.waitForFunction(() => /no bacnetio site file/.test(document.getElementById("toast")?.textContent ?? ""));
+    await page.waitForFunction(() => /no BACnetIO site file/.test(document.getElementById("toast")?.textContent ?? ""));
     assert.doesNotMatch(await page.textContent("#toast"), /token|position/i);
     // a device behind a router needs its ID and a valid station address
     await page.goto(`${base}/#/workspace`);

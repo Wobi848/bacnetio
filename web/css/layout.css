@@ -5,6 +5,12 @@
 @media (max-width: 999px) {
   .side { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 8px; padding: 8px 12px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
   .side .brand-name { display: none; }
+  /* tinted like the light theme's sidebar from 1000 px; the dark theme keeps the content's surface */
+  :root:not([data-theme="dark"]) .side {
+    --bg: var(--surface); --sunken: var(--side-hover); --line: var(--side-line); --line-strong: var(--side-line-strong);
+    --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    background: var(--side);
+  }
   /* the site's name and how far the search is on two lines, so the name is not cut short beside the icons */
   .side .head-toggle { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: center; justify-items: start; min-width: 0; height: auto; min-height: 36px; padding: 2px 10px; line-height: 1.25; text-align: left; }
   .side .head-toggle .cut { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
@@ -94,10 +100,15 @@
 /* without room for three columns the details slide over the table, with the way back */
 @media (max-width: 1199px) {
   .detail { display: none; }
-  .detail.open { display: block; position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 30; box-shadow: var(--shadow); }
+  .detail.open { display: block; position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 30; border-left: 2px solid var(--line-strong); box-shadow: var(--shadow); }
   .detail .back { display: inline-flex; margin-bottom: 8px; }
   .drawer-only { display: inline-flex; }
   .resize[data-panel=detail] { display: none; }
+}
+
+/* the phone's details fill the window: no edge to set them apart from */
+@media (max-width: 999px) {
+  .detail.open { border-left: 0; }
 }
 
 /* ---------------------------------------------------------------- Sidebar (wide windows) */
@@ -107,27 +118,32 @@
   body { grid-template-rows: minmax(0, 1fr); grid-template-columns: var(--side-width, 264px) minmax(0, 1fr); }
   .tree { display: block; }
   .resize { display: block; }
-  /* The sidebar is dark in both themes: so it separates from the content at first sight.
-     The colours apply to everything inside, also to the menus opening from it. */
+  /* The sidebar is light in the light theme, so that this theme is light as a whole, and dark in the
+     dark one. It separates from the content by a darker, tinted ground and a border. Fields, buttons,
+     the site card and the menus opening from it stay on the content's surface, so they stand out. */
   .side {
-    color-scheme: dark;
+    --bg: var(--surface); --sunken: var(--side-hover); --line: var(--side-line); --line-strong: var(--side-line-strong);
+    /* the current page and the open device: a light tint of the accent, light enough for the accent text on it to keep 4.5:1 with every accent */
+    --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    position: relative; z-index: 30;
+    display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
+    background: var(--side); border-right: 1px solid var(--line);
+  }
+  /* the dark theme's sidebar is darker than its content; the colours apply to everything inside */
+  :root[data-theme="dark"] .side {
     color: #e9eef6;
-    --surface: #0a1120; --bg: #0f182b; --sunken: #18233a; --line: #222e45; --line-strong: #56668a;
+    --surface: #0a1120; --side: var(--surface); --bg: #0f182b; --sunken: #18233a; --line: #222e45; --line-strong: #56668a;
     --text: #e8edf5; --muted: #a3aec2;
     --accent: #8ea8ff; --accent-strong: #b0c2ff; --accent-ink: #0a1230; --accent-soft: #1e2c55;
     --brand: #8ea8ff; --ok: #8fdb52; --ok-soft: #1f3313; --warn: #f0a548; --warn-soft: #33240f; --err: #ff8378; --err-soft: #3b1815;
-    position: relative; z-index: 30;
-    display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
-    background: var(--surface); border-right: 1px solid var(--line);
   }
-  /* the dark sidebar's accent follows the chosen accent colour */
-  :root[data-accent="crimson"] .side { --accent: #ff6f8d; --accent-strong: #ff9bb0; --accent-ink: #2a0712; --accent-soft: #3b1622; --brand: #ff6f8d; }
-  :root[data-accent="violet"] .side { --accent: #a98bfa; --accent-strong: #c4b5fd; --accent-ink: #1a0b3d; --accent-soft: #2a1d4d; --brand: #a98bfa; }
-  :root[data-accent="teal"] .side { --accent: #2dd4bf; --accent-strong: #5eead4; --accent-ink: #042f2c; --accent-soft: #10302d; --brand: #2dd4bf; }
-  /* the sidebar follows the background, darker than the content in every choice */
-  :root[data-background="grey"] .side, :root[data-background="graphite"] .side { --surface: #0c0d0f; --bg: #131416; --sunken: #1b1d20; --line: #26282c; --line-strong: #5f636b; --text: #ececee; --muted: #adb0b8; color: #ececee; }
-  :root[data-background="black"] .side { --surface: #000000; --bg: #0b0b0d; --sunken: #141416; --line: #232327; --line-strong: #5a5a63; --text: #f0f0f2; --muted: #a9a9b2; color: #f0f0f2; }
-  :root[data-background="warm"] .side { --surface: #1a1610; --bg: #211c15; --sunken: #2a241b; --line: #3a3226; --line-strong: #7a6d5a; --text: #f1ece4; --muted: #b9ae9d; color: #f1ece4; }
+  /* its accent follows the chosen accent colour */
+  :root[data-theme="dark"][data-accent="crimson"] .side { --accent: #ff6f8d; --accent-strong: #ff9bb0; --accent-ink: #2a0712; --accent-soft: #3b1622; --brand: #ff6f8d; }
+  :root[data-theme="dark"][data-accent="violet"] .side { --accent: #a98bfa; --accent-strong: #c4b5fd; --accent-ink: #1a0b3d; --accent-soft: #2a1d4d; --brand: #a98bfa; }
+  :root[data-theme="dark"][data-accent="teal"] .side { --accent: #2dd4bf; --accent-strong: #5eead4; --accent-ink: #042f2c; --accent-soft: #10302d; --brand: #2dd4bf; }
+  /* and its surfaces follow the dark background */
+  :root[data-theme="dark"][data-background="graphite"] .side { --surface: #0c0d0f; --bg: #131416; --sunken: #1b1d20; --line: #26282c; --line-strong: #5f636b; --text: #ececee; --muted: #adb0b8; color: #ececee; }
+  :root[data-theme="dark"][data-background="black"] .side { --surface: #000000; --bg: #0b0b0d; --sunken: #141416; --line: #232327; --line-strong: #5a5a63; --text: #f0f0f2; --muted: #a9a9b2; color: #f0f0f2; }
   /* the devices as a tree between the first area and the others take what the window leaves */
   .side .tabs { flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; }
   .side .tabs a { flex: none; height: 32px; color: var(--text); font-weight: 500; }
@@ -154,4 +170,7 @@
   .workspace:not(:has(> .detail)) { grid-template-columns: minmax(0, 1fr); }
   .workspace:not(:has(> .detail)) .resize[data-panel=detail] { display: none; }
   .detail .close-data { display: inline-flex; margin-bottom: 8px; }
+  /* its own ground (list.css) and a clear border, so the list and the details read as two areas */
+  .workspace > .listwrap { border-right: 0; }
+  .detail { border-left: 2px solid var(--line-strong); padding: 20px 24px; }
 }

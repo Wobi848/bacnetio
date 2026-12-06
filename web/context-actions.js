@@ -80,7 +80,7 @@ function deviceItems() {
 function treeItems(node) {
   const { dataset } = node;
   const instance = Number(dataset.device);
-  const open = { dataset: { ...dataset } };
+  const open = { dataset: { ...dataset }, onlyOpen: true };
   return [
     { label: t("ctx.open"), run: () => actions[dataset.act](open) },
     { label: t("readAgain"), run: () => readAgain(instance) },

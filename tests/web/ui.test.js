@@ -99,6 +99,11 @@ test("known server errors are translated, unknown ones stay as they are", () => 
   assert.equal(errorText("the device refused: write access denied"), "Das Gerät hat abgelehnt: write access denied");
   assert.equal(errorText("\"warm\" is not a number"), "„warm“ ist keine Zahl.");
   assert.equal(errorText("something new"), "something new");
+  // the library's words, also inside another message
+  assert.equal(
+    errorText("cannot read the object list (encoding error: device 21 not in device table), nor its length (encoding error: device 21 not in device table)"),
+    "BACnetIO weiss nicht, wo Gerät 21 in diesem Netz ist. Erneut nach dem Gerät suchen.",
+  );
   // an SC address has colons of its own
   assert.equal(
     errorText("device 5001 is on a BACnet/SC network as SC 20:00:00:00:00:01: connect to its hub first"),
@@ -293,8 +298,9 @@ test("every language has every text, note, error and object type", () => {
   sameKeys("noteLines", LANGUAGE_FILES.en.noteLines);
 });
 
-test("only reviewed languages are in the menu", () => {
-  assert.deepEqual(LANGUAGES.map(([code]) => code), ["en", "de"]);
+test("the menu offers all five languages", () => {
+  assert.deepEqual(LANGUAGES.map(([code]) => code), ["en", "de", "fr", "it", "es"]);
+  assert.deepEqual(LANGUAGES.map(([, name]) => name), ["English", "Deutsch", "Français", "Italiano", "Español"]);
   setLanguage("fr");
   assert.equal(t("tab.devices"), "Appareils");
   assert.equal(valueWord("21.5 °C"), "21,5 °C");
@@ -673,4 +679,17 @@ test("stopping a whole run of object lists says so in the status bar and cannot 
   const stopping = statusHtml({ ...state, listRun: { ...state.listRun, stopping: true } });
   assert.match(stopping, /Stopping after the request in flight …/);
   assert.match(stopping, /data-act="lists-stop" disabled>Stop</);
+});
+
+test("a system set to French, Italian or Spanish starts in that language", async () => {
+  const start = async (languages) => {
+    Object.defineProperty(globalThis, "navigator", { value: { languages }, configurable: true });
+    const fresh = await import(`../../web/i18n.js?system=${languages.join()}`);
+    return fresh.currentLanguage();
+  };
+  assert.equal(await start(["fr-CH", "en"]), "fr");
+  assert.equal(await start(["it"]), "it");
+  assert.equal(await start(["es-ES"]), "es");
+  assert.equal(await start(["pt-BR", "fr"]), "fr");
+  assert.equal(await start(["pt-BR"]), "en");
 });
