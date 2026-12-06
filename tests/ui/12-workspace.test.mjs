@@ -30,7 +30,8 @@ export default {
       assert.equal(await page.getAttribute(toggle, "aria-expanded"), String(shown));
       assert.equal(Boolean(await page.$(part)), shown);
     }
-    // a click on the row of the open device toggles it too and keeps it open: twice, after the toggle left it closed: expanded, then closed
+    // the toggle left it closed; a click on its row expands it, a second one closes it again, and
+    // the device stays open in the workspace each time
     const row = ".node[data-act=tree-device]:has-text('DDC4000')";
     for (const shown of [true, false]) {
       await page.click(row);
@@ -38,6 +39,11 @@ export default {
       assert.equal(Boolean(await page.$(part)), shown);
       assert.equal(await page.textContent(".pagehead h1"), "DDC4000_#21");
     }
+    // Open in the context menu of the open device opens it and leaves it as it is, closed here
+    await page.click(row, { button: "right" });
+    await page.click(".context-menu button:has-text('Open details')");
+    await page.waitForFunction(() => !document.querySelector(".context-menu"));
+    assert.equal(await page.getAttribute(toggle, "aria-expanded"), "false");
     // closed while it was the open one, it shows its parts again when opened anew
     await showSite(page);
     await openDevice(page, "DDC4000_#21");

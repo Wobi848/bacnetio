@@ -79,8 +79,9 @@ export const actions = {
   "tree-site": () => showSite(),
   "tree-device": (element) => {
     const instance = Number(element.dataset.device);
-    // the row of the open device also toggles it, before its points load so they do not delay it
-    if (state.device?.instance === instance) state.treeOpen[instance] = !deviceExpanded(state, instance);
+    // a click on the row of the open device also toggles it, before its points load so they do not
+    // delay it; Open in the context menu only opens
+    if (!element.onlyOpen && state.device?.instance === instance) state.treeOpen[instance] = !deviceExpanded(state, instance);
     leaveArea();
     state.node = null;
     state.selectedPoint = null;
