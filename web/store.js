@@ -294,7 +294,7 @@ export function render() {
   document.body.classList.toggle("printing", Boolean(view.printing));
   document.getElementById("status").innerHTML = statusHtml(state);
   document.getElementById("dialog").innerHTML = searchDialog(state) + leaveHtml(state) + pluginDialogHtml(state) + contextMenuHtml(state);
-  document.title = `${view.title} · bacnetio`;
+  document.title = `${view.title} · BACnetIO`;
   syncFrames(state);
   restore(kept);
   placeMenus();
