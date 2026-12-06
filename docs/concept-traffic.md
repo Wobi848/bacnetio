@@ -2,9 +2,14 @@
 
 Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of section 8 (branch `concept-traffic-drawer`)
 
-Built so far: the server part of steps 1, 4 and 5: the ring in `src/activity.rs`, written by the
-`Client`, `GET /api/traffic` (docs/api.md, *Activity*) and `request_log` without a device. The
-drawer (steps 2 and 3) is still to come.
+Built: steps 1 to 5. The ring in `src/activity.rs`, written by the `Client`, `GET /api/traffic`
+(docs/api.md, *Activity*, with `run` to notice a restart of the server) and `request_log` without a
+device; the drawer *Activity* (`web/activity.js`, `web/activity-actions.js`): opened by the status
+bar, its button or the key `T`, resizable, remembered, the whole screen on a phone; the head with
+waiting now and the last minute; the filters (device, preset to the open device; *Only problems*),
+*Pause*, *Clear*, the link *Save as Wireshark file …*; lines in words, problems in the state
+colours, a click opens the device, the context menu and Ctrl+C copy a line; the summaries of Who-Is
+with its I-Am and of COV. The test is `ui/63-activity`.
 
 ## 1. Why
 

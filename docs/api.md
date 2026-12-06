@@ -857,10 +857,12 @@ What BACnetIO is doing on the network, live (docs/concept-traffic.md). The serve
 
 `GET /api/traffic?after=<n>` answers what changed after `n`, the `next` of the previous answer
 (without `after`, every entry kept). An `after` beyond the last change is from before a restart
-of the server: the answer then holds every entry kept, as without `after`.
+of the server: the answer then holds every entry kept, as without `after`. `run` identifies this
+start of the server (its start time in milliseconds since 1970 UTC); the page clears its lines and
+asks again from the beginning when `run` changes, so a restart is never missed.
 
 ```json
-{ "next": 412,
+{ "run": 1765000000000, "next": 412,
   "waiting": [{ "device": 1001, "name": "AHU-01", "count": 2 }],
   "last_minute": { "ok": 380, "problems": 3 },
   "entries": [{ "id": 405, "at": 1765000000123, "kind": "request", "device": 1001, "name": "AHU-01",

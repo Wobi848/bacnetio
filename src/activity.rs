@@ -23,9 +23,19 @@ pub const KEPT: usize = 2000;
 /// The COV notifications of a device are summed up per this long, and the head counts this long.
 const MINUTE: Duration = Duration::from_secs(60);
 
-#[derive(Default)]
 pub struct Activity {
+    /// Identifies this start of the server: milliseconds since 1970 UTC when it began.
+    run: u64,
     ring: Mutex<Ring>,
+}
+
+impl Default for Activity {
+    fn default() -> Self {
+        Self {
+            run: crate::unix_time::millis(SystemTime::now()),
+            ring: Mutex::default(),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -163,15 +173,15 @@ impl Activity {
         }
     }
 
-    /// A Who-Is to `what` is sent without waiting for its answer.
-    pub fn who_is_not_awaited(&self, what: String) {
-        self.push(
-            None,
-            Kind::WhoIs {
-                what,
-                heard: Heard::NotAwaited,
-            },
-        );
+    /// A Who-Is to `what` was sent without waiting for its answer, or `sent` is false when it
+    /// could not be sent.
+    pub fn who_is_not_awaited(&self, what: String, sent: bool) {
+        let heard = if sent {
+            Heard::NotAwaited
+        } else {
+            Heard::Failed
+        };
+        self.push(None, Kind::WhoIs { what, heard });
     }
 
     fn heard(&self, id: u64, what_came: Heard) {
@@ -230,6 +240,7 @@ impl Activity {
         }
         let named = |device: Option<u32>| device.and_then(&name);
         Traffic {
+            run: self.run,
             next: ring.last_change,
             waiting: waiting
                 .into_iter()
@@ -314,6 +325,13 @@ pub struct Search {
 }
 
 impl Search {
+    /// The search does not wait for the answer: the device was known before.
+    pub fn not_awaited(mut self) {
+        if let Some(id) = self.id.take() {
+            self.activity.heard(id, Heard::NotAwaited);
+        }
+    }
+
     /// The search ended: `i_am` devices answered with I-Am, none when it failed.
     pub fn ended(mut self, i_am: Option<usize>) {
         if let Some(id) = self.id.take() {
@@ -409,6 +427,21 @@ mod tests {
             result(&activity),
             ("stopped".to_string(), false, false, None)
         );
+    }
+
+    #[test]
+    fn a_who_is_not_awaited_is_failed_when_it_was_not_sent() {
+        let activity = Arc::new(Activity::default());
+        let result =
+            |activity: &Activity| activity.since(0, |_| None).entries.pop().unwrap().result;
+        activity.who_is_not_awaited("everywhere, ID 5".to_string(), true);
+        assert_eq!(result(&activity), "sent, answer not awaited");
+        activity.who_is_not_awaited("everywhere, ID 5".to_string(), false);
+        assert_eq!(result(&activity), "search failed");
+        activity
+            .who_is("everywhere, ID 5".to_string())
+            .not_awaited();
+        assert_eq!(result(&activity), "sent, answer not awaited");
     }
 
     #[test]

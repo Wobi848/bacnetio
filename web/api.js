@@ -143,6 +143,7 @@ export const api = {
   log: () => call("GET", "/api/log"),
   recording: () => call("GET", "/api/recording"),
   capture: () => call("GET", "/api/capture"),
+  traffic: (after) => call("GET", `/api/traffic?after=${after}`),
   aiAccess: () => call("GET", "/api/ai-access"),
   setAiAccess: (on) => call("POST", "/api/ai-access", { on }),
   captureAction: (action) => call("POST", `/api/capture/${action}`),

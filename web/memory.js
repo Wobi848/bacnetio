@@ -76,3 +76,23 @@ export function saveMemory(state) {
     // without storage the page starts fresh after a reload, as before
   }
 }
+
+const ACTIVITY_KEY = "bacnetio.activity";
+
+/** Whether the activity drawer was open and how high it was dragged, in this browser. */
+export function loadActivityLook() {
+  try {
+    const look = JSON.parse(localStorage.getItem(ACTIVITY_KEY)) ?? {};
+    return { open: look.open === true, height: Number.isFinite(look.height) ? look.height : null };
+  } catch {
+    return { open: false, height: null };
+  }
+}
+
+export function saveActivityLook({ open, height }) {
+  try {
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify({ open, height }));
+  } catch {
+    // without storage the look lasts until the page is reloaded
+  }
+}

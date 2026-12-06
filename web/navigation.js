@@ -1,5 +1,6 @@
 // Moving between the areas, the site and its devices, and closing what lies on top.
 
+import { closeActivity } from "./activity-actions.js";
 import { openDevice, openPointAt } from "./device-actions.js";
 import { loadSitePoints, loadSites } from "./site-actions.js";
 import { t } from "./i18n.js";
@@ -90,6 +91,7 @@ export function closeTopmost(beforeDetails = () => false) {
   }
   else if (state.confirm) state.confirm = null;
   else if (state.asking) state.asking = false;
+  else if (state.activity.open) closeActivity();
   else if (beforeDetails()) return true;
   else if (state.detailOpen) { state.detailOpen = false; state.deviceData = false; }
   else if (state.groupingEdit !== null) state.groupingEdit = null;

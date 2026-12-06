@@ -8,6 +8,8 @@ All notable changes for users of bacnetio.
 
 - The web API keeps what BACnetIO does on the network: `GET /api/traffic` lists the last 2000 requests to devices with how long each took, its result and retries, what is waiting now, each search's Who-Is with the I-Am it brought and the COV notifications per device and minute; the MCP tool `request_log` without a device answers the same for all devices.
 
+- The status bar opens the *Activity* drawer (also the button *Activity* or the key `T`): each request to a device with how long it took and what came of it, what is waiting now per device, the last minute's ok and problems, and a search's Who-Is with its I-Am. Filter by device or *Only problems*, *Pause*, *Clear*; a line opens its device or copies itself. A phone shows it over the whole screen.
+
 ### Fixed
 
 - Dragging a column border in a list moves the border with the pointer, as in a spreadsheet: the column

@@ -1,0 +1,209 @@
+// The activity drawer: opening and closing it, polling the server while it is open, its filters,
+// pause and clear, its height, and what a line does (open the device, copy itself).
+
+import { api } from "./api.js";
+import { newActivity, lineText, shownEntries, takeTraffic } from "./activity.js";
+import { copyText } from "./clipboard.js";
+import { loadActivityLook, saveActivityLook } from "./memory.js";
+import { t } from "./i18n.js";
+import { showDevice } from "./navigation.js";
+import { render, renderActivity, renderActivityLive, state } from "./store.js";
+
+/** How often the server is asked while the drawer is open. */
+const POLL_MS = 500;
+/** The drawer keeps room for this much of the window above it, and is never lower than this. */
+const MOST_OF_WINDOW = 0.8;
+const LEAST_HEIGHT = 140;
+const KEY_STEP = 16;
+/** Below this width the drawer covers the screen, as the details do (layout.css). */
+const phone = () => window.matchMedia("(max-width: 999px)").matches;
+
+let polling = false;
+
+const keep = () => saveActivityLook(state.activity);
+
+function applyHeight() {
+  const style = document.documentElement.style;
+  if (state.activity.height) style.setProperty("--activity-height", `${state.activity.height}px`);
+  else style.removeProperty("--activity-height");
+}
+
+/** Sets the drawer as this browser remembers it; once, when the page starts. */
+export function startActivity() {
+  state.activity = Object.assign(newActivity(), loadActivityLook());
+  applyHeight();
+  if (state.activity.open) openActivity();
+}
+
+export function openActivity() {
+  const activity = state.activity;
+  activity.open = true;
+  // preset to the device open in the workspace
+  activity.device = state.device ? String(state.device.instance) : "";
+  keep();
+  render();
+  pollActivity();
+}
+
+export function closeActivity() {
+  state.activity.open = false;
+  keep();
+}
+
+export function toggleActivity() {
+  if (state.activity.open) {
+    closeActivity();
+    render();
+  } else {
+    openActivity();
+  }
+}
+
+/** One question to the server; asks again from the beginning when the server was started anew. */
+async function fetchTraffic() {
+  const activity = state.activity;
+  const answer = await api.traffic(activity.next);
+  if (takeTraffic(activity, answer)) return answer.entries.length > 0;
+  takeTraffic(activity, await api.traffic(0));
+  return true;
+}
+
+async function pollActivity() {
+  if (polling) return;
+  polling = true;
+  while (state.activity.open) {
+    try {
+      const changed = await fetchTraffic();
+      renderActivityLive(changed && state.activity.frozen === null);
+    } catch {
+      // bacnetio was closed; the next round tries again
+    }
+    await new Promise((done) => setTimeout(done, POLL_MS));
+  }
+  polling = false;
+}
+
+const newestFirst = () => [...state.activity.entries.values()].sort((a, b) => b.id - a.id);
+
+function pause() {
+  state.activity.frozen = state.activity.frozen ? null : newestFirst();
+  renderActivity();
+}
+
+function clear() {
+  const activity = state.activity;
+  activity.clearedBefore = Math.max(activity.clearedBefore, ...activity.entries.keys());
+  activity.entries = new Map();
+  if (activity.frozen) activity.frozen = [];
+  renderActivity();
+}
+
+function onlyProblems() {
+  state.activity.onlyProblems = !state.activity.onlyProblems;
+  renderActivity();
+}
+
+export const activityActions = {
+  activity: () => toggleActivity(),
+  "activity-close": () => { closeActivity(); render(); },
+  "activity-pause": pause,
+  "activity-clear": clear,
+  "activity-problems": onlyProblems,
+};
+
+const lineOf = (id) => shownEntries(state.activity).find((entry) => entry.id === Number(id));
+
+function openLineDevice(line) {
+  if (!line.dataset.device) return;
+  // on a phone the drawer covers the details the device opens in
+  if (phone()) closeActivity();
+  showDevice(Number(line.dataset.device));
+}
+
+async function copyLine(id) {
+  const entry = lineOf(id);
+  if (entry) await copyText(lineText(entry), t("act.copied"));
+}
+
+/** The context menu of a line. */
+export function activityLineItems(line) {
+  const hasDevice = Boolean(line.dataset.device);
+  return [
+    { label: t("act.openDevice"), disabled: () => !hasDevice, run: () => openLineDevice(line) },
+    { label: t("act.copyLine"), hint: "Ctrl+C", run: () => copyLine(line.dataset.line) },
+  ];
+}
+
+// the whole status bar opens the drawer; its own buttons and chips do their own work
+document.addEventListener("click", (event) => {
+  const target = event.target;
+  if (target.closest("#status") && !target.closest("button, a, [data-act], [data-area-go]")) {
+    toggleActivity();
+    return;
+  }
+  const line = target.closest(".act-line");
+  if (line) openLineDevice(line);
+});
+
+document.addEventListener("change", (event) => {
+  if (event.target.id !== "activity-device") return;
+  state.activity.device = event.target.value;
+  renderActivity();
+});
+
+// a line copies itself, and opens its device with Enter; the capture phase goes before the rows' Ctrl+C
+document.addEventListener("keydown", (event) => {
+  const line = document.activeElement?.closest?.(".act-line");
+  if (!line) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    openLineDevice(line);
+  } else if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "c" && !window.getSelection().toString()) {
+    event.preventDefault();
+    event.stopPropagation();
+    copyLine(line.dataset.line);
+  }
+}, true);
+
+/** Sets the height from the pointer, as far as the window allows. */
+function dragTo(clientY) {
+  const drawer = document.getElementById("activity");
+  const height = drawer.getBoundingClientRect().bottom - clientY;
+  setHeight(height);
+}
+
+function setHeight(height) {
+  const most = window.innerHeight * MOST_OF_WINDOW;
+  state.activity.height = Math.round(Math.max(LEAST_HEIGHT, Math.min(height, most)));
+  applyHeight();
+}
+
+let dragging = false;
+document.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || !event.target.closest?.(".act-resize")) return;
+  event.preventDefault();
+  dragging = true;
+  document.documentElement.classList.add("resizing");
+});
+document.addEventListener("pointermove", (event) => {
+  if (dragging) dragTo(event.clientY);
+});
+document.addEventListener("pointerup", () => {
+  if (!dragging) return;
+  dragging = false;
+  document.documentElement.classList.remove("resizing");
+  keep();
+});
+document.addEventListener("dblclick", (event) => {
+  if (!event.target.closest?.(".act-resize")) return;
+  state.activity.height = null;
+  applyHeight();
+  keep();
+});
+document.addEventListener("keydown", (event) => {
+  if (!event.target.closest?.(".act-resize") || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+  event.preventDefault();
+  const current = document.getElementById("activity").getBoundingClientRect().height;
+  setHeight(current + (event.key === "ArrowUp" ? KEY_STEP : -KEY_STEP));
+  keep();
+});

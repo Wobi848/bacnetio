@@ -77,10 +77,15 @@ async fn locate_at(
 async fn locate_by_who_is(client: &Client, instance: u32, wait: Duration) -> anyhow::Result<u32> {
     let range = DeviceInstanceRange::new(instance, instance)
         .with_context(|| format!("{instance} is not a valid device ID"))?;
+    let known_before = client.get_device(instance).await.is_some();
     let who_is = client.activity().who_is(who_is_text(instance));
     if let Err(reason) = client.who_is(Some(range)).await {
         who_is.ended(None);
         return Err(reason).context("cannot send Who-Is");
+    }
+    if known_before {
+        who_is.not_awaited();
+        return Ok(instance);
     }
     let deadline = Instant::now() + wait;
     while Instant::now() < deadline {
@@ -103,8 +108,11 @@ pub async fn ask_again(client: &Client, instance: u32) {
     let Ok(range) = DeviceInstanceRange::new(instance, instance) else {
         return;
     };
-    client.activity().who_is_not_awaited(who_is_text(instance));
-    if let Err(reason) = client.who_is(Some(range)).await {
+    let sent = client.who_is(Some(range)).await;
+    client
+        .activity()
+        .who_is_not_awaited(who_is_text(instance), sent.is_ok());
+    if let Err(reason) = sent {
         eprintln!("Warning: cannot ask device {instance} again: {reason}");
     }
 }

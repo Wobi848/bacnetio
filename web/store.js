@@ -2,6 +2,7 @@
 // { title, lead, next, html }; the shell draws the sidebar, page head and status bar around it.
 
 import { api } from "./api.js";
+import { t } from "./i18n.js";
 import { viewHelp } from "./help.js";
 import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
@@ -13,6 +14,7 @@ import { viewSites } from "./sites.js";
 import { viewSearch } from "./site-search.js";
 import { viewWatch } from "./watch.js";
 import { viewWorkspace } from "./workspace.js";
+import { activityHtml, linesHtml, newActivity, nowHtml } from "./activity.js";
 import { measureCharts } from "./chart.js";
 import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
@@ -225,6 +227,8 @@ export const state = {
   held: [],
   log: [],
   recording: null,
+  /** The activity drawer: the lines of the server's traffic, its filters and height (activity.js). */
+  activity: newActivity(),
   /** The capture for Wireshark: `{ running, frames, overflowed }` (capture.js). */
   capture: null,
   /** AI access: `{ on, reading, calls }` as GET /api/ai-access gives it (ai-access.js). */
@@ -284,6 +288,27 @@ function restore({ scroll, focus }) {
   }
 }
 
+/** The drawer, redrawn whole: it keeps its scroll position and focus like the rest of the page. */
+export function renderActivity() {
+  const kept = remember();
+  const host = document.getElementById("activity");
+  host.hidden = !state.activity.open;
+  host.setAttribute("aria-label", t("act.title"));
+  host.innerHTML = activityHtml(state);
+  restore(kept);
+}
+
+/** What the poll changes: the head's facts and, unless it stands still, the lines. */
+export function renderActivityLive(withLines) {
+  const now = document.getElementById("activity-now");
+  if (!now) return;
+  now.innerHTML = nowHtml(state.activity);
+  if (!withLines) return;
+  const kept = remember();
+  document.getElementById("activity-lines").innerHTML = linesHtml(state.activity);
+  restore(kept);
+}
+
 export function render() {
   if (state.menu !== "network") state.searchFolds = {};
   const kept = remember();
@@ -293,6 +318,7 @@ export function render() {
   document.getElementById("work").innerHTML = view.html;
   document.body.classList.toggle("printing", Boolean(view.printing));
   document.getElementById("status").innerHTML = statusHtml(state);
+  renderActivity();
   document.getElementById("dialog").innerHTML = searchDialog(state) + leaveHtml(state) + pluginDialogHtml(state) + contextMenuHtml(state);
   document.title = `${view.title} · BACnetIO`;
   syncFrames(state);

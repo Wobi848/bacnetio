@@ -60,7 +60,8 @@ The layout:
 - **Title bar**: one line with the title, its facts and the next step (*Read again*, *More …*).
 - **Table**: the device list or a device's points, with the details beside it once a row is
   chosen.
-- **Status bar**: what is running, hidden notes, the connection.
+- **Status bar**: what is running, hidden notes, the connection. A click on it, its button
+  *Activity* (German *Aktivität*) or the key `T` opens the activity drawer.
 
 Light and dark theme; the system's language (English, German, French, Italian or Spanish).
 Under *Settings → Look*: the theme (*Automatic* follows the system), the accent colour and the
@@ -70,6 +71,27 @@ too; in the dark theme it stays dark.
 
 On a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current area's
 name, and the views of a point list become a select field.
+
+### Activity
+
+What BACnetIO asks the devices, live. A click on the status bar, its button *Activity* or the key
+`T` opens a drawer from the bottom, about a third of the window high; drag its top edge to resize
+it (kept in this browser, as is whether it is open). *Close*, `Esc` or a second click on the status
+bar shuts it. On a phone it covers the screen like the details. While it is open the page asks the
+server about twice a second; shut, it asks nothing.
+
+- The head says what waits now, per device (which one holds things up), and how the last minute
+  went: requests *ok* and *problems*.
+- A line is one request to a device: time, device, service and what it asked, how long it took
+  (or has waited so far) and what came of it in words: *ok*, *error: …*, *no answer, asked again (2
+  of 3)*, *abort: …*, *reject: …*. Problems stand in red. A search shows its Who-Is with the I-Am it
+  brought, and COV notifications come as one line per device and minute. The last 2000 requests are
+  kept in memory, whether the drawer is open or not.
+- A click on a line opens its device; the context menu and `Ctrl+C` copy the line for a message to
+  a colleague.
+- *All devices* chooses one device (preset to the open one); *Only problems* hides the rest;
+  *Pause* freezes the list while the counts go on; *Clear* empties it.
+- *Save as Wireshark file …* leads to the capture in *Settings*, which has every frame.
 
 ## Searching
 
@@ -216,6 +238,7 @@ Rows are chosen as in a file manager:
 | F2 | change the value of the chosen point |
 | Ctrl+C | copy the chosen rows for a spreadsheet |
 | `1`–`6`, `/`, `?` | areas, search, help |
+| `T` | open or close the activity drawer |
 
 *Watch* and *Record* stand in the details; for several chosen points as *Watch all* and *Record
 all*. *More → Choose several* turns on tick boxes.

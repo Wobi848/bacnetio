@@ -2,6 +2,7 @@
 // they stretch the choice), digits choose the areas, F5, F2, Ctrl+A and Ctrl+C work the rows.
 
 import { actions } from "./actions.js";
+import { toggleActivity } from "./activity-actions.js";
 import { changeChosen } from "./change-many-actions.js";
 import { closeContextMenu, openContextMenuFromKeyboard } from "./context-actions.js";
 import { find, locate } from "./device-actions.js";
@@ -120,6 +121,7 @@ document.addEventListener("keydown", (event) => {
   // 1 to 6 lie side by side on the keyboard, 0 sits apart
   if (/^[1-6]$/.test(event.key)) { enter(AREAS[Number(event.key) - 1]); return; }
   if (event.key === "?") { enter("help"); return; }
+  if (event.key === "t") { toggleActivity(); return; }
   if (event.key === "/") {
     event.preventDefault();
     document.getElementById("site-search")?.focus();
@@ -130,7 +132,7 @@ document.addEventListener("keydown", (event) => {
     document.getElementById("filter")?.focus();
     return;
   }
-  if (MOVE_KEYS[event.key]) {
+  if (MOVE_KEYS[event.key] && !document.activeElement?.closest?.("#activity")) {
     event.preventDefault();
     moveChoice(MOVE_KEYS[event.key], event.shiftKey);
     return;

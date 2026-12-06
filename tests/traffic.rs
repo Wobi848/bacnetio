@@ -112,6 +112,21 @@ async fn a_reading_lists_its_requests_with_the_search_before_it() {
 }
 
 #[tokio::test]
+async fn run_identifies_this_start_of_the_server() {
+    let first = traffic(&on_loopback(), None).await["run"].as_u64().unwrap();
+    assert!(
+        first > 1_700_000_000_000,
+        "milliseconds since 1970: {first}"
+    );
+    let state = on_loopback();
+    let same = traffic(&state, None).await["run"].as_u64().unwrap();
+    assert_eq!(traffic(&state, Some(0)).await["run"], same);
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    let later = traffic(&on_loopback(), None).await["run"].as_u64().unwrap();
+    assert!(later > same, "a new start has a new run");
+}
+
+#[tokio::test]
 async fn after_returns_only_what_is_newer() {
     let _device = simulated_device(4111, "AHU-02", 48_411, Segmentation::BOTH, valve()).await;
     let state = on_loopback();

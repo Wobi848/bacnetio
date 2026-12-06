@@ -22,6 +22,7 @@ import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./compare-actions.js";
 import { switchAiAccess } from "./ai-access-actions.js";
+import { activityActions } from "./activity-actions.js";
 import { captureRequest } from "./capture-actions.js";
 import { openChangeMany, writeMany } from "./change-many-actions.js";
 import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
@@ -39,6 +40,7 @@ const SORTS = { devices: "deviceSort", points: "pointSort", problems: "problemSo
 const deviceNameNow = () => (state.scan.devices ?? []).find((device) => device.instance === state.selectedDevice)?.name ?? "";
 
 export const actions = {
+  ...activityActions,
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
   find: () => {
     forgetDeviceReads();

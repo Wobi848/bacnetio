@@ -10,6 +10,9 @@ use super::{Entry, Heard, Kind, Outcome, Patience};
 /// What `GET /api/traffic` answers.
 #[derive(Debug, Serialize)]
 pub struct Traffic {
+    /// Identifies this start of the server; the page starts again from the beginning when it
+    /// changes.
+    pub run: u64,
     /// The `after` of the next question.
     pub next: u64,
     pub waiting: Vec<Waiting>,
