@@ -850,6 +850,45 @@ number. All write requests below answer with this same object.
   per point. `offset_min` is the viewer's offset from UTC (`-new Date().getTimezoneOffset()`), so
   times are local.
 
+## Activity
+
+What BACnetIO is doing on the network, live (docs/concept-traffic.md). The server keeps the last
+2000 entries in memory, whether the page asks or not; they are lost at a restart.
+
+`GET /api/traffic?after=<n>` answers what changed after `n`, the `next` of the previous answer
+(without `after`, every entry kept):
+
+```json
+{ "next": 412,
+  "waiting": [{ "device": 1001, "name": "AHU-01", "count": 2 }],
+  "last_minute": { "ok": 380, "problems": 3 },
+  "entries": [{ "id": 405, "at": 1765000000123, "kind": "request", "device": 1001, "name": "AHU-01",
+                "service": "ReadProperty", "what": "Analog value 12 present-value", "took_ms": 2104,
+                "open": true, "result": "no answer, asked again (1 of 1)", "problem": false,
+                "retry": { "number": 1, "of": 1 }, "count": null }] }
+```
+
+- `waiting`: the requests sent and not answered yet, per device (`device` `null` for a request to
+  an address the client knows no device at).
+- `last_minute`: the requests that ended in the last minute, answered (`ok`) or not (`problems`).
+- `entries`, oldest first, each with an `id` it keeps:
+  - `kind` `request`: one confirmed request to a device, as the client sent it, with `service`
+    and `what` it asked in words. `took_ms` is how long it took, or has waited so far while `open`.
+    `result`: `waiting`, `ok`, `no answer`, `error: property / unknown-property`, `abort:
+    segmentation not supported`, `reject: …`, or `stopped` when BACnetIO gave it up (a reading
+    stopped). A retry adds `, asked again (n of m)` and `retry` `{ number, of }`; `of` counts the
+    client's own retry too. The client's retry is counted from the time waited while a request is
+    open, and in full when no answer came; an answer after it reads `ok`. `problem` is true for no
+    answer, an error, an abort or a reject.
+  - `kind` `who_is`: the Who-Is of a search, `what` where it went (`everywhere`, `networks 1, 2`,
+    `to 192.168.1.20`, with `IDs 1–100` when narrowed), `count` the devices that answered with I-Am
+    once the search ended. `device` and `took_ms` are `null`.
+  - `kind` `cov`: the COV notifications of one device in one minute from `at`, `count` of them.
+- An entry comes again when it changed after `n` (it ended, was asked again, or counted one more),
+  and an open request comes with every answer; the page replaces the line of the same `id`.
+- Requests a search sends to each address of a subnet and the BBMD tables are not listed; the
+  capture has them.
+
 ## Capture for Wireshark
 
 BACnetIO's own BACnet traffic, captured on request (docs/concept-toolbox.md part 3). Each answer

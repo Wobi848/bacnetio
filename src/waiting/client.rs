@@ -3,12 +3,12 @@
 //! everything else passes to the library's client unchanged. TimeSynchronization (`write.rs`,
 //! setting the clock) goes without the timer: it is unconfirmed, nothing answers it, so there is
 //! nothing to wait for. Before each request to a device the client makes sure the library still
-//! knows where the device is (`known.rs`).
+//! knows where the device is (`known.rs`). Each request goes into the activity
+//! (`activity.rs`), the server's once it shares it ([`Client::record_into`]).
 
 use std::future::Future;
 use std::ops::{Deref, DerefMut};
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
 
 use bacnet_client::client::BACnetClient;
 use bacnet_client::discovery::DiscoveredDevice;
@@ -25,7 +25,10 @@ use bacnet_types::error::Error;
 use bacnet_types::primitives::{Date, ObjectIdentifier, Time};
 
 use super::known::{self, Known};
-use super::{RETRIES, Timing, Timings, is_timeout, no_answer};
+use super::timed::ask_timed;
+use super::{Timing, Timings};
+use crate::activity::{Activity, Asked, in_words};
+use crate::present::object_text;
 
 /// The client of a connection, over any transport, so that a connection to an MS/TP trunk or a
 /// BACnet/SC hub can take BACnet/IP's place (`docs/concept-mstp.md`).
@@ -38,6 +41,9 @@ pub struct Client {
     timings: Mutex<Timings>,
     /// Where each device was last reached, for when the library's table loses it.
     known: Known,
+    /// Where the requests are recorded: the client's own until the server shares its own, which
+    /// outlives a connection.
+    activity: Mutex<Arc<Activity>>,
 }
 
 impl Deref for Client {
@@ -68,7 +74,17 @@ impl Client {
             timeout_ms: timings.client_timeout_ms(default_timeout_ms),
             timings: Mutex::new(timings),
             known: Known::default(),
+            activity: Mutex::default(),
         }
+    }
+
+    /// Records the requests from now on in `activity`.
+    pub fn record_into(&self, activity: Arc<Activity>) {
+        *crate::locked(&self.activity) = activity;
+    }
+
+    pub fn activity(&self) -> Arc<Activity> {
+        Arc::clone(&crate::locked(&self.activity))
     }
 
     /// How long the inner client waits per answer part.
@@ -130,13 +146,50 @@ impl Client {
 
     /// Runs `request` with the values set for `device`, see [`ask_timed`], once the library's
     /// table knows where `device` is.
-    async fn ask<R, F>(&self, device: u32, request: impl Fn() -> F) -> Result<R, Error>
+    async fn ask<R, F>(
+        &self,
+        device: u32,
+        asked: Asked,
+        request: impl Fn() -> F,
+    ) -> Result<R, Error>
     where
         F: Future<Output = Result<R, Error>>,
     {
         self.known_device(device).await;
         let timing = crate::locked(&self.timings).of(device);
-        ask_timed(timing, request).await
+        self.recorded(Some(device), asked, timing, request).await
+    }
+
+    /// As [`Client::ask`] with only the values of the search, for a device not known by itself.
+    async fn ask_search<R, F>(&self, asked: Asked, request: impl Fn() -> F) -> Result<R, Error>
+    where
+        F: Future<Output = Result<R, Error>>,
+    {
+        let timing = crate::locked(&self.timings).search;
+        self.recorded(None, asked, timing, request).await
+    }
+
+    /// Runs `request` timed and records it in the activity, as stopped when it is dropped first.
+    async fn recorded<R, F>(
+        &self,
+        device: Option<u32>,
+        asked: Asked,
+        timing: Timing,
+        request: impl Fn() -> F,
+    ) -> Result<R, Error>
+    where
+        F: Future<Output = Result<R, Error>>,
+    {
+        let activity = self.activity();
+        let id = activity.asking(device, asked, timing.patience(self.timeout_ms));
+        let mut open = Open {
+            activity: &activity,
+            id: Some(id),
+        };
+        let result = ask_timed(timing, &|| activity.asked_again(id), request).await;
+        open.id = None;
+        activity.ended(id, result.as_ref().err());
+        result
     }
 
     /// The device known at `mac`, to find its values for a request by address; none when several
@@ -159,7 +212,8 @@ impl Client {
         property: PropertyIdentifier,
         array_index: Option<u32>,
     ) -> Result<ReadPropertyACK, Error> {
-        self.ask(device, || {
+        let asked = Asked::property("ReadProperty", object, property, array_index);
+        self.ask(device, asked, || {
             self.inner
                 .read_property_from_device(device, object, property, array_index)
         })
@@ -171,7 +225,7 @@ impl Client {
         device: u32,
         specs: Vec<ReadAccessSpecification>,
     ) -> Result<ReadPropertyMultipleACK, Error> {
-        self.ask(device, || {
+        self.ask(device, Asked::properties(&specs), || {
             self.inner
                 .read_property_multiple_from_device(device, specs.clone())
         })
@@ -187,7 +241,11 @@ impl Client {
         value: Vec<u8>,
         priority: Option<u8>,
     ) -> Result<(), Error> {
-        self.ask(device, || {
+        let mut asked = Asked::property("WriteProperty", object, property, array_index);
+        if let Some(priority) = priority {
+            asked.what.push_str(&format!(" @{priority}"));
+        }
+        self.ask(device, asked, || {
             self.inner.write_property_to_device(
                 device,
                 object,
@@ -206,7 +264,8 @@ impl Client {
         state: ReinitializedState,
         password: Option<String>,
     ) -> Result<(), Error> {
-        self.ask(device, || {
+        let asked = Asked::new("ReinitializeDevice", in_words(state.name(), state.to_raw()));
+        self.ask(device, asked, || {
             self.inner
                 .reinitialize_device_from_device(device, state, password.clone())
         })
@@ -220,7 +279,12 @@ impl Client {
         minutes: Option<u16>,
         password: Option<String>,
     ) -> Result<(), Error> {
-        self.ask(device, || {
+        let mut what = in_words(state.name(), state.to_raw());
+        if let Some(minutes) = minutes {
+            what.push_str(&format!(", {minutes} minutes"));
+        }
+        let asked = Asked::new("DeviceCommunicationControl", what);
+        self.ask(device, asked, || {
             self.inner.device_communication_control_from_device(
                 device,
                 state,
@@ -236,7 +300,11 @@ impl Client {
         device: u32,
         request: &AcknowledgeAlarmRequest,
     ) -> Result<(), Error> {
-        self.ask(device, || {
+        let asked = Asked::new(
+            "AcknowledgeAlarm",
+            object_text(request.event_object_identifier),
+        );
+        self.ask(device, asked, || {
             self.inner
                 .acknowledge_alarm_request_from_device(device, request)
         })
@@ -251,7 +319,8 @@ impl Client {
         confirmed: bool,
         lifetime: Option<u32>,
     ) -> Result<(), Error> {
-        self.ask(device, || {
+        let asked = Asked::new("SubscribeCOV", object_text(object));
+        self.ask(device, asked, || {
             self.inner
                 .subscribe_cov_to_device(device, process, object, confirmed, lifetime)
         })
@@ -274,8 +343,11 @@ impl Client {
         &self,
         device: u32,
     ) -> Result<GetAlarmSummaryAck, Error> {
-        self.ask(device, || self.inner.get_alarm_summary_from_device(device))
-            .await
+        let asked = Asked::new("GetAlarmSummary", "");
+        self.ask(device, asked, || {
+            self.inner.get_alarm_summary_from_device(device)
+        })
+        .await
     }
 
     pub async fn get_event_information_from_device(
@@ -283,7 +355,9 @@ impl Client {
         device: u32,
         after: Option<ObjectIdentifier>,
     ) -> Result<GetEventInformationAck, Error> {
-        self.ask(device, || {
+        let what = after.map(|after| format!("after {}", object_text(after)));
+        let asked = Asked::new("GetEventInformation", what.unwrap_or_default());
+        self.ask(device, asked, || {
             self.inner.get_event_information_from_device(device, after)
         })
         .await
@@ -297,9 +371,13 @@ impl Client {
         page_size: u16,
     ) -> Result<LogPage, Error> {
         let request = || self.inner.read_log_page(mac, log, cursor, page_size);
+        let asked = Asked::new(
+            "ReadRange",
+            format!("{}, {page_size} records", object_text(log)),
+        );
         match self.device_at(mac).await {
-            Some(device) => self.ask(device, request).await,
-            None => self.ask_search(request).await,
+            Some(device) => self.ask(device, asked, request).await,
+            None => self.ask_search(asked, request).await,
         }
     }
 
@@ -313,125 +391,24 @@ impl Client {
             self.inner
                 .atomic_read_file_decoded(mac, file, access.clone())
         };
+        let asked = Asked::new("AtomicReadFile", object_text(file));
         match self.device_at(mac).await {
-            Some(device) => self.ask(device, request).await,
-            None => self.ask_search(request).await,
+            Some(device) => self.ask(device, asked, request).await,
+            None => self.ask_search(asked, request).await,
         }
-    }
-
-    /// As [`Client::ask`] with only the values of the search, for a device not known by itself.
-    async fn ask_search<R, F>(&self, request: impl Fn() -> F) -> Result<R, Error>
-    where
-        F: Future<Output = Result<R, Error>>,
-    {
-        let timing = crate::locked(&self.timings).search;
-        ask_timed(timing, request).await
     }
 }
 
-/// Runs `request` as the client does when nothing is set. With a timeout set, each attempt ends
-/// after it, for the whole answer, and is asked again as often as the retries allow (the client's
-/// one retry without them). With only retries set, the client keeps its own wait and retry for each
-/// answer part, and the whole request is asked again that often after the client found no answer:
-/// a long answer in many segments still comes through as before.
-///
-/// An attempt cut short is dropped, and with it the client's transaction (bacnet-client frees it on
-/// drop), so nothing of it is sent again.
-async fn ask_timed<R, F>(timing: Timing, request: impl Fn() -> F) -> Result<R, Error>
-where
-    F: Future<Output = Result<R, Error>>,
-{
-    let Some(timeout_ms) = timing.timeout_ms else {
-        let mut retries = timing.retries.unwrap_or(0);
-        loop {
-            match request().await {
-                Err(error) if is_timeout(&error) && retries > 0 => retries -= 1,
-                result => return result,
-            }
-        }
-    };
-    let wait = Duration::from_millis(timeout_ms);
-    let attempts = timing.retries.unwrap_or(u32::from(RETRIES)) + 1;
-    for attempt in 1..=attempts {
-        match tokio::time::timeout(wait, request()).await {
-            // the client gave up first: it was built before this value was set
-            Ok(Err(error)) if is_timeout(&error) && attempt < attempts => {}
-            Ok(result) => return result,
-            Err(_) => {}
-        }
-    }
-    Err(no_answer())
+/// A request recorded as open; marked stopped in the activity when dropped before it ended.
+struct Open<'a> {
+    activity: &'a Activity,
+    id: Option<u64>,
 }
 
-#[cfg(test)]
-mod tests {
-    use std::sync::atomic::{AtomicU32, Ordering};
-
-    use super::*;
-
-    /// A request that takes `took` per attempt and answers from attempt `answering` on; the client's
-    /// own wait is `client_wait`, after which it reports no answer.
-    async fn attempt(
-        asked: &AtomicU32,
-        took: Duration,
-        client_wait: Duration,
-        answering: u32,
-    ) -> Result<u32, Error> {
-        let attempt = asked.fetch_add(1, Ordering::SeqCst) + 1;
-        if attempt < answering || took > client_wait {
-            tokio::time::sleep(client_wait).await;
-            return Err(no_answer());
+impl Drop for Open<'_> {
+    fn drop(&mut self) {
+        if let Some(id) = self.id {
+            self.activity.stopped(id);
         }
-        tokio::time::sleep(took).await;
-        Ok(attempt)
-    }
-
-    fn timing(timeout_ms: Option<u64>, retries: Option<u32>) -> Timing {
-        Timing {
-            timeout_ms,
-            retries,
-        }
-    }
-
-    /// Retries alone keep the client's wait per answer part: an answer that takes longer than the
-    /// client's 2 s in all, as a long one in segments does, still comes through.
-    #[tokio::test(start_paused = true)]
-    async fn retries_alone_do_not_cut_a_long_answer_short() {
-        let asked = AtomicU32::new(0);
-        let answer = ask_timed(timing(None, Some(2)), || {
-            attempt(&asked, Duration::from_secs(5), Duration::from_secs(60), 1)
-        })
-        .await;
-        assert_eq!(answer.unwrap(), 1);
-        assert_eq!(asked.load(Ordering::SeqCst), 1);
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn retries_alone_ask_again_after_the_client_found_no_answer() {
-        let asked = AtomicU32::new(0);
-        let answer = ask_timed(timing(None, Some(2)), || {
-            attempt(&asked, Duration::ZERO, Duration::from_secs(2), 3)
-        })
-        .await;
-        assert_eq!(answer.unwrap(), 3);
-        let asked = AtomicU32::new(0);
-        let answer = ask_timed(timing(None, Some(1)), || {
-            attempt(&asked, Duration::ZERO, Duration::from_secs(2), 3)
-        })
-        .await;
-        assert!(is_timeout(&answer.unwrap_err()));
-        assert_eq!(asked.load(Ordering::SeqCst), 2);
-    }
-
-    /// A timeout set ends each attempt for the whole answer, even while the client would wait on.
-    #[tokio::test(start_paused = true)]
-    async fn a_timeout_ends_each_attempt_and_the_retries_ask_again() {
-        let asked = AtomicU32::new(0);
-        let slow = || attempt(&asked, Duration::from_secs(5), Duration::from_secs(60), 1);
-        let answer = ask_timed(timing(Some(1000), Some(2)), slow).await;
-        assert!(is_timeout(&answer.unwrap_err()));
-        assert_eq!(asked.load(Ordering::SeqCst), 3);
-        let answer = ask_timed(timing(Some(8000), Some(0)), slow).await;
-        assert!(answer.is_ok());
     }
 }
