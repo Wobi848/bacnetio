@@ -102,12 +102,14 @@ export default {
     await page.waitForSelector(".detail .big");
     // the segmented rows are filled with the surface: the pointer still tints a choice in them
     const choice = ".detail .act-row .seg button[aria-pressed=false] >> nth=0";
-    await page.hover(choice);
-    const [tint, fill] = await page.$eval(choice, async (button) => {
-      // a redraw may cancel the transition (WebKit rejects with AbortError); either way it has ended
-      await Promise.allSettled(button.getAnimations().map((animation) => animation.finished));
-      return [button, button.parentElement].map((element) => getComputedStyle(element).backgroundColor);
-    });
+    // a redraw (live values) replaces the button under a still pointer, which is then no longer
+    // :hover, and cuts its transition short: point at it again until the transition has ended
+    let tint, fill;
+    for (let attempt = 0; attempt < 20 && tint === fill; attempt++) {
+      await page.hover(choice);
+      await page.waitForTimeout(150);
+      [tint, fill] = await page.$eval(choice, (button) => [button, button.parentElement].map((element) => getComputedStyle(element).backgroundColor));
+    }
     assert.notEqual(tint, fill, "a choice under the pointer is tinted");
     const { handle, column } = await places(page);
     assert.ok(Math.abs(handle.x + handle.width - column.x) <= 1, `the border to drag ends at ${handle.x + handle.width}, the column starts at ${column.x}`);
