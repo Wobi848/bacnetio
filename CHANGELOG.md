@@ -20,6 +20,7 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- Navigation tree: the toggle closes the open device again; before, it stayed expanded.
 - Reads keep working in a bacnetio that runs for long: after ten minutes without an I-Am, or after
   a search with another timeout, a device was "not in device table" and could not be read until
   bacnetio restarted. bacnetio now remembers where it reached each device and uses that address.

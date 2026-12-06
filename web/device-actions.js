@@ -214,6 +214,8 @@ export async function openDevice(instance, fresh = false) {
     state.selecting = false;
     state.selected = [];
     state.changeMany = null;
+    // opening a device shows its parts, also one the tree's toggle had closed
+    if (state.treeOpen[instance] === false) delete state.treeOpen[instance];
   }
   state.device = device;
   state.reading = true;

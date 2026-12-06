@@ -22,6 +22,18 @@ export default {
     assert.equal(await page.$("h1:has-text('DDC4000')"), null, "showing the parts and types does not open the device");
     await openDevice(page, "DDC4000_#21");
     assert.equal(await page.textContent(".pagehead h1"), "DDC4000_#21");
+    // the toggle closes and opens the open device, each time
+    const toggle = ".node:has-text('DDC4000') [data-act=tree-toggle]";
+    const part = ".node[data-node='part:HZ_Kessel.01']";
+    for (const shown of [false, true, false]) {
+      await page.click(toggle);
+      assert.equal(await page.getAttribute(toggle, "aria-expanded"), String(shown));
+      assert.equal(Boolean(await page.$(part)), shown);
+    }
+    // closed while it was the open one, it shows its parts again when opened anew
+    await showSite(page);
+    await openDevice(page, "DDC4000_#21");
+    assert.ok(await page.$(part), "opening a device shows its parts");
     // a plant part from the names: the table shows only its points, the details the device's facts
     await page.click(".node[data-node='part:HZ_Kessel.01']");
     assert.equal((await rowNames(page)).length, 4);

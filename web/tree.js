@@ -91,7 +91,8 @@ function typesHtml(device, points) {
 function deviceHtml(state, device) {
   const isOpen = state.device?.instance === device.instance;
   const points = knownPoints(state, device);
-  const expanded = isOpen || state.treeOpen[device.instance] === true;
+  // the open device shows its parts unless the toggle closed it
+  const expanded = state.treeOpen[device.instance] ?? isOpen;
   const hasChildren = Boolean(points?.length || Object.keys(device.objects?.types ?? {}).length);
   const arrow = hasChildren
     ? `<span class="arrow" data-act="tree-toggle" data-device="${device.instance}" role="button" aria-label="${t("tree.toggle")}" aria-expanded="${expanded}">${expanded ? "▾" : "▸"}</span>`
