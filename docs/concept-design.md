@@ -81,7 +81,7 @@ by side from 1600 px.
 
 ## 8. Backgrounds to choose
 
-As wished on 2 November: beside the accent, a background under *Settings → Appearance*.
+As wished on 2 November: beside the accent, a background under *Settings → Look*.
 
 - Dark: *Navy* (now), *Graphite* (neutral grey), *Black* (for dark rooms and OLED screens).
 - Light: *White* (now), *Grey*, *Warm*.

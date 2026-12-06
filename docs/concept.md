@@ -195,7 +195,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Log of every write, release and clock setting; refused ones with the reason; as CSV | *Held by you*, *Export log (CSV)* | `ui/03-write`, `ui/09-device`, `ui/21-tools`, `export.rs` |
 | Warning before closing while values are held; *Leave the site* offers to release them | browser; site field in the navigation pane (its menu, beside *All sites …*) | `ui/15-leaving`, `ui/20-site` |
 | The site at a glance: navigation pane with marks, next step | navigation pane, title bar | `ui/12-workspace` |
-| Language and theme, following the system | settings | `ui/07-settings` |
+| Language and theme, following the system; the backgrounds of the theme shown | settings | `ui/07-settings`, `web/background` |
 | Keys `1`–`6`, `/`, `?`, arrows, Enter, Escape (and the keys of a desktop program, see above) | everywhere; the overview in *Help → Keys*, reached from *Settings* too | `ui/11-keys`, `ui/49-help` |
 | Help: guides for the usual tasks with the interface's button names, each leading to its first step | navigation pane under *Settings*, key `?` (concept-help.md) | `web/help.test.js`, `ui/49-help` |
 | Install an extension from one file: a package `….bacnetio-plugin` (a ZIP with `manifest.json`) or a single page `….bacnetio-plugin.html`; refused in words before anything is kept (no manifest, bad manifest, a path out of the folder, too large, a file type a page does not use) | *Settings → Extensions*, *Install extension …* | `tests/plugins.rs`, `src/plugin_package.rs` (test), `ui/34-plugins` |
