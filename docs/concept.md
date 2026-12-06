@@ -35,15 +35,14 @@ Users: service technicians and integrators with a laptop or phone on a building 
 jobs: see what is on the network, check data points, document a point list. No continuous
 operation (trending, forwarding) in version 1.
 
-## 3. Design: a tool like mbusio
+## 3. Design: a work tool
 
 The first field test (1.11.2026, Kieback&Peter DDC4000 over a HOOC VPN, 170 points) showed that
 the phone-style flow (one screen per step, big cards) does not hold a real plant: long path names,
 points of one plant part torn apart by type, no overview, English on a German PC. bacnetio now
-follows mbusio's interface, which the maintainer sets as the standard: `~/Coding/mbusio`,
-`docs/concept-operation.md` §11–§17 and `.claude/agents/designer.md` there.
+follows the principles below.
 
-### 3.1 Principles (taken from mbusio)
+### 3.1 Principles
 
 1. **Self-explanatory instead of explained.** State, meaning and next action on the element itself.
 2. **Every page says where you are:** a title bar of one line with the title, its facts and the
@@ -285,7 +284,7 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 
 | Option | For | Against |
 | --- | --- | --- |
-| **Rust** (chosen 2026-11-01) | single static binary, cross-compiles to Windows/Android, fine-grained socket control, strong typing for a binary protocol, same as mbusio | slower to write than Go/C# |
+| **Rust** (chosen 2026-11-01) | single static binary, cross-compiles to Windows/Android, fine-grained socket control, strong typing for a binary protocol | slower to write than Go/C# |
 | Go | very easy cross-compile, simple concurrency | Android only via gomobile, weaker typing for protocol enums |
 | C# / .NET | YABE lives here, good tooling | larger runtime, Android via MAUI is heavy |
 
@@ -303,9 +302,8 @@ not change the core.
 
 ### 5.4 Frontend
 
-Open, to be decided with the UI concept before M2. mbusio uses plain JavaScript modules without a
-build step (about 11,600 lines); that keeps tooling minimal but makes a consistent simple UI harder
-as it grows. Candidates: plain JS again, Preact + htm (no build step, components), Svelte (build
+Open, to be decided with the UI concept before M2. Plain JavaScript modules without a build step
+keep tooling minimal but make a consistent simple UI harder as it grows. Candidates: plain JS again, Preact + htm (no build step, components), Svelte (build
 step, very little code). Criterion: which one makes a simple, consistent UI easiest to keep simple.
 
 ### 5.5 Protocol library
@@ -342,7 +340,7 @@ encoding ourselves.
   Needs an upstream fix or a `[patch]` until then.
 - Loopback quirk: a server bound to `0.0.0.0` answers from `127.0.0.1`, so tests on one host use
   one IP with different ports.
-- Windows: not built here (no MinGW). Windows builds run in GitHub Actions (MSVC), as in mbusio.
+- Windows: not built here (no MinGW). Windows builds run in GitHub Actions (MSVC).
 
 Still open for M0: a real site, and the user's Windows laptop without admin rights (section 7.4).
 
@@ -500,7 +498,7 @@ bacnetio's own traffic is captured for Wireshark under *Settings* (concept-toolb
 
 ## 9. Android
 
-Same pattern as **mbusio-android**: a Kotlin app ships bacnetio (Rust, `aarch64-linux-android`)
+The Android app is a Kotlin app that ships bacnetio (Rust, `aarch64-linux-android`)
 as `libbacnetio.so`, runs it as a separate process in a foreground service, and shows the web UI
 in a WebView on `127.0.0.1`. A crash of the core does not take the app down.
 
@@ -512,7 +510,7 @@ The Kotlin side additionally has to:
    default, not over an Ethernet without internet. `Network.bindSocket` only works in-process.
    *Open (M4):* is binding to the Ethernet adapter's IP in the Rust process enough? If not, Kotlin
    opens the UDP socket via `Network.bindSocket` and passes the file descriptor over a local socket
-   (SCM_RIGHTS), like the USB bridge in mbusio-android.
+   (SCM_RIGHTS).
 3. **Static IP:** building networks often have no DHCP, and many phones offer no static IP for
    Ethernet. *Open (M4):* check on the actual phone; otherwise Wi-Fi via an access point in the
    building network.
@@ -523,12 +521,11 @@ Port 47808 is above 1024, no root needed.
 
 Version 1 stores no site: found devices and read values live in memory and can be exported.
 Settings (adapter, port, BBMD, language) live in a file in the data directory. Saving and comparing
-sites comes later (SQLite, as in mbusio).
+sites comes later (SQLite).
 
-From mbusio we take patterns, not the UI: server with embedded UI, command line flags
+Patterns: server with embedded UI, command line flags
 (`--lan`, `--token`, `--no-browser`, `--data-dir`), CSV export, light/dark theme, the Android shell.
-Copy at first; a shared crate only if both projects keep needing the same change, because it
-couples two release cycles. Default web port not 8080, so bacnetio and mbusio can run side by side.
+Default web port not 8080, so bacnetio can run beside other local web tools.
 
 ## 11. Testing
 
@@ -661,10 +658,10 @@ All open; each can be overturned with a better reason.
 | # | Proposal | Reason |
 | --- | --- | --- |
 | 1 | Build from the standard, don't decompile | open standard; licenses (GPL, commercial) |
-| 2 | Simple-first UI, one thing per screen (section 3) | mbusio shows too much at once |
+| 2 | Simple-first UI, one thing per screen (section 3) | a plant tool that shows too much at once overwhelms |
 | 3 | Rust core, local web UI (**chosen**) | one codebase for desktop, phone and Android |
 | 4 | Sans-IO protocol core | testable with captures and simulated time |
-| 5 | Android like mbusio-android, no Tauri | Kotlin code needed anyway; proven setup |
+| 5 | Android as a Kotlin shell around the Rust core, no Tauri | Kotlin code needed anyway; proven setup |
 | 6 | Routing (devices behind routers) in version 1 | otherwise most field devices are missing |
 | 7 | Write in version 1, unlocked per session and logged | needed for commissioning; avoid accidental damage |
 | 8 | English everywhere, German as UI translation | code, docs, commits, GitHub, CLI and UI default in English |

@@ -462,7 +462,7 @@ The first release.
 - Setting the clock says the time was sent: the device gives no answer to this request.
 
 ### Interface
-- New interface after mbusio: sidebar with adapter, search settings and areas; page head with the
+- New interface: sidebar with adapter, search settings and areas; page head with the
   one next step; lists with details beside them; status bar; light, dark and automatic theme;
   keys `0`–`5`, `/`, arrows, Enter, Escape.
 - The interface takes the system's language (English or German) unless one is chosen in Settings.

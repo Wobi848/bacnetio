@@ -1,5 +1,5 @@
 //! The lists bacnetio exports, each built once as a [`Table`]: as CSV for scripts and Excel
-//! (semicolon, UTF-8 with BOM, CRLF, as in mbusio), and as an Excel file (workbook.rs).
+//! (semicolon, UTF-8 with BOM, CRLF), and as an Excel file (workbook.rs).
 
 use std::collections::BTreeMap;
 use std::time::SystemTime;

@@ -1,10 +1,9 @@
-# Concept: the same languages as mbusio
+# Concept: five languages
 
 Date: 2026-11-01 · Status: **built**; all five languages are in the menu; French, Italian and Spanish
 still want a check by someone from the trade
 
-Goal: English, German, French, Italian and Spanish, as in mbusio
-(`../mbusio/docs/concept-languages.md`). A further language is a matter of translating one file.
+Goal: English, German, French, Italian and Spanish. A further language is a matter of translating one file.
 German and English behave exactly as before.
 
 ## 1. Where texts live

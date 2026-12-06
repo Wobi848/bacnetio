@@ -51,7 +51,7 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
 
 ## The screen
 
-The layout follows mbusio's:
+The layout:
 
 - **Navigation pane** (left): the site, the search settings, a search across the site, the devices
   as a tree (routers and their networks, the plant parts of a device; a click on a device's name
