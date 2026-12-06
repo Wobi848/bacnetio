@@ -2,6 +2,12 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- The web API keeps what BACnetIO does on the network: `GET /api/traffic` lists the last 2000 requests to devices with how long each took, its result and retries, what is waiting now, each search's Who-Is with the I-Am it brought and the COV notifications per device and minute; the MCP tool `request_log` without a device answers the same for all devices.
+
 ## v0.6.0 (06.12.2026)
 
 ### Changed

@@ -959,7 +959,7 @@ queue apply.
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
 | `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
 | `alarms` | `device` | `{ device, alarms: [{ object, type, instance, name, state, unacknowledged }] }` | `GET /api/devices/{d}/alarms` |
-| `request_log` | `device` | `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, the last 200 | `GET /api/devices/{d}/read` |
+| `request_log` | `device` (optional) | with `device`: `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, the last 200; without: the activity of all devices, `{ waiting, last_minute, entries }` as `GET /api/traffic`, the last 200 entries | `GET /api/devices/{d}/read`, `GET /api/traffic` |
 | `read_property` | `device`, `type`, `instance`, `property`, `array_index` | as `POST /api/devices/{d}/read-property` | `POST /api/devices/{d}/read-property` |
 | `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ columns, records, records_read, gaps, truncated }`, the latest `count` records; `truncated` here is the trend route's own: more than 20 000 records, the rest not read | `GET .../objects/20/{i}/trend` |
 | `held` | none | `{ held, log }`: the values held as `/api/held`, the last 100 entries of `/api/log` | `/api/held`, `/api/log` |
