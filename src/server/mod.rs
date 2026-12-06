@@ -34,6 +34,7 @@ mod session;
 mod single_read;
 mod site;
 mod site_file;
+mod traffic;
 mod waiting;
 mod window;
 mod workbooks;
@@ -179,6 +180,7 @@ pub fn router(state: Shared) -> Router {
         .route(&format!("{object}/calendar"), get(commands::calendar))
         .route("/api/who-has", post(commands::who_has))
         .route("/api/events", get(commands::events))
+        .route("/api/traffic", get(traffic::traffic))
         .route("/api/site/points", get(site::points))
         .route("/api/sites", get(site::list))
         .route("/api/sites/open", post(site::open))

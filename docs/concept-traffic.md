@@ -2,6 +2,10 @@
 
 Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of section 8 (branch `concept-traffic-drawer`)
 
+Built so far: the server part of steps 1, 4 and 5: the ring in `src/activity.rs`, written by the
+`Client`, `GET /api/traffic` (docs/api.md, *Activity*) and `request_log` without a device. The
+drawer (steps 2 and 3) is still to come.
+
 ## 1. Why
 
 The maintainer, on a site: "was genau passiert weiss niemand". The status bar says one thing,

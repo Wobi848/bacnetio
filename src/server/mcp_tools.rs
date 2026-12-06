@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use super::mcp_answers::{self, Keep, MOST_ITEMS, keep, put_capped};
 use super::session::{ScanStatus, Shared};
-use super::{ApiError, devices, list_runs, logs, reading, scanning, single_read, writing};
+use super::{ApiError, devices, list_runs, logs, reading, scanning, single_read, traffic, writing};
 use crate::address::Link;
 use crate::scan::MAX_INSTANCE;
 
@@ -107,7 +107,7 @@ impl Tool {
             }
             Tool::Alarms => "The active alarms and faults of one device.",
             Tool::RequestLog => {
-                "The device's request log: the requests bacnetio sent it, the answer times and refusals."
+                "With a device: its request log, the requests bacnetio sent it, the answer times and refusals. Without: the latest requests to all devices with their results and retries, the requests waiting now, each search's Who-Is with the I-Am it brought and the COV notifications per device and minute."
             }
             Tool::ReadProperty => {
                 "Reads one property of one object, with the answer time or the refusal."
@@ -133,9 +133,13 @@ impl Tool {
                 }),
                 &[],
             ),
-            Tool::ReadDevice | Tool::Alarms | Tool::RequestLog => {
+            Tool::ReadDevice | Tool::Alarms => {
                 schema(json!({ "device": device_id("The device ID") }), &["device"])
             }
+            Tool::RequestLog => schema(
+                json!({ "device": device_id("The device ID; without it, all devices") }),
+                &[],
+            ),
             Tool::Object | Tool::Priorities => schema(object_properties(), &OBJECT),
             Tool::ReadProperty => {
                 let mut properties = object_properties();
@@ -257,7 +261,9 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
             Ok(answer)
         }
         Tool::RequestLog => {
-            let device = device(arguments)?;
+            let Some(device) = optional_number(arguments, "device", MAX_INSTANCE)? else {
+                return Ok(all_requests(shared));
+            };
             let read = to_json(reading::progress(state(), Path(device)).await.0);
             let mut answer = json!({ "device": device });
             put_capped(
@@ -294,6 +300,21 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
             Ok(answer)
         }
     }
+}
+
+/// The latest entries of the activity, of all devices, and the requests waiting now.
+fn all_requests(state: &Shared) -> Value {
+    let traffic = to_json(traffic::since(state, 0));
+    let mut answer =
+        json!({ "waiting": traffic["waiting"], "last_minute": traffic["last_minute"] });
+    put_capped(
+        &mut answer,
+        "entries",
+        &traffic["entries"],
+        MOST_REQUESTS,
+        Keep::Latest,
+    );
+    answer
 }
 
 async fn status(state: &Shared) -> Value {

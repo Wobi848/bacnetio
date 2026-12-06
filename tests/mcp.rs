@@ -432,6 +432,15 @@ async fn the_ai_reads_the_simulated_plant() {
 
     let log = read(&state, "request_log", json!({ "device": 1001 })).await;
     assert!(!log["requests"].as_array().unwrap().is_empty(), "{log}");
+    let all = read(&state, "request_log", json!({})).await;
+    let entries = all["entries"].as_array().unwrap();
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry["device"] == 1001 && entry["kind"] == "request"),
+        "{all}"
+    );
+    assert!(all["waiting"].is_array() && all["last_minute"]["ok"].is_u64());
     let alarms = read(&state, "alarms", json!({ "device": 1001 })).await;
     assert_eq!(alarms["device"], 1001);
     assert!(alarms["alarms"].is_array(), "{alarms}");
