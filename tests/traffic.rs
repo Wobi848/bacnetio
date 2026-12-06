@@ -235,3 +235,37 @@ async fn the_ring_keeps_the_latest_entries() {
     assert_eq!(kept[0].id, newest + 1 - KEPT as u64, "the oldest left");
     connection.close().await.unwrap();
 }
+
+#[tokio::test]
+async fn an_after_of_an_earlier_run_of_the_server_returns_every_entry() {
+    let _device = simulated_device(4151, "AHU-04", 48_451, Segmentation::BOTH, valve()).await;
+    let state = on_loopback();
+    let body = r#"{"interface":"127.0.0.1","port":48452,"address":"127.0.0.1:48451"}"#;
+    search(&state, body).await;
+    let all = traffic(&state, None).await;
+    let next = all["next"].as_u64().unwrap();
+    let restarted = traffic(&state, Some(next + 5000)).await;
+    assert_eq!(
+        entries(&restarted),
+        entries(&all),
+        "as if asked without after"
+    );
+}
+
+#[tokio::test]
+async fn the_who_is_for_one_device_is_listed() {
+    const ABSENT: u32 = 4161;
+    let connection = connect(48_462).await;
+    let client = &connection.client;
+    let missing = scan::locate(client, Some(ABSENT), None, Duration::from_millis(200)).await;
+    assert!(missing.is_err(), "no device has this ID");
+    let who_is = recorded(client)
+        .into_iter()
+        .find(|entry| entry.kind == "who_is")
+        .expect("the Who-Is is listed");
+    assert_eq!(who_is.what, format!("everywhere, ID {ABSENT}"));
+    assert_eq!(who_is.result, "0 I-Am");
+    assert_eq!(who_is.count, Some(0));
+    assert!(!who_is.open);
+    connection.close().await.unwrap();
+}

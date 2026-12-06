@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use super::{Entry, Kind, Outcome, Patience};
+use super::{Entry, Heard, Kind, Outcome, Patience};
 
 /// What `GET /api/traffic` answers.
 #[derive(Debug, Serialize)]
@@ -100,12 +100,22 @@ impl Entry {
                 view.result = result_text(outcome, retry);
                 view.retry = retry;
             }
-            Kind::WhoIs { what, i_am } => {
+            Kind::WhoIs { what, heard } => {
                 view.kind = "who_is";
                 view.service = "Who-Is".to_string();
                 view.what = what.clone();
-                view.result = format!("{i_am} I-Am");
-                view.count = Some(*i_am as u64);
+                view.open = *heard == Heard::Searching;
+                view.problem = *heard == Heard::Failed;
+                view.result = match heard {
+                    Heard::Searching => "searching".to_string(),
+                    Heard::IAm(count) => format!("{count} I-Am"),
+                    Heard::Failed => "search failed".to_string(),
+                    Heard::Stopped => "stopped".to_string(),
+                    Heard::NotAwaited => "sent, answer not awaited".to_string(),
+                };
+                if let Heard::IAm(count) = heard {
+                    view.count = Some(*count as u64);
+                }
             }
             Kind::Cov { count } => {
                 view.kind = "cov";

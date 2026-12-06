@@ -856,7 +856,8 @@ What BACnetIO is doing on the network, live (docs/concept-traffic.md). The serve
 2000 entries in memory, whether the page asks or not; they are lost at a restart.
 
 `GET /api/traffic?after=<n>` answers what changed after `n`, the `next` of the previous answer
-(without `after`, every entry kept):
+(without `after`, every entry kept). An `after` beyond the last change is from before a restart
+of the server: the answer then holds every entry kept, as without `after`.
 
 ```json
 { "next": 412,
@@ -878,11 +879,16 @@ What BACnetIO is doing on the network, live (docs/concept-traffic.md). The serve
     segmentation not supported`, `reject: …`, or `stopped` when BACnetIO gave it up (a reading
     stopped). A retry adds `, asked again (n of m)` and `retry` `{ number, of }`; `of` counts the
     client's own retry too. The client's retry is counted from the time waited while a request is
-    open, and in full when no answer came; an answer after it reads `ok`. `problem` is true for no
-    answer, an error, an abort or a reject.
+    open, and in full when no answer came; an answer after it reads `ok`. With a timeout set for
+    the device or the connection, a retry the client makes by itself within one attempt (its own
+    wait is shorter) is not counted. `problem` is true for no answer, an error, an abort or a
+    reject.
   - `kind` `who_is`: the Who-Is of a search, `what` where it went (`everywhere`, `networks 1, 2`,
-    `to 192.168.1.20`, with `IDs 1–100` when narrowed), `count` the devices that answered with I-Am
-    once the search ended. `device` and `took_ms` are `null`.
+    `to 192.168.1.20`, with `IDs 1–100` when narrowed), or for one device (`everywhere, ID 1001`)
+    when BACnetIO looks for a device it is to talk to. `result` is `searching` while the search
+    runs (`open` true), then `n I-Am` with `count` the devices that answered, `search failed`
+    (`problem` true) or `stopped`. A device asked to announce itself again reads `sent, answer not
+    awaited`. `device` and `took_ms` are `null`, `count` too until the search ended.
   - `kind` `cov`: the COV notifications of one device in one minute from `at`, `count` of them.
 - An entry comes again when it changed after `n` (it ended, was asked again, or counted one more),
   and an open request comes with every answer; the page replaces the line of the same `id`.

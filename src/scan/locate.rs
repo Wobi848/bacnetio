@@ -77,17 +77,20 @@ async fn locate_at(
 async fn locate_by_who_is(client: &Client, instance: u32, wait: Duration) -> anyhow::Result<u32> {
     let range = DeviceInstanceRange::new(instance, instance)
         .with_context(|| format!("{instance} is not a valid device ID"))?;
-    client
-        .who_is(Some(range))
-        .await
-        .context("cannot send Who-Is")?;
+    let who_is = client.activity().who_is(who_is_text(instance));
+    if let Err(reason) = client.who_is(Some(range)).await {
+        who_is.ended(None);
+        return Err(reason).context("cannot send Who-Is");
+    }
     let deadline = Instant::now() + wait;
     while Instant::now() < deadline {
         if client.get_device(instance).await.is_some() {
+            who_is.ended(Some(1));
             return Ok(instance);
         }
         tokio::time::sleep(LOCATE_POLL).await;
     }
+    who_is.ended(Some(0));
     bail!(
         "device {instance} did not answer Who-Is within {} s; it may answer only when asked at \
          its address",
@@ -100,9 +103,15 @@ pub async fn ask_again(client: &Client, instance: u32) {
     let Ok(range) = DeviceInstanceRange::new(instance, instance) else {
         return;
     };
+    client.activity().who_is_not_awaited(who_is_text(instance));
     if let Err(reason) = client.who_is(Some(range)).await {
         eprintln!("Warning: cannot ask device {instance} again: {reason}");
     }
+}
+
+/// The Who-Is for one device, in the activity's words.
+fn who_is_text(instance: u32) -> String {
+    format!("everywhere, ID {instance}")
 }
 
 /// A station's address on its network: a plain number (MS/TP), or bytes in hex with `:` between.

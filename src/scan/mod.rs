@@ -191,8 +191,7 @@ pub async fn run_search(
     // a new ID, or several sharing one, would stay where the last search found them
     let before = client.discovered_devices().await;
     client.clear_devices().await;
-    let activity = client.activity();
-    let who_is = activity.who_is(reach::who_is_text(search));
+    let who_is = client.activity().who_is(reach::who_is_text(search));
     let found_routers = match reach::ask(client, &search.reach, range, who_is_wait).await {
         Ok(routers) => {
             listen(
@@ -213,13 +212,16 @@ pub async fn run_search(
     if search.adds_to_site() {
         keep_known(client, before).await;
     }
-    let report = report(live, found_routers?, wanted);
-    let i_am = report
-        .devices
-        .iter()
-        .filter(|device| device.answered_who_is);
-    activity.heard(who_is, i_am.count());
-    Ok(report)
+    let report = found_routers.map(|routers| report(live, routers, wanted));
+    let i_am = report.as_ref().ok().map(|report| {
+        report
+            .devices
+            .iter()
+            .filter(|device| device.answered_who_is)
+            .count()
+    });
+    who_is.ended(i_am);
+    report
 }
 
 /// Makes the devices known before a search known again where the search did not hear them.

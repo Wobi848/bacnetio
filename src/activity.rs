@@ -10,8 +10,8 @@
 mod view;
 mod words;
 
-use std::collections::{BTreeMap, VecDeque};
-use std::sync::Mutex;
+use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use bacnet_types::error::Error;
@@ -33,6 +33,9 @@ struct Ring {
     entries: VecDeque<Entry>,
     last_id: u64,
     last_change: u64,
+    /// The latest entry of COV notifications per device; counted in while its minute runs and
+    /// the ring holds it.
+    cov_minute: HashMap<u32, u64>,
 }
 
 struct Entry {
@@ -54,7 +57,7 @@ enum Kind {
     },
     WhoIs {
         what: String,
-        i_am: usize,
+        heard: Heard,
     },
     Cov {
         count: u64,
@@ -70,6 +73,21 @@ pub struct Patience {
     pub retries: u32,
     /// Attempts of the client in one ask of bacnetio's timer.
     pub per_ask: u32,
+}
+
+/// What came of a Who-Is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Heard {
+    /// The search it began is still running.
+    Searching,
+    /// This many devices answered with I-Am once the search ended.
+    IAm(usize),
+    /// The search ended in an error.
+    Failed,
+    /// The search was given up before it ended.
+    Stopped,
+    /// Sent without waiting for the answer: a device is asked to announce itself again.
+    NotAwaited,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -129,16 +147,37 @@ impl Activity {
         self.end(id, Outcome::Stopped);
     }
 
-    /// A search sends its Who-Is to `what` (where, which IDs); its id.
-    pub fn who_is(&self, what: String) -> u64 {
-        self.push(None, Kind::WhoIs { what, i_am: 0 })
+    /// A search sends its Who-Is to `what` (where, which IDs); stopped when dropped before
+    /// [`Search::ended`].
+    pub fn who_is(self: &Arc<Self>, what: String) -> Search {
+        let id = self.push(
+            None,
+            Kind::WhoIs {
+                what,
+                heard: Heard::Searching,
+            },
+        );
+        Search {
+            activity: Arc::clone(self),
+            id: Some(id),
+        }
     }
 
-    /// The search of Who-Is `id` heard `count` devices answer.
-    pub fn heard(&self, id: u64, count: usize) {
+    /// A Who-Is to `what` is sent without waiting for its answer.
+    pub fn who_is_not_awaited(&self, what: String) {
+        self.push(
+            None,
+            Kind::WhoIs {
+                what,
+                heard: Heard::NotAwaited,
+            },
+        );
+    }
+
+    fn heard(&self, id: u64, what_came: Heard) {
         self.change(id, |kind| {
-            if let Kind::WhoIs { i_am, .. } = kind {
-                *i_am = count;
+            if let Kind::WhoIs { heard, .. } = kind {
+                *heard = what_came;
             }
         });
     }
@@ -146,30 +185,33 @@ impl Activity {
     /// `device` sent a COV notification: counted in its entry of the minute, or a new one.
     pub fn cov(&self, device: u32) {
         let now = Instant::now();
-        let current = crate::locked(&self.ring)
-            .entries
-            .iter()
-            .rev()
-            .take_while(|entry| now.duration_since(entry.started) < MINUTE)
-            .find(|entry| entry.device == Some(device) && matches!(entry.kind, Kind::Cov { .. }))
-            .map(|entry| entry.id);
-        match current {
-            Some(id) => self.change(id, |kind| {
-                if let Kind::Cov { count } = kind {
-                    *count += 1;
+        let mut ring = crate::locked(&self.ring);
+        let current = ring.cov_minute.get(&device).copied();
+        let counted = current.is_some_and(|id| {
+            ring.change_if(id, |entry| {
+                let Kind::Cov { count } = &mut entry.kind else {
+                    return false;
+                };
+                if now.duration_since(entry.started) >= MINUTE {
+                    return false;
                 }
-            }),
-            None => {
-                self.push(Some(device), Kind::Cov { count: 1 });
-            }
+                *count += 1;
+                true
+            })
+        });
+        if !counted {
+            let id = ring.push(Some(device), Kind::Cov { count: 1 });
+            ring.cov_minute.insert(device, id);
         }
     }
 
     /// What changed after change `after`, the requests open now and the last minute's count;
-    /// `name` gives a device's name where it is known.
+    /// `name` gives a device's name where it is known. An `after` beyond the last change is of an
+    /// earlier run of the server: every entry kept comes.
     pub fn since(&self, after: u64, name: impl Fn(u32) -> Option<String>) -> Traffic {
         let now = Instant::now();
         let ring = crate::locked(&self.ring);
+        let after = if after > ring.last_change { 0 } else { after };
         let mut waiting: BTreeMap<Option<u32>, usize> = BTreeMap::new();
         let mut last_minute = LastMinute::default();
         for entry in &ring.entries {
@@ -212,41 +254,80 @@ impl Activity {
     }
 
     fn push(&self, device: Option<u32>, kind: Kind) -> u64 {
-        let mut ring = crate::locked(&self.ring);
-        ring.last_id += 1;
-        ring.last_change += 1;
+        crate::locked(&self.ring).push(device, kind)
+    }
+
+    /// Changes entry `id`, if the ring still holds it.
+    fn change(&self, id: u64, how: impl FnOnce(&mut Kind)) {
+        crate::locked(&self.ring).change_if(id, |entry| {
+            how(&mut entry.kind);
+            true
+        });
+    }
+}
+
+impl Ring {
+    fn push(&mut self, device: Option<u32>, kind: Kind) -> u64 {
+        self.last_id += 1;
+        self.last_change += 1;
         let entry = Entry {
-            id: ring.last_id,
-            changed: ring.last_change,
+            id: self.last_id,
+            changed: self.last_change,
             at: SystemTime::now(),
             started: Instant::now(),
             device,
             kind,
         };
-        if ring.entries.len() == KEPT {
-            ring.entries.pop_front();
+        if self.entries.len() == KEPT {
+            self.entries.pop_front();
         }
-        ring.entries.push_back(entry);
-        ring.last_id
+        self.entries.push_back(entry);
+        self.last_id
     }
 
-    /// Changes entry `id`, if the ring still holds it.
-    fn change(&self, id: u64, how: impl FnOnce(&mut Kind)) {
-        let mut ring = crate::locked(&self.ring);
-        let change = ring.last_change + 1;
+    /// Changes entry `id` when the ring still holds it and `how` says it changed it.
+    fn change_if(&mut self, id: u64, how: impl FnOnce(&mut Entry) -> bool) -> bool {
+        let change = self.last_change + 1;
         // ids follow each other without gaps, so the entry's place follows from the first one's
-        let Some(first) = ring.entries.front().map(|entry| entry.id) else {
-            return;
+        let Some(first) = self.entries.front().map(|entry| entry.id) else {
+            return false;
         };
         let Some(entry) = id
             .checked_sub(first)
-            .and_then(|place| ring.entries.get_mut(place as usize))
+            .and_then(|place| self.entries.get_mut(place as usize))
         else {
-            return;
+            return false;
         };
-        how(&mut entry.kind);
+        if !how(entry) {
+            return false;
+        }
         entry.changed = change;
-        ring.last_change = change;
+        self.last_change = change;
+        true
+    }
+}
+
+/// The Who-Is of a running search; marked stopped in the activity when dropped before it ended.
+pub struct Search {
+    activity: Arc<Activity>,
+    id: Option<u64>,
+}
+
+impl Search {
+    /// The search ended: `i_am` devices answered with I-Am, none when it failed.
+    pub fn ended(mut self, i_am: Option<usize>) {
+        if let Some(id) = self.id.take() {
+            self.activity
+                .heard(id, i_am.map_or(Heard::Failed, Heard::IAm));
+        }
+    }
+}
+
+impl Drop for Search {
+    fn drop(&mut self) {
+        if let Some(id) = self.id {
+            self.activity.heard(id, Heard::Stopped);
+        }
     }
 }
 
@@ -303,5 +384,60 @@ mod tests {
         assert_eq!(counts, [(Some(3), Some(2)), (Some(4), Some(1))]);
         assert_eq!(seen.entries[0].name.as_deref(), Some("D3"));
         assert_eq!(seen.entries[0].kind, "cov");
+    }
+
+    #[test]
+    fn a_search_is_searching_until_it_ends_and_stopped_when_dropped() {
+        let activity = Arc::new(Activity::default());
+        let result = |activity: &Activity| {
+            let entry = activity.since(0, |_| None).entries.pop().unwrap();
+            (entry.result, entry.open, entry.problem, entry.count)
+        };
+        let search = activity.who_is("everywhere".to_string());
+        let searching = ("searching".to_string(), true, false, None);
+        assert_eq!(result(&activity), searching);
+        search.ended(Some(3));
+        assert_eq!(
+            result(&activity),
+            ("3 I-Am".to_string(), false, false, Some(3))
+        );
+        activity.who_is("everywhere".to_string()).ended(None);
+        let failed = ("search failed".to_string(), false, true, None);
+        assert_eq!(result(&activity), failed);
+        drop(activity.who_is("everywhere".to_string()));
+        assert_eq!(
+            result(&activity),
+            ("stopped".to_string(), false, false, None)
+        );
+    }
+
+    #[test]
+    fn an_after_beyond_the_last_change_is_of_an_earlier_run() {
+        let activity = Activity::default();
+        activity.asking(Some(5), asked(), PATIENCE);
+        let id = activity.asking(Some(5), asked(), PATIENCE);
+        activity.ended(id, None);
+        let seen = activity.since(0, |_| None);
+        assert_eq!(activity.since(seen.next + 1, |_| None).entries.len(), 2);
+    }
+
+    #[test]
+    fn the_cov_notifications_of_a_new_minute_get_a_new_entry() {
+        let activity = Activity::default();
+        activity.cov(3);
+        {
+            let mut ring = crate::locked(&activity.ring);
+            let entry = ring.entries.back_mut().unwrap();
+            entry.started -= MINUTE;
+        }
+        activity.cov(3);
+        activity.cov(3);
+        let counts: Vec<Option<u64>> = activity
+            .since(0, |_| None)
+            .entries
+            .iter()
+            .map(|entry| entry.count)
+            .collect();
+        assert_eq!(counts, [Some(1), Some(2)]);
     }
 }
