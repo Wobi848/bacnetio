@@ -44,11 +44,11 @@ export default {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     assert.equal(await chosen(page), 0, "Esc clears the choice");
-    // at 1366 px in German the column the first click opens narrows the list, the notes above it wrap
+    // at 1365 px in German (whether a note wraps anew hangs on a pixel or so in WebKit) the column the first click opens narrows the list, the notes above it wrap
     // anew and the row moves down by more than half its height: a double click is two presses at one
     // place, so it still opens the device, and the second press sorts by no column head
     await page.evaluate(() => localStorage.setItem("bacnetio.language", "de"));
-    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.setViewportSize({ width: 1365, height: 900 });
     await page.reload();
     // a row's place once the page is laid out: below the bars and unmoved for two polls
     const settledRowTop = async () => {

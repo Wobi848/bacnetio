@@ -14,6 +14,9 @@ All notable changes for users of bacnetio.
   and BACnet/SC buttons) stay at the bottom while the fields scroll.
 - *Settings → Look* offers only the backgrounds of the theme shown, the light or the dark ones; with
   *Automatic* those of the system's theme, changing with it. Each theme keeps its chosen background.
+- The details column stands apart from the list: its own ground and a clearer border in the light
+  and the dark theme. Text, buttons and long state chips in it wrap instead of being cut at the right
+  edge, at any window width and on the phone.
 
 ### Fixed
 
