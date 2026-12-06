@@ -64,7 +64,8 @@ The layout follows mbusio's:
 Light and dark theme; the system's language (English, German, French, Italian or Spanish).
 Under *Settings → Look*: the theme (*Automatic* follows the system), the accent colour and the
 background of the theme shown, *White*, *Grey* or *Warm* when light, *Navy*, *Graphite* or *Black*
-when dark. Each theme keeps its own background.
+when dark. Each theme keeps its own background. In the light theme the navigation pane is light
+too; in the dark theme it stays dark.
 
 On a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current area's
 name, and the views of a point list become a select field.

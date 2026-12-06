@@ -84,8 +84,9 @@ follows mbusio's interface, which the maintainer sets as the standard: `~/Coding
   none; the known sites and *All sites …*), below it the network once and the state of the search,
   beside them *Search settings* (adapter, plant subnet, BBMD, port, ID range, networks,
   one address, object lists during the search, timeout and retries); then the search
-  across the site, the devices as a tree, the areas, Settings and Help at the bottom. Dark in both
-  themes. The pages have a title bar of one line (title, facts, commands); the layout as built is in
+  across the site, the devices as a tree, the areas, Settings and Help at the bottom. Light in the light
+  theme, dark in the dark theme (concept-design.md 8). The pages have a title bar of one line (title,
+  facts, commands); the layout as built is in
   concept-design-2.md and docs/mockup/design-2.html, the diagram above is the one before it.
 - **Overview:** what the network and the open device look like, with the next step.
 - **Devices:** the search runs in place with progress; table of devices, details of the chosen one

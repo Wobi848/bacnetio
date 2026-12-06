@@ -40,7 +40,9 @@ const readLook = (page, theme, background, accent) =>
     };
     const grounds = { ground, hover: token("--sunken"), current: token("--accent-soft"), field: token("--surface") };
     check("--text", 4.5, grounds);
-    check("--muted", 4.5, { ground, field: grounds.field });
+    // tree counts, arrows and the default chips lie on the hover ground; accent chips on the accent tint
+    check("--muted", 4.5, { ground, hover: grounds.hover, field: grounds.field });
+    check("--accent", 4.5, { current: grounds.current });
     // the marker's bar, focus rings, icons, states and field frames
     for (const name of ["--accent", "--ok", "--warn", "--err"]) check(name, 3, { ground, field: grounds.field });
     check("--line-strong", 3, { ground, field: grounds.field });

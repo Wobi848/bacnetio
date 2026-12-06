@@ -117,8 +117,8 @@
      the site card and the menus opening from it stay on the content's surface, so they stand out. */
   .side {
     --bg: var(--surface); --sunken: var(--side-hover); --line: var(--side-line); --line-strong: var(--side-line-strong);
-    /* the current page and the open device: a tint of the accent that shows on the darker ground */
-    --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    /* the current page and the open device: a light tint of the accent, light enough for the accent text on it to keep 4.5:1 with every accent */
+    --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--surface));
     position: relative; z-index: 30;
     display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
     background: var(--side); border-right: 1px solid var(--line);
