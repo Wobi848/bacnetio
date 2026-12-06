@@ -1,0 +1,103 @@
+# Concept: the AI proposes a write, the person confirms it in BACnetIO
+
+Date: 2026-12-06 · Status: **proposal** (branch `concept-traffic-drawer`)
+
+## 1. Why
+
+The maintainer answered "yes" to "may the AI write in BACnetIO, with a confirmation" (5 December
+2026). Today the AI only reads (docs/concept-ai.md, "Writing to plants: none"). A technician who
+finds an overridden output with the AI has to write the release by hand, in a second program, from
+what the AI said.
+
+## 2. The rule that does not change
+
+**The AI never writes by itself.** It can only *propose* a write. Nothing goes to the plant until a
+person confirms that write in BACnetIO's own page, in the same dialog as a write by hand, behind the
+same unlock. A prompt, a plugin or another program cannot confirm a write. Only a click in
+BACnetIO's page does.
+
+## 3. Proposal
+
+1. **A switch of its own:** under *AI access*, *The AI may propose writes*, off by default and kept
+   over restarts. While it is off the new tools do not exist for the AI.
+2. **Two new MCP tools:**
+   - `propose_write` takes a device, object, property, value and priority, with a reason in words.
+   - `propose_release` takes a device, object and priority.
+
+   The server checks each proposal like a write from the page: the object exists, the property is
+   writable, the value fits the type and the priority is 1 to 16. It answers *proposed, waiting for
+   the person* with an id. It never answers *written*.
+3. **In the page:**
+   - The status bar shows a chip *AI proposes 1 write*, in the colour of a warning.
+   - A click opens the write dialog, filled in. It shows the device, object, property, current
+     value, new value and priority, with the AI's reason quoted and marked as coming from the AI.
+   - The dialog has the same unlock and confirmation as a write by hand, with two buttons:
+     *Write* (or *Release*) and *Decline*.
+4. **After the decision:**
+   - Written values go into the write log and *Held by you* like any other. The entry says
+     *proposed by the AI, confirmed by you*, with the time.
+   - The AI can ask `proposal_state` and learns *written*, *declined* or *waiting*.
+5. **Limits:**
+   - At most 5 proposals wait at a time; more are refused.
+   - A proposal not decided within 10 minutes lapses.
+   - Proposals are lost at a restart.
+   - Each proposal is one value. The AI cannot propose a write to many points at once, a restart,
+     a clock change or an acknowledgement.
+6. **On a trunk or SC network** it works the same, through the same write path.
+
+## 4. Writing to plants
+
+- **Unlock:** The write session unlock of the page is required, as for every write. A proposal does
+  not unlock anything.
+- **Confirmation:** The confirmation is the existing write dialog in the page, showing the current
+  and the new value, the priority, and the AI's reason marked as such.
+- **Log:** The entry is the existing write log entry, plus *proposed by the AI*, and goes into
+  *What the AI did* too.
+- **Leaving check:** Values the AI proposed and you wrote are held by you and show in the leaving
+  check like any other.
+- **Refused at the server:**
+  - a proposal while the switch is off;
+  - more than 5 waiting;
+  - an object or property that does not exist or is not writable;
+  - a value of the wrong type;
+  - a priority outside 1 to 16;
+  - a confirmation that does not come from the page. The confirmation route keeps the page's
+    Host/Origin guard and is not reachable through `/mcp`.
+
+## 5. Functions and where they live on
+
+| Function | Old place | New place | Test |
+|---|---|---|---|
+| AI access, reading only | *Settings → AI access* | unchanged | `ui/59-ai-access`, `tests/mcp.rs` |
+| The AI may propose writes (switch) | — (new) | *Settings → AI access* | new `tests/mcp_write.rs`, `ui/64-ai-proposal` |
+| Confirm or decline a proposed write | — (new) | status bar chip → write dialog | new `ui/64-ai-proposal` |
+| Write and release | details, action row | unchanged; also from a proposal | `ui/03-write` |
+
+## 6. Compatibility
+
+- Nothing stored changes. The new switch defaults to off, so an AI set up today still only reads.
+- `docs/api.md` gets the tools and routes.
+- `CHANGELOG.md`: "The AI can propose a write or a release; it only happens when you confirm it in
+  BACnetIO. Off until switched on under AI access."
+
+## 7. Order of building
+
+1. Server:
+   - the switch and the two tools;
+   - checks as for a write, the waiting list and the limits;
+   - tests showing that nothing is written without the page's confirmation, and that a
+     confirmation through `/mcp` or from another origin is refused.
+2. Page: the chip, the dialog filled from the proposal, *Write* and *Decline*, the log entry.
+   Browser test.
+3. Docs:
+   - `docs/manual.md`, the help guide for AI access, `docs/concept-ai.md` ("Writing to plants"
+     points here);
+   - `docs/concept.md` 3.3.
+
+## 8. Open for the decision
+
+1. **A switch of its own**, off by default? *Recommendation:* yes, so that reading stays the safe
+   default.
+2. **What may be proposed:** only a value and a release of one point? *Recommendation:* yes for
+   now. Many points, restart, clock and acknowledgement can come later, each with its own decision.
+3. **Lapse after 10 minutes**, at most 5 waiting? *Recommendation:* yes.
