@@ -1,6 +1,6 @@
 # Concept: what BACnetIO is doing, live, from the status bar
 
-Date: 2026-12-06 · Status: **proposal** (branch `concept-traffic-drawer`)
+Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of section 8 (branch `concept-traffic-drawer`)
 
 ## 1. Why
 
@@ -128,7 +128,7 @@ Each step leaves everything working; step 1 alone already helps through the API.
   below 1 MB.
 - The page polls only while the drawer is open.
 
-## 8. Open for the decision
+## 8. Decided (6 December 2026, the recommendations)
 
 1. **Opening:** with a click on the whole status bar, or only on its button *Traffic*?
    *Recommendation:* the whole bar plus the button, since the bar is where one looks when
