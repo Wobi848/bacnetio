@@ -108,6 +108,9 @@ export default {
     await page.mouse.up();
     const after = await settledColumn();
     assert.ok(Math.abs(after - (before + 50)) <= 2, `value column wider by the drag: from ${before} to ${after} px`);
+    // the border goes with the pointer, as in a spreadsheet: the column right of it gives the room
+    const moved = await placed(page.locator(".row.points.head [role=columnheader]:nth-child(5) .col-border"));
+    assert.ok(Math.abs(moved.x - (border.x + 50)) <= 3, `the border followed the pointer: from ${border.x} to ${moved.x}`);
     const [headAgain, rowAgain] = await shared();
     assert.equal(headAgain, rowAgain);
     await page.reload();

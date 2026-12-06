@@ -2,6 +2,14 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Fixed
+
+- Dragging a column border in a list moves the border with the pointer, as in a spreadsheet: the column
+  left of it grows and the one right of it gives the room. Before, the border stayed and the columns
+  to its left moved.
+
 ## v0.6.0 (06.12.2026)
 
 ### Changed
