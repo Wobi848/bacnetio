@@ -5,6 +5,12 @@
 @media (max-width: 999px) {
   .side { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 8px; padding: 8px 12px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
   .side .brand-name { display: none; }
+  /* tinted like the light theme's sidebar from 1000 px; the dark theme keeps the content's surface */
+  :root:not([data-theme="dark"]) .side {
+    --bg: var(--surface); --sunken: var(--side-hover); --line: var(--side-line); --line-strong: var(--side-line-strong);
+    --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    background: var(--side);
+  }
   /* the site's name and how far the search is on two lines, so the name is not cut short beside the icons */
   .side .head-toggle { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-content: center; justify-items: start; min-width: 0; height: auto; min-height: 36px; padding: 2px 10px; line-height: 1.25; text-align: left; }
   .side .head-toggle .cut { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }

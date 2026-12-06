@@ -95,6 +95,10 @@ light theme is light as a whole and the pane still separates from the content at
 site card, fields, buttons and menus in it stay on the content's surface. In the dark theme it stays
 dark.
 
+Decided on 6 December 2026: on the phone (below 1000 px) the head of the navigation and the opened
+navigation are tinted the same way in the light theme, with the same border; in the dark theme they
+stay on the content's surface.
+
 *Settings* offers the backgrounds of the theme shown only (with *Automatic* the system's, changing
 with it); each theme keeps its own choice.
 

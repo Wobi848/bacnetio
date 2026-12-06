@@ -48,32 +48,36 @@ const readLook = (page, theme, background, accent) =>
     check("--line-strong", 3, { ground, field: grounds.field });
     const content = luminance(getComputedStyle(document.body).backgroundColor);
     probe.remove();
-    return { ground, content, border: parseFloat(getComputedStyle(side).borderRightWidth), faint };
+    return { ground, content, border: parseFloat(getComputedStyle(side).borderRightWidth), borderBottom: parseFloat(getComputedStyle(side).borderBottomWidth), faint };
   }, { theme, background, accent });
 
-function assertLook(theme, look, name) {
+function assertLook(theme, look, name, phone = false) {
   if (theme === "light") assert.ok(look.ground > 0.6 && look.ground < look.content, `${name}: light, darker than the content`);
   else assert.ok(look.ground < 0.05 && look.ground <= look.content + 0.01, `${name}: dark`);
-  assert.ok(look.border >= 1, `${name}: a border`);
+  assert.ok((phone ? look.borderBottom : look.border) >= 1, `${name}: a border`);
 }
 
 export default {
   name: "Sidebar: light in the light theme, dark in the dark theme",
   async run({ page, base }) {
-    await page.setViewportSize({ width: 1366, height: 800 });
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
-    for (const [theme, backgrounds] of Object.entries(BACKGROUNDS)) {
-      for (const background of backgrounds) {
-        for (const accent of ACCENTS) {
-          const name = `${theme}, ${background}, ${accent}`;
-          const look = await readLook(page, theme, background, accent);
-          assertLook(theme, look, name);
-          assert.deepEqual(look.faint, [], name);
+    // the pane on the desktop, its head and opened navigation on the phone
+    for (const [viewport, phone] of [[{ width: 1366, height: 800 }, false], [{ width: 390, height: 844 }, true]]) {
+      await page.setViewportSize(viewport);
+      for (const [theme, backgrounds] of Object.entries(BACKGROUNDS)) {
+        for (const background of backgrounds) {
+          for (const accent of ACCENTS) {
+            const name = `${viewport.width} px, ${theme}, ${background}, ${accent}`;
+            const look = await readLook(page, theme, background, accent);
+            assertLook(theme, look, name, phone);
+            assert.deepEqual(look.faint, [], name);
+          }
         }
       }
     }
+    await page.setViewportSize({ width: 1366, height: 800 });
     // Automatic follows the system, also while the page is open
     await page.evaluate(() => localStorage.setItem("bacnetio.theme", "auto"));
     for (const theme of ["dark", "light"]) {

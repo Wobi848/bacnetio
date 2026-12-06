@@ -11,6 +11,7 @@ All notable changes for users of bacnetio.
 - The product is called BACnetIO wherever a person reads its name: page title, brand, texts and help in all five languages, the Android app label and the documentation. The command `bacnetio`, file names, settings and the API stay as they are.
 - In the light theme the navigation pane is light too, a shade darker than the content, in every
   background; in the dark theme it stays dark.
+- On the phone the head of the navigation and the opened navigation are tinted like the sidebar in the light theme; the dark theme stays as it is.
 - Search settings are shorter. The fields most searches leave empty sit in two groups, *Narrow the
   search* (networks, IP or router, device IDs) and *Slow devices* (object lists, timeout, retries),
   closed while nothing in them is set and open, with what is set in their title, when something is.
