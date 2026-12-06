@@ -6,6 +6,7 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- In the navigation pane a click on a device's name expands and collapses it, not only the arrow: a device not yet open opens and expands, the open one folds and unfolds and stays open.
 - French, Italian and Spanish can be chosen in *Settings → Language*; with the system set to one of them the interface starts in it. A check by someone from the trade is still welcome.
 - The product is called BACnetIO wherever a person reads its name: page title, brand, texts and help in all five languages, the Android app label and the documentation. The command `bacnetio`, file names, settings and the API stay as they are.
 - In the light theme the navigation pane is light too, a shade darker than the content, in every

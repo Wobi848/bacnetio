@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
-const { treeHtml } = await import("../../web/tree.js");
+const { deviceExpanded, treeHtml } = await import("../../web/tree.js");
 const { setLanguage } = await import("../../web/i18n.js");
 
 const device = { instance: 18, name: "Room 18", address: "10.0.0.5", network: null, objects: { read: 2, total: 2, done: true, error: null, types: { 2: 2 } } };
@@ -31,4 +31,12 @@ test("the toggle closes the open device too, also while its points are read", ()
   assert.equal(expanded(html), false);
   assert.equal(showsParts(html), false);
   assert.equal(expanded(tree({ open: true, treeOpen: { 18: true } })), true);
+});
+
+test("a device is expanded when the open one is not closed, or any one is expanded", () => {
+  const open = { device, treeOpen: {} };
+  assert.equal(deviceExpanded(open, 18), true);
+  assert.equal(deviceExpanded({ ...open, treeOpen: { 18: false } }, 18), false);
+  assert.equal(deviceExpanded({ device: null, treeOpen: {} }, 18), false);
+  assert.equal(deviceExpanded({ device: null, treeOpen: { 18: true } }, 18), true);
 });

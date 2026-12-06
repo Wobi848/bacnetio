@@ -54,7 +54,8 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
 The layout follows mbusio's:
 
 - **Navigation pane** (left): the site, the search settings, a search across the site, the devices
-  as a tree (routers and their networks, the plant parts of a device), then *Site problems*,
+  as a tree (routers and their networks, the plant parts of a device; a click on a device's name
+  or its arrow expands and collapses it, the name also opens it), then *Site problems*,
   *Watch list*, *Recording*, *Held by you*, and *Settings* and *Help* last.
 - **Title bar**: one line with the title, its facts and the next step (*Read again*, *More …*).
 - **Table**: the device list or a device's points, with the details beside it once a row is

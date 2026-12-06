@@ -7,6 +7,7 @@ import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingle
 import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
+import { deviceExpanded } from "./tree.js";
 import { toggleLiveList } from "./live-list.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
@@ -77,12 +78,15 @@ export const actions = {
   go: (element) => enter(element.dataset.area),
   "tree-site": () => showSite(),
   "tree-device": (element) => {
+    const instance = Number(element.dataset.device);
+    // the row of the open device also toggles it, before its points load so they do not delay it
+    if (state.device?.instance === instance) state.treeOpen[instance] = !deviceExpanded(state, instance);
     leaveArea();
     state.node = null;
     state.selectedPoint = null;
     state.object = null;
     state.selected = [];
-    showDevice(Number(element.dataset.device));
+    showDevice(instance);
     // after the start of opening, which clears it for another device; below 1200 px the data cover
     // the list and open by More → Device data, so a click in the navigation only opens the device
     if (matchMedia("(min-width: 1200px)").matches) state.deviceData = true;
