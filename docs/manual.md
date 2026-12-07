@@ -418,6 +418,11 @@ Simulated devices to try BACnetIO without a plant:
 - The IP simulators have to run on another machine or network namespace than BACnetIO: two
   programs on one host cannot both use port 47808 properly. The browser tests run them on loopback
   addresses with port 47809.
+- The simulators' values move from the clock, the same on every run: temperatures follow a slow day
+  curve with a little fixed noise, `simulated_controller` also lets its valves follow the room
+  temperature with a lag, switches a boiler pump on a schedule and counts a progress value up, so
+  charts and recordings are not flat. The heating valve and supply fan of `simulated_plant` stay as
+  they are, because tests write them.
 - `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
   RS-485 adapter.
 - `simulated_sc` writes the certificate files BACnetIO needs into the folder: `ca.pem`,

@@ -12,6 +12,8 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- For developers: the simulators `simulated_controller` and `simulated_plant` move their values from the clock, deterministically: temperatures follow a day curve with fixed noise, zone valves follow with a lag, boiler pumps switch on a schedule, a counter rises; recordings and charts of the examples are no longer flat.
+
 - Dragging a column border in a list moves the border with the pointer, as in a spreadsheet: the column
   left of it grows and the one right of it gives the room. Before, the border stayed and the columns
   to its left moved.

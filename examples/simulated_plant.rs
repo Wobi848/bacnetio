@@ -30,7 +30,14 @@ use bacnet_types::enums::{
 };
 use bacnet_types::primitives::{BACnetTimeStamp, Date, ObjectIdentifier, PropertyValue, Time};
 
+// the plant needs only the noise of the shared motion functions
+#[allow(dead_code)]
+#[path = "motion/mod.rs"]
+mod motion;
+
 const PORT: u16 = 47808;
+/// How much the fixed noise adds to each temperature, in degrees.
+const NOISE: f32 = 0.1;
 /// How often the temperatures move, so live values, COV and the recording have something to show.
 const MOVE_EVERY: Duration = Duration::from_secs(5);
 
@@ -331,19 +338,26 @@ fn parameters() -> FileObject {
 }
 
 /// The temperatures at `minutes` after the start, by Analog Input instance: the supply air swings
-/// within three minutes, the outdoor air within ten, each room a little and out of step.
+/// within three minutes, the outdoor air within ten, each room a little and out of step, all with
+/// a little fixed noise.
 fn moving_temperatures(minutes: f32) -> Vec<(u32, f32)> {
-    let swing = |middle: f32, height: f32, period: f32, shift: f32| {
-        let value = middle + height * (TAU * (minutes / period + shift)).sin();
+    let step = (minutes * 12.0) as u32;
+    let swing = |middle: f32, height: f32, period: f32, shift: f32, seed: u32| {
+        let value = middle
+            + height * (TAU * (minutes / period + shift)).sin()
+            + NOISE * motion::noise(seed, step);
         (value * 10.0).round() / 10.0
     };
     let mut values = vec![
-        (1, swing(21.4, 1.5, 3.0, 0.0)),
-        (2, swing(8.2, 0.5, 10.0, 0.0)),
+        (1, swing(21.4, 1.5, 3.0, 0.0, 1)),
+        (2, swing(8.2, 0.5, 10.0, 0.0, 2)),
     ];
     values.extend((1..=10).map(|room| {
         let middle = 20.5 + room as f32 / 10.0;
-        (10 + room, swing(middle, 0.3, 5.0, room as f32 / 10.0))
+        (
+            10 + room,
+            swing(middle, 0.3, 5.0, room as f32 / 10.0, 10 + room),
+        )
     }));
     values
 }
