@@ -236,10 +236,26 @@ export async function releaseHere(priority, anyway = false, proposal = undefined
 }
 
 /** A value bacnetio did not write: released only after a clear question. */
-export function releaseOther(priority) {
+export function releaseOther(priority, proposal = undefined) {
   const winner = state.object.priority_array.find((slot) => slot.priority === priority);
-  state.confirm = { kind: "releaseOther", priority, winner };
+  state.confirm = { kind: "releaseOther", priority, winner, proposal };
   render();
+}
+
+/** The release the AI proposed, `{ id, priority }`: a value bacnetio did not write asks first, as by hand. */
+export async function releaseProposed(proposal) {
+  const { type, instance } = state.object;
+  // the question goes by what the slot holds now, not by the last read of the object
+  try {
+    state.object = await api.object(state.device.instance, type, instance);
+  } catch (error) {
+    state.error = error.message;
+    render();
+    return;
+  }
+  const slot = (state.object.priority_array ?? []).find((candidate) => candidate.priority === proposal.priority);
+  if (slot && slot.value !== null && !slot.mine) return releaseOther(proposal.priority, proposal.id);
+  return releaseHere(proposal.priority, false, proposal.id);
 }
 
 export async function releaseHeld(entries) {

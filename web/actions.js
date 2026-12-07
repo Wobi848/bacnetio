@@ -11,7 +11,7 @@ import { deviceExpanded } from "./tree.js";
 import { toggleLiveList } from "./live-list.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
-import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
+import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
 import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
@@ -162,7 +162,7 @@ export const actions = {
   "ai-proposal-write": () => {
     const proposal = shownProposal(state);
     if (!proposal) return;
-    if (proposal.kind === "release") releaseHere(proposal.priority, false, proposal.id);
+    if (proposal.kind === "release") releaseProposed(proposal);
     else writeProposed(proposal);
   },
   "copy-text": (element) => copyText(element.dataset.text, t("ai.copied")),

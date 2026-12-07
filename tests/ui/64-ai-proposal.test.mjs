@@ -2,8 +2,9 @@ import { assert, open, searchByApi } from "./helpers.mjs";
 
 // The AI proposes a write or a release, the person confirms it in the page
 // (docs/concept-ai-write.md): the switch in Settings → AI access, the chip in the status bar, the
-// write dialog filled from the proposal behind the unlock, Write and Decline, the log entry. A
-// confirmation from outside the page (an AI program sends no Origin) is refused.
+// write dialog filled from the proposal behind the unlock, Write and Decline, the log entry, the
+// question before releasing another system's value. A confirmation from outside the page (an AI
+// program sends no Origin) is refused.
 
 const VALVE = "devices/1001/objects/1/1";
 const chip = "#status .chip.warn[data-act=ai-proposal-open]";
@@ -24,7 +25,7 @@ const slot8 = async (api) => (await api(VALVE)).priority_array[7].value;
 
 export default {
   name: "AI proposal: switch, chip, write dialog behind the unlock, write and decline",
-  async run({ page, base, api }) {
+  async run({ page, base, api, another }) {
     await searchByApi(api);
     await open(page, base, { area: "settings" });
     await page.click("[data-act=ai-switch]");
@@ -93,6 +94,23 @@ export default {
     const did = await page.textContent("#settings-ai .ai-calls");
     assert.match(did, /propose_write.*proposed by the AI, confirmed by you/);
     assert.match(did, /propose_release.*declined by you/);
+
+    // the release of a value another system wrote asks first, as a release by hand does
+    const other = await another();
+    await searchByApi(other.api);
+    await other.api(`${VALVE}/write`, "POST", { value: "60", priority: 3 });
+    const foreign = await tool(base, "propose_release", { device: 1001, type: 1, instance: 1, priority: 3, reason: "An old override." });
+    await page.waitForSelector(chip, { timeout: 10000 });
+    await page.click(chip);
+    await page.waitForSelector(".ai-proposal [data-act=ai-proposal-write]");
+    await page.click(".ai-proposal [data-act=ai-proposal-write]");
+    await page.waitForSelector(".detail .ask:not(.ai-proposal)");
+    assert.match(await page.textContent(".detail .ask:not(.ai-proposal)"), /Priority 3 holds .* written by another system/);
+    assert.match((await api(VALVE)).priority_array[2].value, /^60/, "not released before the answer");
+    await page.click("button[data-act=confirm-yes]");
+    await page.waitForFunction((selector) => !document.querySelector(selector), chip);
+    assert.equal((await api(VALVE)).priority_array[2].value, null);
+    assert.equal((await tool(base, "proposal_state", { id: foreign.id })).state, "written");
 
     // the simulators are shared by every test: the value goes back
     await api(`${VALVE}/release`, "POST", { priority: 8 });
