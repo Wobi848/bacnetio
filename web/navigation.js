@@ -92,8 +92,11 @@ export function closeTopmost(beforeDetails = () => false) {
   else if (state.confirm) state.confirm = null;
   else if (state.asking) state.asking = false;
   else if (beforeDetails()) return true;
-  // a field the user is typing in keeps Esc for itself
-  else if (state.activity.open && !document.activeElement?.matches?.("input, select, textarea")) closeActivity();
+  // a field of the open drawer keeps Esc for itself, and nothing under the drawer closes instead
+  else if (state.activity.open) {
+    if (document.activeElement?.matches?.("input, select, textarea")) return false;
+    closeActivity();
+  }
   else if (state.detailOpen) { state.detailOpen = false; state.deviceData = false; }
   else if (state.groupingEdit !== null) state.groupingEdit = null;
   else if (state.compare) state.compare = null;

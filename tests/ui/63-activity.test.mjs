@@ -75,6 +75,13 @@ export default {
     await openDevice(page, "DDC4000_#21");
     await page.keyboard.press("t");
     assert.equal(await page.inputValue("#activity-device"), "21", "preset to the open device");
+    // Esc in a field of the drawer closes nothing under it either, such as the device's data
+    await page.waitForSelector(".detail");
+    await page.focus("#activity-device");
+    await page.keyboard.press("Escape");
+    assert.equal(await shown(page), true, "the drawer stays");
+    assert.ok(await page.$(".detail"), "the device's data under the drawer stay open");
+    await page.evaluate(() => document.activeElement.blur());
     await page.waitForSelector("#activity .act-line:has-text('ReadPropertyMultiple')");
     const first = await lines(page).first().textContent();
     assert.match(first, /\d\d:\d\d:\d\d\.\d{3}/);
@@ -98,10 +105,11 @@ export default {
     await page.click("#activity [data-act=activity-problems]");
 
     // pause freezes the lines while the counts go on, resume brings the new ones
-    const before = await lines(page).count();
-    const okBefore = await page.textContent("#activity-now");
     await page.click("#activity [data-act=activity-pause]");
     assert.match(await page.textContent("#activity .act-paused"), /Paused/);
+    // counted once paused: a request answered just before the click may still have come in
+    const before = await lines(page).count();
+    const okBefore = await page.textContent("#activity-now");
     await api("devices/1001/read", "POST");
     await page.waitForFunction((text) => document.getElementById("activity-now").textContent !== text, okBefore, { timeout: 15000 });
     assert.equal(await lines(page).count(), before, "the list stands still");
