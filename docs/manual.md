@@ -328,11 +328,15 @@ bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the addres
 An AI that finds an overridden output can propose the write or the release for you, instead of you
 typing it by hand from what it said. The AI never writes: nothing reaches the plant until you
 confirm it in BACnetIO's own page, in the same write dialog and behind the same unlock as a write by
-hand. A prompt, a plugin or another program cannot confirm it.
+hand. The AI program cannot confirm it over its MCP connection, and another web page cannot
+confirm it either. A program that has a shell on this computer can use BACnetIO's local API as you
+do and write without any proposal, so do not give an AI program a shell on the computer that runs
+BACnetIO for a plant.
 
 - **Switch:** *Settings → AI access → The AI may propose writes*, with the button *Let the AI
   propose writes* (*Switch off proposals* while it is on). Off by default, kept over restarts, and it
-  acts only while AI access is on. While it is off the AI has no tool to propose with.
+  acts only while AI access is on. It is switched on only in BACnetIO's page. While it is off the AI
+  has no tool to propose with.
 - **What it may propose:** the present value of one commandable point at a priority 1 to 16, with
   its reason in words, or the release of one priority. BACnetIO checks it as a write from the page
   (the object exists and has a priority array, the value fits its type, the priority is 1 to 16) and
@@ -343,7 +347,7 @@ hand. A prompt, a plugin or another program cannot confirm it.
   holds now, the new value (or *free* for a release), the priority, and the AI's reason quoted under
   *The AI's reason, in its own words*. After *Allow changes for this session* the buttons are
   *Write* (or *Release*) and *Decline*. A higher priority that holds another value asks first, as
-  for a write by hand.
+  for a write by hand, and so does the release of a value another system wrote.
 - **Afterwards:** the value is held by you like any other, shows in the leaving check, and the log
   entry says *proposed by the AI, confirmed by you*; *What the AI did* lists the decision too. The AI
   can ask whether its proposal was written, declined or has lapsed.

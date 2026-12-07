@@ -764,8 +764,10 @@ denied`. Every attempt, refused or not, lands in the log.
 Both take `"proposal": 7`, the id of a write or release the AI proposed (see
 [The AI proposes a write](#the-ai-proposes-a-write)), when the person confirms it in the page. The
 request must then be exactly what the proposal says (`400` otherwise, nothing written) and carry
-this BACnetIO's `Origin`, as the browser sends it with every `POST` and an AI program does not
-(`403` without). `404` for an unknown proposal, `409` for one that no longer waits (decided,
+this BACnetIO's `Origin`, as the browser sends it with every `POST` and `/mcp` does not pass on
+(`403` without). This keeps the MCP channel and other web pages from confirming; it does not keep
+out a program with a shell on this computer, which can set any header and write without a
+proposal, as a person can through this API. `404` for an unknown proposal, `409` for one that no longer waits (decided,
 lapsed, or the AI may no longer propose). The log entry gets `proposed_by_ai: true`.
 
 ## Held values and log
@@ -995,7 +997,8 @@ the write of one present value or the release of one priority; only the person c
 the page's write dialog behind the session unlock, through the write and release routes above.
 
 - `POST /api/ai-access/proposals` `{ "on": true }`: the switch, off by default, kept in
-  `ai-access.json` with AI access; answers as `GET /api/ai-access`. It acts only while AI access is
+  `ai-access.json` with AI access; answers as `GET /api/ai-access`. On only with this BACnetIO's
+  `Origin` (`403` without), as a confirmation; off from anywhere. It acts only while AI access is
   on. Off, the proposal tools are missing from `tools/list` and refused (*The AI may not propose
   writes; …*), and the waiting proposals lapse.
 - `proposals` in `GET /api/ai-access`: the proposals that wait, oldest first, `{ id, time, device,
@@ -1010,8 +1013,9 @@ be read or has no priority array (not commandable); another property than the pr
 value of the wrong type for the object; a priority outside 1 to 16; a write without a reason. Any
 argument the tool does not name is refused, so a proposal is always one value of one point: no many
 points, restart, clock or acknowledgement. A proposal not decided within 10 minutes lapses;
-proposals live in memory only and are lost at a restart. Nothing under `/mcp` confirms or declines
-a proposal.
+proposals live in memory only and are lost at a restart. Ids count on from the start time, so an
+id of an earlier run is unknown (`there is no proposal …`), never another proposal. Nothing under
+`/mcp` confirms or declines a proposal.
 
 ## Excel files
 

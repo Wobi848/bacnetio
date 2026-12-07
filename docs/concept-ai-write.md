@@ -1,6 +1,6 @@
 # Concept: the AI proposes a write, the person confirms it in BACnetIO
 
-Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of the open questions (branch `concept-traffic-drawer`); **built** (server, page, docs; `tests/mcp_write.rs`, `ui/64-ai-proposal`). Besides the concept, a confirmation must carry the page's `Origin`, so a program on this computer that sends none (an AI program) cannot confirm by calling the write route itself.
+Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of the open questions (branch `concept-traffic-drawer`); **built** (server, page, docs; `tests/mcp_write.rs`, `ui/64-ai-proposal`). Besides the concept: a confirmation and switching proposals on must carry the page's `Origin`, which keeps out the MCP channel and other web pages; a proposed release of a value bacnetio does not hold asks first, as by hand; proposal ids count on from the start time, so an id of an earlier run never names a proposal of this one. This does not keep out a program with a shell on this computer: it can send any header, and write through the local API as a person does by hand, without a proposal. So an AI program on the computer that runs BACnetIO for a plant gets no shell.
 
 ## 1. Why
 
@@ -13,8 +13,9 @@ what the AI said.
 
 **The AI never writes by itself.** It can only *propose* a write. Nothing goes to the plant until a
 person confirms that write in BACnetIO's own page, in the same dialog as a write by hand, behind the
-same unlock. A prompt, a plugin or another program cannot confirm a write. Only a click in
-BACnetIO's page does.
+same unlock. A prompt or the AI over its MCP connection cannot confirm a write, nor can another web
+page. Only a click in BACnetIO's page does. (A program with a shell on this computer can use the
+local API as a person does; that is outside what this rule can hold, see the status line.)
 
 ## 3. Proposal
 
