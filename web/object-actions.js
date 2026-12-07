@@ -245,14 +245,19 @@ export function releaseOther(priority, proposal = undefined) {
 /** The release the AI proposed, `{ id, priority }`: a value bacnetio did not write asks first, as by hand. */
 export async function releaseProposed(proposal) {
   const { type, instance } = state.object;
+  const device = state.device.instance;
   // the question goes by what the slot holds now, not by the last read of the object
+  let fresh;
   try {
-    state.object = await api.object(state.device.instance, type, instance);
+    fresh = await api.object(device, type, instance);
   } catch (error) {
     state.error = error.message;
     render();
     return;
   }
+  // the person may have opened another point meanwhile; the proposal stays waiting
+  if (state.device?.instance !== device || state.object?.type !== type || state.object?.instance !== instance) return;
+  state.object = fresh;
   const slot = (state.object.priority_array ?? []).find((candidate) => candidate.priority === proposal.priority);
   if (slot && slot.value !== null && !slot.mine) return releaseOther(proposal.priority, proposal.id);
   return releaseHere(proposal.priority, false, proposal.id);
