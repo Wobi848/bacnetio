@@ -350,7 +350,8 @@ BACnetIO for a plant.
   for a write by hand, and so does the release of a value another system wrote.
 - **Afterwards:** the value is held by you like any other, shows in the leaving check, and the log
   entry says *proposed by the AI, confirmed by you*; *What the AI did* lists the decision too. The AI
-  can ask whether its proposal was written, declined or has lapsed.
+  can ask whether its proposal still waits, was written, declined, has lapsed, or failed (then with
+  the device's refusal).
 - **Limits:** at most 5 proposals wait at a time; one not decided within 10 minutes lapses;
   switching off either switch lets the waiting ones lapse; a restart loses them.
 

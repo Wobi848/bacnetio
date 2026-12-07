@@ -767,8 +767,8 @@ request must then be exactly what the proposal says (`400` otherwise, nothing wr
 this BACnetIO's `Origin`, as the browser sends it with every `POST` and `/mcp` does not pass on
 (`403` without). This keeps the MCP channel and other web pages from confirming; it does not keep
 out a program with a shell on this computer, which can set any header and write without a
-proposal, as a person can through this API. `404` for an unknown proposal, `409` for one that no longer waits (decided,
-lapsed, or the AI may no longer propose). The log entry gets `proposed_by_ai: true`.
+proposal, as a person can through this API. `404` for an unknown proposal, `409` for one that no
+longer waits (decided, lapsed, or the AI may no longer propose). The log entry gets `proposed_by_ai: true`.
 
 ## Held values and log
 
@@ -944,8 +944,8 @@ one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods
 
 - `initialize`: `{ "protocolVersion", "capabilities": { "tools": {} }, "serverInfo": { "name":
   "bacnetio", "version" }, "instructions" }`, `instructions` a sentence for the AI that no tool
-  writes and a proposal is only carried out by the person. `protocolVersion` is the one the client asks for when BACnetIO speaks it
-  (`2025-06-18`, `2025-03-26`, `2024-11-05`), else `2025-06-18`.
+  writes and a proposal is only carried out by the person. `protocolVersion` is the one the client
+  asks for when BACnetIO speaks it (`2025-06-18`, `2025-03-26`, `2024-11-05`), else `2025-06-18`.
 - `notifications/initialized` and every other notification: `202` without a body.
 - `ping`: `{}`.
 - `tools/list`: the tools below, each with `name`, `description`, `inputSchema` (JSON Schema) and
@@ -1013,8 +1013,9 @@ be read or has no priority array (not commandable); another property than the pr
 value of the wrong type for the object; a priority outside 1 to 16; a write without a reason. Any
 argument the tool does not name is refused, so a proposal is always one value of one point: no many
 points, restart, clock or acknowledgement. A proposal not decided within 10 minutes lapses;
-proposals live in memory only and are lost at a restart. Ids count on from the start time, so an
-id of an earlier run is unknown (`there is no proposal …`), never another proposal. Nothing under
+proposals live in memory only and are lost at a restart. Ids count on from the start time in
+microseconds, so an id of an earlier run is unknown (`there is no proposal …`), never another
+proposal, as long as the computer's clock is not set back between the two runs. Nothing under
 `/mcp` confirms or declines a proposal.
 
 ## Excel files

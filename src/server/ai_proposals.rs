@@ -125,8 +125,9 @@ pub struct Proposals {
 
 impl Default for Proposals {
     /// Ids count on from the microseconds of the start, so an id of an earlier run, which
-    /// `proposal_state` may still be asked about, never names a proposal of this one. Below 2^53
-    /// until the year 2255, so the page reads them exactly.
+    /// `proposal_state` may still be asked about, never names a proposal of this one, unless the
+    /// clock was set back between the runs: the last id is not kept, as proposals are not. Below
+    /// 2^53 until the year 2255, so the page reads them exactly.
     fn default() -> Self {
         let start = SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)

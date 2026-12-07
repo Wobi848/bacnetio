@@ -25,8 +25,10 @@ local API as a person does; that is outside what this rule can hold, see the sta
    - `propose_write` takes a device, object, property, value and priority, with a reason in words.
    - `propose_release` takes a device, object and priority.
 
-   The server checks each proposal like a write from the page: the object exists, the property is
-   writable, the value fits the type and the priority is 1 to 16. It answers *proposed, waiting for
+   The property is the present value of a commandable object (one with a priority array); other
+   properties stay for the person to change in BACnetIO. The server checks each proposal like a
+   write from the page: the object exists and has a priority array, the value fits the type and the
+   priority is 1 to 16. It answers *proposed, waiting for
    the person* with an id. It never answers *written*.
 3. **In the page:**
    - The status bar shows a chip *AI proposes 1 write*, in the colour of a warning.
@@ -37,7 +39,8 @@ local API as a person does; that is outside what this rule can hold, see the sta
 4. **After the decision:**
    - Written values go into the write log and *Held by you* like any other. The entry says
      *proposed by the AI, confirmed by you*, with the time.
-   - The AI can ask `proposal_state` and learns *written*, *declined* or *waiting*.
+   - The AI can ask `proposal_state` and learns *waiting*, *written*, *declined*, *lapsed* or
+     *failed* (with the device's refusal as `error`).
 5. **Limits:**
    - At most 5 proposals wait at a time; more are refused.
    - A proposal not decided within 10 minutes lapses.
@@ -59,7 +62,8 @@ local API as a person does; that is outside what this rule can hold, see the sta
 - **Refused at the server:**
   - a proposal while the switch is off;
   - more than 5 waiting;
-  - an object or property that does not exist or is not writable;
+  - an object that does not exist or has no priority array, or another property than the present
+    value;
   - a value of the wrong type;
   - a priority outside 1 to 16;
   - a confirmation that does not come from the page. The confirmation route keeps the page's
@@ -76,7 +80,9 @@ local API as a person does; that is outside what this rule can hold, see the sta
 
 ## 6. Compatibility
 
-- Nothing stored changes. The new switch defaults to off, so an AI set up today still only reads.
+- Stored files only gain fields: `ai-access.json` keeps the new switch as `may_propose`, and a
+  write log entry of a confirmed proposal gets `proposed_by_ai`. Files without them load as before;
+  the switch defaults to off, so an AI set up today still only reads.
 - `docs/api.md` gets the tools and routes.
 - `CHANGELOG.md`: "The AI can propose a write or a release; it only happens when you confirm it in
   BACnetIO. Off until switched on under AI access."
