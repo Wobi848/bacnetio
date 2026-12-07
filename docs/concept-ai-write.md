@@ -1,6 +1,6 @@
 # Concept: the AI proposes a write, the person confirms it in BACnetIO
 
-Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of the open questions (branch `concept-traffic-drawer`)
+Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of the open questions (branch `concept-traffic-drawer`); **built** (server, page, docs; `tests/mcp_write.rs`, `ui/64-ai-proposal`). Besides the concept, a confirmation must carry the page's `Origin`, so a program on this computer that sends none (an AI program) cannot confirm by calling the write route itself.
 
 ## 1. Why
 

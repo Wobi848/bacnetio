@@ -305,7 +305,8 @@ The port is 8081 unless another program has it; *Connect an AI program* shows th
 search of the AI goes on the connection BACnetIO has, with the adapter, port and BBMD you last
 searched with; the AI cannot choose them, and on an MS/TP trunk or a BACnet/SC network it cannot
 search at all (it can read). It can never write to the plant: no tool writes, releases,
-acknowledges, restarts, sets a clock or changes communication.
+acknowledges, restarts, sets a clock or changes communication. Where you allow it, it can propose a
+write that only you carry out (see below).
 
 AI access is **off** by default. While it is off, BACnetIO answers every request of the AI with
 *AI access is off; switch it on in BACnetIO under Settings → AI access.* There, the row
@@ -321,6 +322,33 @@ newest first.
 To connect an AI program, *Connect an AI program* shows the command for Claude Code (`claude mcp add bacnetio --
 bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the address
 `http://127.0.0.1:<port>/mcp`, each with a *Copy* button.
+
+### The AI proposes a write
+
+An AI that finds an overridden output can propose the write or the release for you, instead of you
+typing it by hand from what it said. The AI never writes: nothing reaches the plant until you
+confirm it in BACnetIO's own page, in the same write dialog and behind the same unlock as a write by
+hand. A prompt, a plugin or another program cannot confirm it.
+
+- **Switch:** *Settings → AI access → The AI may propose writes*, with the button *Let the AI
+  propose writes* (*Switch off proposals* while it is on). Off by default, kept over restarts, and it
+  acts only while AI access is on. While it is off the AI has no tool to propose with.
+- **What it may propose:** the present value of one commandable point at a priority 1 to 16, with
+  its reason in words, or the release of one priority. BACnetIO checks it as a write from the page
+  (the object exists and has a priority array, the value fits its type, the priority is 1 to 16) and
+  tells the AI *proposed, waiting for the person*. No writes to many points, restarts, clock or
+  acknowledgement.
+- **In the page:** the status bar shows *AI proposes 1 write* in the warning colour. A click opens
+  the point's details with the proposal in the write dialog: the current value, what the priority
+  holds now, the new value (or *free* for a release), the priority, and the AI's reason quoted under
+  *The AI's reason, in its own words*. After *Allow changes for this session* the buttons are
+  *Write* (or *Release*) and *Decline*. A higher priority that holds another value asks first, as
+  for a write by hand.
+- **Afterwards:** the value is held by you like any other, shows in the leaving check, and the log
+  entry says *proposed by the AI, confirmed by you*; *What the AI did* lists the decision too. The AI
+  can ask whether its proposal was written, declined or has lapsed.
+- **Limits:** at most 5 proposals wait at a time; one not decided within 10 minutes lapses;
+  switching off either switch lets the waiting ones lapse; a restart loses them.
 
 ### `bacnetio mcp`
 

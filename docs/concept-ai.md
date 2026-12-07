@@ -88,7 +88,9 @@ AHU-02", "explain this request log".
 
 None. No tool writes, releases, acknowledges, restarts or sets a clock. The MCP endpoint has no
 route to those functions, so a prompt cannot reach them. Writing stays in the interface, behind the
-unlock, with its confirmation and log. Writing by an AI would be a concept of its own.
+unlock, with its confirmation and log. Since 6 December 2026 the AI may *propose* a write or a
+release that only the person carries out in the page:
+[concept-ai-write.md](concept-ai-write.md).
 
 ## Traffic on the plant
 
