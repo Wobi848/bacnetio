@@ -363,9 +363,7 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
         }
         Tool::ProposeWrite => ai_proposals::propose_write(shared, arguments).await,
         Tool::ProposeRelease => ai_proposals::propose_release(shared, arguments).await,
-        Tool::ProposalState => {
-            ai_proposals::proposal_state(shared, number(arguments, "id", u32::MAX)?.into())
-        }
+        Tool::ProposalState => ai_proposals::proposal_state(shared, arguments),
     }
 }
 

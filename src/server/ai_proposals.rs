@@ -118,10 +118,24 @@ pub struct Confirmed<'a> {
     pub value: Option<&'a PropertyValue>,
 }
 
-#[derive(Default)]
 pub struct Proposals {
     list: Mutex<VecDeque<Proposal>>,
     next_id: AtomicU64,
+}
+
+impl Default for Proposals {
+    /// Ids count on from the microseconds of the start, so an id of an earlier run, which
+    /// `proposal_state` may still be asked about, never names a proposal of this one. Below 2^53
+    /// until the year 2255, so the page reads them exactly.
+    fn default() -> Self {
+        let start = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map_or(0, |since| since.as_micros());
+        Proposals {
+            list: Mutex::default(),
+            next_id: AtomicU64::new(u64::try_from(start).unwrap_or(0)),
+        }
+    }
 }
 
 impl Proposals {
@@ -295,11 +309,17 @@ impl Drop for Claim<'_> {
     }
 }
 
-/// Only a click in BACnetIO's own page confirms or declines: the request must carry this server's
-/// `Origin`, which browsers send with every POST and an AI program does not. The guard already
-/// refuses a foreign one (guard.rs); without a known address (tests that call the router
-/// directly) there is nothing to compare with.
-fn from_the_page(state: &Shared, headers: &HeaderMap) -> Result<(), ApiError> {
+/// Only a click in BACnetIO's own page confirms or declines a proposal, or lets the AI propose:
+/// the request must carry this server's `Origin`, which browsers send with every POST and an AI
+/// program does not. The guard already refuses a foreign one (guard.rs); without a known address
+/// (tests that call the router directly) there is nothing to compare with. This keeps out the
+/// MCP channel and other web pages; a program with a shell on this computer can send any header,
+/// and write by hand through the API anyway.
+pub(super) fn from_the_page(
+    state: &Shared,
+    headers: &HeaderMap,
+    refusal: &'static str,
+) -> Result<(), ApiError> {
     let Some(address) = state.web_address else {
         return Ok(());
     };
@@ -309,11 +329,11 @@ fn from_the_page(state: &Shared, headers: &HeaderMap) -> Result<(), ApiError> {
     if origin.is_some_and(|origin| super::guard::is_own_origin(origin, address)) {
         return Ok(());
     }
-    Err(ApiError::new(
-        StatusCode::FORBIDDEN,
-        "a proposal of the AI is confirmed or declined only in BACnetIO's page",
-    ))
+    Err(ApiError::new(StatusCode::FORBIDDEN, refusal))
 }
+
+const ONLY_THE_PAGE_DECIDES: &str =
+    "a proposal of the AI is confirmed or declined only in BACnetIO's page";
 
 /// Takes the proposal `id` for the write or release of the page's request.
 pub fn claim<'a>(
@@ -322,7 +342,7 @@ pub fn claim<'a>(
     id: u64,
     confirmed: &Confirmed,
 ) -> Result<Claim<'a>, ApiError> {
-    from_the_page(state, headers)?;
+    from_the_page(state, headers, ONLY_THE_PAGE_DECIDES)?;
     if !state.ai.may_propose() {
         return Err(ApiError::conflict(
             "the AI may no longer propose writes; its proposals have lapsed",
@@ -343,7 +363,7 @@ pub async fn decline(
     headers: HeaderMap,
     Path(id): Path<u64>,
 ) -> Result<StatusCode, ApiError> {
-    from_the_page(&state, &headers)?;
+    from_the_page(&state, &headers, ONLY_THE_PAGE_DECIDES)?;
     let (kind, device) = state.ai.proposals.decline(id)?;
     state.ai.note_decision(kind.tool(), device, "declined");
     Ok(StatusCode::NO_CONTENT)
@@ -360,7 +380,11 @@ pub async fn propose_release(state: &Shared, arguments: &Value) -> Result<Value,
 }
 
 /// The MCP tool `proposal_state`.
-pub fn proposal_state(state: &Shared, id: u64) -> Result<Value, Failure> {
+pub fn proposal_state(state: &Shared, arguments: &Value) -> Result<Value, Failure> {
+    // ids count from the start time in microseconds, beyond what `number` takes
+    let id = arguments.get("id").and_then(Value::as_u64).ok_or_else(|| {
+        Failure("id is the whole number propose_write or propose_release answered".into())
+    })?;
     state
         .ai
         .proposals

@@ -305,6 +305,21 @@ async fn proposals_are_checked_like_a_write_from_the_page() {
     assert_eq!(slot_8(&state).await, Value::Null);
 }
 
+/// After a restart an id the AI kept from the run before names no proposal of this run.
+#[tokio::test]
+async fn an_id_of_an_earlier_run_names_no_proposal() {
+    let _device = simulated_device(1101, "AHU-11", 48_957, Segmentation::BOTH, plant()).await;
+    let before = ready(48_956, 48_957).await;
+    let old_id = propose(&before, valve_write(json!(60), 8)).await;
+    drop(before);
+    let after = ready(48_958, 48_957).await;
+    let new_id = propose(&after, valve_write(json!(60), 8)).await;
+    assert_ne!(new_id, old_id);
+    let words = refused(&after, "proposal_state", json!({ "id": old_id })).await;
+    assert!(words.contains("there is no proposal"), "{words}");
+    assert_eq!(proposal_state(&after, new_id).await["state"], "waiting");
+}
+
 #[tokio::test]
 async fn a_proposal_lapses_after_ten_minutes() {
     let _device = simulated_device(1101, "AHU-11", 48_955, Segmentation::BOTH, plant()).await;
@@ -360,6 +375,26 @@ async fn a_confirmation_comes_only_from_the_page() {
     assert_eq!(status, StatusCode::FORBIDDEN);
     let (status, _) = send("/api/ai-proposals/1/decline", json!({}), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
+    // nor can a program outside the page let the AI propose; switching it off is always allowed
+    let on = json!({ "on": true });
+    let (status, words) = send("/api/ai-access/proposals", on.clone(), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "on without Origin: {words}");
+    let (status, _) = send(
+        "/api/ai-access/proposals",
+        on.clone(),
+        Some("http://evil.example"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "on from a page elsewhere");
+    let (status, _) = send("/api/ai-access/proposals", json!({ "on": false }), None).await;
+    assert_eq!(status, StatusCode::OK, "off from anywhere");
+    let (status, words) = send(
+        "/api/ai-access/proposals",
+        on,
+        Some("http://127.0.0.1:18097"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "on from the page: {words}");
     // from the page it passes the check, and is refused as the AI may not propose
     let (status, words) = send(path, confirm, Some("http://127.0.0.1:18097")).await;
     assert_eq!(status, StatusCode::CONFLICT, "{words}");

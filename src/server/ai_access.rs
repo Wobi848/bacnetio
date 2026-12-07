@@ -12,6 +12,7 @@ use std::time::SystemTime;
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 
 use super::ApiError;
@@ -177,12 +178,20 @@ pub async fn switch(
     Ok(Json(state.ai.view()))
 }
 
-/// Switches *The AI may propose writes* on or off, kept as AI access is. Off, the waiting
-/// proposals lapse.
+/// Switches *The AI may propose writes* on or off, kept as AI access is. On only from the page, as
+/// a confirmation is; off from anywhere. Off, the waiting proposals lapse.
 pub async fn switch_proposals(
     State(state): State<Shared>,
+    headers: HeaderMap,
     Json(request): Json<Switch>,
 ) -> Result<Json<AiAccessView>, ApiError> {
+    if request.on {
+        super::ai_proposals::from_the_page(
+            &state,
+            &headers,
+            "the AI is let propose writes only in BACnetIO's page",
+        )?;
+    }
     keep(&state, state.ai.is_on(), request.on)?;
     state.ai.may_propose.store(request.on, Ordering::Relaxed);
     if !request.on {
