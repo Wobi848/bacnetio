@@ -31,7 +31,7 @@ export default {
     assert.deepEqual(groups, ["Look", "Program", "Extensions", "AI access", "Tools"]);
     // the SC key row exists only in a build with BACnet/SC
     const rows = (await page.$$eval(".setting-name", (names) => names.map((name) => name.textContent))).filter((name) => name !== "BACnet/SC key");
-    assert.deepEqual(rows, ["Language", "Theme", "Accent colour", "Background", "Version", "Look for new versions", "AI access", "What the AI did", "Capture for Wireshark", "Keyboard shortcuts"]);
+    assert.deepEqual(rows, ["Language", "Theme", "Accent colour", "Background", "Version", "Look for new versions", "AI access", "The AI may propose writes", "What the AI did", "Capture for Wireshark", "Keyboard shortcuts"]);
     // the keys: the way to the help
     assert.equal(await page.locator(".setting button[data-act=help-guide][data-guide=keys]").count(), 1);
     // the long explanation is open on a first visit; folded by hand it stays folded after a reload, in its own key

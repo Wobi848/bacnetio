@@ -84,6 +84,12 @@ const ERROR_PATTERNS = [
   [/^device (\d+) did not answer Who-Is within (\d+) s; it may answer only when asked at its address$/, "noWhoIs"],
   [/^a request is still running$/, "busy"],
   [/^only pages served by this bacnetio may use it$/, "foreignPage"],
+  // a proposal of the AI, written or declined in the page (docs/concept-ai-write.md)
+  [/^the proposal (\d+) is (\w+) and no longer waits$/, "proposalGone"],
+  [/^this is not what the proposal (\d+) says; decline it and write by hand instead$/, "proposalOther"],
+  [/^the AI may no longer propose writes; its proposals have lapsed$/, "proposalsOff"],
+  [/^a proposal of the AI is confirmed or declined only in BACnetIO's page$/, "proposalPageOnly"],
+  [/^there is no proposal (\d+)$/, "noProposal"],
   [/^cannot read the active alarms \(GetEventInformation\): (.*)$/, "alarmsRefused"],
   [/^a device ID goes from 0 to (\d+)$/, "idRange"],
   [/^at most (\d+) objects at a time$/, "liveMost"],

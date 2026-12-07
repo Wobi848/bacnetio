@@ -1,6 +1,7 @@
 // The chosen data point beside the list: its value, who sets it, writing, trend logs and all
 // properties.
 
+import { shownProposal } from "./ai-access.js";
 import { figures } from "./analysis.js";
 import { chartHtml, numberText } from "./chart.js";
 import { MULTISTATE, EVENT_LOG_TYPE, FILE_TYPE, RECORDABLE, TREND_TYPES, chips, errorStrip, has, isBinary, split, stateWord, valueHtml } from "./format.js";
@@ -139,6 +140,37 @@ function writeHtml(state, object, stateTexts) {
     <div class="actions"><button type="button" data-act="write">${t("writeValue")}</button>${releaseOther}</div>`;
 }
 
+/** The new value of a proposal in words: a multi-state value by its state text. */
+function proposedValueText(object, proposal, stateTexts) {
+  const text = MULTISTATE.includes(object.type) ? `state ${proposal.value}` : proposal.value;
+  const word = stateWord(text, stateTexts);
+  return object.units && /^-?\d/.test(proposal.value) ? `${word} ${object.units}` : word;
+}
+
+/**
+ * The write dialog filled from the AI's proposal: what it would change, its reason quoted and marked
+ * as the AI's, and the same unlock and question about a higher priority as a write by hand.
+ */
+function proposalHtml(state, object, proposal, stateTexts) {
+  if (state.writeUnlocked && state.confirm?.kind === "write") return confirmHtml(state, stateTexts);
+  const slot = (object.priority_array ?? []).find((candidate) => candidate.priority === proposal.priority);
+  const release = proposal.kind === "release";
+  const rows = [
+    [t("ai.pr.current"), valueWord(object.value)],
+    [t("ai.pr.atPriority", { priority: proposal.priority }), slot?.value ? stateWord(slot.value, stateTexts) : "–"],
+    [t(release ? "ai.pr.after" : "newValue"), release ? t("ai.pr.free") : proposedValueText(object, proposal, stateTexts)],
+    [t("priority"), [proposal.priority, priorityLabel(state, proposal.priority).name].filter(Boolean).join(" · ")],
+  ];
+  const facts = rows.map(([label, text]) => `<dt>${h(label)}</dt><dd>${h(text)}</dd>`).join("");
+  const reason = proposal.reason ? `<p class="hint">${t("ai.pr.reasonBy")}</p><blockquote class="ai-reason">${h(proposal.reason)}</blockquote>` : "";
+  const decline = `<button type="button" class="quiet" data-act="ai-proposal-decline" data-id="${proposal.id}">${t("ai.pr.decline")}</button>`;
+  const decide = state.writeUnlocked
+    ? `<div class="actions"><button type="button" data-act="ai-proposal-write">${t(release ? "release" : "ai.pr.write")}</button>${decline}</div>`
+    : `<p><b>${t("unlock.title")}</b> ${t("unlock.text")}</p><div class="actions"><button type="button" data-act="unlock">${t("unlock.allow")}</button>${decline}</div>`;
+  return `<div class="ask ai-proposal"><b>${t(release ? "ai.pr.titleRelease" : "ai.pr.titleWrite")}</b>
+    <dl class="facts">${facts}</dl>${reason}${decide}</div>`;
+}
+
 /** One logged point: its chart and its lowest, highest and mean value. */
 function trendSeriesHtml(id, series) {
   const found = figures(series.samples);
@@ -267,6 +299,7 @@ export function detailHtml(state) {
   const held = state.held.some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   const live = state.liveSource === "cov" ? `<span class="chip ok" title="${h(t("chip.liveHint"))}">${t("chip.live")}</span>` : "";
   const writable = isWritable(object);
+  const proposal = shownProposal(state);
   const recorded = (state.recording?.points ?? []).some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   const watched = state.watch.some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   // one row of toggles: each shows whether it is on, the long words stay as tooltips
@@ -279,7 +312,7 @@ export function detailHtml(state) {
   const value = isLog ? "" : `<div class="big">${valueHtml(object, stateTexts)}</div>`;
   const who = writable && object.commandable ? stackHtml(state, object, stateTexts) : "";
   // the next step first, then the two switches; the form it opens stands under the row
-  const change = writable && !state.writeUnlocked && state.asking !== true ? `<button type="button" data-act="ask-write">${t("changeValue")}</button>` : "";
+  const change = writable && !proposal && !state.writeUnlocked && state.asking !== true ? `<button type="button" data-act="ask-write">${t("changeValue")}</button>` : "";
   const switches = watch || record ? `<span class="seg">${watch}${record}</span>` : "";
   const actions = change || switches ? `<div class="actions act-row">${change}${switches}</div>` : "";
   const direct = writable && !object.commandable ? `<h3>${t("direct.title")}</h3><p class="hint">${t("direct.lead")}</p>` : "";
@@ -287,7 +320,7 @@ export function detailHtml(state) {
     ${headHtml(object)}
     ${value}<div class="chips">${chips(object, held)}${live}</div>${has(object, "overridden") ? `<p class="hint">${t("overridden.why")}</p>` : ""}
     ${errorStrip(state.error)}
-    ${actions}${writable ? writeHtml(state, object, stateTexts) : ""}
+    ${actions}${proposal ? proposalHtml(state, object, proposal, stateTexts) : writable ? writeHtml(state, object, stateTexts) : ""}
     ${who}${direct}
     ${isTrend ? `<h3>${t("trend.title")}</h3>${trendHtml(state, object)}` : ""}
     ${isEventLog ? `<h3>${t("evlog.title")}</h3>${eventLogHtml(state, object)}` : ""}

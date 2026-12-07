@@ -235,8 +235,10 @@ export const state = {
   activity: newActivity(),
   /** The capture for Wireshark: `{ running, frames, overflowed }` (capture.js). */
   capture: null,
-  /** AI access: `{ on, reading, calls }` as GET /api/ai-access gives it (ai-access.js). */
+  /** AI access: `{ on, may_propose, reading, calls, proposals }` as GET /api/ai-access gives it (ai-access.js). */
   ai: null,
+  /** The id of the AI's proposal shown in the write dialog of its point (docs/concept-ai-write.md). */
+  proposal: null,
   recordInterval: 10,
   /** How the recording is looked at: "compare" or "cards"; the last minutes, or a span drawn with the pointer. */
   recView: "compare",

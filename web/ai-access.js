@@ -1,4 +1,5 @@
-// AI access (docs/concept-ai.md): its rows in the settings and its chip in the status bar.
+// AI access (docs/concept-ai.md): its rows in the settings and its chips in the status bar, with
+// the writes the AI proposes for the person to confirm (docs/concept-ai-write.md).
 
 import { deviceName } from "./format.js";
 import { h } from "./html.js";
@@ -32,12 +33,24 @@ function callsHtml(state) {
   if (!calls.length) return `<p class="hint ai-none">${t("ai.none")}</p>`;
   const rows = [...calls].reverse().slice(0, CALLS_SHOWN).map((call) => {
     const time = new Date(call.time * 1000).toLocaleTimeString(currentLocale());
-    return `<dt>${h(time)}</dt><dd><span class="mono">${h(call.tool)}</span> ${h(deviceOf(state, call.device))}</dd>`;
+    const decision = call.decision ? ` · ${t(`ai.decided.${call.decision}`)}` : "";
+    return `<dt>${h(time)}</dt><dd><span class="mono">${h(call.tool)}</span> ${h(deviceOf(state, call.device))}${h(decision)}</dd>`;
   }).join("");
   return `<dl class="facts ai-calls">${rows}</dl>`;
 }
 
-/** Settings → AI access: the switch, the way to connect a program (folded) and what the AI did. */
+/** The second switch: the AI may propose writes, which only the person carries out here. */
+function proposeRowHtml(state) {
+  const on = Boolean(state.ai?.may_propose);
+  const toggle = `<button type="button" class="tonal" data-act="ai-propose-switch" data-on="${!on}">${t(on ? "ai.proposeOff" : "ai.proposeAllow")}</button>`;
+  return settingHtml(state, {
+    id: "ai-propose", group: "ai", name: t("ai.proposeTitle"), className: "ai-access ai-propose",
+    stateHtml: `<span class="update-status">${t(on ? "ai.proposeIsOn" : "ai.proposeIsOff")}</span>`, control: toggle,
+    hint: t("ai.proposeHint"),
+  });
+}
+
+/** Settings → AI access: the switches, the way to connect a program (folded) and what the AI did. */
 export function aiRowsHtml(state) {
   const on = Boolean(state.ai?.on);
   const toggle = on
@@ -49,7 +62,7 @@ export function aiRowsHtml(state) {
     id: "ai", group: "ai", name: t("ai.title"), className: "ai-access",
     stateHtml: `<span class="update-status">${t(on ? "ai.isOn" : "ai.isOff")}</span>`, control: toggle,
     hint: t("ai.hint"), more: `${t("ai.lead")} ${t("ai.provider")}`,
-  }) + settingHtml(state, { id: "ai-connect", group: "ai", name: "", stateHtml: connect, className: "ai-access" })
+  }) + proposeRowHtml(state) + settingHtml(state, { id: "ai-connect", group: "ai", name: "", stateHtml: connect, className: "ai-access" })
     + settingHtml(state, { id: "ai-did", group: "ai", name: t("ai.did"), stateHtml: callsHtml(state), className: "ai-access" });
 }
 
@@ -61,4 +74,23 @@ export function aiChipHtml(state) {
     : reading.device === null || reading.device === undefined ? t("ai.chipReadingAny")
       : t("ai.chipReading", { device: deviceOf(state, reading.device) });
   return `<button type="button" class="chip accent" data-area-go="settings">${h(text)}</button>`;
+}
+
+/** The proposals of the AI that wait for the person; none while AI access is off. */
+export const waitingProposals = (state) => (state.ai?.on ? state.ai.proposals ?? [] : []);
+
+/** In the warning colour while the AI proposes writes; a click opens the oldest in the write dialog. */
+export function aiProposalChipHtml(state) {
+  const waiting = waitingProposals(state);
+  if (!waiting.length) return "";
+  const text = waiting.length === 1 ? t("ai.proposesOne") : t("ai.proposesMany", { n: waiting.length });
+  return `<button type="button" class="chip warn" data-act="ai-proposal-open" data-id="${waiting[0].id}">${h(text)}</button>`;
+}
+
+/** The waiting proposal the write dialog of the open point shows, when it is about this point. */
+export function shownProposal(state) {
+  const object = state.object;
+  if (!object || !state.device || state.proposal === null) return null;
+  return waitingProposals(state).find((proposal) => proposal.id === state.proposal && proposal.device === state.device.instance
+    && proposal.type === object.type && proposal.instance === object.instance) ?? null;
 }

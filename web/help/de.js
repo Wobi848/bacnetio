@@ -201,9 +201,11 @@ export default {
       "{btn:tab.settings} öffnen und in {btn:ai.title} {btn:ai.allow} drücken.",
       "Das KI-Programm mit dem Befehl oder der Adresse verbinden, die dort stehen; {btn:ai.copy} kopiert sie.",
       "Die KI nach der Anlage fragen. {btn:ai.did} listet, was sie gelesen hat; die Statuszeile zeigt, während sie liest.",
+      "Damit die KI das Schreiben oder Freigeben eines Punkts vorschlagen kann, zusätzlich {btn:ai.proposeAllow} drücken. Ein Vorschlag wartet in der Statusleiste: anklicken, die Begründung der KI lesen und {btn:ai.pr.write} oder {btn:ai.pr.decline} drücken. Vorher wird nichts geschrieben.",
       "Wenn sie fertig ist, {btn:ai.switchOff} drücken.",
     ],
     causes: [
+      "Die KI meldet, sie dürfe nichts vorschlagen: unter {btn:ai.title} {btn:ai.proposeAllow} drücken. Ein Vorschlag, der nicht innerhalb von 10 Minuten entschieden wird, verfällt.",
       "Die KI meldet, der KI-Zugriff sei aus: Er ist aus, bis du {btn:ai.allow} drückst, auch nach jeder neuen Installation.",
       "Die KI findet keine Geräte: Zuerst die Anlage in BACnetIO suchen oder die KI eine Suche starten lassen.",
     ],

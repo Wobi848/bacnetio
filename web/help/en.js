@@ -202,9 +202,11 @@ export default {
       "Open {btn:tab.settings} and, in {btn:ai.title}, press {btn:ai.allow}.",
       "Connect your AI program with the command or the address shown there; {btn:ai.copy} copies it.",
       "Ask the AI about the plant. {btn:ai.did} lists what it read; the status bar shows while it reads.",
+      "To let the AI propose a write or a release of one point, press {btn:ai.proposeAllow} too. A proposal waits in the status bar: click it, read the AI's reason and press {btn:ai.pr.write} or {btn:ai.pr.decline}. Nothing is written before.",
       "Press {btn:ai.switchOff} when it is done.",
     ],
     causes: [
+      "The AI says it may not propose writes: press {btn:ai.proposeAllow} under {btn:ai.title}. A proposal not decided within 10 minutes lapses.",
       "The AI says AI access is off: it is off until you press {btn:ai.allow}, and after every new installation.",
       "The AI finds no devices: search the site in BACnetIO first, or let the AI start a search.",
     ],

@@ -202,9 +202,11 @@ export default {
       "Abrir {btn:tab.settings} y, en {btn:ai.title}, pulsar {btn:ai.allow}.",
       "Conectar el programa de IA con el comando o la dirección que se muestra; {btn:ai.copy} la copia.",
       "Preguntar a la IA por la instalación. {btn:ai.did} lista lo que ha leído; la barra de estado lo indica mientras lee.",
+      "Para que la IA pueda proponer escribir o liberar un punto, pulsar también {btn:ai.proposeAllow}. Una propuesta espera en la barra de estado: pulsarla, leer el motivo de la IA y pulsar {btn:ai.pr.write} o {btn:ai.pr.decline}. Antes no se escribe nada.",
       "Pulsar {btn:ai.switchOff} cuando termine.",
     ],
     causes: [
+      "La IA dice que no puede proponer escrituras: pulsar {btn:ai.proposeAllow} en {btn:ai.title}. Una propuesta no decidida en 10 minutos caduca.",
       "La IA dice que el acceso de IA está desactivado: lo está hasta que pulse {btn:ai.allow}, y tras cada nueva instalación.",
       "La IA no encuentra dispositivos: busque primero la instalación en BACnetIO, o deje que la IA inicie una búsqueda.",
     ],
