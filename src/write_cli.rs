@@ -64,6 +64,7 @@ async fn change(
         priority,
         action: action.clone(),
         error: result.as_ref().err().map(|error| error.to_string()),
+        proposed_by_ai: false,
     };
     if let Some(dir) = data_dir {
         let path = dir.join(JOURNAL_FILE);

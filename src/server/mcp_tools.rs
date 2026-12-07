@@ -1,6 +1,8 @@
 //! The tools an AI program calls through `/mcp` (docs/concept-ai.md). Each goes through the same
-//! handler as the web API, so the same checks, limits and queue apply. All of them only read:
-//! none writes, releases, acknowledges, restarts, sets a clock or changes communication.
+//! handler as the web API, so the same checks, limits and queue apply. None writes, releases,
+//! acknowledges, restarts, sets a clock or changes communication: the three proposal tools, there
+//! only while *The AI may propose writes* is on, keep a write or release for the person to confirm
+//! in the page (docs/concept-ai-write.md, ai_proposals.rs).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,8 +16,12 @@ use serde_json::{Value, json};
 
 use super::mcp_answers::{self, Keep, MOST_ITEMS, keep, put_capped};
 use super::session::{ScanStatus, Shared};
-use super::{ApiError, devices, list_runs, logs, reading, scanning, single_read, traffic, writing};
+use super::{
+    ApiError, ai_proposals, devices, list_runs, logs, reading, scanning, single_read, traffic,
+    writing,
+};
 use crate::address::Link;
+use crate::object::PRIORITIES;
 use crate::scan::MAX_INSTANCE;
 
 /// How long a call waits for a search or a reading to end before it answers with how far it got.
@@ -45,9 +51,12 @@ pub enum Tool {
     ReadProperty,
     Trend,
     Held,
+    ProposeWrite,
+    ProposeRelease,
+    ProposalState,
 }
 
-const TOOLS: [Tool; 12] = [
+const TOOLS: [Tool; 15] = [
     Tool::Status,
     Tool::Search,
     Tool::Devices,
@@ -60,11 +69,22 @@ const TOOLS: [Tool; 12] = [
     Tool::ReadProperty,
     Tool::Trend,
     Tool::Held,
+    Tool::ProposeWrite,
+    Tool::ProposeRelease,
+    Tool::ProposalState,
 ];
 
 impl Tool {
     pub fn named(name: &str) -> Option<Self> {
         TOOLS.into_iter().find(|tool| tool.name() == name)
+    }
+
+    /// One of the tools that propose a write for the person to confirm, or ask after one.
+    pub fn proposes(self) -> bool {
+        matches!(
+            self,
+            Tool::ProposeWrite | Tool::ProposeRelease | Tool::ProposalState
+        )
     }
 
     fn name(self) -> &'static str {
@@ -81,6 +101,9 @@ impl Tool {
             Tool::ReadProperty => "read_property",
             Tool::Trend => "trend",
             Tool::Held => "held",
+            Tool::ProposeWrite => "propose_write",
+            Tool::ProposeRelease => "propose_release",
+            Tool::ProposalState => "proposal_state",
         }
     }
 
@@ -115,6 +138,15 @@ impl Tool {
             Tool::Trend => "The records of a Trend Log object, the latest ones.",
             Tool::Held => {
                 "Values this bacnetio wrote at a priority and has not released, and the write log."
+            }
+            Tool::ProposeWrite => {
+                "Proposes to write the present value of one commandable object at a priority. Writes nothing: the person sees the proposal in bacnetio and writes it or declines it there. Answers with the proposal's id; ask proposal_state for the outcome. At most 5 wait at a time; one not decided within 10 minutes lapses."
+            }
+            Tool::ProposeRelease => {
+                "Proposes to release one priority of one commandable object. Releases nothing: the person sees the proposal in bacnetio and releases it or declines it there. Answers with the proposal's id."
+            }
+            Tool::ProposalState => {
+                "Whether a proposal was written, declined, has lapsed or failed, or still waits for the person."
             }
         }
     }
@@ -155,6 +187,26 @@ impl Tool {
                 }),
                 &["device", "instance"],
             ),
+            Tool::ProposeWrite => {
+                let mut properties = proposal_properties();
+                properties["property"] =
+                    json!({ "type": "string", "description": "Only present-value" });
+                properties["value"] = json!({ "type": ["string", "number"], "description": "As typed in bacnetio: 21.5, active, inactive, or a state number 1, 2 …" });
+                properties["reason"] = json!({ "type": "string", "description": "Why, in words for the person who decides" });
+                schema(
+                    properties,
+                    &["device", "type", "instance", "value", "priority", "reason"],
+                )
+            }
+            Tool::ProposeRelease => {
+                let mut properties = proposal_properties();
+                properties["reason"] = json!({ "type": "string", "description": "Why, in words for the person who decides" });
+                schema(properties, &["device", "type", "instance", "priority"])
+            }
+            Tool::ProposalState => schema(
+                json!({ "id": { "type": "integer", "minimum": 1, "description": "The id propose_write or propose_release answered" } }),
+                &["id"],
+            ),
         }
     }
 }
@@ -173,6 +225,13 @@ fn instance(description: &str) -> Value {
     json!({ "type": "integer", "minimum": 0, "maximum": MAX_INSTANCE, "description": description })
 }
 
+/// An object and a priority, as a proposal names them.
+fn proposal_properties() -> Value {
+    let mut properties = object_properties();
+    properties["priority"] = json!({ "type": "integer", "minimum": 1, "maximum": PRIORITIES, "description": "The priority, 1 (highest) to 16" });
+    properties
+}
+
 fn object_properties() -> Value {
     json!({
         "device": device_id("The device ID"),
@@ -181,16 +240,19 @@ fn object_properties() -> Value {
     })
 }
 
-/// Every tool with its input schema, as `tools/list` answers.
-pub fn list() -> Vec<Value> {
+/// Every tool with its input schema, as `tools/list` answers; the proposal tools only while the
+/// AI `may_propose`.
+pub fn list(may_propose: bool) -> Vec<Value> {
     TOOLS
         .into_iter()
+        .filter(|tool| may_propose || !tool.proposes())
         .map(|tool| {
             json!({
                 "name": tool.name(),
                 "description": tool.description(),
                 "inputSchema": tool.input_schema(),
-                "annotations": { "readOnlyHint": true },
+                // a proposal changes nothing in the plant, but it is no reading either
+                "annotations": { "readOnlyHint": !tool.proposes(), "destructiveHint": false },
             })
         })
         .collect()
@@ -298,6 +360,11 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
             let log = to_json(writing::log(state()).await.0);
             put_capped(&mut answer, "log", &log, MOST_LOG_ENTRIES, Keep::Latest);
             Ok(answer)
+        }
+        Tool::ProposeWrite => ai_proposals::propose_write(shared, arguments).await,
+        Tool::ProposeRelease => ai_proposals::propose_release(shared, arguments).await,
+        Tool::ProposalState => {
+            ai_proposals::proposal_state(shared, number(arguments, "id", u32::MAX)?.into())
         }
     }
 }
@@ -407,7 +474,7 @@ fn device(arguments: &Value) -> Result<u32, Failure> {
     number(arguments, "device", MAX_INSTANCE)
 }
 
-fn object(arguments: &Value) -> Result<(u32, u32, u32), Failure> {
+pub(super) fn object(arguments: &Value) -> Result<(u32, u32, u32), Failure> {
     Ok((
         device(arguments)?,
         number(arguments, "type", MAX_OBJECT_TYPE)?,
@@ -415,7 +482,7 @@ fn object(arguments: &Value) -> Result<(u32, u32, u32), Failure> {
     ))
 }
 
-fn number(arguments: &Value, name: &str, most: u32) -> Result<u32, Failure> {
+pub(super) fn number(arguments: &Value, name: &str, most: u32) -> Result<u32, Failure> {
     optional_number(arguments, name, most)?.ok_or_else(|| Failure(format!("{name} is missing")))
 }
 

@@ -376,6 +376,7 @@ mod tests {
             priority: Some(8),
             action,
             error: error.map(String::from),
+            proposed_by_ai: false,
         };
         let log = log_csv(
             &[
