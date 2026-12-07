@@ -3,7 +3,7 @@ import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
 // The details column has a ground of its own: nothing in it runs out at the right, what is filled
 // stays visible on that ground in every background, and its border can still be dragged.
 
-const WIDTHS = [1366, 2200, 390];
+const WIDTHS = [1366, 2200, 1100, 390];
 const BACKGROUNDS = { light: ["white", "grey", "warm"], dark: ["navy", "graphite", "black"] };
 const LONG = "A state with a very long name that does not fit into one line of any column, however wide the window is";
 

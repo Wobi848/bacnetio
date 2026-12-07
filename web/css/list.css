@@ -205,7 +205,9 @@ button.section-toggle:hover { color: var(--text); background: none; border-color
 .empty { padding: 24px 20px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
 .empty h2 { font-size: 15px; color: var(--text); }
 
-.detail { min-width: 0; min-height: 0; overflow: auto; padding: 20px; background: var(--sunken); overflow-wrap: anywhere; }
+.detail { min-width: 0; min-height: 0; overflow: auto; padding: 20px; background: var(--sunken); }
+/* only text that can be one long word breaks inside a word (a name, a value, a chip row); buttons, labels and headings break between words */
+.detail .dhead b, .detail .chips, .detail .desc, .detail .when, .detail .cut, .detail .note, .detail .mono { overflow-wrap: anywhere; }
 /* inside it, what fills itself with the sunken ground (chips, tracks, copy lines, sticky table heads,
    the hover of plain buttons) takes the surface instead, or it would vanish into the column */
 .detail { --column-ground: var(--sunken); }
