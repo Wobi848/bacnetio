@@ -130,7 +130,7 @@ export default {
     "set.shortcuts": "Scorciatoie da tastiera",
     "set.nav": "Gruppi delle impostazioni",
     "update.hint": "Una volta al giorno presso GitHub.",
-    "ai.hint": "Un programma di IA legge. Se consentito qui sotto, può proporre una scrittura, che raggiunge l'impianto solo dopo la vostra conferma qui.",
+    "ai.hint": "Un programma di IA legge. Se consentito qui sotto, può proporre una scrittura, che raggiunge l'impianto solo dopo la tua conferma qui.",
     "capture.hint": "Il traffico proprio di BACnetIO, come file per Wireshark.",
     "sc.stateKept": "Conservata",
     "sc.stateNone": "Nessuna conservata",
