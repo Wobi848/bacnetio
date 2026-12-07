@@ -14,6 +14,10 @@ All notable changes for users of bacnetio.
 
 - The status bar opens the *Activity* drawer (also the button *Activity* or the key `T`): each request to a device with how long it took and what came of it, what is waiting now per device, the last minute's ok and problems, and a search's Who-Is with its I-Am. Filter by device or *Only problems*, *Pause*, *Clear*; a line opens its device or copies itself. A phone shows it over the whole screen.
 
+### Changed
+
+- AI access is switched on only in BACnetIO's page: `POST /api/ai-access` with `{ "on": true }` from another program (no `Origin` of this BACnetIO) is refused with `403`. Switching it off works from anywhere, as before.
+
 ### Fixed
 
 - For developers: the simulators `simulated_controller` and `simulated_plant` move their values from the clock, deterministically: temperatures follow a day curve with fixed noise, zone valves follow with a lag, boiler pumps switch on a schedule, a counter rises; recordings and charts of the examples are no longer flat.

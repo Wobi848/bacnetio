@@ -313,7 +313,8 @@ AI access is **off** by default. While it is off, BACnetIO answers every request
 *AI access* has the button *Allow AI access* (*Switch off AI access* while it is on). Once on, it
 stays on over restarts, and the status bar shows the chip *AI access on* (in German *KI-Zugriff an*);
 while the AI reads it says *AI: reading <device> …*. The same switch is the web API's `POST
-/api/ai-access` ([api.md](api.md#ai-access)). BACnetIO itself sends nothing anywhere, but what the
+/api/ai-access` ([api.md](api.md#ai-access)); it is switched on only in BACnetIO's page, off from
+anywhere. BACnetIO itself sends nothing anywhere, but what the
 AI program reads goes to that program's provider: on a site whose data must stay there, leave it
 off. Every call of the AI is
 listed for the session (time, tool, device) under *What the AI did* in the same group, the latest 20,

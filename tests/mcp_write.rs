@@ -375,8 +375,26 @@ async fn a_confirmation_comes_only_from_the_page() {
     assert_eq!(status, StatusCode::FORBIDDEN);
     let (status, _) = send("/api/ai-proposals/1/decline", json!({}), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    // nor can a program outside the page let the AI propose; switching it off is always allowed
+    // nor can a program outside the page switch AI access on or let the AI propose; switching
+    // either off is always allowed
     let on = json!({ "on": true });
+    let (status, words) = send("/api/ai-access", on.clone(), None).await;
+    assert_eq!(
+        status,
+        StatusCode::FORBIDDEN,
+        "access on without Origin: {words}"
+    );
+    assert!(words.contains("only in BACnetIO's page"), "{words}");
+    let (status, _) = send("/api/ai-access", on.clone(), Some("http://evil.example")).await;
+    assert_eq!(
+        status,
+        StatusCode::FORBIDDEN,
+        "access on from a page elsewhere"
+    );
+    let (status, words) = send("/api/ai-access", on.clone(), Some("http://127.0.0.1:18097")).await;
+    assert_eq!(status, StatusCode::OK, "access on from the page: {words}");
+    let (status, _) = send("/api/ai-access", json!({ "on": false }), None).await;
+    assert_eq!(status, StatusCode::OK, "access off from anywhere");
     let (status, words) = send("/api/ai-access/proposals", on.clone(), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "on without Origin: {words}");
     let (status, _) = send(

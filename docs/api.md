@@ -935,8 +935,9 @@ An AI program on this computer can read what BACnetIO reads through the MCP endp
   for what the person decided about a proposal `decision`: `written`, `declined` or `failed`.
   `may_propose` and `proposals` are explained under [The AI proposes a
   write](#the-ai-proposes-a-write).
-- `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. `500` when the
-  data folder cannot be written. Off, the waiting proposals lapse.
+- `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. On only with this
+  BACnetIO's `Origin` (`403` without), as the switch for proposals; off from anywhere. `500` when
+  the data folder cannot be written. Off, the waiting proposals lapse.
 
 `POST /mcp` is a Model Context Protocol server (JSON-RPC 2.0 over the Streamable HTTP transport),
 behind the same `Host`/`Origin` guard as `/api/`. Each request is one JSON-RPC message, each answer

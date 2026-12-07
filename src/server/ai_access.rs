@@ -163,12 +163,21 @@ pub async fn state(State(state): State<Shared>) -> Json<AiAccessView> {
     Json(state.ai.view())
 }
 
-/// Switches AI access on or off; kept over restarts where bacnetio has a data folder. Off, the
-/// waiting proposals lapse.
+/// Switches AI access on or off; kept over restarts where bacnetio has a data folder. On only
+/// from the page, as *The AI may propose writes*; off from anywhere. Off, the waiting proposals
+/// lapse.
 pub async fn switch(
     State(state): State<Shared>,
+    headers: HeaderMap,
     Json(request): Json<Switch>,
 ) -> Result<Json<AiAccessView>, ApiError> {
+    if request.on {
+        super::ai_proposals::from_the_page(
+            &state,
+            &headers,
+            "AI access is switched on only in BACnetIO's page",
+        )?;
+    }
     let may_propose = state.ai.may_propose.load(Ordering::Relaxed);
     keep(&state, request.on, may_propose)?;
     state.ai.on.store(request.on, Ordering::Relaxed);
