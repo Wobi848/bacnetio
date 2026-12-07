@@ -334,6 +334,8 @@ export function render() {
 }
 
 export function go(area) {
+  // the page opens at its top, so the list of groups starts at the first one
+  if (area !== state.area) state.settingsGroup = "look";
   state.area = area;
   state.menu = null;
   state.printing = false;

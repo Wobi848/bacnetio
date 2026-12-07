@@ -213,7 +213,7 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 }
 @media (min-width: 1000px) {
   .settings-layout { grid-template-columns: 150px minmax(0, 1fr); gap: 24px; max-width: 934px; }
-  .settings-nav { display: grid; align-content: start; gap: 6px; position: sticky; top: 0; }
+  .settings-nav { display: grid; align-content: start; gap: 6px; position: sticky; top: 0; align-self: start; }
   .settings-nav button { justify-content: flex-start; text-align: left; }
   .settings-nav button[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 700; }
 }

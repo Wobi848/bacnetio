@@ -60,6 +60,15 @@ export default {
     await page.waitForTimeout(800);
     await page.evaluate(() => { document.querySelector(".settings-page").scrollTop = 0; });
     await page.waitForSelector(".settings-nav [data-group=look][aria-current=true]", { timeout: 3000 });
+    // the list stays in the window at the end of the page, and a new visit starts at the first group
+    await page.click(".settings-nav [data-group=tools]");
+    await page.evaluate(() => { const page = document.querySelector(".settings-page"); page.scrollTop = page.scrollHeight; });
+    const navBox = await page.locator(".settings-nav").boundingBox();
+    assert.ok(navBox.y >= 0 && navBox.y + navBox.height <= 500, "the list of groups stays in the window");
+    await page.click("a[data-area=help]");
+    await page.click("a[data-area=settings]");
+    await page.waitForSelector(".settings-nav [data-group=look][aria-current=true]", { timeout: 3000 });
+    assert.equal(await page.locator(".settings-nav [aria-current]").count(), 1);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.click("button[data-code=de]");
     assert.equal(await page.textContent(".pagehead h1"), "Einstellungen");
