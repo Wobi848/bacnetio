@@ -197,12 +197,12 @@ export default {
   },
   ai: {
     title: "Dejar que un programa de IA lea la instalación",
-    intro: "Un programa de IA en este ordenador (Claude Desktop, Claude Code y otros) puede leer lo que lee BACnetIO. Nunca puede escribir en la instalación. Lo que lee va al proveedor de la IA.",
+    intro: "Un programa de IA en este ordenador (Claude Desktop, Claude Code y otros) puede leer lo que lee BACnetIO. Nunca escribe por sí mismo en la instalación. Lo que lee va al proveedor de la IA.",
     steps: [
       "Abrir {btn:tab.settings} y, en {btn:ai.title}, pulsar {btn:ai.allow}.",
       "Conectar el programa de IA con el comando o la dirección que se muestra; {btn:ai.copy} la copia.",
       "Preguntar a la IA por la instalación. {btn:ai.did} lista lo que ha leído; la barra de estado lo indica mientras lee.",
-      "Para que la IA pueda proponer escribir o liberar un punto, pulsar también {btn:ai.proposeAllow}. Una propuesta espera en la barra de estado: pulsarla, leer el motivo de la IA y pulsar {btn:ai.pr.write} o {btn:ai.pr.decline}. Antes no se escribe nada.",
+      "Para que la IA pueda proponer escribir o liberar un punto, pulsar también {btn:ai.proposeAllow}. Una propuesta espera en la barra de estado: pulsarla, leer el motivo de la IA, pulsar {btn:unlock.allow} y luego {btn:ai.pr.write} o {btn:ai.pr.decline}. Antes no se escribe nada.",
       "Pulsar {btn:ai.switchOff} cuando termine.",
     ],
     causes: [

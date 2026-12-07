@@ -34,8 +34,8 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
 ```
 ┌ AI access ───────────────────────────────────────────────┐
 │ An AI program on this computer can read what bacnetio     │
-│ reads: devices, points, values, alarms, logs. It can      │
-│ never write to the plant.                                 │
+│ reads: devices, points, values, alarms, logs. It never    │
+│ writes to the plant by itself.                            │
 │ What it reads goes to the AI's provider.                  │
 │                                                           │
 │ [ Allow AI access ]                                       │
@@ -61,7 +61,10 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
 - **`http://127.0.0.1:8081/mcp`**: the same, for AI programs that speak MCP over HTTP. Behind the same
   Host/Origin guard as the web API.
 
-### Tools (read only)
+### Reading tools
+
+The tools that propose a write or a release are in
+[concept-ai-write.md](concept-ai-write.md).
 
 | Tool | What it gives | Through |
 |---|---|---|
