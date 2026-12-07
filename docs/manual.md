@@ -77,7 +77,8 @@ name, and the views of a point list become a select field.
 What BACnetIO asks the devices, live. A click on the status bar, its button *Activity* or the key
 `T` opens a drawer from the bottom, about a third of the window high; drag its top edge to resize
 it (kept in this browser, as is whether it is open). *Close*, `Esc` or a second click on the status
-bar shuts it. On a phone it covers the screen like the details. While it is open the page asks the
+bar shuts it; `Esc` first closes an open menu or dialog and clears the choice of rows, and only then
+the drawer, and does nothing to it while you type in a field. On a phone it covers the screen like the details. While it is open the page asks the
 server about twice a second; shut, it asks nothing.
 
 - The head says what waits now, per device (which one holds things up), and how the last minute

@@ -61,6 +61,16 @@ export default {
     await page.keyboard.press("Escape");
     assert.equal(await shown(page), false);
 
+    // a capital T (Shift or Caps Lock) opens too; Esc in a field of the drawer leaves it open
+    await page.keyboard.press("Shift+T");
+    assert.equal(await shown(page), true);
+    await page.focus("#activity-device");
+    await page.keyboard.press("Escape");
+    assert.equal(await shown(page), true, "Esc belongs to the field");
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press("Escape");
+    assert.equal(await shown(page), false);
+
     // a reading brings its lines, in words, and the head counts them
     await openDevice(page, "DDC4000_#21");
     await page.keyboard.press("t");
@@ -151,5 +161,10 @@ export default {
     await shoot(page, "phone");
     await page.click("#activity [data-act=activity-close]");
     assert.equal(await shown(page), false);
+    // the link to the capture in Settings shuts the drawer that covers the screen
+    await page.keyboard.press("t");
+    await page.click("#activity a[data-area-go=settings]");
+    assert.equal(await shown(page), false);
+    assert.match(await page.evaluate(() => location.hash), /settings/);
   },
 };

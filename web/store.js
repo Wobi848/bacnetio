@@ -14,7 +14,7 @@ import { viewSites } from "./sites.js";
 import { viewSearch } from "./site-search.js";
 import { viewWatch } from "./watch.js";
 import { viewWorkspace } from "./workspace.js";
-import { activityHtml, linesHtml, newActivity, nowHtml } from "./activity.js";
+import { activityHtml, newActivity, nowHtml, updateLines } from "./activity.js";
 import { measureCharts } from "./chart.js";
 import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
@@ -305,7 +305,7 @@ export function renderActivityLive(withLines) {
   now.innerHTML = nowHtml(state.activity);
   if (!withLines) return;
   const kept = remember();
-  document.getElementById("activity-lines").innerHTML = linesHtml(state.activity);
+  updateLines(document.getElementById("activity-lines"), state.activity);
   restore(kept);
 }
 

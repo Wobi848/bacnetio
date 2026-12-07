@@ -121,7 +121,7 @@ document.addEventListener("keydown", (event) => {
   // 1 to 6 lie side by side on the keyboard, 0 sits apart
   if (/^[1-6]$/.test(event.key)) { enter(AREAS[Number(event.key) - 1]); return; }
   if (event.key === "?") { enter("help"); return; }
-  if (event.key === "t") { toggleActivity(); return; }
+  if (event.key.toLowerCase() === "t") { toggleActivity(); return; }
   if (event.key === "/") {
     event.preventDefault();
     document.getElementById("site-search")?.focus();

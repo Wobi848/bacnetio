@@ -17,7 +17,7 @@ import { pollRecording } from "./recording-actions.js";
 import { loadTrunk } from "./mstp-actions.js";
 import { loadSc } from "./sc-actions.js";
 import { loadAiAccess } from "./ai-access-actions.js";
-import { startActivity } from "./activity-actions.js";
+import { resumeActivity, startActivity } from "./activity-actions.js";
 import { loadCapture } from "./capture-actions.js";
 import { checkForUpdate } from "./update.js";
 import { areaOfHash, go, refreshHeld, render, state } from "./store.js";
@@ -175,6 +175,7 @@ async function start() {
   installPluginBridge();
   await loadPlugins();
   render();
+  resumeActivity();
   try {
     await loadAdapters({ ip: memory.adapterIp });
     state.scan = await api.scan();

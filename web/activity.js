@@ -128,6 +128,39 @@ export function linesHtml(activity) {
   return lines.slice(0, MOST_LINES).map(lineHtml).join("") + capped;
 }
 
+const drawn = new WeakMap();
+
+function lineNode(entry) {
+  const html = lineHtml(entry);
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const node = template.content.firstElementChild;
+  drawn.set(node, html);
+  return node;
+}
+
+/**
+ * Brings the lines on screen up to date. Lines that stay are left alone, so that text marked with
+ * the mouse stays marked; new ones are put in front, a changed one is replaced. Anything else
+ * (a filter, Clear, more lines than are drawn) draws the lines anew.
+ */
+export function updateLines(host, activity) {
+  const all = shownEntries(activity);
+  const nodes = [...host.children];
+  const kept = all.slice(all.length - nodes.length);
+  const fits = all.length <= MOST_LINES && nodes.length > 0 && nodes.length <= all.length
+    && nodes.every((node, index) => node.classList.contains("act-line") && Number(node.dataset.line) === kept[index].id);
+  if (!fits) {
+    host.innerHTML = linesHtml(activity);
+    host.querySelectorAll(".act-line").forEach((node, index) => drawn.set(node, lineHtml(all[index])));
+    return;
+  }
+  nodes.forEach((node, index) => {
+    if (drawn.get(node) !== lineHtml(kept[index])) node.replaceWith(lineNode(kept[index]));
+  });
+  host.prepend(...all.slice(0, all.length - nodes.length).map(lineNode));
+}
+
 /** The devices to filter by: the ones the search found, and one chosen that is no longer among them. */
 function deviceOptions(state) {
   const known = (state.scan.devices ?? []).map((device) => [device.instance, device.name ?? t("act.deviceId", { id: device.instance })]);

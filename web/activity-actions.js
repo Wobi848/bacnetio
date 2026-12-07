@@ -28,11 +28,15 @@ function applyHeight() {
   else style.removeProperty("--activity-height");
 }
 
-/** Sets the drawer as this browser remembers it; once, when the page starts. */
+/** Sets the drawer as this browser remembers it; once, when the page starts. It is drawn and asked with the first render of the page. */
 export function startActivity() {
   state.activity = Object.assign(newActivity(), loadActivityLook());
   applyHeight();
-  if (state.activity.open) openActivity();
+}
+
+/** Starts asking, if the page was left with the drawer open; called after the first render. */
+export function resumeActivity() {
+  if (state.activity.open) pollActivity();
 }
 
 export function openActivity() {
@@ -71,7 +75,8 @@ async function fetchTraffic() {
 async function pollActivity() {
   if (polling) return;
   polling = true;
-  while (state.activity.open) {
+  // out of view, nothing is asked; visibilitychange starts again
+  while (state.activity.open && !document.hidden) {
     try {
       const changed = await fetchTraffic();
       renderActivityLive(changed && state.activity.frozen === null);
@@ -82,6 +87,8 @@ async function pollActivity() {
   }
   polling = false;
 }
+
+document.addEventListener("visibilitychange", resumeActivity);
 
 const newestFirst = () => [...state.activity.entries.values()].sort((a, b) => b.id - a.id);
 
@@ -143,6 +150,11 @@ document.addEventListener("click", (event) => {
   }
   const line = target.closest(".act-line");
   if (line) openLineDevice(line);
+  // on a phone the drawer covers the settings the link leads to
+  if (target.closest("#activity [data-area-go]") && phone()) {
+    closeActivity();
+    render();
+  }
 });
 
 document.addEventListener("change", (event) => {
@@ -180,20 +192,25 @@ function setHeight(height) {
 
 let dragging = false;
 document.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0 || !event.target.closest?.(".act-resize")) return;
+  const edge = event.target.closest?.(".act-resize");
+  if (event.button !== 0 || !edge) return;
   event.preventDefault();
   dragging = true;
+  // the edge keeps the pointer when it leaves the window or the drawer is drawn anew
+  edge.setPointerCapture?.(event.pointerId);
   document.documentElement.classList.add("resizing");
 });
 document.addEventListener("pointermove", (event) => {
   if (dragging) dragTo(event.clientY);
 });
-document.addEventListener("pointerup", () => {
+function endDrag() {
   if (!dragging) return;
   dragging = false;
   document.documentElement.classList.remove("resizing");
   keep();
-});
+}
+document.addEventListener("pointerup", endDrag);
+document.addEventListener("pointercancel", endDrag);
 document.addEventListener("dblclick", (event) => {
   if (!event.target.closest?.(".act-resize")) return;
   state.activity.height = null;
