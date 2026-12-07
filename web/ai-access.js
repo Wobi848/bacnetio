@@ -1,13 +1,16 @@
-// AI access (docs/concept-ai.md): its card in the settings and its chip in the status bar.
+// AI access (docs/concept-ai.md): its rows in the settings and its chip in the status bar.
 
 import { deviceName } from "./format.js";
 import { h } from "./html.js";
 import { currentLocale, t } from "./i18n.js";
+import { foldButtonHtml, foldOpen, settingHtml } from "./settings-layout.js";
 
 /** The command that adds bacnetio to Claude Code, and the one any AI program starts. */
 const CLAUDE_CODE_COMMAND = "claude mcp add bacnetio -- bacnetio mcp";
 const OTHER_COMMAND = "bacnetio mcp";
-/** How many of the AI's latest calls the card lists. */
+/** The fold of the settings page that holds them; closed until opened. */
+const AI_CONNECT_FOLD = "ai-connect";
+/** How many of the AI's latest calls the settings list. */
 const CALLS_SHOWN = 20;
 
 /** The address of the MCP endpoint of this bacnetio, as an AI program on this computer reaches it. */
@@ -34,23 +37,23 @@ function callsHtml(state) {
   return `<dl class="facts ai-calls">${rows}</dl>`;
 }
 
-export function aiCardHtml(state) {
+/** Settings → AI access: the switch, the way to connect a program (folded) and what the AI did. */
+export function aiRowsHtml(state) {
   const on = Boolean(state.ai?.on);
   const toggle = on
     ? `<button type="button" class="tonal" data-act="ai-switch" data-on="false">${t("ai.switchOff")}</button>`
     : `<button type="button" class="tonal" data-act="ai-switch" data-on="true">${t("ai.allow")}</button>`;
-  return `<section class="card ai-access"><h2>${t("ai.title")}</h2>
-    <p class="hint">${t("ai.lead")}</p>
-    <p class="hint">${t("ai.provider")}</p>
-    <p class="update-status">${t(on ? "ai.isOn" : "ai.isOff")}</p>
-    <div class="acts">${toggle}</div>
-    <h3>${t("ai.connect")}</h3>
-    ${copyRow(t("ai.claudeCode"), CLAUDE_CODE_COMMAND)}${copyRow(t("ai.others"), OTHER_COMMAND)}${copyRow(t("ai.address"), mcpUrl())}
-    <h3>${t("ai.did")}</h3>
-    ${callsHtml(state)}</section>`;
+  const connect = foldButtonHtml(state, AI_CONNECT_FOLD, t("ai.connect"), false)
+    + (foldOpen(state, AI_CONNECT_FOLD, false) ? `<div class="setting-more">${copyRow(t("ai.claudeCode"), CLAUDE_CODE_COMMAND)}${copyRow(t("ai.others"), OTHER_COMMAND)}${copyRow(t("ai.address"), mcpUrl())}</div>` : "");
+  return settingHtml(state, {
+    id: "ai", group: "ai", name: t("ai.title"), className: "ai-access",
+    stateHtml: `<span class="update-status">${t(on ? "ai.isOn" : "ai.isOff")}</span>`, control: toggle,
+    hint: t("ai.hint"), more: `${t("ai.lead")} ${t("ai.provider")}`,
+  }) + settingHtml(state, { id: "ai-connect", group: "ai", name: "", stateHtml: connect, className: "ai-access" })
+    + settingHtml(state, { id: "ai-did", group: "ai", name: t("ai.did"), stateHtml: callsHtml(state), className: "ai-access" });
 }
 
-/** In the status bar while AI access is on, and while the AI reads; a click leads to its card. */
+/** In the status bar while AI access is on, and while the AI reads; a click leads to its rows. */
 export function aiChipHtml(state) {
   if (!state.ai?.on) return "";
   const reading = state.ai.reading;

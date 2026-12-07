@@ -64,6 +64,11 @@ The layout:
   *Activity* (German *Aktivität*) or the key `T` opens the activity drawer.
 
 Light and dark theme; the system's language (English, German, French, Italian or Spanish).
+*Settings* is one list in groups, in the order of use: *Look*, *Program*, *Extensions*, *AI access*
+and *Tools*. Each row has its name on the left, its control on the right and one short hint; the
+long explanations are behind *More about this ▸*. They are open the first time and then stay open or
+closed as you left them, in this browser. From a window 1000 px wide a list of the groups on the
+left jumps to a group and marks the one in view; on a phone the groups follow one another.
 Under *Settings → Look*: the theme (*Automatic* follows the system), the accent colour and the
 background of the theme shown, *White*, *Grey* or *Warm* when light, *Navy*, *Graphite* or *Black*
 when dark. Each theme keeps its own background. In the light theme the navigation pane is light
@@ -198,7 +203,7 @@ Every platform: a plant whose devices talk through a hub over TLS, chosen under 
 3. The devices on the SC network are read, written and recorded as on IP.
 4. *Leave the SC network* in the navigation pane ends it.
 
-The files are kept for the next start, the key readable only for you; *Settings* forgets it again.
+The files are kept for the next start, the key readable only for you; *Settings → Tools → BACnet/SC key* forgets it again.
 
 ## A device and its points
 
@@ -275,7 +280,7 @@ its points grouped by the paths in their names or by your own pattern.
 
 ## Capture, help, extensions
 
-- **Capture for Wireshark** (*Settings*): BACnetIO's own BACnet traffic as a pcapng file, without
+- **Capture for Wireshark** (*Settings → Tools*): BACnetIO's own BACnet traffic as a pcapng file, without
   installing anything; on MS/TP every frame on the trunk.
 - **Help** (*Help* in the navigation pane or the key `?`): guides for the usual tasks. Each names
   the buttons as the program shows them and leads to the first step.
@@ -296,24 +301,24 @@ uses is in [api.md](api.md).
 An AI program on this computer (Claude Desktop, Claude Code and others that speak the Model Context
 Protocol, MCP) can read what BACnetIO reads: devices, points, values, alarms, logs. It asks BACnetIO
 through `http://127.0.0.1:<port>/mcp` and can start a search or read a device as the buttons do.
-The port is 8081 unless another program has it; the card *AI access* shows the real address. A
+The port is 8081 unless another program has it; *Connect an AI program* shows the real address. A
 search of the AI goes on the connection BACnetIO has, with the adapter, port and BBMD you last
 searched with; the AI cannot choose them, and on an MS/TP trunk or a BACnet/SC network it cannot
 search at all (it can read). It can never write to the plant: no tool writes, releases,
 acknowledges, restarts, sets a clock or changes communication.
 
 AI access is **off** by default. While it is off, BACnetIO answers every request of the AI with
-*AI access is off; switch it on in BACnetIO under Settings → AI access.* There, the card
+*AI access is off; switch it on in BACnetIO under Settings → AI access.* There, the row
 *AI access* has the button *Allow AI access* (*Switch off AI access* while it is on). Once on, it
 stays on over restarts, and the status bar shows the chip *AI access on* (in German *KI-Zugriff an*);
 while the AI reads it says *AI: reading <device> …*. The same switch is the web API's `POST
 /api/ai-access` ([api.md](api.md#ai-access)). BACnetIO itself sends nothing anywhere, but what the
 AI program reads goes to that program's provider: on a site whose data must stay there, leave it
 off. Every call of the AI is
-listed for the session (time, tool, device) under *What the AI did* on the same card, the latest 20,
+listed for the session (time, tool, device) under *What the AI did* in the same group, the latest 20,
 newest first.
 
-To connect an AI program, the card shows the command for Claude Code (`claude mcp add bacnetio --
+To connect an AI program, *Connect an AI program* shows the command for Claude Code (`claude mcp add bacnetio --
 bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the address
 `http://127.0.0.1:<port>/mcp`, each with a *Copy* button.
 
@@ -340,7 +345,7 @@ how to switch it on.
 
   If `bacnetio` is not on the PATH, give its full path as `command`.
 - **Other programs**: a server with the command `bacnetio mcp`; or, if they speak MCP over HTTP,
-  the address the card *AI access* shows (`http://127.0.0.1:8081/mcp` unless 8081 was taken).
+  the address *Settings → AI access → Connect an AI program* shows (`http://127.0.0.1:8081/mcp` unless 8081 was taken).
 
 Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another port or folder.
 
@@ -348,7 +353,7 @@ Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another po
 
 Once a day BACnetIO asks GitHub whether a newer release is out and, if so, shows a link to it in the
 navigation pane. GitHub sees the computer's internet address, nothing else; BACnetIO never
-downloads or installs anything by itself. *Settings → Version* switches the check off, and then
+downloads or installs anything by itself. *Settings → Program → Look for new versions* switches the check off, and then
 BACnetIO does not go online at all. Without internet, as on most plants, nothing is shown.
 
 ## Command line

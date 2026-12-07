@@ -57,6 +57,10 @@ export const state = {
   /** Whether the search settings show their explanations; set from this browser at start (app.js). */
   explanations: false,
   searchFolds: {},
+  /** The folds of the settings page opened or closed by hand (settings-layout.js), the group in view and when a jump to a group began. */
+  settingsFolds: {},
+  settingsGroup: "look",
+  settingsJumpedAt: 0,
   scan: { state: "idle" },
   /** On a narrow screen: the site, adapter and site search are unfolded. */
   headOpen: false,

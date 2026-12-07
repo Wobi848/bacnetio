@@ -6,6 +6,8 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- Settings are one list in groups (*Look*, *Program*, *Extensions*, *AI access*, *Tools*), one row per setting with its hint; the explanations are behind *More about this* (open the first time, then remembered in this browser), and from 1000 px a list of the groups jumps to one.
+
 - The web API keeps what BACnetIO does on the network: `GET /api/traffic` lists the last 2000 requests to devices with how long each took, its result and retries, what is waiting now, each search's Who-Is with the I-Am it brought and the COV notifications per device and minute; the MCP tool `request_log` without a device answers the same for all devices.
 
 - The status bar opens the *Activity* drawer (also the button *Activity* or the key `T`): each request to a device with how long it took and what came of it, what is waiting now per device, the last minute's ok and problems, and a search's Who-Is with its I-Am. Filter by device or *Only problems*, *Pause*, *Clear*; a line opens its device or copies itself. A phone shows it over the whole screen.

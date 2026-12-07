@@ -20,17 +20,20 @@ export default {
   async run({ page, base, api }) {
     await searchByApi(api);
     await open(page, base, { area: "settings" });
-    await page.waitForSelector(".card.ai-access");
-    assert.equal((await page.textContent(".card.ai-access h2")).trim(), "AI access");
+    await page.waitForSelector(".setting.ai-access");
+    assert.equal((await page.textContent("#settings-ai h2")).trim(), "AI access");
     assert.equal(await page.locator("[data-act=ai-switch]").textContent(), "Allow AI access");
     assert.equal(await page.locator(chip).count(), 0, "off by default: no chip");
-    assert.match(await page.textContent(".card.ai-access .ai-none"), /not read anything/);
+    assert.match(await page.textContent("#settings-ai .ai-none"), /not read anything/);
 
     // the connection help, each with a Copy button
-    const help = await page.textContent(".card.ai-access");
+    // folded under "Connect an AI program" until opened
+    assert.equal(await page.locator("#settings-ai [data-act=copy-text]").count(), 0);
+    await page.click("#settings-ai [data-act=settings-fold][data-fold=ai-connect]");
+    const help = await page.textContent("#settings-ai");
     assert.match(help, /claude mcp add bacnetio -- bacnetio mcp/);
     assert.match(help, /http:\/\/127\.0\.0\.1:\d+\/mcp/);
-    assert.equal(await page.locator(".card.ai-access [data-act=copy-text]").count(), 3);
+    assert.equal(await page.locator("#settings-ai [data-act=copy-text]").count(), 3);
 
     // refused while off
     const refused = await tool(page, base, "status");
@@ -46,8 +49,8 @@ export default {
       const answer = await tool(page, base, name);
       assert.equal(answer.isError, false, JSON.stringify(answer));
     }
-    await page.waitForSelector(".card.ai-access .ai-calls dd:has-text('devices')", { timeout: 10000 });
-    const calls = await page.locator(".card.ai-access .ai-calls dd").allTextContents();
+    await page.waitForSelector("#settings-ai .ai-calls dd:has-text('devices')", { timeout: 10000 });
+    const calls = await page.locator("#settings-ai .ai-calls dd").allTextContents();
     assert.equal(calls.length, 2);
     // newest first
     assert.match(calls[0], /devices/);

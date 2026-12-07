@@ -18,6 +18,7 @@ import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./r
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
+import { jumpToGroup, toggleSettingsFold } from "./settings-layout.js";
 import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./compare-actions.js";
@@ -55,6 +56,8 @@ export const actions = {
   "close-menu": () => closeMenu(),
   "search-fold": (element) => { toggleFold(state, element); render(); },
   explanations: () => { toggleExplanations(state); render(); },
+  "settings-fold": (element) => { toggleSettingsFold(state, element.dataset.fold, element.dataset.openFirst === "true"); render(); },
+  "settings-jump": (element) => jumpToGroup(state, element.dataset.group),
   link: (element) => chooseLink(element.dataset.link),
   "mstp-ports": () => loadSerialPorts(),
   "mstp-listen": () => listenToTrunk(),
