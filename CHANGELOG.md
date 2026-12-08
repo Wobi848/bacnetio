@@ -2,6 +2,32 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- The AI can propose a write or a release; it only happens when you confirm it in BACnetIO. Off until switched on under AI access.
+
+- Settings are one list in groups (*Look*, *Program*, *Extensions*, *AI access*, *Tools*), one row per setting with its hint; the explanations are behind *More about this* (open the first time, then remembered in this browser), and from 1000 px a list of the groups jumps to one.
+
+- The web API keeps what BACnetIO does on the network: `GET /api/traffic` lists the last 2000 requests to devices with how long each took, its result and retries, what is waiting now, each search's Who-Is with the I-Am it brought and the COV notifications per device and minute; the MCP tool `request_log` without a device answers the same for all devices.
+
+- The status bar opens the *Activity* drawer (also the button *Activity* or the key `T`): each request to a device with how long it took and what came of it, what is waiting now per device, the last minute's ok and problems, and a search's Who-Is with its I-Am. Filter by device or *Only problems*, *Pause*, *Clear*; a line opens its device or copies itself. A phone shows it over the whole screen.
+
+### Changed
+
+- AI access is switched on only in BACnetIO's page: `POST /api/ai-access` with `{ "on": true }` from another program (no `Origin` of this BACnetIO) is refused with `403`. Switching it off works from anywhere, as before.
+
+### Fixed
+
+- For developers: the simulators `simulated_controller` and `simulated_plant` move their values from the clock, deterministically: temperatures follow a day curve with fixed noise, zone valves follow with a lag, boiler pumps switch on a schedule, a counter rises; recordings and charts of the examples are no longer flat.
+
+- Dragging a column border in a list moves the border with the pointer, as in a spreadsheet: the column
+  left of it grows and the one right of it gives the room. Before, the border stayed and the columns
+  to its left moved.
+- The border to widen the details column has a strip of its own beside the list's scroll bar; before, it
+  lay on the scroll bar, and scrolling the list widened the column instead.
+
 ## v0.6.0 (06.12.2026)
 
 ### Changed
@@ -452,7 +478,7 @@ The first release.
 - Setting the clock says the time was sent: the device gives no answer to this request.
 
 ### Interface
-- New interface after mbusio: sidebar with adapter, search settings and areas; page head with the
+- New interface: sidebar with adapter, search settings and areas; page head with the
   one next step; lists with details beside them; status bar; light, dark and automatic theme;
   keys `0`–`5`, `/`, arrows, Enter, Escape.
 - The interface takes the system's language (English or German) unless one is chosen in Settings.

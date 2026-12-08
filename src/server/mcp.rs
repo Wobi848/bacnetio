@@ -1,6 +1,7 @@
 //! The MCP endpoint `POST /mcp` (docs/concept-ai.md): JSON-RPC 2.0 over the Model Context
 //! Protocol's Streamable HTTP transport, every answer as one `application/json` body. An AI program
-//! lists bacnetio's tools and calls them; the tools only read (mcp_tools.rs).
+//! lists bacnetio's tools and calls them; the tools read, or propose a write that only the person
+//! carries out in the page (mcp_tools.rs). Nothing here confirms a proposal.
 
 use axum::Json;
 use axum::body::Bytes;
@@ -17,6 +18,8 @@ const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 /// What every call answers while the switch is off.
 const SWITCHED_OFF: &str = "AI access is off; switch it on in bacnetio under Settings → AI access.";
+/// What a proposal tool answers while the AI may not propose writes.
+const PROPOSALS_OFF: &str = "The AI may not propose writes; the person switches it on in bacnetio under Settings → AI access → The AI may propose writes.";
 
 const PARSE_ERROR: i64 = -32700;
 const INVALID_REQUEST: i64 = -32600;
@@ -68,7 +71,7 @@ async fn answer(state: &Shared, method: &str, params: &Value) -> Result<Value, R
     match method {
         "initialize" => Ok(initialize(params)),
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": mcp_tools::list() })),
+        "tools/list" => Ok(json!({ "tools": mcp_tools::list(state.ai.may_propose()) })),
         "tools/call" => call(state, params).await,
         _ => Err(RpcError {
             code: METHOD_NOT_FOUND,
@@ -86,7 +89,7 @@ fn initialize(params: &Value) -> Value {
         "protocolVersion": version,
         "capabilities": { "tools": {} },
         "serverInfo": { "name": "bacnetio", "version": env!("CARGO_PKG_VERSION") },
-        "instructions": "bacnetio reads BACnet devices. Every tool only reads; none writes to the plant.",
+        "instructions": "bacnetio reads BACnet devices. No tool writes to the plant. Where the person allows it, propose_write and propose_release propose a write or release that the person confirms or declines in bacnetio; nothing is written before.",
     })
 }
 
@@ -103,6 +106,9 @@ async fn call(state: &Shared, params: &Value) -> Result<Value, RpcError> {
         mcp_tools::Tool::named(name).ok_or_else(|| invalid_params(format!("no tool {name}")))?;
     if !state.ai.is_on() {
         return Ok(tool_result(SWITCHED_OFF.to_string(), true));
+    }
+    if tool.proposes() && !state.ai.may_propose() {
+        return Ok(tool_result(PROPOSALS_OFF.to_string(), true));
     }
     let _reading = state
         .ai

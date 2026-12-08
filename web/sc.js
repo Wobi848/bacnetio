@@ -4,6 +4,7 @@
 import { h } from "./html.js";
 import { currentLocale, t } from "./i18n.js";
 import { releaseLabel } from "./log.js";
+import { settingHtml } from "./settings-layout.js";
 import { hintHtml } from "./search-folds.js";
 
 const LINES = ["ca", "own", "key"];
@@ -73,12 +74,15 @@ export function scActsHtml(state) {
 }
 
 /** In the settings: whether a key is kept on this computer, and the way to delete it. */
-export function scKeyCardHtml(state) {
+export function scKeyRowHtml(state) {
   if (!state.scAvailable) return "";
   const kept = Boolean(state.sc.view?.key_kept);
-  const forget = kept ? `<div class="acts"><button type="button" data-act="sc-forget-key">${t("sc.forgetKey")}</button></div>` : "";
-  return `<section class="card sc-key"><h2>${t("sc.keyTitle")}</h2>
-    <p class="hint">${t(kept ? "sc.keyKept" : "sc.keyNotKept")}</p>${forget}</section>`;
+  const forget = kept ? `<button type="button" data-act="sc-forget-key">${t("sc.forgetKey")}</button>` : "";
+  return settingHtml(state, {
+    id: "sc-key", group: "tools", name: t("sc.keyTitle"), className: "sc-key",
+    stateHtml: `<span class="update-status">${t(kept ? "sc.stateKept" : "sc.stateNone")}</span>`, control: forget,
+    hint: t(kept ? "sc.keyKept" : "sc.keyNotKept"),
+  });
 }
 
 /** The state of the hub connection in words, and its colour: green while it stands. */

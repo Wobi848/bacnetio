@@ -10,7 +10,7 @@ Today bacnetio is a row of pages: overview, devices, data points, recording, log
 means going back and forth between the device list and the point list, and nothing shows the plant
 as a whole: which points are faulty or overridden across all devices, what you still hold, where a
 name appears. The maintainer wants one workspace, as technicians know it from the K&P BACnet browser
-and YABE, with mbusio's look.
+and YABE.
 
 ## 2. The workspace
 

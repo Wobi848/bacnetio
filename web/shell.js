@@ -1,6 +1,6 @@
 // The frame around every page: the navigation pane (site, devices, areas, settings), title bar and status bar.
 
-import { aiChipHtml } from "./ai-access.js";
+import { aiChipHtml, aiProposalChipHtml } from "./ai-access.js";
 import { captureChipHtml } from "./capture.js";
 import { h } from "./html.js";
 import { t } from "./i18n.js";
@@ -261,5 +261,5 @@ export function statusHtml(state) {
   return `<span class="state"><span class="dot ${busy || listing ? "busy" : "on"}"></span>${h(activity(state))}</span>
     ${stop ? `<button type="button" class="quiet" data-act="${stop}"${stop === "lists-stop" && state.listRun.stopping ? " disabled" : ""}>${t("stop")}</button>` : ""}
     <span class="cut">${h(link)}</span>
-    <span class="chips">${hiddenNotesHtml(state)}${held}${recording}${captureChipHtml(state)}${aiChipHtml(state)}</span>`;
+    <span class="chips"><button type="button" class="quiet" data-act="activity" aria-expanded="${state.activity.open}">${t("act.button")}</button>${hiddenNotesHtml(state)}${held}${recording}${captureChipHtml(state)}${aiProposalChipHtml(state)}${aiChipHtml(state)}</span>`;
 }

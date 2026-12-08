@@ -51,7 +51,7 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
 
 ## The screen
 
-The layout follows mbusio's:
+The layout:
 
 - **Navigation pane** (left): the site, the search settings, a search across the site, the devices
   as a tree (routers and their networks, the plant parts of a device; a click on a device's name
@@ -60,9 +60,15 @@ The layout follows mbusio's:
 - **Title bar**: one line with the title, its facts and the next step (*Read again*, *More …*).
 - **Table**: the device list or a device's points, with the details beside it once a row is
   chosen.
-- **Status bar**: what is running, hidden notes, the connection.
+- **Status bar**: what is running, hidden notes, the connection. A click on it, its button
+  *Activity* (German *Aktivität*) or the key `T` opens the activity drawer.
 
 Light and dark theme; the system's language (English, German, French, Italian or Spanish).
+*Settings* is one list in groups, in the order of use: *Look*, *Program*, *Extensions*, *AI access*
+and *Tools*. Each row has its name on the left, its control on the right and one short hint; the
+long explanations are behind *More about this ▸*. They are open the first time and then stay open or
+closed as you left them, in this browser. From a window 1000 px wide a list of the groups on the
+left jumps to a group and marks the one in view; on a phone the groups follow one another.
 Under *Settings → Look*: the theme (*Automatic* follows the system), the accent colour and the
 background of the theme shown, *White*, *Grey* or *Warm* when light, *Navy*, *Graphite* or *Black*
 when dark. Each theme keeps its own background. In the light theme the navigation pane is light
@@ -70,6 +76,28 @@ too; in the dark theme it stays dark.
 
 On a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current area's
 name, and the views of a point list become a select field.
+
+### Activity
+
+What BACnetIO asks the devices, live. A click on the status bar, its button *Activity* or the key
+`T` opens a drawer from the bottom, about a third of the window high; drag its top edge to resize
+it (kept in this browser, as is whether it is open). *Close*, `Esc` or a second click on the status
+bar shuts it; `Esc` first closes an open menu or dialog and clears the choice of rows, and only then
+the drawer, and does nothing to it while you type in a field. On a phone it covers the screen like the details. While it is open the page asks the
+server about twice a second; shut, it asks nothing.
+
+- The head says what waits now, per device (which one holds things up), and how the last minute
+  went: requests *ok* and *problems*.
+- A line is one request to a device: time, device, service and what it asked, how long it took
+  (or has waited so far) and what came of it in words: *ok*, *error: …*, *no answer, asked again (2
+  of 3)*, *abort: …*, *reject: …*. Problems stand in red. A search shows its Who-Is with the I-Am it
+  brought, and COV notifications come as one line per device and minute. The last 2000 requests are
+  kept in memory, whether the drawer is open or not.
+- A click on a line opens its device; the context menu and `Ctrl+C` copy the line for a message to
+  a colleague.
+- *All devices* chooses one device (preset to the open one); *Only problems* hides the rest;
+  *Pause* freezes the list while the counts go on; *Clear* empties it.
+- *Save as Wireshark file …* leads to the capture in *Settings*, which has every frame.
 
 ## Searching
 
@@ -175,7 +203,7 @@ Every platform: a plant whose devices talk through a hub over TLS, chosen under 
 3. The devices on the SC network are read, written and recorded as on IP.
 4. *Leave the SC network* in the navigation pane ends it.
 
-The files are kept for the next start, the key readable only for you; *Settings* forgets it again.
+The files are kept for the next start, the key readable only for you; *Settings → Tools → BACnet/SC key* forgets it again.
 
 ## A device and its points
 
@@ -216,6 +244,7 @@ Rows are chosen as in a file manager:
 | F2 | change the value of the chosen point |
 | Ctrl+C | copy the chosen rows for a spreadsheet |
 | `1`–`6`, `/`, `?` | areas, search, help |
+| `T` | open or close the activity drawer |
 
 *Watch* and *Record* stand in the details; for several chosen points as *Watch all* and *Record
 all*. *More → Choose several* turns on tick boxes.
@@ -251,7 +280,7 @@ its points grouped by the paths in their names or by your own pattern.
 
 ## Capture, help, extensions
 
-- **Capture for Wireshark** (*Settings*): BACnetIO's own BACnet traffic as a pcapng file, without
+- **Capture for Wireshark** (*Settings → Tools*): BACnetIO's own BACnet traffic as a pcapng file, without
   installing anything; on MS/TP every frame on the trunk.
 - **Help** (*Help* in the navigation pane or the key `?`): guides for the usual tasks. Each names
   the buttons as the program shows them and leads to the first step.
@@ -272,26 +301,60 @@ uses is in [api.md](api.md).
 An AI program on this computer (Claude Desktop, Claude Code and others that speak the Model Context
 Protocol, MCP) can read what BACnetIO reads: devices, points, values, alarms, logs. It asks BACnetIO
 through `http://127.0.0.1:<port>/mcp` and can start a search or read a device as the buttons do.
-The port is 8081 unless another program has it; the card *AI access* shows the real address. A
+The port is 8081 unless another program has it; *Connect an AI program* shows the real address. A
 search of the AI goes on the connection BACnetIO has, with the adapter, port and BBMD you last
 searched with; the AI cannot choose them, and on an MS/TP trunk or a BACnet/SC network it cannot
 search at all (it can read). It can never write to the plant: no tool writes, releases,
-acknowledges, restarts, sets a clock or changes communication.
+acknowledges, restarts, sets a clock or changes communication. Where you allow it, it can propose a
+write that only you carry out (see below).
 
 AI access is **off** by default. While it is off, BACnetIO answers every request of the AI with
-*AI access is off; switch it on in BACnetIO under Settings → AI access.* There, the card
+*AI access is off; switch it on in BACnetIO under Settings → AI access.* There, the row
 *AI access* has the button *Allow AI access* (*Switch off AI access* while it is on). Once on, it
 stays on over restarts, and the status bar shows the chip *AI access on* (in German *KI-Zugriff an*);
 while the AI reads it says *AI: reading <device> …*. The same switch is the web API's `POST
-/api/ai-access` ([api.md](api.md#ai-access)). BACnetIO itself sends nothing anywhere, but what the
+/api/ai-access` ([api.md](api.md#ai-access)); it is switched on only in BACnetIO's page, off from
+anywhere. BACnetIO itself sends nothing anywhere, but what the
 AI program reads goes to that program's provider: on a site whose data must stay there, leave it
 off. Every call of the AI is
-listed for the session (time, tool, device) under *What the AI did* on the same card, the latest 20,
+listed for the session (time, tool, device) under *What the AI did* in the same group, the latest 20,
 newest first.
 
-To connect an AI program, the card shows the command for Claude Code (`claude mcp add bacnetio --
+To connect an AI program, *Connect an AI program* shows the command for Claude Code (`claude mcp add bacnetio --
 bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the address
 `http://127.0.0.1:<port>/mcp`, each with a *Copy* button.
+
+### The AI proposes a write
+
+An AI that finds an overridden output can propose the write or the release for you, instead of you
+typing it by hand from what it said. The AI never writes: nothing reaches the plant until you
+confirm it in BACnetIO's own page, in the same write dialog and behind the same unlock as a write by
+hand. The AI program cannot confirm it over its MCP connection, and another web page cannot
+confirm it either. A program that has a shell on this computer can use BACnetIO's local API as you
+do and write without any proposal, so do not give an AI program a shell on the computer that runs
+BACnetIO for a plant.
+
+- **Switch:** *Settings → AI access → The AI may propose writes*, with the button *Let the AI
+  propose writes* (*Switch off proposals* while it is on). Off by default, kept over restarts, and it
+  acts only while AI access is on. It is switched on only in BACnetIO's page. While it is off the AI
+  has no tool to propose with.
+- **What it may propose:** the present value of one commandable point at a priority 1 to 16, with
+  its reason in words, or the release of one priority. BACnetIO checks it as a write from the page
+  (the object exists and has a priority array, the value fits its type, the priority is 1 to 16) and
+  tells the AI *proposed, waiting for the person*. No writes to many points, restarts, clock or
+  acknowledgement.
+- **In the page:** the status bar shows *AI proposes 1 write* in the warning colour. A click opens
+  the point's details with the proposal in the write dialog: the current value, what the priority
+  holds now, the new value (or *free* for a release), the priority, and the AI's reason quoted under
+  *The AI's reason, in its own words*. After *Allow changes for this session* the buttons are
+  *Write* (or *Release*) and *Decline*. A higher priority that holds another value asks first, as
+  for a write by hand, and so does the release of a value another system wrote.
+- **Afterwards:** the value is held by you like any other, shows in the leaving check, and the log
+  entry says *proposed by the AI, confirmed by you*; *What the AI did* lists the decision too. The AI
+  can ask whether its proposal still waits, was written, declined, has lapsed, or failed (then with
+  the device's refusal).
+- **Limits:** at most 5 proposals wait at a time; one not decided within 10 minutes lapses;
+  switching off either switch lets the waiting ones lapse; a restart loses them.
 
 ### `bacnetio mcp`
 
@@ -316,7 +379,7 @@ how to switch it on.
 
   If `bacnetio` is not on the PATH, give its full path as `command`.
 - **Other programs**: a server with the command `bacnetio mcp`; or, if they speak MCP over HTTP,
-  the address the card *AI access* shows (`http://127.0.0.1:8081/mcp` unless 8081 was taken).
+  the address *Settings → AI access → Connect an AI program* shows (`http://127.0.0.1:8081/mcp` unless 8081 was taken).
 
 Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another port or folder.
 
@@ -324,7 +387,7 @@ Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another po
 
 Once a day BACnetIO asks GitHub whether a newer release is out and, if so, shows a link to it in the
 navigation pane. GitHub sees the computer's internet address, nothing else; BACnetIO never
-downloads or installs anything by itself. *Settings → Version* switches the check off, and then
+downloads or installs anything by itself. *Settings → Program → Look for new versions* switches the check off, and then
 BACnetIO does not go online at all. Without internet, as on most plants, nothing is shown.
 
 ## Command line
@@ -394,6 +457,11 @@ Simulated devices to try BACnetIO without a plant:
 - The IP simulators have to run on another machine or network namespace than BACnetIO: two
   programs on one host cannot both use port 47808 properly. The browser tests run them on loopback
   addresses with port 47809.
+- The simulators' values move from the clock, the same on every run: temperatures follow a slow day
+  curve with a little fixed noise, `simulated_controller` also lets its valves follow the room
+  temperature with a lag, switches a boiler pump on a schedule and counts a progress value up, so
+  charts and recordings are not flat. The heating valve and supply fan of `simulated_plant` stay as
+  they are, because tests write them.
 - `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
   RS-485 adapter.
 - `simulated_sc` writes the certificate files BACnetIO needs into the folder: `ca.pem`,

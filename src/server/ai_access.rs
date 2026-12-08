@@ -1,6 +1,7 @@
 //! *AI access* (docs/concept-ai.md): the switch that lets an AI program read through `/mcp`, off
 //! by default and kept in the data folder, the calls the AI made in this session, and what it is
-//! reading right now, for the settings page and the status bar.
+//! reading right now, for the settings page and the status bar. A second switch lets the AI
+//! propose writes the person confirms in the page (docs/concept-ai-write.md, ai_proposals.rs).
 
 use std::collections::VecDeque;
 use std::fs;
@@ -11,9 +12,11 @@ use std::time::SystemTime;
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 
 use super::ApiError;
+use super::ai_proposals::{ProposalView, Proposals};
 use super::session::Shared;
 
 /// Where the switch is kept in the data folder.
@@ -24,6 +27,9 @@ const KEPT_CALLS: usize = 500;
 #[derive(Default)]
 pub struct AiAccess {
     on: AtomicBool,
+    /// *The AI may propose writes*: off by default, kept with `on`.
+    may_propose: AtomicBool,
+    pub(super) proposals: Proposals,
     calls: Mutex<VecDeque<CallView>>,
     /// The calls under way, each with its number, the latest last.
     reading: Mutex<Vec<(u64, CallView)>>,
@@ -38,11 +44,17 @@ pub struct CallView {
     tool: String,
     /// The device the call was about, if it named one.
     device: Option<u32>,
+    /// For a proposal the person decided: "written", "declined" or "failed".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    decision: Option<&'static str>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
 struct Stored {
     on: bool,
+    /// Missing in files written before proposals existed: off.
+    #[serde(default)]
+    may_propose: bool,
 }
 
 impl AiAccess {
@@ -55,6 +67,7 @@ impl AiAccess {
             .unwrap_or_default();
         AiAccess {
             on: AtomicBool::new(stored.on),
+            may_propose: AtomicBool::new(stored.may_propose),
             ..AiAccess::default()
         }
     }
@@ -63,20 +76,38 @@ impl AiAccess {
         self.on.load(Ordering::Relaxed)
     }
 
+    /// Whether the AI may propose writes: only while AI access is on too.
+    pub(super) fn may_propose(&self) -> bool {
+        self.is_on() && self.may_propose.load(Ordering::Relaxed)
+    }
+
+    fn note(&self, call: CallView) {
+        let mut calls = crate::locked(&self.calls);
+        if calls.len() == KEPT_CALLS {
+            calls.pop_front();
+        }
+        calls.push_back(call);
+    }
+
+    /// Notes in "What the AI did" what the person decided about a proposal.
+    pub(super) fn note_decision(&self, tool: &str, device: u32, decision: &'static str) {
+        self.note(CallView {
+            time: crate::unix_time::seconds(SystemTime::now()),
+            tool: tool.to_string(),
+            device: Some(device),
+            decision: Some(decision),
+        });
+    }
+
     /// Notes the call in the session's list and as under way until the guard is dropped.
     pub(super) fn begin(&self, tool: &str, device: Option<u32>) -> Reading<'_> {
         let call = CallView {
             time: crate::unix_time::seconds(SystemTime::now()),
             tool: tool.to_string(),
             device,
+            decision: None,
         };
-        {
-            let mut calls = crate::locked(&self.calls);
-            if calls.len() == KEPT_CALLS {
-                calls.pop_front();
-            }
-            calls.push_back(call.clone());
-        }
+        self.note(call.clone());
         let number = self.next_call.fetch_add(1, Ordering::Relaxed);
         crate::locked(&self.reading).push((number, call));
         Reading {
@@ -88,6 +119,8 @@ impl AiAccess {
     fn view(&self) -> AiAccessView {
         AiAccessView {
             on: self.is_on(),
+            may_propose: self.may_propose.load(Ordering::Relaxed),
+            proposals: self.proposals.waiting(),
             reading: crate::locked(&self.reading)
                 .last()
                 .map(|(_, call)| call.clone()),
@@ -111,6 +144,10 @@ impl Drop for Reading<'_> {
 #[derive(Serialize)]
 pub struct AiAccessView {
     on: bool,
+    /// The switch *The AI may propose writes*, as set; it acts only while `on`.
+    may_propose: bool,
+    /// The proposals that wait for the person, oldest first.
+    proposals: Vec<ProposalView>,
     /// The call under way, the latest if several are; none while the AI reads nothing.
     reading: Option<CallView>,
     /// Every call of this session, oldest first.
@@ -126,18 +163,59 @@ pub async fn state(State(state): State<Shared>) -> Json<AiAccessView> {
     Json(state.ai.view())
 }
 
-/// Switches AI access on or off; kept over restarts where bacnetio has a data folder.
+/// Switches AI access on or off; kept over restarts where bacnetio has a data folder. On only
+/// from the page, as *The AI may propose writes*; off from anywhere. Off, the waiting proposals
+/// lapse.
 pub async fn switch(
     State(state): State<Shared>,
+    headers: HeaderMap,
     Json(request): Json<Switch>,
 ) -> Result<Json<AiAccessView>, ApiError> {
-    if let Some(dir) = &state.data_dir {
-        let text = serde_json::to_string(&Stored { on: request.on })
-            .map_err(|error| ApiError::internal(error.to_string()))?;
-        fs::create_dir_all(dir)
-            .and_then(|()| super::plugins::replace(&dir.join(FILE), &text))
-            .map_err(|error| ApiError::internal(format!("cannot keep AI access: {error}")))?;
+    if request.on {
+        super::ai_proposals::from_the_page(
+            &state,
+            &headers,
+            "AI access is switched on only in BACnetIO's page",
+        )?;
     }
+    let may_propose = state.ai.may_propose.load(Ordering::Relaxed);
+    keep(&state, request.on, may_propose)?;
     state.ai.on.store(request.on, Ordering::Relaxed);
+    if !request.on {
+        state.ai.proposals.withdraw_all();
+    }
     Ok(Json(state.ai.view()))
+}
+
+/// Switches *The AI may propose writes* on or off, kept as AI access is. On only from the page, as
+/// a confirmation is; off from anywhere. Off, the waiting proposals lapse.
+pub async fn switch_proposals(
+    State(state): State<Shared>,
+    headers: HeaderMap,
+    Json(request): Json<Switch>,
+) -> Result<Json<AiAccessView>, ApiError> {
+    if request.on {
+        super::ai_proposals::from_the_page(
+            &state,
+            &headers,
+            "the AI is let propose writes only in BACnetIO's page",
+        )?;
+    }
+    keep(&state, state.ai.is_on(), request.on)?;
+    state.ai.may_propose.store(request.on, Ordering::Relaxed);
+    if !request.on {
+        state.ai.proposals.withdraw_all();
+    }
+    Ok(Json(state.ai.view()))
+}
+
+fn keep(state: &Shared, on: bool, may_propose: bool) -> Result<(), ApiError> {
+    let Some(dir) = &state.data_dir else {
+        return Ok(());
+    };
+    let text = serde_json::to_string(&Stored { on, may_propose })
+        .map_err(|error| ApiError::internal(error.to_string()))?;
+    fs::create_dir_all(dir)
+        .and_then(|()| super::plugins::replace(&dir.join(FILE), &text))
+        .map_err(|error| ApiError::internal(format!("cannot keep AI access: {error}")))
 }

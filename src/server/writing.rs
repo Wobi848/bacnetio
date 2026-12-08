@@ -5,13 +5,14 @@ use std::time::{Duration, SystemTime};
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::header;
+use axum::http::{HeaderMap, header};
 use axum::response::IntoResponse;
 use bacnet_types::enums::{ObjectType, PropertyIdentifier};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use serde::Deserialize;
 
 use super::ApiError;
+use super::ai_proposals::{self, Confirmed};
 use super::devices::{object_id, object_view};
 use super::json::{EntryView, ObjectView};
 use super::recording::CsvQuery;
@@ -59,10 +60,14 @@ pub struct WriteRequest {
     value: String,
     /// 1 to 16; missing for objects without priority array.
     priority: Option<u8>,
+    /// The AI's proposal this write confirms (docs/concept-ai-write.md); missing for a write by hand.
+    #[serde(default)]
+    proposal: Option<u64>,
 }
 
 pub async fn write_value(
     State(state): State<Shared>,
+    headers: HeaderMap,
     Path((device, object_type, instance)): Path<(u32, u32, u32)>,
     Json(request): Json<WriteRequest>,
 ) -> Result<Json<ObjectView>, ApiError> {
@@ -70,6 +75,24 @@ pub async fn write_value(
     let value = crate::typed::parse_value(object.object_type(), &request.value)
         .map_err(ApiError::bad_request)?;
     let priority = request.priority.map(checked_priority).transpose()?;
+    if let Some(id) = request.proposal {
+        let confirmed = Confirmed {
+            device,
+            object,
+            priority,
+            value: Some(&value),
+        };
+        let claim = ai_proposals::claim(&state, &headers, id, &confirmed)?;
+        return perform_proposed(
+            &state,
+            claim,
+            device,
+            object,
+            priority,
+            Action::Write(value),
+        )
+        .await;
+    }
     if priority.is_none() && has_priority_array(&state, device, object).await? {
         // the device would take 16, and the value would stay in the plant without being held
         return Err(ApiError::bad_request(
@@ -228,15 +251,37 @@ pub struct ReleaseRequest {
     /// so, since days may have passed and another system may own the slot by now.
     #[serde(default)]
     only_mine: bool,
+    /// The AI's proposal this release confirms; missing for a release by hand.
+    #[serde(default)]
+    proposal: Option<u64>,
 }
 
 pub async fn release(
     State(state): State<Shared>,
+    headers: HeaderMap,
     Path((device, object_type, instance)): Path<(u32, u32, u32)>,
     Json(request): Json<ReleaseRequest>,
 ) -> Result<Json<ObjectView>, ApiError> {
     let object = object_id(object_type, instance)?;
     let priority = checked_priority(request.priority)?;
+    if let Some(id) = request.proposal {
+        let confirmed = Confirmed {
+            device,
+            object,
+            priority: Some(priority),
+            value: None,
+        };
+        let claim = ai_proposals::claim(&state, &headers, id, &confirmed)?;
+        return perform_proposed(
+            &state,
+            claim,
+            device,
+            object,
+            Some(priority),
+            Action::Release,
+        )
+        .await;
+    }
     if request.only_mine {
         still_mine(&state, device, object, priority).await?;
     }
@@ -287,6 +332,22 @@ async fn perform(
     Ok(Json(object_view(state, device, object).await?))
 }
 
+/// Performs what the AI proposed and the person confirmed, logged as such, and settles the
+/// proposal with the outcome.
+async fn perform_proposed(
+    state: &Shared,
+    claim: ai_proposals::Claim<'_>,
+    device: u32,
+    object: ObjectIdentifier,
+    priority: Option<u8>,
+    action: Action,
+) -> Result<Json<ObjectView>, ApiError> {
+    let done = journaled_as(state, device, object, priority, action, true).await;
+    claim.settle(&done);
+    done?;
+    Ok(Json(object_view(state, device, object).await?))
+}
+
 /// Performs the action and writes it to the journal, refused or not: every change to the plant
 /// is logged.
 pub(super) async fn journaled(
@@ -295,6 +356,19 @@ pub(super) async fn journaled(
     object: ObjectIdentifier,
     priority: Option<u8>,
     action: Action,
+) -> Result<(), ApiError> {
+    journaled_as(state, device, object, priority, action, false).await
+}
+
+/// As [`journaled`]; `proposed_by_ai` marks the entry as proposed by the AI and confirmed by the
+/// person.
+async fn journaled_as(
+    state: &Shared,
+    device: u32,
+    object: ObjectIdentifier,
+    priority: Option<u8>,
+    action: Action,
+    proposed_by_ai: bool,
 ) -> Result<(), ApiError> {
     let address = held_address(state, device);
     let client = if action.lets_talk_again() {
@@ -330,6 +404,7 @@ pub(super) async fn journaled(
         priority,
         action,
         error: error.clone(),
+        proposed_by_ai,
     };
     if let Some(path) = &state.journal_file()
         && let Err(reason) = storage::append(path, &entry)
@@ -414,6 +489,7 @@ pub(super) fn record_command(
         priority: None,
         action: Action::Noted(text),
         error,
+        proposed_by_ai: false,
     };
     if let Some(path) = &state.journal_file()
         && let Err(reason) = storage::append(path, &entry)

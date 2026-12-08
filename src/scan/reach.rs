@@ -162,6 +162,19 @@ pub fn parse_networks(text: &str) -> Result<Vec<u16>, String> {
     Ok(networks)
 }
 
+/// Where the Who-Is of `search` goes and which device IDs it asks, for the activity.
+pub(super) fn who_is_text(search: &Search) -> String {
+    let reach = match &search.reach {
+        Reach::Everywhere => "everywhere".to_string(),
+        Reach::Networks(networks) => format!("networks {}", networks_text(networks)),
+        Reach::Address(address) => format!("to {address}"),
+    };
+    match search.instances {
+        Some((from, to)) => format!("{reach}, IDs {from}–{to}"),
+        None => reach,
+    }
+}
+
 /// Networks as a short text, runs of three or more as a range: `166, 170–175`.
 pub fn networks_text(networks: &[u16]) -> String {
     let mut runs: Vec<(u16, u16)> = Vec::new();

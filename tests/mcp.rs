@@ -296,7 +296,10 @@ async fn calls_are_refused_until_ai_access_is_switched_on() {
     assert!(is_error);
     assert_eq!(content, SWITCHED_OFF);
     let (_, access) = call(&state, Method::GET, "/api/ai-access", "").await;
-    assert_eq!(access, json!({ "on": false, "reading": null, "calls": [] }));
+    assert_eq!(
+        access,
+        json!({ "on": false, "may_propose": false, "reading": null, "calls": [], "proposals": [] })
+    );
     switch_on(&state).await;
     let status = read(&state, "status", json!({})).await;
     assert_eq!(status["version"], env!("CARGO_PKG_VERSION"));
@@ -432,6 +435,15 @@ async fn the_ai_reads_the_simulated_plant() {
 
     let log = read(&state, "request_log", json!({ "device": 1001 })).await;
     assert!(!log["requests"].as_array().unwrap().is_empty(), "{log}");
+    let all = read(&state, "request_log", json!({})).await;
+    let entries = all["entries"].as_array().unwrap();
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry["device"] == 1001 && entry["kind"] == "request"),
+        "{all}"
+    );
+    assert!(all["waiting"].is_array() && all["last_minute"]["ok"].is_u64());
     let alarms = read(&state, "alarms", json!({ "device": 1001 })).await;
     assert_eq!(alarms["device"], 1001);
     assert!(alarms["alarms"].is_array(), "{alarms}");

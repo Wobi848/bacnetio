@@ -6,12 +6,16 @@
 
 mod client;
 mod known;
+mod timed;
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use bacnet_types::enums::AbortReason;
 use bacnet_types::error::{Error, RemoteError};
 use serde::{Deserialize, Serialize};
+
+use crate::activity::Patience;
 
 pub use client::Client;
 
@@ -55,6 +59,25 @@ impl Timing {
             return Err(format!("the retries are from 0 to {MOST_RETRIES}"));
         }
         Ok(self)
+    }
+
+    /// How a request with these values waits, for the activity: per attempt, and how often it is
+    /// asked again in all, the client's own retry included; `client_timeout_ms` is the client's
+    /// wait per answer part.
+    pub fn patience(self, client_timeout_ms: u64) -> Patience {
+        let client_attempts = u32::from(RETRIES) + 1;
+        match self.timeout_ms {
+            Some(timeout_ms) => Patience {
+                wait: Duration::from_millis(timeout_ms),
+                retries: self.retries.unwrap_or(u32::from(RETRIES)),
+                per_ask: 1,
+            },
+            None => Patience {
+                wait: Duration::from_millis(client_timeout_ms),
+                retries: (self.retries.unwrap_or(0) + 1) * client_attempts - 1,
+                per_ask: client_attempts,
+            },
+        }
     }
 
     /// Its own values, and those of `under` where it has none.
@@ -178,6 +201,25 @@ mod tests {
             },
         );
         assert_eq!(timings.client_timeout_ms(IP_TIMEOUT_MS), 8000);
+    }
+
+    #[test]
+    fn the_retries_of_the_client_count_as_retries_of_the_request() {
+        let nothing = Timing::default().patience(IP_TIMEOUT_MS);
+        assert_eq!(nothing.wait, Duration::from_millis(IP_TIMEOUT_MS));
+        assert_eq!((nothing.retries, nothing.per_ask), (1, 2));
+        let retries = Timing {
+            timeout_ms: None,
+            retries: Some(2),
+        };
+        assert_eq!(retries.patience(IP_TIMEOUT_MS).retries, 5);
+        let own = Timing {
+            timeout_ms: Some(700),
+            retries: Some(3),
+        }
+        .patience(IP_TIMEOUT_MS);
+        assert_eq!(own.wait, Duration::from_millis(700));
+        assert_eq!((own.retries, own.per_ask), (3, 1));
     }
 
     #[test]

@@ -35,15 +35,14 @@ Users: service technicians and integrators with a laptop or phone on a building 
 jobs: see what is on the network, check data points, document a point list. No continuous
 operation (trending, forwarding) in version 1.
 
-## 3. Design: a tool like mbusio
+## 3. Design: a work tool
 
 The first field test (1.11.2026, Kieback&Peter DDC4000 over a HOOC VPN, 170 points) showed that
 the phone-style flow (one screen per step, big cards) does not hold a real plant: long path names,
 points of one plant part torn apart by type, no overview, English on a German PC. bacnetio now
-follows mbusio's interface, which the maintainer sets as the standard: `~/Coding/mbusio`,
-`docs/concept-operation.md` §11–§17 and `.claude/agents/designer.md` there.
+follows the principles below.
 
-### 3.1 Principles (taken from mbusio)
+### 3.1 Principles
 
 1. **Self-explanatory instead of explained.** State, meaning and next action on the element itself.
 2. **Every page says where you are:** a title bar of one line with the title, its facts and the
@@ -132,8 +131,8 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | A site found on SC remembers its hubs and opens with them in the search settings | the site field in the navigation pane, *Search settings* | `ui/50-sc`, `site.rs` (file compatibility) |
 | A failover hub taken when the primary does not answer; connecting again by itself; the state of the hub connection | *Search settings* with BACnet/SC; navigation pane head and status bar | `tests/sc.rs` (`the_failover_hub_takes_over_…`), `ui/50-sc` |
 | The SC files kept for the next start, the key protected | data folder `sc/` | `sc_store.rs`, `ui/50-sc` (reload) |
-| Forget the SC key; the certificates stay | *Settings*, card *BACnet/SC key* | `ui/51-sc-key` |
-| The capture records nothing on SC and says so | *Settings*, card *Capture for Wireshark* | `ui/51-sc-key` |
+| Forget the SC key; the certificates stay | *Settings → Tools*, row *BACnet/SC key* | `ui/51-sc-key` |
+| The capture records nothing on SC and says so | *Settings → Tools*, row *Capture for Wireshark* | `ui/51-sc-key` |
 | BBMD tables read (BDT and FDT), never written; a device that is none says so | device data, *BBMD tables* | `ui/24-bbmd`, `tests/bbmd.rs` (both tables, no BBMD), `web/ui.test.js` |
 | Device by IP address | table of the site, toolbar, *Device by IP …* (BACnet/IP only, not on a trunk or an SC network) | `ui/10-locate`, `ui/38-mstp-join`, `ui/50-sc` |
 | Routers and the networks behind them | navigation pane (tree) and strips above the table | `ui/12-workspace`, `scan.rs` (routers) |
@@ -168,8 +167,15 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Print view of a device's points, with the list's filter and view, saved as PDF by the browser | table of a device, *More → Print …*; Ctrl+P in the list | `ui/40-print` |
 | Own grouping pattern per site, with a preview; kept with the site and over a new search | table of a device, *More → Grouping …* | `ui/43-grouping`, `tests/web/grouping.test.js`, `site.rs` (`a_grouping_pattern_stays_with_its_site`) |
 | Compare two devices by point name: differences, only left, only right; read both again | table of a device, *More → Compare with …* | `ui/41-compare`, `tests/web/compare.test.js` |
-| Capture bacnetio's own traffic and save it as pcapng for Wireshark, MS/TP with every frame on the line | *Settings*, card *Capture for Wireshark*; status bar while it runs | `tests/capture.rs`, `tests/mstp.rs` (`a_capture_on_a_trunk_holds_whole_frames`), `pcap.rs`, `ui/42-capture` |
-| AI access: an AI program reads through the MCP endpoint `/mcp` (status, search, devices, read a device, object, priorities, problems, alarms, request log, ReadProperty, trend, held values), only reading; off by default, kept over restarts; the AI's calls of the session listed | `/mcp`, `/api/ai-access`; *Settings*, card *AI access* (switch, connection help with Copy, *What the AI did*); status bar chip *AI access on* / *AI: reading …*; help guide; `bacnetio mcp` (stdio forwarded to the running bacnetio, started without a window if none runs, one server when two bridges start at once, one answer line per request) | `tests/mcp.rs`, `api.rs` (`foreign_pages_cannot_reach_the_mcp_endpoint`), `mcp_answers.rs`, `tests/mcp_bridge.rs`, `tests/web/ai-access.test.js`, `ui/59-ai-access`, `ui/58-ai-on-trunk`, `ui/49-help` |
+| Capture bacnetio's own traffic and save it as pcapng for Wireshark, MS/TP with every frame on the line | *Settings → Tools*, row *Capture for Wireshark*; status bar while it runs | `tests/capture.rs`, `tests/mstp.rs` (`a_capture_on_a_trunk_holds_whole_frames`), `pcap.rs`, `ui/42-capture` |
+| What BACnetIO is doing right now | status bar; the drawer *Activity* (a click on the status bar, its button *Activity* or the key `T`) for details | `ui/26-stop`, `ui/63-activity` |
+| Live traffic of all devices: each request with its time, device, service, duration and result in words, waiting now per device, the last minute's ok and problems, problems in the state colours; a search's Who-Is with its I-Am and COV notifications per minute as summaries; polled about twice a second while the drawer is open, from the bottom (a third of the window, resizable, height and open state kept in this browser), the whole screen on a phone | drawer *Activity* | `traffic.rs`, `web/activity.test.js`, `ui/63-activity` |
+| Filter the activity by device (preset to the open device) or *Only problems*; *Pause* freezes the list while the counts go on; *Clear*; a line opens its device (click) or copies itself (context menu, Ctrl+C); a restart of the server is noticed by `run` | drawer *Activity* | `traffic.rs` (`run_identifies_this_start_of_the_server`), `web/activity.test.js`, `ui/63-activity` |
+| Request log of one device | *Device data → Requests*; the drawer filtered to the device | `ui/16-requests`, `ui/63-activity` |
+| The activity links to the capture | drawer *Activity*, *Save as Wireshark file …* leads to *Settings → Tools*, row *Capture for Wireshark* | `ui/63-activity`, `ui/42-capture` |
+| AI access: an AI program reads through the MCP endpoint `/mcp` (status, search, devices, read a device, object, priorities, problems, alarms, request log, ReadProperty, trend, held values), only reading, and, while switched on, proposals (row below); off by default, kept over restarts; the AI's calls of the session listed | `/mcp`, `/api/ai-access`; *Settings → AI access* (switch, connection help with Copy under *Connect an AI program*, *What the AI did*); status bar chip *AI access on* / *AI: reading …*; help guide; `bacnetio mcp` (stdio forwarded to the running bacnetio, started without a window if none runs, one server when two bridges start at once, one answer line per request) | `tests/mcp.rs`, `api.rs` (`foreign_pages_cannot_reach_the_mcp_endpoint`), `mcp_answers.rs`, `tests/mcp_bridge.rs`, `tests/web/ai-access.test.js`, `ui/59-ai-access`, `ui/58-ai-on-trunk`, `ui/49-help` |
+| The AI may propose writes: a switch, off by default, kept over restarts; the MCP tools `propose_write`, `propose_release`, `proposal_state`, there only while it is on, checked at the server like a write from the page; at most 5 waiting, lapse after 10 minutes ([concept-ai-write.md](concept-ai-write.md)) | *Settings → AI access → The AI may propose writes*; `POST /api/ai-access/proposals`; `/mcp` | `tests/mcp_write.rs`, `ui/64-ai-proposal` |
+| Confirm or decline a proposed write: only in the page, behind the session unlock; logged as proposed by the AI, held by you | status bar chip *AI proposes N write(s)* → the point's write dialog (*Write*/*Release*, *Decline*); the write and release routes with `proposal`; `POST /api/ai-proposals/{id}/decline` | `tests/mcp_write.rs` (`a_confirmation_comes_only_from_the_page`), `ui/64-ai-proposal` |
 | Choose points and change one property of all at once: present value with priority, release, out of service, COV increment, description, alarm limits; behind the unlock, one more question, each write logged and held (the old mode *Select* is now *More → Choose several*; the choice is made as in a file manager, next row) | point details with several points chosen, *Change selected …*; context menu; *More → Choose several* | `tests/web/change-many.test.js`, `ui/44-change-many`, `ui/56-selection` |
 | Choose rows as in a file manager: click, Ctrl+click adds or takes away, Shift+click and Shift+arrow a range, Ctrl+A all shown, Esc clears; a chosen row is filled in the accent while its list has the focus and grey when not; in the device list a click chooses and shows the device's details, a double click or Enter opens it | point list, device list | `tests/web/selection.test.js`, `ui/56-selection`, `ui/11-keys` |
 | *N points chosen* with *Change selected …*, *Watch all*, *Record all*; *N devices chosen* with the object lists of them | details beside the list | `ui/56-selection`, `ui/44-change-many` |
@@ -196,12 +202,14 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Log of every write, release and clock setting; refused ones with the reason; as CSV | *Held by you*, *Export log (CSV)* | `ui/03-write`, `ui/09-device`, `ui/21-tools`, `export.rs` |
 | Warning before closing while values are held; *Leave the site* offers to release them | browser; site field in the navigation pane (its menu, beside *All sites …*) | `ui/15-leaving`, `ui/20-site` |
 | The site at a glance: navigation pane with marks, next step | navigation pane, title bar | `ui/12-workspace` |
-| Language and theme, following the system; the backgrounds of the theme shown | settings | `ui/07-settings`, `web/background` |
-| Keys `1`–`6`, `/`, `?`, arrows, Enter, Escape (and the keys of a desktop program, see above) | everywhere; the overview in *Help → Keys*, reached from *Settings* too | `ui/11-keys`, `ui/49-help` |
+| Language and theme, following the system; the backgrounds of the theme shown | *Settings → Look*, one row each | `ui/07-settings`, `web/background` |
+| Keys `1`–`6`, `/`, `?`, arrows, Enter, Escape (and the keys of a desktop program, see above) | everywhere; the overview in *Help → Keys*, reached from *Settings → Tools*, row *Keyboard shortcuts*, too | `ui/11-keys`, `ui/49-help` |
 | Help: guides for the usual tasks with the interface's button names, each leading to its first step | navigation pane under *Settings*, key `?` (concept-help.md) | `web/help.test.js`, `ui/49-help` |
 | Install an extension from one file: a package `….bacnetio-plugin` (a ZIP with `manifest.json`) or a single page `….bacnetio-plugin.html`; refused in words before anything is kept (no manifest, bad manifest, a path out of the folder, too large, a file type a page does not use) | *Settings → Extensions*, *Install extension …* | `tests/plugins.rs`, `src/plugin_package.rs` (test), `ui/34-plugins` |
 | Replace an extension after asking, with the new version; a failed update leaves the old one working | *Settings → Extensions* | `tests/plugins.rs` (`a_package_is_installed_served_replaced_and_removed`), `ui/34-plugins` |
 | Switch an extension on and off, remove it with its folder and store | *Settings → Extensions* | `tests/plugins.rs`, `ui/34-plugins` |
+| Version, look for new versions on or off, look now | *Settings → Program*, rows *Version* and *Look for new versions* | `ui/07-settings`, `ui/30-update` |
+| The settings as one list in groups, the explanations behind *More about this* (open on a first visit, then remembered), the list of groups from 1000 px marking the one in view (concept-settings-page.md) | *Settings* | `ui/07-settings` |
 | An extension's page in a sandbox, its files served beside it only while it is on, no requests; plugin API 1 with `ask("file", path)` | navigation pane, one entry per extension | `tests/plugins.rs`, `tests/web/plugin-files.test.js`, `ui/34-plugins` |
 | Extensions kept as one page by an earlier version move into their folder at the start, with store and state | data folder `plugins/` | `tests/plugins.rs` (`an_old_installed_plugin_moves_into_its_folder`) |
 | A reload keeps area, devices, open device, settings | browser | `ui/04-reload` |
@@ -268,6 +276,8 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 
 - AI access: bacnetio's reading functions as an MCP server for AI programs, read only, off by
   default ([concept-ai.md](concept-ai.md)): built; the hand test with an AI program is open
+- The AI proposes a write or a release, the person confirms it in BACnetIO
+  ([concept-ai-write.md](concept-ai-write.md)): approved on 6 December 2026, built
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
   ([concept-plugin-package.md](concept-plugin-package.md)): built
 
@@ -285,7 +295,7 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 
 | Option | For | Against |
 | --- | --- | --- |
-| **Rust** (chosen 2026-11-01) | single static binary, cross-compiles to Windows/Android, fine-grained socket control, strong typing for a binary protocol, same as mbusio | slower to write than Go/C# |
+| **Rust** (chosen 2026-11-01) | single static binary, cross-compiles to Windows/Android, fine-grained socket control, strong typing for a binary protocol | slower to write than Go/C# |
 | Go | very easy cross-compile, simple concurrency | Android only via gomobile, weaker typing for protocol enums |
 | C# / .NET | YABE lives here, good tooling | larger runtime, Android via MAUI is heavy |
 
@@ -303,9 +313,8 @@ not change the core.
 
 ### 5.4 Frontend
 
-Open, to be decided with the UI concept before M2. mbusio uses plain JavaScript modules without a
-build step (about 11,600 lines); that keeps tooling minimal but makes a consistent simple UI harder
-as it grows. Candidates: plain JS again, Preact + htm (no build step, components), Svelte (build
+Open, to be decided with the UI concept before M2. Plain JavaScript modules without a build step
+keep tooling minimal but make a consistent simple UI harder as it grows. Candidates: plain JS again, Preact + htm (no build step, components), Svelte (build
 step, very little code). Criterion: which one makes a simple, consistent UI easiest to keep simple.
 
 ### 5.5 Protocol library
@@ -342,7 +351,7 @@ encoding ourselves.
   Needs an upstream fix or a `[patch]` until then.
 - Loopback quirk: a server bound to `0.0.0.0` answers from `127.0.0.1`, so tests on one host use
   one IP with different ports.
-- Windows: not built here (no MinGW). Windows builds run in GitHub Actions (MSVC), as in mbusio.
+- Windows: not built here (no MinGW). Windows builds run in GitHub Actions (MSVC).
 
 Still open for M0: a real site, and the user's Windows laptop without admin rights (section 7.4).
 
@@ -500,7 +509,7 @@ bacnetio's own traffic is captured for Wireshark under *Settings* (concept-toolb
 
 ## 9. Android
 
-Same pattern as **mbusio-android**: a Kotlin app ships bacnetio (Rust, `aarch64-linux-android`)
+The Android app is a Kotlin app that ships bacnetio (Rust, `aarch64-linux-android`)
 as `libbacnetio.so`, runs it as a separate process in a foreground service, and shows the web UI
 in a WebView on `127.0.0.1`. A crash of the core does not take the app down.
 
@@ -512,7 +521,7 @@ The Kotlin side additionally has to:
    default, not over an Ethernet without internet. `Network.bindSocket` only works in-process.
    *Open (M4):* is binding to the Ethernet adapter's IP in the Rust process enough? If not, Kotlin
    opens the UDP socket via `Network.bindSocket` and passes the file descriptor over a local socket
-   (SCM_RIGHTS), like the USB bridge in mbusio-android.
+   (SCM_RIGHTS).
 3. **Static IP:** building networks often have no DHCP, and many phones offer no static IP for
    Ethernet. *Open (M4):* check on the actual phone; otherwise Wi-Fi via an access point in the
    building network.
@@ -523,12 +532,11 @@ Port 47808 is above 1024, no root needed.
 
 Version 1 stores no site: found devices and read values live in memory and can be exported.
 Settings (adapter, port, BBMD, language) live in a file in the data directory. Saving and comparing
-sites comes later (SQLite, as in mbusio).
+sites comes later (SQLite).
 
-From mbusio we take patterns, not the UI: server with embedded UI, command line flags
+Patterns: server with embedded UI, command line flags
 (`--lan`, `--token`, `--no-browser`, `--data-dir`), CSV export, light/dark theme, the Android shell.
-Copy at first; a shared crate only if both projects keep needing the same change, because it
-couples two release cycles. Default web port not 8080, so bacnetio and mbusio can run side by side.
+Default web port not 8080, so bacnetio can run beside other local web tools.
 
 ## 11. Testing
 
@@ -661,10 +669,10 @@ All open; each can be overturned with a better reason.
 | # | Proposal | Reason |
 | --- | --- | --- |
 | 1 | Build from the standard, don't decompile | open standard; licenses (GPL, commercial) |
-| 2 | Simple-first UI, one thing per screen (section 3) | mbusio shows too much at once |
+| 2 | Simple-first UI, one thing per screen (section 3) | a plant tool that shows too much at once overwhelms |
 | 3 | Rust core, local web UI (**chosen**) | one codebase for desktop, phone and Android |
 | 4 | Sans-IO protocol core | testable with captures and simulated time |
-| 5 | Android like mbusio-android, no Tauri | Kotlin code needed anyway; proven setup |
+| 5 | Android as a Kotlin shell around the Rust core, no Tauri | Kotlin code needed anyway; proven setup |
 | 6 | Routing (devices behind routers) in version 1 | otherwise most field devices are missing |
 | 7 | Write in version 1, unlocked per session and logged | needed for commissioning; avoid accidental damage |
 | 8 | English everywhere, German as UI translation | code, docs, commits, GitHub, CLI and UI default in English |
