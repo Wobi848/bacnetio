@@ -1,6 +1,6 @@
 # Concept: every function with the keyboard alone
 
-Date: 2026-12-08 · Status: **proposal** (branch `concept-keyboard`)
+Date: 2026-12-08 · Status: **approved on 2026-12-08** with every recommendation of section 7 (branch `concept-keyboard`)
 
 ## 1. Why
 
