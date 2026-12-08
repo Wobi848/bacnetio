@@ -1,5 +1,5 @@
 /* A tool over the whole window height: sidebar, page head and status bar stay, only the work area
-   scrolls. 14 px text, 32 px controls. Buttons in tiers as in mbusio (concept section 3.1):
+   scrolls. 14 px text, 32 px controls. Buttons in tiers (concept section 3.1):
    filled = the one next step, tonal = beside the main path, quiet = rare. */
 
 * { box-sizing: border-box; }

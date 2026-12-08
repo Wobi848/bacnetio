@@ -135,16 +135,20 @@ export const api = {
   file: (device, type, instance) => fetchFile(`${objectPath(device, type, instance)}/file`),
   value: (device, type, instance, mode) => call("GET", `${objectPath(device, type, instance)}/value${mode === "read" ? "?mode=read" : ""}`),
   properties: (device, type, instance) => call("GET", `${objectPath(device, type, instance)}/properties`),
-  write: (device, type, instance, value, priority) =>
-    call("POST", `${objectPath(device, type, instance)}/write`, { value, priority }),
-  release: (device, type, instance, priority, onlyMine = false) =>
-    call("POST", `${objectPath(device, type, instance)}/release`, { priority, only_mine: onlyMine }),
+  // `proposal`: the id of the AI's proposal the person confirms with this (docs/concept-ai-write.md)
+  write: (device, type, instance, value, priority, proposal) =>
+    call("POST", `${objectPath(device, type, instance)}/write`, { value, priority, proposal }),
+  release: (device, type, instance, priority, onlyMine = false, proposal) =>
+    call("POST", `${objectPath(device, type, instance)}/release`, { priority, only_mine: onlyMine, proposal }),
   held: () => call("GET", "/api/held"),
   log: () => call("GET", "/api/log"),
   recording: () => call("GET", "/api/recording"),
   capture: () => call("GET", "/api/capture"),
+  traffic: (after) => call("GET", `/api/traffic?after=${after}`),
   aiAccess: () => call("GET", "/api/ai-access"),
   setAiAccess: (on) => call("POST", "/api/ai-access", { on }),
+  setAiProposals: (on) => call("POST", "/api/ai-access/proposals", { on }),
+  declineProposal: (id) => call("POST", `/api/ai-proposals/${id}/decline`),
   captureAction: (action) => call("POST", `/api/capture/${action}`),
   recordAdd: (device, type, instance) => call("POST", "/api/recording/points", { device, type, instance }),
   recordRemove: (device, type, instance) => call("POST", "/api/recording/points/remove", { device, type, instance }),

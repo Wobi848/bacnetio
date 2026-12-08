@@ -34,8 +34,8 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
 ```
 ┌ AI access ───────────────────────────────────────────────┐
 │ An AI program on this computer can read what bacnetio     │
-│ reads: devices, points, values, alarms, logs. It can      │
-│ never write to the plant.                                 │
+│ reads: devices, points, values, alarms, logs. It never    │
+│ writes to the plant by itself.                            │
 │ What it reads goes to the AI's provider.                  │
 │                                                           │
 │ [ Allow AI access ]                                       │
@@ -61,7 +61,10 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
 - **`http://127.0.0.1:8081/mcp`**: the same, for AI programs that speak MCP over HTTP. Behind the same
   Host/Origin guard as the web API.
 
-### Tools (read only)
+### Reading tools
+
+The tools that propose a write or a release are in
+[concept-ai-write.md](concept-ai-write.md).
 
 | Tool | What it gives | Through |
 |---|---|---|
@@ -88,7 +91,9 @@ AHU-02", "explain this request log".
 
 None. No tool writes, releases, acknowledges, restarts or sets a clock. The MCP endpoint has no
 route to those functions, so a prompt cannot reach them. Writing stays in the interface, behind the
-unlock, with its confirmation and log. Writing by an AI would be a concept of its own.
+unlock, with its confirmation and log. Since 6 December 2026 the AI may *propose* a write or a
+release that only the person carries out in the page:
+[concept-ai-write.md](concept-ai-write.md).
 
 ## Traffic on the plant
 

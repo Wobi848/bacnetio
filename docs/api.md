@@ -761,6 +761,15 @@ out of the held values. Without it the slot is released as it is.
 A refused write gives `502` with the device's reason, e.g. `the device refused: write access
 denied`. Every attempt, refused or not, lands in the log.
 
+Both take `"proposal": 7`, the id of a write or release the AI proposed (see
+[The AI proposes a write](#the-ai-proposes-a-write)), when the person confirms it in the page. The
+request must then be exactly what the proposal says (`400` otherwise, nothing written) and carry
+this BACnetIO's `Origin`, as the browser sends it with every `POST` and `/mcp` does not pass on
+(`403` without). This keeps the MCP channel and other web pages from confirming; it does not keep
+out a program with a shell on this computer, which can set any header and write without a
+proposal, as a person can through this API. `404` for an unknown proposal, `409` for one that no
+longer waits (decided, lapsed, or the AI may no longer propose). The log entry gets `proposed_by_ai: true`.
+
 ## Held values and log
 
 `GET /api/held`: what BACnetIO left in the plant: values written at a priority and not released,
@@ -783,14 +792,15 @@ Both return the same entries:
   {
     "time": 1793534400, "device": 3001, "type": 1, "instance": 1, "object": "Analog output 1",
     "priority": 8, "action": "write", "value": "42.5", "error": null, "address": "10.0.0.20",
-    "stops_communication": false, "sending_only": false
+    "stops_communication": false, "sending_only": false, "proposed_by_ai": false
   }
 ]
 ```
 
 `time` is seconds since 1970 (UTC). `value` is `null` for a release. `stops_communication` is
 `true` for a stop of the device's communication without end, which stays held until it is resumed;
-`sending_only` is `true` when that stop is of its sending only. `address` is where the device
+`sending_only` is `true` when that stop is of its sending only. `proposed_by_ai` is `true` for a
+write or release the AI proposed and the person confirmed in the page. `address` is where the device
 was reached (`10.0.0.20`, `MS/TP 5`), `null` behind a router. A device on an MS/TP trunk is written
 and released only while BACnetIO is on a trunk, one on BACnet/IP only while it is not: `409` says
 which, as BACnetIO never joins a trunk by itself. `action` is one of five:
@@ -850,6 +860,53 @@ number. All write requests below answer with this same object.
   per point. `offset_min` is the viewer's offset from UTC (`-new Date().getTimezoneOffset()`), so
   times are local.
 
+## Activity
+
+What BACnetIO is doing on the network, live (docs/concept-traffic.md). The server keeps the last
+2000 entries in memory, whether the page asks or not; they are lost at a restart.
+
+`GET /api/traffic?after=<n>` answers what changed after `n`, the `next` of the previous answer
+(without `after`, every entry kept). An `after` beyond the last change is from before a restart
+of the server: the answer then holds every entry kept, as without `after`. `run` identifies this
+start of the server (its start time in milliseconds since 1970 UTC); the page clears its lines and
+asks again from the beginning when `run` changes, so a restart is never missed.
+
+```json
+{ "run": 1765000000000, "next": 412,
+  "waiting": [{ "device": 1001, "name": "AHU-01", "count": 2 }],
+  "last_minute": { "ok": 380, "problems": 3 },
+  "entries": [{ "id": 405, "at": 1765000000123, "kind": "request", "device": 1001, "name": "AHU-01",
+                "service": "ReadProperty", "what": "Analog value 12 present-value", "took_ms": 2104,
+                "open": true, "result": "no answer, asked again (1 of 1)", "problem": false,
+                "retry": { "number": 1, "of": 1 }, "count": null }] }
+```
+
+- `waiting`: the requests sent and not answered yet, per device (`device` `null` for a request to
+  an address the client knows no device at).
+- `last_minute`: the requests that ended in the last minute, answered (`ok`) or not (`problems`).
+- `entries`, oldest first, each with an `id` it keeps:
+  - `kind` `request`: one confirmed request to a device, as the client sent it, with `service`
+    and `what` it asked in words. `took_ms` is how long it took, or has waited so far while `open`.
+    `result`: `waiting`, `ok`, `no answer`, `error: property / unknown-property`, `abort:
+    segmentation not supported`, `reject: …`, or `stopped` when BACnetIO gave it up (a reading
+    stopped). A retry adds `, asked again (n of m)` and `retry` `{ number, of }`; `of` counts the
+    client's own retry too. The client's retry is counted from the time waited while a request is
+    open, and in full when no answer came; an answer after it reads `ok`. With a timeout set for
+    the device or the connection, a retry the client makes by itself within one attempt (its own
+    wait is shorter) is not counted. `problem` is true for no answer, an error, an abort or a
+    reject.
+  - `kind` `who_is`: the Who-Is of a search, `what` where it went (`everywhere`, `networks 1, 2`,
+    `to 192.168.1.20`, with `IDs 1–100` when narrowed), or for one device (`everywhere, ID 1001`)
+    when BACnetIO looks for a device it is to talk to. `result` is `searching` while the search
+    runs (`open` true), then `n I-Am` with `count` the devices that answered, `search failed`
+    (`problem` true) or `stopped`. A device asked to announce itself again reads `sent, answer not
+    awaited`. `device` and `took_ms` are `null`, `count` too until the search ended.
+  - `kind` `cov`: the COV notifications of one device in one minute from `at`, `count` of them.
+- An entry comes again when it changed after `n` (it ended, was asked again, or counted one more),
+  and an open request comes with every answer; the page replaces the line of the same `id`.
+- Requests a search sends to each address of a subnet and the BBMD tables are not listed; the
+  capture has them.
+
 ## Capture for Wireshark
 
 BACnetIO's own BACnet traffic, captured on request (docs/concept-toolbox.md part 3). Each answer
@@ -868,27 +925,33 @@ but the file is the capture's state `{ "running": true, "frames": 1234, "overflo
 
 An AI program on this computer can read what BACnetIO reads through the MCP endpoint `/mcp`
 (docs/concept-ai.md). It is off by default; the switch is kept in the data folder
-(`ai-access.json`) over restarts. *Settings → AI access* uses the two routes below.
+(`ai-access.json`) over restarts. *Settings → AI access* uses the routes below.
 
-- `GET /api/ai-access`: `{ "on": false, "reading": null, "calls": [] }`. `reading` is the tool call
+- `GET /api/ai-access`: `{ "on": false, "may_propose": false, "reading": null, "calls": [],
+  "proposals": [] }`. `reading` is the tool call
   under way (the latest if several are), `{ "time", "tool", "device" }`, or `null`; the settings page and
   the status bar poll it to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, the last
-  500: `time` (seconds since 1970, UTC), `tool`, `device` (`null` for a call about no device).
-- `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. `500` when the
-  data folder cannot be written.
+  500: `time` (seconds since 1970, UTC), `tool`, `device` (`null` for a call about no device), and
+  for what the person decided about a proposal `decision`: `written`, `declined` or `failed`.
+  `may_propose` and `proposals` are explained under [The AI proposes a
+  write](#the-ai-proposes-a-write).
+- `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. On only with this
+  BACnetIO's `Origin` (`403` without), as the switch for proposals; off from anywhere. `500` when
+  the data folder cannot be written. Off, the waiting proposals lapse.
 
 `POST /mcp` is a Model Context Protocol server (JSON-RPC 2.0 over the Streamable HTTP transport),
 behind the same `Host`/`Origin` guard as `/api/`. Each request is one JSON-RPC message, each answer
 one `application/json` body (no event stream); `GET /mcp` answers `405`. Methods:
 
 - `initialize`: `{ "protocolVersion", "capabilities": { "tools": {} }, "serverInfo": { "name":
-  "bacnetio", "version" }, "instructions" }`, `instructions` a sentence for the AI that every tool
-  only reads. `protocolVersion` is the one the client asks for when BACnetIO speaks it
-  (`2025-06-18`, `2025-03-26`, `2024-11-05`), else `2025-06-18`.
+  "bacnetio", "version" }, "instructions" }`, `instructions` a sentence for the AI that no tool
+  writes and a proposal is only carried out by the person. `protocolVersion` is the one the client
+  asks for when BACnetIO speaks it (`2025-06-18`, `2025-03-26`, `2024-11-05`), else `2025-06-18`.
 - `notifications/initialized` and every other notification: `202` without a body.
 - `ping`: `{}`.
 - `tools/list`: the tools below, each with `name`, `description`, `inputSchema` (JSON Schema) and
-  `annotations: { "readOnlyHint": true }`.
+  `annotations: { "readOnlyHint": true, "destructiveHint": false }`; the three proposal tools only
+  while *The AI may propose writes* is on, with `readOnlyHint: false`.
 - `tools/call` `{ "name", "arguments" }`: `{ "content": [{ "type": "text", "text": "…" }], "isError":
   false }`, the text compact JSON in English. A refusal by BACnetIO or the device is a result with
   `isError: true` and the reason as text, and so are arguments that do not fit (a missing or
@@ -906,9 +969,9 @@ key: `"truncated": { "devices": { "shown": 500, "total": 1234 } }`. Lists hold a
 unless the table names another number; a property value of `object` at most 2000 characters, with
 its own `truncated` in characters.
 
-Every tool only reads; none writes, releases, acknowledges, restarts, sets a clock or changes
-communication. Each goes through the handler of the route named, so the same checks, limits and
-queue apply.
+No tool writes, releases, acknowledges, restarts, sets a clock or changes communication; the
+proposal tools only keep a write or release for the person. Each goes through the handler of the
+route named, so the same checks, limits and queue apply.
 
 | Tool | Arguments | Answer | Through |
 |---|---|---|---|
@@ -920,10 +983,41 @@ queue apply.
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
 | `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
 | `alarms` | `device` | `{ device, alarms: [{ object, type, instance, name, state, unacknowledged }] }` | `GET /api/devices/{d}/alarms` |
-| `request_log` | `device` | `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, the last 200 | `GET /api/devices/{d}/read` |
+| `request_log` | `device` (optional) | with `device`: `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, the last 200; without: the activity of all devices, `{ waiting, last_minute, entries }` as `GET /api/traffic`, the last 200 entries | `GET /api/devices/{d}/read`, `GET /api/traffic` |
 | `read_property` | `device`, `type`, `instance`, `property`, `array_index` | as `POST /api/devices/{d}/read-property` | `POST /api/devices/{d}/read-property` |
 | `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ columns, records, records_read, gaps, truncated }`, the latest `count` records; `truncated` here is the trend route's own: more than 20 000 records, the rest not read | `GET .../objects/20/{i}/trend` |
 | `held` | none | `{ held, log }`: the values held as `/api/held`, the last 100 entries of `/api/log` | `/api/held`, `/api/log` |
+| `propose_write` | `device`, `type`, `instance`, `property` (only `present-value`, the default), `value` (text or number, as `.../write` takes it), `priority` (1 to 16), `reason` (words, at most 1000 characters) | `{ id, state: "waiting", answer: "proposed, waiting for the person: …", lapses_after_minutes: 10 }`; writes nothing | `GET .../objects/{t}/{i}` (the object read to check it) |
+| `propose_release` | `device`, `type`, `instance`, `priority`, `reason` (optional) | as `propose_write`; releases nothing | `GET .../objects/{t}/{i}` |
+| `proposal_state` | `id` | `{ id, state }`, `state` one of `waiting`, `written`, `declined`, `lapsed`, `failed` (with `error`, the device's refusal) | — |
+
+### The AI proposes a write
+
+The AI never writes (docs/concept-ai-write.md). With *The AI may propose writes* on, it can propose
+the write of one present value or the release of one priority; only the person carries it out, in
+the page's write dialog behind the session unlock, through the write and release routes above.
+
+- `POST /api/ai-access/proposals` `{ "on": true }`: the switch, off by default, kept in
+  `ai-access.json` with AI access; answers as `GET /api/ai-access`. On only with this BACnetIO's
+  `Origin` (`403` without), as a confirmation; off from anywhere. It acts only while AI access is
+  on. Off, the proposal tools are missing from `tools/list` and refused (*The AI may not propose
+  writes; …*), and the waiting proposals lapse.
+- `proposals` in `GET /api/ai-access`: the proposals that wait, oldest first, `{ id, time, device,
+  type, instance, object, name, kind: "write" | "release", value, priority, reason }`; `value` as
+  the write route takes it, `null` for a release.
+- `POST /api/ai-proposals/{id}/decline`: the person declines it; nothing is written. `204`; `403`
+  without this BACnetIO's `Origin`, `404` and `409` as for a confirmation.
+
+The server checks a proposal as it checks a write from the page and refuses it as a tool result
+with `isError: true`: while the switch is off; when 5 proposals wait already; an object that cannot
+be read or has no priority array (not commandable); another property than the present value; a
+value of the wrong type for the object; a priority outside 1 to 16; a write without a reason. Any
+argument the tool does not name is refused, so a proposal is always one value of one point: no many
+points, restart, clock or acknowledgement. A proposal not decided within 10 minutes lapses;
+proposals live in memory only and are lost at a restart. Ids count on from the start time in
+microseconds, so an id of an earlier run is unknown (`there is no proposal …`), never another
+proposal, as long as the computer's clock is not set back between the two runs. Nothing under
+`/mcp` confirms or declines a proposal.
 
 ## Excel files
 

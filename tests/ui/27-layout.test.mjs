@@ -17,7 +17,7 @@ const problems = (page) =>
       if (!shown(element) || element.closest(".tabs, .seg, .menu, .detail:not(.open), .rows")) continue;
       if (box(element).right > innerWidth + 1 || box(element).left < -1) out.push(`outside: ${(element.textContent || element.id).trim().slice(0, 30)}`);
     }
-    for (const element of document.querySelectorAll(".toolbar button, .toolbar a.quiet, #next, .card button, .detail button, .side-card button, .side-card .state, .side-foot a, .areas-button, .areas-button .cut, .row.devices:not(.head) .objects, .pagehead h1")) {
+    for (const element of document.querySelectorAll(".toolbar button, .toolbar a.quiet, #next, .card button, .setting button, .detail button, .side-card button, .side-card .state, .side-foot a, .areas-button, .areas-button .cut, .row.devices:not(.head) .objects, .pagehead h1")) {
       if (shown(element) && element.scrollWidth > element.clientWidth + 1) out.push(`cut off: ${element.textContent.trim().slice(0, 30)}`);
     }
     // a chip is a state: it must be readable whole, not cut off by its row or column

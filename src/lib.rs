@@ -1,5 +1,6 @@
 //! bacnetio: BACnet browser. See docs/concept.md.
 
+pub mod activity;
 #[cfg(windows)]
 mod adapter_descriptions;
 pub mod address;

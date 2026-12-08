@@ -28,6 +28,9 @@ struct StoredEntry {
     priority: Option<u8>,
     action: StoredAction,
     error: Option<String>,
+    /// Proposed by the AI, confirmed by the person; missing in logs written before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    proposed_by_ai: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -210,6 +213,7 @@ fn stored(entry: &Entry) -> Option<StoredEntry> {
         priority: entry.priority,
         action,
         error: entry.error.clone(),
+        proposed_by_ai: entry.proposed_by_ai,
     })
 }
 
@@ -257,6 +261,7 @@ fn entry(stored: StoredEntry) -> Option<Entry> {
         priority: stored.priority,
         action,
         error: stored.error,
+        proposed_by_ai: stored.proposed_by_ai,
     })
 }
 
@@ -281,6 +286,7 @@ mod tests {
             priority: Some(priority),
             action: Action::Write(value),
             error: None,
+            proposed_by_ai: false,
         }
     }
 

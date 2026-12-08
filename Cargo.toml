@@ -38,7 +38,7 @@ mime_guess = "2"
 rust-embed = "8"
 # the Excel exports (workbook.rs, docs/concept-excel.md)
 rust_xlsxwriter = "0.102.0"
-# the check for a new release (update.rs): ring as in mbusio, so no system TLS on any platform
+# the check for a new release (update.rs): ring, so no system TLS on any platform
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

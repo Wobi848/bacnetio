@@ -80,6 +80,9 @@ pub struct AppState {
     pub(super) plugin_writes: Mutex<()>,
     /// Whether an AI program may read through `/mcp`, and what it read (docs/concept-ai.md).
     pub(super) ai: super::ai_access::AiAccess,
+    /// Every request to a device and what else happens on the network, across connections
+    /// (docs/concept-traffic.md).
+    pub activity: Arc<crate::activity::Activity>,
 }
 
 pub type Shared = Arc<AppState>;
@@ -408,6 +411,7 @@ impl AppState {
         }
         let connection = open(timings).await?;
         connection.client.take_over(known);
+        connection.client.record_into(Arc::clone(&self.activity));
         self.capture.follow(&connection.client);
         tokio::spawn(follow_notifications(
             Arc::clone(self),
@@ -533,6 +537,7 @@ async fn follow_notifications(
                 let notification = &received.notification;
                 let device = notification.initiating_device_identifier.instance_number();
                 let object = notification.monitored_object_identifier;
+                state.activity.cov(device);
                 let value = {
                     let mut watch = crate::locked(&state.watch);
                     watch.apply(notification, time);

@@ -39,12 +39,27 @@ async function pollAiAccess() {
 }
 
 export async function switchAiAccess(on) {
+  await switchWith(() => api.setAiAccess(on));
+}
+
+/** The switch "The AI may propose writes". */
+export async function switchAiProposals(on) {
+  await switchWith(() => api.setAiProposals(on));
+}
+
+async function switchWith(request) {
   switches += 1;
   try {
-    state.ai = await api.setAiAccess(on);
+    state.ai = await request();
   } catch (error) {
     toast(error.message, true);
   }
   render();
   if (state.ai?.on) pollAiAccess();
+}
+
+/** After the person decided a proposal of the AI: it no longer waits, the chip and the list follow. */
+export async function proposalDone() {
+  state.proposal = null;
+  await loadAiAccess();
 }

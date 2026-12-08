@@ -6,8 +6,8 @@ description: "Write or update a concept in bacnetio's docs/ before a bigger chan
 # Concepts in bacnetio
 
 AGENTS.md: bigger changes get a concept in `docs/` first, then code. Models: `docs/concept-redesign.md`
-(with a clickable mockup), `docs/concept-languages.md`, `docs/concept-plugins.md`, and mbusio's
-`docs/concept-*.md`.
+(with a clickable mockup), `docs/concept-traffic.md`, `docs/concept-search-settings.md`,
+`docs/concept-languages.md` and `docs/concept-plugins.md`.
 
 ## When
 

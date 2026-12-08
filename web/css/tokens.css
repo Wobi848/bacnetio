@@ -1,5 +1,5 @@
 /* bacnetio: colours, type, motion as variables. One family: cool blue-grey surfaces and the blue of
-   the icon as the only accent; green, orange and red only for states. mbusio has its own colours.
+   the icon as the only accent; green, orange and red only for states.
    Light and dark; theme.js sets data-theme before the first drawing. */
 
 :root {

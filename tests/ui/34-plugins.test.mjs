@@ -59,7 +59,7 @@ export default {
     await open(page, base, { area: "workspace" });
     await searchInUi(page);
     await page.click("a.settings-link");
-    assert.match(await page.textContent(".card:has(#plugin-file)"), /No extension installed/);
+    assert.match(await page.textContent(".setting:has(#plugin-file)"), /No extension installed/);
     await page.setInputFiles("#plugin-file", PLUGIN);
     await page.waitForSelector(".plugins .plugin:has-text('Test plugin')");
 

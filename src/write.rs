@@ -77,6 +77,8 @@ pub struct Entry {
     pub action: Action,
     /// Why the device refused, if it did.
     pub error: Option<String>,
+    /// Proposed by the AI and confirmed by the person in the page (docs/concept-ai-write.md).
+    pub proposed_by_ai: bool,
 }
 
 impl Entry {
@@ -318,6 +320,7 @@ mod tests {
             priority,
             action,
             error: error.map(str::to_string),
+            proposed_by_ai: false,
         }
     }
 

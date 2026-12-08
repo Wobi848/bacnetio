@@ -11,17 +11,21 @@ import { deviceExpanded } from "./tree.js";
 import { toggleLiveList } from "./live-list.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
-import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, setClock, showTechnical, writeDay, writeProperty, writeValue } from "./object-actions.js";
+import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
 import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
+import { jumpToGroup, toggleSettingsFold } from "./settings-layout.js";
 import { toggleExplanations, toggleFold } from "./search-folds.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./compare-actions.js";
-import { switchAiAccess } from "./ai-access-actions.js";
+import { switchAiAccess, switchAiProposals } from "./ai-access-actions.js";
+import { declineProposal, openProposal } from "./ai-proposal-actions.js";
+import { shownProposal } from "./ai-access.js";
+import { activityActions } from "./activity-actions.js";
 import { captureRequest } from "./capture-actions.js";
 import { openChangeMany, writeMany } from "./change-many-actions.js";
 import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
@@ -39,6 +43,7 @@ const SORTS = { devices: "deviceSort", points: "pointSort", problems: "problemSo
 const deviceNameNow = () => (state.scan.devices ?? []).find((device) => device.instance === state.selectedDevice)?.name ?? "";
 
 export const actions = {
+  ...activityActions,
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
   find: () => {
     forgetDeviceReads();
@@ -53,6 +58,8 @@ export const actions = {
   "close-menu": () => closeMenu(),
   "search-fold": (element) => { toggleFold(state, element); render(); },
   explanations: () => { toggleExplanations(state); render(); },
+  "settings-fold": (element) => { toggleSettingsFold(state, element.dataset.fold, element.dataset.openFirst === "true"); render(); },
+  "settings-jump": (element) => jumpToGroup(state, element.dataset.group),
   link: (element) => chooseLink(element.dataset.link),
   "mstp-ports": () => loadSerialPorts(),
   "mstp-listen": () => listenToTrunk(),
@@ -149,6 +156,15 @@ export const actions = {
   "many-stop": () => { state.changeMany.stopping = true; render(); },
   "many-close": () => { state.changeMany = null; render(); },
   "ai-switch": (element) => switchAiAccess(element.dataset.on === "true"),
+  "ai-propose-switch": (element) => switchAiProposals(element.dataset.on === "true"),
+  "ai-proposal-open": (element) => openProposal(Number(element.dataset.id)),
+  "ai-proposal-decline": (element) => declineProposal(Number(element.dataset.id)),
+  "ai-proposal-write": () => {
+    const proposal = shownProposal(state);
+    if (!proposal) return;
+    if (proposal.kind === "release") releaseProposed(proposal);
+    else writeProposed(proposal);
+  },
   "copy-text": (element) => copyText(element.dataset.text, t("ai.copied")),
   "capture-start": () => captureRequest("start"),
   "capture-stop": () => captureRequest("stop"),
@@ -258,7 +274,7 @@ export const actions = {
   "stop-running": () => stopRunning(),
   "read-all": () => readAllDevices().then((failed) => { if (failed) toast(t("ede.siteFailed", { n: failed }), true); }),
   "choose-priority": (element) => { state.writePriority = Number(element.dataset.priority); render(); },
-  "confirm-yes": () => (state.confirm.kind === "write" ? writeValue(true) : releaseHere(state.confirm.priority, true)),
+  "confirm-yes": () => (state.confirm.kind === "write" ? writeValue(true) : releaseHere(state.confirm.priority, true, state.confirm.proposal)),
   "confirm-no": () => { state.confirm = null; render(); },
   "watch-add": () => watchHere(),
   "watch-chosen": () => watchChosen(),

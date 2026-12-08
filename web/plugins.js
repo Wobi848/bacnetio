@@ -1,9 +1,10 @@
-// Plugins in the interface (docs/concept-plugins.md): the card in the settings, the entries in the
+// Plugins in the interface (docs/concept-plugins.md): its rows in the settings, the entries in the
 // sidebar, a plugin's page and the marks plugins put on devices and objects.
 
 import { priorityName } from "./format.js";
 import { h } from "./html.js";
 import { t } from "./i18n.js";
+import { settingHtml } from "./settings-layout.js";
 
 export const PLUGIN_AREA = "plugin/";
 const PLUGIN_ICON = '<svg class="nav-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4z"/></svg>';
@@ -48,13 +49,11 @@ export function pluginDialogHtml(state) {
     <div class="acts"><button type="button" class="quiet" data-act="${no}">${t("cancel")}</button>${yes}</div></div></div>`;
 }
 
-/** Settings → Extensions. */
-export function pluginsCardHtml(state) {
-  const list = state.plugins.length ? `<ul class="plugins">${state.plugins.map((plugin) => pluginRow(state, plugin)).join("")}</ul>` : `<p class="hint">${t("plugins.none")}</p>`;
-  return `<section class="card"><h2>${t("plugins.title")}</h2>
-    ${list}
-    <div class="acts"><label class="button">${t("plugins.install")}<input id="plugin-file" type="file" accept=".bacnetio-plugin,.html,text/html" hidden></label></div>
-    <p class="hint">${t("plugins.safety")}</p></section>`;
+/** Settings → Extensions: the list and the way to install one. */
+export function pluginsRowHtml(state) {
+  const list = state.plugins.length ? `<ul class="plugins">${state.plugins.map((plugin) => pluginRow(state, plugin)).join("")}</ul>` : `<p class="update-status">${t("plugins.none")}</p>`;
+  const install = `<label class="button">${t("plugins.install")}<input id="plugin-file" type="file" accept=".bacnetio-plugin,.html,text/html" hidden></label>`;
+  return settingHtml(state, { id: "plugins", group: "extensions", stateHtml: list, control: install, hint: t("plugins.safety") });
 }
 
 /** The marks of every plugin switched on, for a device (no type) or one of its objects. */

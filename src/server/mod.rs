@@ -2,6 +2,7 @@
 //! (docs/api.md). Listens on 127.0.0.1 only, because the API can write to the plant.
 
 mod ai_access;
+mod ai_proposals;
 mod capturing;
 mod commands;
 mod console;
@@ -34,6 +35,7 @@ mod session;
 mod single_read;
 mod site;
 mod site_file;
+mod traffic;
 mod waiting;
 mod window;
 mod workbooks;
@@ -179,6 +181,7 @@ pub fn router(state: Shared) -> Router {
         .route(&format!("{object}/calendar"), get(commands::calendar))
         .route("/api/who-has", post(commands::who_has))
         .route("/api/events", get(commands::events))
+        .route("/api/traffic", get(traffic::traffic))
         .route("/api/site/points", get(site::points))
         .route("/api/sites", get(site::list))
         .route("/api/sites/open", post(site::open))
@@ -255,6 +258,14 @@ pub fn router(state: Shared) -> Router {
         .route(
             "/api/ai-access",
             get(ai_access::state).post(ai_access::switch),
+        )
+        .route(
+            "/api/ai-access/proposals",
+            post(ai_access::switch_proposals),
+        )
+        .route(
+            "/api/ai-proposals/{id}/decline",
+            post(ai_proposals::decline),
         )
         .route("/mcp", post(mcp::endpoint))
         .fallback(static_file)

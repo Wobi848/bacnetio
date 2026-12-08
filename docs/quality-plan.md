@@ -1,7 +1,6 @@
 # Quality plan: from here to field-ready
 
-bacnetio has to reach the same standard as its sister project mbusio (`../mbusio`, next to this
-repo). Work through this plan in order, without stopping between steps, until "Done" below holds.
+bacnetio has to reach a standard where a technician can rely on it in the field. Work through this plan in order, without stopping between steps, until "Done" below holds.
 Tick each box when its step is finished and commit this file with it.
 
 Talk to the maintainer in German. Everything in the repo and on GitHub stays in English.
@@ -26,9 +25,8 @@ From now on: one short branch per topic, never commit to `main`.
 
 ## Step 2: Working rules
 
-- [x] Create `AGENTS.md`, with `../mbusio/AGENTS.md` as the model. Move the current content of
-      `CLAUDE.md` into it and leave only `@AGENTS.md` in `CLAUDE.md`. Do not change anything in
-      mbusio.
+- [x] Create `AGENTS.md`. Move the current content of `CLAUDE.md` into it and leave only
+      `@AGENTS.md` in `CLAUDE.md`.
 
 It has to contain these rules:
 
@@ -62,9 +60,7 @@ It has to contain these rules:
 - Buttons look like buttons and name their task: word before symbol, no borderless text buttons.
   Clarity before density: rather two lines than one word less.
 - Never weaken a control unasked (paler, borderless, symbol only).
-- The UI model is the mbusio working folder on branch `ui-sidebar`, not its `main` or GitHub. That
-  state is not committed or approved yet, so it may still change. Take over structure and patterns,
-  and check screens with screenshots.
+- Check screens with screenshots.
 
 **Languages**
 - New texts need every existing language; a test must fail otherwise.
@@ -96,7 +92,7 @@ Do these first. The first two touch the safety of real plants.
 
 Today's tests in `tests/web/` do not run in a browser, so clipped texts go unnoticed.
 
-- [x] Add Playwright tests modelled on mbusio (`tests/ui/README.md`, `tests/ui/27-layout.test.mjs`).
+- [x] Add Playwright tests (`tests/ui/README.md`, `tests/ui/27-layout.test.mjs`).
 - [x] Check every page at phone, medium and wide window width, in light and dark.
 - [x] Fail on clipped texts, buttons or status chips, and on horizontal page scrolling.
 - [x] Use long names and many entries as test data, including 170+ points.
@@ -111,18 +107,18 @@ Today's tests in `tests/web/` do not run in a browser, so clipped texts go unnot
 - [x] Add a test for each function that has none. Report anything that does not work.
 - [x] Add a test that fails when a text is missing in a language, if there is none yet.
 
-## Step 4b: The same languages as mbusio
+## Step 4b: Five languages
 
 bacnetio gets English, German, French, Italian and Spanish. This changes the two-language scope in
 `docs/concept.md` section 4, so update it there.
 
-- [x] Write the concept first, modelled on `../mbusio/docs/concept-languages.md`: interface, server
+- [x] Write the concept first (`docs/concept-languages.md`): interface, server
       messages, exports, Android texts, date and number formats, a shared glossary.
 - [x] Split `web/i18n.js` into one file per language with the same keys, and fall back to English.
 - [x] Translate everything into French, Italian and Spanish. Keep BACnet terms from the standard
       where the trade uses them, such as object and property names.
 - [x] Keep French, Italian and Spanish out of the menu until someone from the trade has reviewed
-      them. Reviewers open them with `?lang=fr`, `?lang=it`, `?lang=es`, as in mbusio.
+      them. Reviewers open them with `?lang=fr`, `?lang=it`, `?lang=es`.
 - [x] Test that every language has the same keys, and run the layout tests in every language at
       phone, medium and wide width. French and Spanish are longer than English.
 
@@ -187,7 +183,7 @@ views, writing any plain property.
 
 ## Step 6: Design pass
 
-- [x] Compare every page with the mbusio model, with screenshots in light, dark and on a phone.
+- [x] Check every page with screenshots in light, dark and on a phone.
 - [x] Fix everything that looks unfinished or needs an explanation.
 - [x] Make sure a first-time user can find the next step on every page without help (concept
       section 3.1).
@@ -349,8 +345,7 @@ the switch itself is the maintainer's.
       before going public; the old one is kept by the maintainer outside GitHub.
 - [x] The logo emblem: made with ChatGPT, whose terms let the maintainer publish it. As an AI image
       it is likely not protected by copyright, so others may reuse it; accepted for now.
-- [x] `AGENTS.md` names things only the maintainer has (the mbusio folder as the model, another AI
-      session in the same folder): worded for anyone; the maintainer's own notes moved to
+- [x] `AGENTS.md` names things only the maintainer has (another AI session in the same folder): worded for anyone; the maintainer's own notes moved to
       `CLAUDE.local.md`, which Git ignores.
 - [x] On GitHub: `main` protected (pull request and green CI required), private vulnerability
       reporting on, a short description and topics. Public since 3 November 2026.

@@ -6,7 +6,6 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use bacnetio::mcp_bridge::post;
 use bacnetio::server::is_bacnetio;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -48,11 +47,10 @@ async fn wait_until_answers(address: SocketAddr) {
     }
 }
 
-async fn switch_ai_access_on(address: SocketAddr) {
-    let (status, body) = post(address, "/api/ai-access", r#"{"on":true}"#)
-        .await
-        .unwrap();
-    assert_eq!(status, 200, "{body}");
+/// AI access as the person left it switched on in the page: only the page switches it on, and a
+/// program that sends no `Origin` is refused.
+fn keep_ai_access_on(dir: &std::path::Path) {
+    std::fs::write(dir.join("ai-access.json"), r#"{"on":true}"#).unwrap();
 }
 
 /// The bridge, with the lines it prints.
@@ -155,6 +153,7 @@ impl Drop for Started {
 async fn the_bridge_forwards_to_the_running_bacnetio() {
     let port = free_port();
     let dir = data_dir("running");
+    keep_ai_access_on(&dir);
     let server = Command::new(PROGRAM)
         .args([
             "--no-browser",
@@ -170,7 +169,6 @@ async fn the_bridge_forwards_to_the_running_bacnetio() {
     let _server = Running(server);
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     wait_until_answers(address).await;
-    switch_ai_access_on(address).await;
 
     let mut bridge = Bridge::start(port, &dir);
     let answer = bridge

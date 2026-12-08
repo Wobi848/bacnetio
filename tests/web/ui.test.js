@@ -19,6 +19,7 @@ const { bbmdHtml } = await import("../../web/bbmd.js");
 const { statusHtml } = await import("../../web/shell.js");
 
 const baseState = () => ({
+  activity: { open: false },
   readAt: {},
   recView: "cards", recWindow: null, recZoom: null, recColors: {}, allRows: false, pointTypes: [], pointSort: null, deviceSort: null, winners: {}, node: null, watch: [], sites: [], sitePoints: {}, treeOpen: {}, structure: {},
   area: "devices", held: [], recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,

@@ -44,11 +44,15 @@ export default {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     assert.equal(await chosen(page), 0, "Esc clears the choice");
-    // at 1365 px in German (whether a note wraps anew hangs on a pixel or so in WebKit) the column the first click opens narrows the list, the notes above it wrap
+    // in German with the details set wide (so that the column narrows the list by far, not by a pixel
+    // that one browser rounds the other way) the column the first click opens narrows the list, the notes above it wrap
     // anew and the row moves down by more than half its height: a double click is two presses at one
     // place, so it still opens the device, and the second press sorts by no column head
-    await page.evaluate(() => localStorage.setItem("bacnetio.language", "de"));
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.evaluate(() => {
+      localStorage.setItem("bacnetio.language", "de");
+      localStorage.setItem("bacnetio.panels", JSON.stringify({ detail: 560 }));
+    });
+    await page.setViewportSize({ width: 1366, height: 900 });
     await page.reload();
     // a row's place once the page is laid out: below the bars and unmoved for two polls
     const settledRowTop = async () => {
@@ -78,7 +82,10 @@ export default {
     assert.match(await page.textContent("#nextbar h1"), /AHU-01/, "the double click opened the device it began on");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
     assert.equal(await page.locator(".row.head button.sort.on").count(), 0, "the second press sorted nothing");
-    await page.evaluate(() => localStorage.setItem("bacnetio.language", "en"));
+    await page.evaluate(() => {
+      localStorage.setItem("bacnetio.language", "en");
+      localStorage.removeItem("bacnetio.panels");
+    });
     await page.reload();
     await page.waitForSelector(".row[data-point], .row.group", { timeout: 30000 });
 

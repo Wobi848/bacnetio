@@ -197,14 +197,16 @@ export default {
   },
   ai: {
     title: "Lasciare leggere l'impianto a un programma di IA",
-    intro: "Un programma di IA su questo computer (Claude Desktop, Claude Code e altri) può leggere ciò che legge BACnetIO. Non può mai scrivere nell'impianto. Ciò che legge va al fornitore dell'IA.",
+    intro: "Un programma di IA su questo computer (Claude Desktop, Claude Code e altri) può leggere ciò che legge BACnetIO. Non scrive mai di sua iniziativa nell'impianto. Ciò che legge va al fornitore dell'IA.",
     steps: [
       "Aprire {btn:tab.settings} e, in {btn:ai.title}, premere {btn:ai.allow}.",
       "Collegare il programma di IA con il comando o l'indirizzo mostrato; {btn:ai.copy} lo copia.",
       "Interrogare l'IA sull'impianto. {btn:ai.did} elenca ciò che ha letto; la barra di stato lo mostra mentre legge.",
+      "Perché l'IA possa proporre la scrittura o il rilascio di un punto, premere anche {btn:ai.proposeAllow}. Una proposta attende nella barra di stato: cliccarla, leggere il motivo dell'IA, premere {btn:unlock.allow}, poi {btn:ai.pr.write} o {btn:ai.pr.decline}. Prima non viene scritto nulla.",
       "Premere {btn:ai.switchOff} quando ha finito.",
     ],
     causes: [
+      "L'IA dice che non può proporre scritture: premere {btn:ai.proposeAllow} sotto {btn:ai.title}. Una proposta non decisa entro 10 minuti scade.",
       "L'IA dice che l'accesso IA è disattivato: lo è finché non premi {btn:ai.allow}, e dopo ogni nuova installazione.",
       "L'IA non trova dispositivi: cercare prima l'impianto in BACnetIO, oppure lasciare che l'IA avvii una ricerca.",
     ],

@@ -1,6 +1,7 @@
 // The chosen point: reading its details, keeping the value live, trend logs, writing, the clock.
 
 import { api } from "./api.js";
+import { proposalDone } from "./ai-access-actions.js";
 import { EVENT_LOG_TYPE, TREND_TYPES } from "./format.js";
 import { t, valueWord } from "./i18n.js";
 import { localClock } from "./device-actions.js";
@@ -189,40 +190,77 @@ function higherThan(priority) {
   return winner && winner.priority < priority ? winner : null;
 }
 
+/** The write of the form, or, `anyway`, the one the question about a higher priority holds. */
 export function writeValue(anyway = false) {
-  const { type, instance } = state.object;
-  const value = anyway ? state.confirm.value : document.getElementById("new-value").value;
+  if (anyway) return sendWrite(state.confirm);
   const choice = document.getElementById("priority");
-  const priority = anyway ? state.confirm.priority : choice ? Number(choice.value) : null;
-  const winner = priority && higherThan(priority);
-  if (winner && !anyway) {
-    state.confirm = { kind: "write", value, priority, winner };
+  askOrWrite({ value: document.getElementById("new-value").value, priority: choice ? Number(choice.value) : null });
+}
+
+/** The write the AI proposed, `{ id, value, priority }`, as the person confirms it. */
+export function writeProposed(proposal) {
+  askOrWrite({ value: proposal.value, priority: proposal.priority, proposal: proposal.id });
+}
+
+function askOrWrite(draft) {
+  const winner = draft.priority && higherThan(draft.priority);
+  if (winner) {
+    state.confirm = { kind: "write", ...draft, winner };
     render();
     return;
   }
+  sendWrite(draft);
+}
+
+async function sendWrite({ value, priority, proposal }) {
+  const { type, instance } = state.object;
   state.confirm = null;
   state.newValue = null;
   const done = priority ? t("wrote", { value: valueWord(value), priority }) : t("wroteDirect", { value: valueWord(value) });
-  change(() => api.write(state.device.instance, type, instance, value, priority), done);
+  await change(() => api.write(state.device.instance, type, instance, value, priority, proposal), done);
+  if (proposal) await proposalDone();
 }
 
-export function releaseHere(priority, anyway = false) {
+/** Releases `priority` here; `proposal` is the id of the AI's proposal the person confirms with it. */
+export async function releaseHere(priority, anyway = false, proposal = undefined) {
   const { type, instance } = state.object;
   const winner = higherThan(priority);
   if (winner && !anyway) {
-    state.confirm = { kind: "release", priority, winner };
+    state.confirm = { kind: "release", priority, winner, proposal };
     render();
     return;
   }
   state.confirm = null;
-  change(() => api.release(state.device.instance, type, instance, priority), t("released", { priority }));
+  await change(() => api.release(state.device.instance, type, instance, priority, false, proposal), t("released", { priority }));
+  if (proposal) await proposalDone();
 }
 
 /** A value bacnetio did not write: released only after a clear question. */
-export function releaseOther(priority) {
+export function releaseOther(priority, proposal = undefined) {
   const winner = state.object.priority_array.find((slot) => slot.priority === priority);
-  state.confirm = { kind: "releaseOther", priority, winner };
+  state.confirm = { kind: "releaseOther", priority, winner, proposal };
   render();
+}
+
+/** The release the AI proposed, `{ id, priority }`: a value bacnetio did not write asks first, as by hand. */
+export async function releaseProposed(proposal) {
+  const { type, instance } = state.object;
+  const device = state.device.instance;
+  // the question goes by what the slot holds now, not by the last read of the object
+  let fresh;
+  try {
+    fresh = await api.object(device, type, instance);
+  } catch (error) {
+    state.error = error.message;
+    render();
+    return;
+  }
+  // the person may have opened another point meanwhile; the proposal stays waiting
+  if (state.device?.instance !== device || state.object?.type !== type || state.object?.instance !== instance) return;
+  state.object = fresh;
+  const slot = (state.object.priority_array ?? []).find((candidate) => candidate.priority === proposal.priority);
+  if (slot && slot.value !== null && !slot.mine) return releaseOther(proposal.priority, proposal.id);
+  return releaseHere(proposal.priority, false, proposal.id);
 }
 
 export async function releaseHeld(entries) {

@@ -256,6 +256,8 @@ pub struct EntryView {
     pub stops_communication: bool,
     /// The stop covers only what the device sends by itself; it still answers.
     pub sending_only: bool,
+    /// Proposed by the AI and confirmed by the person (docs/concept-ai-write.md).
+    pub proposed_by_ai: bool,
 }
 
 impl EntryView {
@@ -272,6 +274,7 @@ impl EntryView {
             address: entry.address.map(|address| address.shown()),
             stops_communication: entry.is_communication_stop(),
             sending_only: entry.stops_sending_only(),
+            proposed_by_ai: entry.proposed_by_ai,
         }
     }
 }
@@ -301,6 +304,7 @@ mod tests {
             priority: None,
             action,
             error: None,
+            proposed_by_ai: false,
         };
         let time = Time {
             hour: 9,

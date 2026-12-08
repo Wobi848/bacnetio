@@ -17,6 +17,7 @@ const GROUP_BY_KEY = "bacnetio.groupBy";
 const PROPERTY_NAMES_KEY = "bacnetio.propertyNames";
 const PRIORITY_GRID_KEY = "bacnetio.priorityGrid";
 const EXPLANATIONS_KEY = "bacnetio.explanations";
+const SETTINGS_FOLDS_KEY = "bacnetio.settingsFolds";
 
 /** A choice kept in this browser: one of `allowed`, the first unless another was chosen. */
 function loadChoice(key, allowed) {
@@ -52,6 +53,18 @@ export const savePriorityGrid = (shown) => saveChoice(PRIORITY_GRID_KEY, shown ?
 export const loadExplanations = () => loadChoice(EXPLANATIONS_KEY, ["hidden", "shown"]) === "shown";
 export const saveExplanations = (shown) => saveChoice(EXPLANATIONS_KEY, shown ? "shown" : "hidden");
 
+/** Which folds of the settings page the user opened or closed, by name (settings-layout.js); a fold not in it is as it is on a first visit. */
+export function loadSettingsFolds() {
+  try {
+    const folds = JSON.parse(localStorage.getItem(SETTINGS_FOLDS_KEY));
+    return folds && typeof folds === "object" && !Array.isArray(folds) ? folds : {};
+  } catch {
+    return {};
+  }
+}
+
+export const saveSettingsFolds = (folds) => saveChoice(SETTINGS_FOLDS_KEY, JSON.stringify(folds));
+
 export function loadWatch() {
   try {
     return JSON.parse(localStorage.getItem(WATCH_KEY)) ?? [];
@@ -74,5 +87,25 @@ export function saveMemory(state) {
     localStorage.setItem(KEY, JSON.stringify(memory));
   } catch {
     // without storage the page starts fresh after a reload, as before
+  }
+}
+
+const ACTIVITY_KEY = "bacnetio.activity";
+
+/** Whether the activity drawer was open and how high it was dragged, in this browser. */
+export function loadActivityLook() {
+  try {
+    const look = JSON.parse(localStorage.getItem(ACTIVITY_KEY)) ?? {};
+    return { open: look.open === true, height: Number.isFinite(look.height) ? look.height : null };
+  } catch {
+    return { open: false, height: null };
+  }
+}
+
+export function saveActivityLook({ open, height }) {
+  try {
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify({ open, height }));
+  } catch {
+    // without storage the look lasts until the page is reloaded
   }
 }

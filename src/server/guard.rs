@@ -55,14 +55,24 @@ fn plugin_file(request: &Request, token: &FilesToken) -> bool {
 /// `Host` names this server, and `Origin`, when sent, is this server, or a plugin's sandbox where
 /// `opaque_ok`.
 fn allowed(headers: &HeaderMap, address: SocketAddr, opaque_ok: bool) -> bool {
-    let port = address.port();
-    let own = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
     let text = |name| headers.get(name).and_then(|value| value.to_str().ok());
-    let host_ok = text(header::HOST).is_some_and(|host| own.iter().any(|name| name == host));
-    let origin_ok = text(header::ORIGIN).is_none_or(|origin| {
-        (opaque_ok && origin == "null") || own.iter().any(|name| origin == format!("http://{name}"))
-    });
+    let host_ok = text(header::HOST).is_some_and(|host| own_names(address).contains(&host.into()));
+    let origin_ok = text(header::ORIGIN)
+        .is_none_or(|origin| (opaque_ok && origin == "null") || is_own_origin(origin, address));
     host_ok && origin_ok
+}
+
+/// The names this server answers to.
+fn own_names(address: SocketAddr) -> [String; 2] {
+    let port = address.port();
+    [format!("127.0.0.1:{port}"), format!("localhost:{port}")]
+}
+
+/// Whether `origin` is a page this server served.
+pub(super) fn is_own_origin(origin: &str, address: SocketAddr) -> bool {
+    own_names(address)
+        .iter()
+        .any(|name| origin == format!("http://{name}"))
 }
 
 #[cfg(test)]

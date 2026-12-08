@@ -2,6 +2,7 @@
 // also reachable without the menu (a button, a key); the menu is a shortcut.
 
 import { actions } from "./actions.js";
+import { activityLineItems } from "./activity-actions.js";
 import { changeChosen } from "./change-many-actions.js";
 import { SEPARATOR } from "./context-menu.js";
 import { copyText } from "./clipboard.js";
@@ -100,7 +101,10 @@ export function openContextMenuFor(event) {
   const group = target.closest(".row[data-group]");
   const device = target.closest(".row[data-device]");
   const node = target.closest(".node[data-act]");
-  if (point) {
+  const line = target.closest(".act-line");
+  if (line) {
+    openContextMenu(event.clientX, event.clientY, activityLineItems(line));
+  } else if (point) {
     if (!state.selected.includes(point.dataset.point)) clickPoint(point.dataset.point, {});
     openContextMenu(event.clientX, event.clientY, pointItems());
   } else if (group) {

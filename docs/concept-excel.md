@@ -8,7 +8,7 @@ Status: approved on 7 November 2026 with the recommendation to all three questio
 The last open item of `docs/concept.md` (*Later*: "Excel export") and of the quality plan. Today
 every list leaves bacnetio as CSV. A technician who opens a CSV in Excel gets:
 
-- a semicolon as separator (as in mbusio), which Excel splits on a Swiss or German system but not
+- a semicolon as separator, which Excel splits on a Swiss or German system but not
   on one set to an English region, where each line opens as one column;
 - numbers with a decimal point, read as text or as dates on a system that writes a comma;
 - no column widths, no header that stays in view, no filter: each time set up by hand.

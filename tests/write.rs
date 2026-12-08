@@ -49,6 +49,7 @@ async fn writes_at_a_priority_and_releases_again() {
             priority: Some(priority),
             action: action.clone(),
             error: result.err().map(|error| error.to_string()),
+            proposed_by_ai: false,
         });
         if matches!(action, Action::Write(_)) {
             assert_eq!(during.point.value, Some(PropertyValue::Real(42.5)));

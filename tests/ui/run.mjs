@@ -120,7 +120,8 @@ async function startServer(port) {
   const api = async (route, method = "GET", body) => {
     const response = await fetch(`${base}/api/${route}`, {
       method,
-      headers: { "content-type": "application/json" },
+      // as the page sends it: some switches turn on only from BACnetIO's own page
+      headers: { "content-type": "application/json", origin: base },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await response.json().catch(() => null);

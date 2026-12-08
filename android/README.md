@@ -15,7 +15,7 @@ Copy `app-debug.apk` to the phone, open it and allow installing from this source
   devices answering Who-Is by broadcast would not be found. Asking each address directly works
   either way.
 - CSV exports are saved to Downloads.
-- Same pattern as mbusio for Android: a crash of bacnetio does not take the app down, the service
+- A crash of bacnetio does not take the app down, the service
   starts it again. The log is `bacnetio.log` in the app data.
 
 ## Build

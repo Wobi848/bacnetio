@@ -94,15 +94,28 @@ export function installColumns() {
     const set = { ...widths[list] };
     keys.forEach((key, index) => { if (key && index > 0) set[key] = tracks[index]; });
     widths[list] = set;
-    dragging = { list, key: keys[changed], start: tracks[changed], room: tracks[0] - FIRST_LEAST, sign: column === 0 ? -1 : 1, from: event.clientX };
+    // the border follows the pointer: the column left of it gives what the column right of it takes;
+    // the first column's border moves the next one, the last column's border takes from the first
+    const next = column > 0 && keys[column + 1] ? column + 1 : null;
+    dragging = {
+      list, key: keys[changed], start: tracks[changed], room: tracks[0] - FIRST_LEAST, sign: column === 0 ? -1 : 1, from: event.clientX,
+      next: next === null ? null : { key: keys[next], start: tracks[next] },
+    };
     document.documentElement.classList.add("resizing");
   });
 
   document.addEventListener("pointermove", (event) => {
     if (!dragging) return;
-    const { list, key, start, room, sign, from } = dragging;
-    // the first column gives the room, down to its least; the row never grows out of its list
-    widths[list][key] = Math.min(start + room, Math.max(NARROWEST, start + sign * (event.clientX - from)));
+    const { list, key, start, room, sign, from, next } = dragging;
+    if (next) {
+      // between two set columns: one grows by what the other gives, each keeps its least
+      const moved = Math.min(next.start - NARROWEST, Math.max(NARROWEST - start, event.clientX - from));
+      widths[list][key] = start + moved;
+      widths[list][next.key] = next.start - moved;
+    } else {
+      // the first column gives the room, down to its least; the row never grows out of its list
+      widths[list][key] = Math.min(start + room, Math.max(NARROWEST, start + sign * (event.clientX - from)));
+    }
     apply();
   });
 

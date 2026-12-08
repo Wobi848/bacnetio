@@ -1,11 +1,13 @@
-// Settings: language and theme. Both follow the system until chosen here; each choice applies at once.
+// Settings: language and look, the program, extensions, AI access and tools, as groups of rows
+// (settings-layout.js). Language and theme follow the system until chosen here; each choice applies at once.
 
-import { aiCardHtml } from "./ai-access.js";
-import { captureCardHtml } from "./capture.js";
-import { scKeyCardHtml } from "./sc.js";
+import { aiRowsHtml } from "./ai-access.js";
+import { captureRowHtml } from "./capture.js";
+import { scKeyRowHtml } from "./sc.js";
+import { groupHtml, settingHtml, settingsNavHtml } from "./settings-layout.js";
 import { h } from "./html.js";
 import { LANGUAGES, languageChoice, t } from "./i18n.js";
-import { pluginsCardHtml } from "./plugins.js";
+import { pluginsRowHtml } from "./plugins.js";
 
 const THEMES = ["auto", "light", "dark"];
 const THEME_KEY = "bacnetio.theme";
@@ -77,7 +79,7 @@ export function backgroundsHtml() {
   const theme = globalThis.activeTheme();
   const buttons = BACKGROUNDS[theme].map((name) =>
     `<button type="button" data-act="background" data-scheme="${theme}" data-background="${name}" aria-pressed="${backgroundChoice(theme) === name}"><span class="swatch background-${name}"></span>${t(`set.background.${name}`)}</button>`).join("");
-  return `<div class="choice-row"><span class="hint">${t("set.background")} · ${t(`set.background.${theme}`)}</span><span class="choices">${buttons}</span></div>`;
+  return `<span class="choices">${buttons}</span>`;
 }
 
 export function updateCheckOn() {
@@ -102,16 +104,16 @@ function statusHtml(state) {
   return `<p class="update-status">${update.version ? t("update.current") : t("update.none")}</p>`;
 }
 
-/** The settings card (Card): this version large, what the last check found, the switch and the tool. */
-export function updateCardHtml(state) {
+/** Settings → Program: this version, what the last check found and the tool to look now. */
+function versionRowHtml(state) {
+  const look = updateCheckOn() ? `<button type="button" class="tonal" data-act="update-now"${state.update?.checking ? " disabled" : ""}>${t("update.now")}</button>` : "";
+  return settingHtml(state, { id: "version", group: "program", name: t("update.title"), stateHtml: `<span class="figure">${h(state.version ?? "")}</span>${statusHtml(state)}`, control: look });
+}
+
+function updateCheckRowHtml(state) {
   const on = updateCheckOn();
-  const look = on ? `<div class="acts"><button type="button" class="tonal" data-act="update-now"${state.update?.checking ? " disabled" : ""}>${t("update.now")}</button></div>` : "";
-  return `<section class="card"><h2>${t("update.title")}</h2>
-    <div class="figure">${h(state.version ?? "")}</div>
-    ${statusHtml(state)}
-    <span class="choices" role="group" aria-label="${t("update.check")}"><button type="button" data-act="update-check" data-on="true" aria-pressed="${on}">${t("update.checkOn")}</button><button type="button" data-act="update-check" data-on="false" aria-pressed="${!on}">${t("update.checkOff")}</button></span>
-    <p class="hint">${t("update.privacy")}</p>
-    ${look}</section>`;
+  const choices = `<span class="choices" role="group" aria-label="${t("update.check")}"><button type="button" data-act="update-check" data-on="true" aria-pressed="${on}">${t("update.checkOn")}</button><button type="button" data-act="update-check" data-on="false" aria-pressed="${!on}">${t("update.checkOff")}</button></span>`;
+  return settingHtml(state, { id: "update-check", group: "program", name: t("update.check"), control: choices, hint: t("update.hint"), more: t("update.privacy") });
 }
 
 export function viewSettings(state) {
@@ -121,24 +123,25 @@ export function viewSettings(state) {
     `<button type="button" data-act="theme" data-theme="${theme}" aria-pressed="${themeChoice() === theme}">${t(`set.${theme}`)}</button>`).join("");
   const accents = ACCENTS.map((accent) =>
     `<button type="button" data-act="accent" data-accent="${accent}" aria-pressed="${accentChoice() === accent}"><span class="swatch accent-${accent}"></span>${t(`set.accent.${accent}`)}</button>`).join("");
+  const theme = globalThis.activeTheme();
+  const row = (id, group, name, control, hint = "") => settingHtml(state, { id, group, name, control, hint });
+  const look = row("language", "look", t("language"), `<span class="choices">${languages}</span>`, t("set.languageHint"))
+    + row("theme", "look", t("set.theme"), `<span class="seg">${themes}</span>`)
+    + row("accent", "look", t("set.accent"), `<span class="choices">${accents}</span>`)
+    + row("background", "look", t("set.background"), backgroundsHtml(), t(`set.background.${theme}`));
+  const tools = captureRowHtml(state) + scKeyRowHtml(state)
+    + row("shortcuts", "tools", t("set.shortcuts"), `<button type="button" class="quiet" data-act="help-guide" data-guide="keys">${t("help.showKeys")}</button>`, t("help.keysMoved"));
   return {
     title: t("tab.settings"),
     lead: t("set.lead"),
     next: null,
     // no next step on this page, so nothing is filled: every choice is light (PageSettings)
-    html: `<div class="page"><div class="cards">
-      <section class="card"><h2>${t("language")}</h2><span class="choices">${languages}</span><p class="hint">${t("set.languageHint")}</p></section>
-      <section class="card"><h2>${t("set.look")}</h2>
-        <div class="choice-row"><span class="hint">${t("set.theme")}</span><span class="seg">${themes}</span></div>
-        <div class="choice-row"><span class="hint">${t("set.accent")}</span><span class="choices">${accents}</span></div>
-        ${backgroundsHtml()}</section>
-      ${updateCardHtml(state)}
-      ${pluginsCardHtml(state)}
-      ${aiCardHtml(state)}
-      ${captureCardHtml(state)}
-      ${scKeyCardHtml(state)}
-      <section class="card"><h2>${t("set.keys")}</h2><p class="hint">${t("help.keysMoved")}</p>
-        <div class="acts"><button type="button" class="quiet" data-act="help-guide" data-guide="keys">${t("help.showKeys")}</button></div></section>
-    </div></div>`,
+    html: `<div class="page settings-page" data-keep="settings-page"><div class="settings-layout">${settingsNavHtml(state)}<div class="settings-column">
+      ${groupHtml("look", look)}
+      ${groupHtml("program", versionRowHtml(state) + updateCheckRowHtml(state))}
+      ${groupHtml("extensions", pluginsRowHtml(state))}
+      ${groupHtml("ai", aiRowsHtml(state))}
+      ${groupHtml("tools", tools)}
+    </div></div></div>`,
   };
 }

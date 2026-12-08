@@ -92,7 +92,8 @@ function heldRows(state) {
 function logWhat(state, entry) {
   const actions = { write: () => t("log.wrote", { value: writtenValue(state, entry).filter(Boolean).join(" ") }), release: () => t("log.released"), clock: () => t("log.clock", { value: entry.value }), property: () => t("log.property", { value: entry.value }), command: () => trunkText(entry.value ?? "") };
   const what = actions[entry.action]?.() ?? entry.action;
-  return entry.priority ? what + t("log.atPriority", { priority: entry.priority }) : what;
+  const done = entry.priority ? what + t("log.atPriority", { priority: entry.priority }) : what;
+  return entry.proposed_by_ai ? `${done} · ${t("log.byAi")}` : done;
 }
 
 /** Newest first; only a refused write gets a chip, with the device's reason beside it. */
