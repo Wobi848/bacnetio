@@ -181,14 +181,28 @@ async fn a_device_that_does_not_answer_shows_the_retries_and_the_timeout() {
             .await
     });
 
-    tokio::time::sleep(Duration::from_millis(900)).await;
-    let waiting = client.activity().since(0, |_| None);
+    // wait for the state instead of a time: where the request starts and how late the pause ends
+    // differ from machine to machine; the second attempt is under way for 600 ms
+    let mut waiting = client.activity().since(0, |_| None);
+    for _ in 0..100 {
+        if waiting
+            .entries
+            .first()
+            .is_some_and(|entry| entry.result == "no answer, asked again (1 of 2)")
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        waiting = client.activity().since(0, |_| None);
+    }
     assert_eq!(waiting.waiting.len(), 1);
     assert_eq!(waiting.waiting[0].device, Some(SILENT));
     let open = &waiting.entries[0];
     assert!(open.open);
-    // the request starts a moment after the pause above, so only the first attempt is certain
-    assert!(open.took_ms.unwrap() >= 600, "waiting so far");
+    assert!(
+        open.took_ms.unwrap() >= 600,
+        "waiting so far: the first attempt is over"
+    );
     assert_eq!(open.result, "no answer, asked again (1 of 2)");
 
     assert!(request.await.unwrap().is_err());
