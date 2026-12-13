@@ -41,8 +41,8 @@ function setSlotsHtml(state, object, stateTexts) {
     const holder = slot.mine ? t("you") : t("stack.other");
     // someone else's value is released only behind the unlock, and the click asks again
     const release = slot.mine
-      ? `<button type="button" class="tonal" data-act="release" data-priority="${slot.priority}" title="${h(t("releaseMine", { priority: slot.priority }))}">${t("release")}</button>`
-      : state.writeUnlocked ? `<button type="button" class="tonal" data-act="release-other" data-priority="${slot.priority}" title="${h(t("releaseOther", { priority: slot.priority }))}">${t("release")}</button>` : "";
+      ? `<button type="button" class="to-plant" data-act="release" data-priority="${slot.priority}" title="${h(t("releaseMine", { priority: slot.priority }))}">${t("release")}</button>`
+      : state.writeUnlocked ? `<button type="button" class="to-plant" data-act="release-other" data-priority="${slot.priority}" title="${h(t("releaseOther", { priority: slot.priority }))}">${t("release")}</button>` : "";
     return `<li class="slot-row${slot === winningSlot(object) ? " win" : ""}${slot.mine ? " mine" : ""}"><span class="n">${slot.priority}</span>
       <span class="name">${h(label.name)}</span><b class="v">${h(stateWord(slot.value, stateTexts))}</b><span class="who">${h(holder)}</span>${release}</li>`;
   }).join("");
@@ -73,7 +73,7 @@ function stackHtml(state, object, stateTexts) {
   const ask = state.confirm && state.confirm.kind !== "write" ? confirmHtml(state, stateTexts) : "";
   return `<h3>${t("stack.title")}</h3><p class="stack-now">${stackSentence(object, stateTexts)}</p>
     ${winner ? `<p class="hint">${t("default")}: ${h(fallback)}</p>` : ""}${ask}${setSlotsHtml(state, object, stateTexts)}
-    <button type="button" class="tonal" data-act="priority-grid" aria-expanded="${shown}">${t(shown ? "stack.hideAll" : "stack.showAll")}</button>
+    <button type="button" class="quiet" data-act="priority-grid" aria-expanded="${shown}">${t(shown ? "stack.hideAll" : "stack.showAll")}</button>
     ${shown ? `<p class="hint">${t("stack.lead")}</p>${slotGridHtml(state, object, stateTexts)}` : ""}`;
 }
 
@@ -93,7 +93,7 @@ function headHtml(object) {
   const { path, last } = splitName(name);
   const large = h(last).replaceAll("_", "_<wbr>");
   const shortPath = path ? `<span class="path" title="${h(name)}">${h(middleCut(path))}</span>` : "";
-  const copy = `<button type="button" class="tonal copy-name" data-act="copy-name" data-name="${h(name)}" title="${h(t("copyName"))}">${t("copyNameButton")}</button>`;
+  const copy = `<button type="button" class="quiet copy-name" data-act="copy-name" data-name="${h(name)}" title="${h(t("copyName"))}">${t("copyNameButton")}</button>`;
   return `<div class="dhead"><b>${large}</b>${shortPath}<span class="sub">${h(objectText(object))}</span>${copy}</div>`;
 }
 
@@ -119,7 +119,7 @@ function confirmHtml(state, stateTexts) {
   const { kind, priority, winner } = state.confirm;
   const values = { priority, winner: winner.priority, value: h(stateWord(winner.value, stateTexts)) };
   return `<div class="ask"><b>${t(`confirm.${kind}`, values)}</b>
-    <div class="actions"><button type="button" data-act="confirm-yes">${t(`confirm.${kind}Anyway`, values)}</button><button type="button" class="quiet" data-act="confirm-no">${t("cancel")}</button></div></div>`;
+    <div class="actions"><button type="button" class="to-plant" data-act="confirm-yes">${t(`confirm.${kind}Anyway`, values)}</button><button type="button" class="quiet" data-act="confirm-no">${t("cancel")}</button></div></div>`;
 }
 
 /** The unlock question, the form and the confirmation; the button that opens them is in the action row. */
@@ -135,9 +135,9 @@ function writeHtml(state, object, stateTexts) {
   // someone else's value, chosen in the grid: the plant may depend on it, hence the question
   const chosen = (object.priority_array ?? []).find((slot) => slot.priority === state.writePriority);
   const releaseOther = object.commandable && chosen && chosen.value !== null && !chosen.mine
-    ? `<button type="button" class="quiet" data-act="release-other" data-priority="${chosen.priority}">${t("releaseOther", { priority: chosen.priority })}</button>` : "";
+    ? `<button type="button" class="to-plant" data-act="release-other" data-priority="${chosen.priority}">${t("releaseOther", { priority: chosen.priority })}</button>` : "";
   return `<div class="form">${inputHtml(state, object, stateTexts)}${priority}</div>
-    <div class="actions"><button type="button" data-act="write">${t("writeValue")}</button>${releaseOther}</div>`;
+    <div class="actions"><button type="button" class="to-plant" data-act="write">${t("writeValue")}</button>${releaseOther}</div>`;
 }
 
 /** The new value of a proposal in words: a multi-state value by its state text. */
@@ -165,7 +165,7 @@ function proposalHtml(state, object, proposal, stateTexts) {
   const reason = proposal.reason ? `<p class="hint">${t("ai.pr.reasonBy")}</p><blockquote class="ai-reason">${h(proposal.reason)}</blockquote>` : "";
   const decline = `<button type="button" class="quiet" data-act="ai-proposal-decline" data-id="${proposal.id}">${t("ai.pr.decline")}</button>`;
   const decide = state.writeUnlocked
-    ? `<div class="actions"><button type="button" data-act="ai-proposal-write">${t(release ? "release" : "ai.pr.write")}</button>${decline}</div>`
+    ? `<div class="actions"><button type="button" class="to-plant" data-act="ai-proposal-write">${t(release ? "release" : "ai.pr.write")}</button>${decline}</div>`
     : `<p><b>${t("unlock.title")}</b> ${t("unlock.text")}</p><div class="actions"><button type="button" data-act="unlock">${t("unlock.allow")}</button>${decline}</div>`;
   return `<div class="ask ai-proposal"><b>${t(release ? "ai.pr.titleRelease" : "ai.pr.titleWrite")}</b>
     <dl class="facts">${facts}</dl>${reason}${decide}</div>`;
@@ -228,7 +228,7 @@ function eventLogHtml(state, object) {
 /** A File object: saved whole from the device on this computer; nothing goes back to it. */
 function fileHtml(state) {
   const label = state.savingFile ? t("file.saving") : t("file.save");
-  return `<p class="hint">${t("file.hint")}</p><div class="actions"><button type="button" data-act="save-file"${state.savingFile ? " disabled" : ""}>${label}</button></div>`;
+  return `<p class="hint">${t("file.hint")}</p><div class="actions"><button type="button" class="to-plant" data-act="save-file"${state.savingFile ? " disabled" : ""}>${label}</button></div>`;
 }
 
 function changesHtml(changes) {
@@ -241,13 +241,13 @@ function scheduleHtml(state, times) {
   const week = times.week.map((changes, index) => {
     if (state.editDay === index) {
       return `<dt>${h(day(index))}</dt><dd><div class="property-edit"><input id="day-changes" class="mono" value="${h(state.editDayText)}" placeholder="06:00 21.5; 18:00 17">
-        <button type="button" data-act="day-write">${t("writeValue")}</button><button type="button" class="quiet" data-act="day-cancel">${t("cancel")}</button></div><p class="hint">${t("sched.nullHint")}</p></dd>`;
+        <button type="button" class="to-plant" data-act="day-write">${t("writeValue")}</button><button type="button" class="quiet" data-act="day-cancel">${t("cancel")}</button></div><p class="hint">${t("sched.nullHint")}</p></dd>`;
     }
     const edit = state.writeUnlocked ? ` <button type="button" class="quiet" data-act="day-edit" data-day="${index}">${t("change")}</button>` : "";
     return `<dt>${h(day(index))}</dt><dd>${changesHtml(changes)}${edit}</dd>`;
   }).join("");
   const exceptions = times.exceptions.map((exception) => `<dt>${h(exception.when)}</dt><dd>${changesHtml(exception.changes)} <span class="sub">${t("priority")} ${exception.priority}</span></dd>`).join("");
-  const unlock = state.writeUnlocked ? "" : `<div class="actions"><button type="button" class="tonal" data-act="ask-write">${t("sched.change")}</button></div>${state.asking === true ? `<div class="ask"><b>${t("unlock.title")}</b><span>${t("unlock.text")}</span>
+  const unlock = state.writeUnlocked ? "" : `<div class="actions"><button type="button" data-act="ask-write">${t("sched.change")}</button></div>${state.asking === true ? `<div class="ask"><b>${t("unlock.title")}</b><span>${t("unlock.text")}</span>
       <div class="actions"><button type="button" data-act="unlock">${t("unlock.allow")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>` : ""}`;
   return `<h3>${t("sched.week")}</h3>${unlock}${week ? `<dl class="facts times">${week}</dl>` : `<p class="hint">${t("sched.empty")}</p>`}
     ${exceptions ? `<h3>${t("sched.exceptions")}</h3><dl class="facts times">${exceptions}</dl>` : ""}`;
@@ -279,7 +279,7 @@ function propertiesHtml(state, object, isLog) {
 /** Objects without a value to write, such as inputs, have their own way to the unlock here. */
 function propertiesUnlockHtml(state) {
   if (state.writeUnlocked) return "";
-  if (state.asking !== "properties") return `<div class="actions"><button type="button" class="tonal" data-act="ask-properties">${t("properties.change")}</button></div>`;
+  if (state.asking !== "properties") return `<div class="actions"><button type="button" data-act="ask-properties">${t("properties.change")}</button></div>`;
   return `<div class="ask"><b>${t("unlock.title")}</b><span>${t("unlock.text")}</span>
     <div class="actions"><button type="button" data-act="unlock">${t("unlock.allow")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
 }

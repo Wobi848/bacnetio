@@ -68,7 +68,7 @@ function toolbar(state, devices, also) {
   const search = `<input id="device-filter" type="search" placeholder="${t("filter.devices")}" value="${h(state.deviceFilter)}" autocomplete="off">`;
   return `<div class="toolbar">${search}${progress(state.scan)}
     <div class="end">
-      ${state.selectedDevice !== null ? `<button type="button" class="tonal" data-act="find"${searching ? " disabled" : ""}>${t("searchAgain")}</button>` : headToolHtml(also)}
+      ${state.selectedDevice !== null ? `<button type="button" class="quiet" data-act="find"${searching ? " disabled" : ""}>${t("searchAgain")}</button>` : headToolHtml(also)}
       ${state.link === "mstp" || state.link === "sc" ? "" : `<span class="menu-host"><button type="button" class="quiet" data-act="locate-menu" aria-expanded="${state.menu === "locate"}">${t("locate.short")}</button>${locateMenu(state)}</span>`}
       ${devices.length ? listRunMenuHtml(state, devices) : ""}
       ${devices.length ? exportMenu(state, searching) : ""}
@@ -123,7 +123,7 @@ function commandsHtml(state) {
   const minutes = STOP_COMMANDS.includes(kind) ? `<label class="form-field">${t("cmd.minutes")}<input id="cmd-minutes" class="mono" inputmode="numeric" value="${h(state.commandMinutes)}"></label>` : "";
   return `<div class="ask"><b>${t(label)}?</b><span>${t(`cmd.${kind}Why`)}</span>${minutes}
     <label class="form-field">${t("cmd.password")}<input id="cmd-password" type="password" autocomplete="off" value="${h(state.commandPassword)}"></label>
-    <div class="actions"><button type="button" data-act="run-command" data-command="${kind}">${t(label)}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
+    <div class="actions"><button type="button" class="to-plant" data-act="run-command" data-command="${kind}">${t(label)}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
 }
 
 /** How many active alarms the device details list before *Show all*. */
@@ -133,7 +133,7 @@ function alarmsHtml(state) {
   const alarms = state.deviceAlarms;
   const asking = typeof state.asking === "string" && state.asking.startsWith("ack:") ? state.asking.split(":") : null;
   const ask = !asking ? "" : `<div class="ask"><b>${t(state.writeUnlocked ? "alarms.ack" : "unlock.title")}</b><span>${t("alarms.ackWhy")}</span>
-    <div class="actions"><button type="button" data-act="unlock-ack" data-type="${asking[1]}" data-instance="${asking[2]}">${t(state.writeUnlocked ? "alarms.ack" : "unlock.allow")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
+    <div class="actions"><button type="button"${state.writeUnlocked ? ' class="to-plant"' : ""} data-act="unlock-ack" data-type="${asking[1]}" data-instance="${asking[2]}">${t(state.writeUnlocked ? "alarms.ack" : "unlock.allow")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
   let body;
   if (alarms === null) body = `<p class="hint">${t("alarms.reading")}</p>`;
   else if (alarms.error) body = `<p class="hint">${h(errorText(alarms.error))}</p>`;
@@ -179,7 +179,7 @@ function clockHtml(state) {
   if (state.asking !== "clock") return `<button type="button" class="quiet" data-act="ask-clock">${t("clock.set")}</button>`;
   if (state.writeUnlocked) {
     return `<div class="ask"><b>${t("clock.confirm")}</b><span>${t("clock.why")}</span>
-    <div class="actions"><button type="button" data-act="set-clock">${t("clock.set")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
+    <div class="actions"><button type="button" class="to-plant" data-act="set-clock">${t("clock.set")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
   }
   return `<div class="ask"><b>${t("unlock.title")}</b><span>${t("clock.why")}</span>
     <div class="actions"><button type="button" data-act="unlock-clock">${t("unlock.allow")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
@@ -194,7 +194,7 @@ function nameHtml(state, device) {
   }
   return `<div class="ask"><b>${t("name.title", { n: device.instance })}</b><span>${t("name.why")}</span>
     <label class="form-field">${t("name.new")}<input id="new-name" value="${h(state.newName)}"></label>
-    <div class="actions"><button type="button" data-act="change-name">${t("name.change")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
+    <div class="actions"><button type="button" class="to-plant" data-act="change-name">${t("name.change")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
 }
 
 /** A new device ID takes the unlock and a clear word about what follows. */
@@ -206,7 +206,7 @@ function instanceHtml(state, device) {
   }
   return `<div class="ask"><b>${t("instance.title", { n: device.instance })}</b><span>${t("instance.why")}</span>
     <label class="form-field">${t("instance.new")}<input id="new-instance" class="mono" inputmode="numeric" value="${h(state.newInstance)}"></label>
-    <div class="actions"><button type="button" data-act="change-instance">${t("instance.change")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
+    <div class="actions"><button type="button" class="to-plant" data-act="change-instance">${t("instance.change")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
 }
 
 /** The devices as tab-separated lines for a spreadsheet: name, ID, address, vendor, objects. */
@@ -218,7 +218,7 @@ export function deviceRowsText(devices) {
 function chosenDevicesHtml(state) {
   if (state.chosenDevices.length < 2) return "";
   return `<div class="dhead"><b>${t("dev.chosenMany", { n: state.chosenDevices.length })}</b></div>
-    <div class="actions"><button type="button" class="tonal" data-act="lists-chosen"${state.scan.state === "running" || listRunRunning(state) ? " disabled" : ""}>${t("lists.chosen", { n: state.chosenDevices.length })}</button></div>`;
+    <div class="actions"><button type="button" class="quiet" data-act="lists-chosen"${state.scan.state === "running" || listRunRunning(state) ? " disabled" : ""}>${t("lists.chosen", { n: state.chosenDevices.length })}</button></div>`;
 }
 
 export function deviceDetailHtml(state) {

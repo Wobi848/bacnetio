@@ -38,6 +38,48 @@ const measure = (page, theme, background, accent) => page.evaluate(([look, groun
   return wrong;
 }, [theme, background, accent]);
 
+/** The least contrast of a button's text with every colour of its ground (the stops of a gradient), as it is now. */
+const leastContrast = (page, selector) => page.locator(selector).evaluate((button) => {
+  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const luminance = (css) => {
+    const probe = document.body.appendChild(document.createElement("span"));
+    probe.style.color = css;
+    canvas.fillStyle = getComputedStyle(probe).color;
+    probe.remove();
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((part) => {
+      const value = part / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const style = getComputedStyle(button);
+  const stops = style.backgroundImage === "none" ? [style.backgroundColor] : style.backgroundImage.match(/(?:rgba?|color)\([^)]*\)/g);
+  const text = luminance(style.color);
+  return Math.min(...stops.map((stop) => { const ground = luminance(stop); return (Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05); }));
+});
+
+const KINDS = [["next step", ""], ["writes to the plant", "to-plant"], ["deletes for good", "removes"]];
+
+/** Every kind of button readable at rest and under the mouse, in one look; the three apart from each other. */
+async function checkKinds(page, theme, background, accent) {
+  await page.evaluate(([look, ground, colour]) => {
+    Object.assign(document.documentElement.dataset, { theme: look, background: ground, accent: colour });
+  }, [theme, background, accent]);
+  const wrong = [];
+  for (const [kind, cls] of KINDS) {
+    const selector = `#kinds .kind-${cls || "next"}`;
+    const rest = await leastContrast(page, selector);
+    await page.hover(selector);
+    const hovered = await leastContrast(page, selector);
+    if (rest < 4.5 || hovered < 4.5) wrong.push(`${kind}: ${rest.toFixed(2)} at rest, ${hovered.toFixed(2)} under the mouse`);
+    await page.mouse.move(0, 0);
+  }
+  const looks = await page.$$eval("#kinds button", (buttons) => buttons.map((button) => { const style = getComputedStyle(button); return `${style.backgroundImage}|${style.backgroundColor}|${style.boxShadow}`; }));
+  if (new Set(looks).size !== 3) wrong.push(`the three kinds look alike: ${looks.join(" || ")}`);
+  return wrong;
+}
+
 const groundOf = (page, selector) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).backgroundColor);
 
 export default {
@@ -58,6 +100,20 @@ export default {
       }
     }
     assert.deepEqual(wrong, []);
+
+    // buttons by what they do: the text readable over the whole gradient, under the mouse too
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<div id="kinds" style="position:fixed;left:8px;top:8px;z-index:99;display:flex;gap:8px;padding:8px;background:var(--surface)">
+      <button type="button" class="kind-next">Search</button><button type="button" class="to-plant kind-to-plant">Write</button><button type="button" class="removes kind-removes">Delete</button></div>`));
+    const unreadable = [];
+    for (const [theme, backgrounds] of LOOKS) {
+      for (const background of backgrounds) {
+        for (const accent of ACCENTS) {
+          for (const line of await checkKinds(page, theme, background, accent)) unreadable.push(`${theme}/${background}/${accent} ${line}`);
+        }
+      }
+    }
+    assert.deepEqual(unreadable, []);
+    await page.evaluate(() => document.getElementById("kinds").remove());
 
     // the activity stands apart from the list above it: its head and its lines each on their own ground
     await page.keyboard.press("t");
@@ -91,6 +147,28 @@ export default {
     assert.notEqual(await groundOf(page, ".settings-group h2"), await groundOf(page, ".settings-group"));
     assert.notEqual(await groundOf(page, ".settings-group"), await groundOf(page, "body"));
     // chosen and to be pressed: not the same look
-    assert.notEqual(await groundOf(page, ".choices [aria-pressed=true]"), await groundOf(page, ".setting .tonal"));
+    assert.notEqual(await groundOf(page, ".choices [aria-pressed=true]"), await groundOf(page, ".setting .quiet"));
+
+    // a kept site is deleted for good only by the second click, in red; the first one only asks
+    await page.goto(`${base}/#/workspace`);
+    await page.click(".site-switch");
+    await page.click(".site-choices .all-sites");
+    await page.waitForSelector("button[data-act=site-ask-delete]");
+    assert.doesNotMatch(await page.getAttribute("button[data-act=site-ask-delete]", "class"), /\bremoves\b/, "the question is not red");
+    await page.click("button[data-act=site-ask-delete]");
+    assert.match(await page.getAttribute("button[data-act=site-delete]", "class"), /\bremoves\b/);
+    await page.click("button[data-act=site-keep]");
+
+    // the write dialog: the button that opens it is not orange, the one that writes is
+    await page.goto(`${base}/#/workspace`);
+    await openDevice(page, "AHU-01");
+    await page.click(".row[data-point]:has-text('Heating valve')");
+    await page.waitForSelector(".detail .big");
+    assert.doesNotMatch(await page.getAttribute("button[data-act=ask-write]", "class") ?? "", /to-plant/);
+    await page.click("button[data-act=ask-write]");
+    assert.doesNotMatch(await page.getAttribute("button[data-act=unlock]", "class") ?? "", /to-plant/, "unlocking is not writing");
+    await page.click("button[data-act=unlock]");
+    await page.waitForSelector("#new-value");
+    assert.match(await page.getAttribute("button[data-act=write]", "class"), /\bto-plant\b/);
   },
 };

@@ -57,8 +57,10 @@ commands, paths or rules they name change.
   Clarity before density: rather two lines than one word less.
 - Never weaken a control unasked (paler, borderless, symbol only).
 - Check screens with screenshots, at phone width too. The colours: one family of cool blue-greys
-  with the icon's blue as the only accent (`web/css/tokens.css`); green, orange and red only for
-  states.
+  with the icon's blue as the only accent (`web/css/tokens.css`); green, orange and red for
+  states, and for buttons that write to the plant (orange, `to-plant`) or delete for good (red,
+  `removes`). Buttons look like what they do: the one next step filled in the accent, tools grey and
+  raised (`quiet`), only the click that writes or deletes orange or red, never the one that asks first.
 
 ## Languages
 - New texts need every existing language; a test fails otherwise.

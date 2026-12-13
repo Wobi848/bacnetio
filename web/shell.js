@@ -219,7 +219,7 @@ export const headToolHtml = (also) => (also ? `<button type="button" class="quie
  * right what acts on the page (`bar`, for a device Read again and More …), the tool and the next step.
  */
 export function nextbarHtml(view) {
-  const next = view.next ? `<button type="button" id="next" data-act="${view.next.act}"${view.next.data ?? ""}>${h(view.next.label)}</button>` : "";
+  const next = view.next ? `<button type="button" id="next"${view.next.cls ? ` class="${view.next.cls}"` : ""} data-act="${view.next.act}"${view.next.data ?? ""}>${h(view.next.label)}</button>` : "";
   // a tool beside the next step moves into the toolbar on a phone, unless it stays (no toolbar copy)
   const also = view.also ? `<button type="button" class="quiet head-tool${view.also.stays ? " stays" : ""}" data-act="${view.also.act}">${h(view.also.label)}</button>` : "";
   const acts = `${also}${view.bar ?? ""}${next}`;

@@ -131,7 +131,7 @@ function actsHtml(state, many, rows) {
   if (many.phase === "confirm") {
     const what = shownNew(many.kind, many.value, many.priority);
     return `<div class="ask"><b>${t("many.confirmTitle")}</b><span>${t("many.confirm", { property: t(`many.kind.${many.kind}`), value: what, n: count, device: h(deviceName(state.device)) })}</span>
-      <div class="actions"><button type="button" data-act="many-write">${t("many.write", { n: count })}</button><button type="button" class="quiet" data-act="many-back">${t("many.back")}</button></div></div>`;
+      <div class="actions"><button type="button" class="to-plant" data-act="many-write">${t("many.write", { n: count })}</button><button type="button" class="quiet" data-act="many-back">${t("many.back")}</button></div></div>`;
   }
   return `<span class="acts"><button type="button" data-act="many-ask"${count ? "" : " disabled"}>${t("many.change", { n: count })}</button><button type="button" class="quiet" data-act="many-close">${t("cancel")}</button></span>`;
 }

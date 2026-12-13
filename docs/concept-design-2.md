@@ -208,7 +208,7 @@ The maintainer: buttons could not be told from everything else, and the activity
 groups of the settings ran into what stood beside them. Since then, in every theme and background:
 
 - **Does something:** raised, on a ground of its own (`--control`, `--lift`); the page's next step
-  stays the only one filled in the accent.
+  stays the only one filled in the accent (see *By meaning* below).
 - **To be filled in:** set into the surface (`--field`, `--inset`).
 - **Chosen:** flat, in the tint of the accent; in the settings with a tick. Open folds are not chosen,
   so they take no accent.
@@ -217,6 +217,27 @@ groups of the settings ran into what stood beside them. Since then, in every the
 
 The four are made from the colours of each theme in `web/css/tokens.css`; `ui/67-grounds` measures
 their contrasts in every theme, background and accent.
+
+**Buttons by meaning (variant D, 13 December 2026).** The look of a button says what its click does:
+
+1. **Next step:** filled in the accent with a subtle vertical gradient (`--next-step-fill`); one per
+   page or dialog.
+2. **Tool:** the grey raised look of `button.quiet`, all alike. The accent-outlined `tonal` look is
+   gone: a former tonal button is a tool, or the next step where its page or dialog had none (*Change*
+   of a schedule or of properties, the guide's *Go to*, *Start capture*). Pressed toggles keep the chosen look.
+3. **Goes into the plant:** `to-plant`, orange from `--warn` with its own ink `--warn-ink`, with a
+   gradient. Only a click that itself changes a device: write a value (also of a day, a property, a
+   file), release (own, other, all, held), write many, set the clock, change name or ID, restart and
+   the other commands, acknowledge an alarm, confirm an AI proposal. A button that only opens a
+   question or unlocks (*Change value …*, *Allow changes for this session*) is not orange.
+4. **Deletes for good:** `removes`, red from `--err`, flat. Only the final click that deletes
+   something kept (a site, a plugin, the SC key, the recording), never the one that asks first.
+   Beside a crimson accent red and accent are close, so red has a second mark: an inset ring in its
+   ink (`--delete-ring`) and no gradient.
+
+The text of every kind keeps 4.5:1 over the whole gradient and under the mouse, in every theme,
+background and accent (`ui/67-grounds`). Only the look changed: wording, places, unlock,
+confirmation, log and the server's checks are as before.
 
 ### 3.6 Phone, second
 

@@ -53,7 +53,7 @@
 }
 .row.head { position: sticky; top: 0; z-index: 1; min-height: 30px; font-size: 11.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; background: var(--sunken); }
 /* column heads sort their list: a word with its arrow, and a frame on the way there */
-.row.head button.sort { height: 24px; margin-left: -6px; padding: 0 6px; border: 1px solid transparent; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.row.head button.sort { box-shadow: none; height: 24px; margin-left: -6px; padding: 0 6px; border: 1px solid transparent; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .row.head button.sort:hover { border-color: var(--line-strong); background: var(--surface); }
 .row.head button.sort.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .row.head .num { justify-self: end; }

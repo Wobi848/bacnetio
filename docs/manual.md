@@ -269,6 +269,11 @@ all*. *More → Choose several* turns on tick boxes.
 Every write from the program stays behind *Allow changes for this session*, asks once more and is
 logged.
 
+Buttons show what a click does: the one next step is blue (the accent), tools are grey and raised,
+a button that writes to a device (*Write value*, *Release*, *Set the clock* and the like) is orange,
+and the final click that deletes something kept (*Remove for good*) is red. The button that only
+asks first, such as *Change value …*, is not orange.
+
 **Held by you** lists:
 
 - the values you still hold, also after a restart, with their unit and priority;

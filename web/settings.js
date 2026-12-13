@@ -106,7 +106,7 @@ function statusHtml(state) {
 
 /** Settings → Program: this version, what the last check found and the tool to look now. */
 function versionRowHtml(state) {
-  const look = updateCheckOn() ? `<button type="button" class="tonal" data-act="update-now"${state.update?.checking ? " disabled" : ""}>${t("update.now")}</button>` : "";
+  const look = updateCheckOn() ? `<button type="button" class="quiet" data-act="update-now"${state.update?.checking ? " disabled" : ""}>${t("update.now")}</button>` : "";
   return settingHtml(state, { id: "version", group: "program", name: t("update.title"), stateHtml: `<span class="figure">${h(state.version ?? "")}</span>${statusHtml(state)}`, control: look });
 }
 

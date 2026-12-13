@@ -127,9 +127,9 @@ function pickBar(state) {
 function moreMenu(state) {
   const device = state.device.instance;
   const menu = state.menu !== "more" ? "" : `<div class="menu end exports" role="menu">
-    <button type="button" class="${state.liveList ? "tonal" : "quiet"}" data-act="live-list" aria-pressed="${state.liveList}" title="${t("live.hint")}">${t(state.liveList ? "live.on" : "live.off")}</button>
+    <button type="button" class="quiet" data-act="live-list" aria-pressed="${state.liveList}" title="${t("live.hint")}">${t(state.liveList ? "live.on" : "live.off")}</button>
     <button type="button" class="quiet" data-act="device-details">${t("dev.details")}</button>
-    <button type="button" class="${state.selecting ? "tonal" : "quiet"}" data-act="select-toggle" aria-pressed="${state.selecting}" title="${t("many.selectHint")}">${t("many.select")}</button>
+    <button type="button" class="quiet" data-act="select-toggle" aria-pressed="${state.selecting}" title="${t("many.selectHint")}">${t("many.select")}</button>
     <hr>
     <a class="quiet" href="/api/devices/${device}/points.csv" download>CSV</a>
     <a class="quiet" href="/api/devices/${device}/points-priorities.csv" download title="${t("csv.prioritiesHint")}">${t("csv.priorities")}</a>

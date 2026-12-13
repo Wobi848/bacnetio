@@ -42,7 +42,7 @@ export function pluginDialogHtml(state) {
   const replacing = state.pluginReplacing;
   if (!removing && !replacing) return "";
   const [question, yes, no] = removing
-    ? [t("plugins.removeAsk", { name: h(removing.name) }), `<button type="button" data-act="plugin-remove-yes" data-id="${h(removing.id)}">${t("plugins.remove")}</button>`, "plugin-remove-no"]
+    ? [t("plugins.removeAsk", { name: h(removing.name) }), `<button type="button" class="removes" data-act="plugin-remove-yes" data-id="${h(removing.id)}">${t("plugins.remove")}</button>`, "plugin-remove-no"]
     : [t("plugins.replaceAsk", { name: h(replacing.name), version: h(replacing.version) }), `<button type="button" data-act="plugin-replace-yes">${t("plugins.replace")}</button>`, "plugin-replace-no"];
   return `<div class="modal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="plugin-ask">
     <h2 id="plugin-ask">${question}</h2>

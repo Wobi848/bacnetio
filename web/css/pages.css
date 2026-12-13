@@ -61,7 +61,7 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 /* choices that wrap, each a button of its own: the accent colours */
 .choices { display: flex; flex-wrap: wrap; gap: 6px; }
-.choices button { height: 30px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-weight: 600; }
+.choices button { box-shadow: none; height: 30px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-weight: 600; }
 .choices button:not([aria-pressed="true"]):hover { background: var(--sunken); border-color: var(--line-strong); color: var(--text); }
 /* chosen, but light: a page of settings has no next step, so nothing on it is filled (Card) */
 .choices button[aria-pressed="true"], .choices button[aria-pressed="true"]:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 700; }
