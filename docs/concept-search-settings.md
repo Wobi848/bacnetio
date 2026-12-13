@@ -69,3 +69,28 @@ No stored setting changes. `CHANGELOG.md`: Changed, the search settings shorter.
 2. ✓ The switch *Show explanations*, remembered (`web/memory.js`); its texts in five languages.
 3. ✓ The buttons at the bottom; screenshots at 390, 1366 and 1920 px, light and dark, for IP, MS/TP
    and SC.
+
+## The wrong network adapter, said before the search
+
+Status: approved by the maintainer on 13 December 2026; built the same day (branch
+`guardian/adapter-hint`).
+
+With a plant subnet or BBMD that the chosen adapter does not reach (Wi-Fi chosen, the plant behind a
+VPN or on `lo`), the system sends from another adapter's address. The devices answer to that
+address, and the BACnet library takes unicast only for the chosen adapter's address: every device
+looks like *no answer* although the plant answers.
+
+- `GET /api/adapters/route?to=` answers which listed adapter the system sends from to an address. It
+  connects a UDP socket, which looks the route up and sends nothing.
+- When that is another adapter than the chosen one, a notice directly below the adapter field names
+  both, with the button *Switch adapter*. It never switches by itself and never blocks the search.
+- **Which field counts:** the BBMD before the plant subnet. A search first registers at the BBMD
+  (`src/connection.rs`) and sends nothing else before the BBMD has accepted, so the answer of the
+  BBMD is the first one that has to arrive.
+- The same notice stands above the device list, before the general notes, after a search that found
+  no device, could not start (a BBMD that seems not to answer) or found devices that answer no
+  request. The page makes it, not `src/diagnosis.rs`: it has to appear when the search failed and so
+  has no notes, and to go as soon as the adapter is switched.
+- Not for MS/TP and BACnet/SC. Another address of the chosen adapter is not said. A plant behind a
+  router in the adapter's own subnet goes out over that adapter, so there is nothing to say.
+- *Only this IP or router* is not looked at.
