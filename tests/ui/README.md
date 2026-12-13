@@ -25,5 +25,9 @@ After a failure there is a screenshot in the temp folder (`bacnetio-ui-<file>.pn
 light and dark, before the first search and with a controller of 170+ points and long names. It
 fails on controls outside the window, cut off buttons, states or chips, and sideways scrolling.
 
+WebKit sometimes fails a page load with "encountered an internal error" when it loads many pages in
+a row. `load()` in `helpers.mjs` tries exactly that again (twice at most); use it instead of
+`page.goto`.
+
 Loopback addresses other than 127.0.0.1 exist on Linux out of the box; on macOS add them first
 (`sudo ifconfig lo0 alias 127.0.0.2` and `127.0.0.3`). Windows runs the tests in WSL.

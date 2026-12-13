@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, load, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // Closing the page while values are held asks first, so nothing stays overridden by accident.
 export default {
@@ -24,7 +24,7 @@ export default {
     assert.ok(warned, "no warning before leaving");
     // release again, from a new page, so the simulator is left as it was
     const second = await context.newPage();
-    await second.goto(`${base}/#/log`);
+    await load(second, `${base}/#/log`);
     await second.waitForSelector("#next");
     await second.click("#next");
     await second.waitForFunction(() => !document.querySelector("button[data-act=release-held]"));

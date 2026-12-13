@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, load, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // In every language, width and theme: nothing runs out of the window, no button, field or state
 // chip is cut off, the page never scrolls sideways. With a controller of 170+ points and long names.
@@ -55,7 +55,7 @@ export default {
         await page.setViewportSize({ width, height: 800 });
         for (const area of ["workspace", "problems", "watch"]) {
           // one full load, as below: a goto with a new hash and a reload made WebKit fail now and then
-          await page.goto(`${base}/?${language}-${width}#/${area}`);
+          await load(page, `${base}/?${language}-${width}#/${area}`);
           await page.waitForSelector(".side-card", { state: "attached" });
           for (const problem of await problems(page)) found.push(`not searched, ${language}, ${width} px, ${area}: ${problem}`);
         }
@@ -63,7 +63,7 @@ export default {
     }
     await page.evaluate(() => localStorage.setItem("bacnetio.language", "en"));
     await page.setViewportSize({ width: 1500, height: 900 });
-    await page.goto(`${base}/?searched#/workspace`);
+    await load(page, `${base}/?searched#/workspace`);
     await page.waitForSelector(".side-card", { state: "attached" });
     await searchInUi(page);
     // the device list as the search leaves it, with the object lists not read, in every language
@@ -71,7 +71,7 @@ export default {
       await page.evaluate((lang) => localStorage.setItem("bacnetio.language", lang), language);
       for (const width of [1366, 1920]) {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto(`${base}/?list-${language}-${width}#/workspace`);
+        await load(page, `${base}/?list-${language}-${width}#/workspace`);
         await page.waitForSelector(".row[data-device]");
         for (const problem of await problems(page)) found.push(`device list, ${language}, ${width} px: ${problem}`);
       }
@@ -94,7 +94,7 @@ export default {
           await page.setViewportSize({ width, height: 800 });
           for (const area of AREAS) {
             // a query of its own makes this one full load; a changed hash alone would not reload
-            await page.goto(`${base}/?${language}-${theme}-${width}#/${area}`);
+            await load(page, `${base}/?${language}-${theme}-${width}#/${area}`);
             await page.waitForSelector(".side-card", { state: "attached" });
             await page.waitForTimeout(area === "points" ? 600 : 200);
             // on a phone the list of areas, with Settings and Help in words, opens from the button
@@ -110,7 +110,7 @@ export default {
       localStorage.setItem("bacnetio.theme", "light");
     });
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto(`${base}/?laptop#/workspace`);
+    await load(page, `${base}/?laptop#/workspace`);
     await page.waitForSelector(".row[data-point]");
     await page.click(".row[data-point]:has-text('Zuluft_Temperatur')");
     await page.waitForSelector(".detail .big");
@@ -124,7 +124,7 @@ export default {
     if (toolbarRows !== 1) found.push(`1366 px: the bar above the list has ${toolbarRows} lines`);
     // the phone: the device's name, address and time of reading show above the list
     await page.setViewportSize({ width: 390, height: 800 });
-    await page.goto(`${base}/?phone-device#/workspace`);
+    await load(page, `${base}/?phone-device#/workspace`);
     await page.waitForSelector(".row[data-point], .row.group");
     // a page loaded from the memory has no time of reading yet: read the device again, once the
     // reading the reload started is done, or the click falls into it
@@ -167,7 +167,7 @@ export default {
     await page.waitForFunction(() => location.hash === "#/sites");
     if (/tab\./.test(await areasButton.innerText())) found.push(`390 px: the Areas button shows a raw key on the sites page: ${await areasButton.innerText()}`);
     // the views as a select field: every view the buttons have, and choosing one filters the list
-    await page.goto(`${base}/?phone-views#/workspace`);
+    await load(page, `${base}/?phone-views#/workspace`);
     await page.waitForSelector(".row[data-point], .row.group");
     const offered = await page.locator("#view-select option").evaluateAll((options) => options.map((option) => option.value));
     const buttons = await page.locator(".toolbar .seg [data-act=point-view]").evaluateAll((items) => items.map((item) => item.dataset.view));

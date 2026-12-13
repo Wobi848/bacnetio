@@ -1,4 +1,4 @@
-import { assert, open, openDevice } from "./helpers.mjs";
+import { assert, load, open, openDevice } from "./helpers.mjs";
 
 // A value held over an MS/TP trunk, after bacnetio was restarted (docs/concept-mstp.md): the held
 // value says it sits on the trunk; releasing it asks to join the trunk first, as bacnetio never
@@ -40,7 +40,7 @@ export default {
     assert.equal(await page.getAttribute("#link-mstp", "aria-pressed"), "true");
     assert.equal(await page.locator(".side-trunk").count(), 0);
     await page.click(".search-settings [data-act=close-menu]");
-    await page.goto(`${base}/#/log`);
+    await load(page, `${base}/#/log`);
     await page.waitForSelector(".row.held");
     assert.match(await page.textContent(".row.held"), /MS\/TP 5/);
     await page.click(".row.held [data-act=release-held]");
@@ -48,7 +48,7 @@ export default {
     assert.equal(await page.locator(".row.held").count(), 1, "still held: nothing was released");
     // on the trunk again, the release reaches the device
     await joinTrunk(page);
-    await page.goto(`${base}/#/log`);
+    await load(page, `${base}/#/log`);
     // the log drawn first, so the click below does not land on a button that is being replaced
     await page.waitForSelector(".row.held");
     // reloaded on the trunk: the search settings list the ports, the one in use chosen

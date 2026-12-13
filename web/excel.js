@@ -12,7 +12,7 @@ export const HEADS = {
   Error: "xlsx.error", "Winning priority": "xlsx.winningPriority", "Set priorities": "xlsx.setPriorities",
   "Device ID": "xlsx.deviceId", Vendor: "xlsx.vendor", Model: "xlsx.model", Address: "xlsx.address",
   Network: "xlsx.network", MAC: "xlsx.mac", "Found by": "xlsx.foundBy", Time: "xlsx.time",
-  Priority: "xlsx.priority", Action: "xlsx.action", Refused: "xlsx.refused",
+  Priority: "xlsx.priority", Action: "xlsx.action", Refused: "xlsx.refused", "Proposed by": "xlsx.proposedBy",
   Devices: "xlsx.devices", Log: "xlsx.log", Recording: "xlsx.recording",
 };
 

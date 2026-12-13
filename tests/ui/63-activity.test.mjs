@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, load, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
 
 // The status bar opens the activity drawer (docs/concept-traffic.md): the lines of a reading, a
 // device that does not answer marked as a problem, the filters, pause and clear, closing in every
@@ -148,7 +148,7 @@ export default {
     assert.equal(kept.open, true);
     assert.ok(kept.height > 100);
     // open across a new load of the page
-    await page.goto(`${base}/?again#/workspace`);
+    await load(page, `${base}/?again#/workspace`);
     await page.waitForSelector("#activity .act-line, #activity .act-empty");
     assert.equal(await shown(page), true, "remembered open");
 

@@ -6,6 +6,8 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- The log exports (CSV and Excel) end with a column *Proposed by*, `AI` for a write or release the AI proposed and you confirmed.
+
 - The AI can propose a write or a release; it only happens when you confirm it in BACnetIO. Off until switched on under AI access.
 
 - Settings are one list in groups (*Look*, *Program*, *Extensions*, *AI access*, *Tools*), one row per setting with its hint; the explanations are behind *More about this* (open the first time, then remembered in this browser), and from 1000 px a list of the groups jumps to one.
@@ -19,6 +21,10 @@ All notable changes for users of bacnetio.
 - AI access is switched on only in BACnetIO's page: `POST /api/ai-access` with `{ "on": true }` from another program (no `Origin` of this BACnetIO) is refused with `403`. Switching it off works from anywhere, as before.
 
 ### Fixed
+
+- *Settings → AI access → Connect an AI program* shows commands that work as copied: with the full path of this BACnetIO, its port and, if it is not the usual one, its data folder. Before, they failed where `bacnetio` was not on the PATH.
+
+- A click on the row of the device already open comes back to its points at once; before, they were asked for and drawn again. The list keeps its place, and several chosen rows stay chosen. A device whose reading failed is still read again.
 
 - For developers: the simulators `simulated_controller` and `simulated_plant` move their values from the clock, deterministically: temperatures follow a day curve with fixed noise, zone valves follow with a lag, boiler pumps switch on a schedule, a counter rises; recordings and charts of the examples are no longer flat.
 

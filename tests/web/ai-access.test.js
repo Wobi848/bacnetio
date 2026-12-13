@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 globalThis.document = { documentElement: {}, addEventListener() {} };
 globalThis.window = { addEventListener() {} };
-const { aiChipHtml, aiProposalChipHtml } = await import("../../web/ai-access.js");
+const { aiChipHtml, aiProposalChipHtml, bridgeCommand } = await import("../../web/ai-access.js");
 const { setLanguage } = await import("../../web/i18n.js");
 
 const chip = (ai) => aiChipHtml({ ai, scan: { devices: [{ instance: 1001, name: "AHU-01" }] } }).replace(/<[^>]*>/g, "");
@@ -28,4 +28,14 @@ test("a chip in the warning colour counts the AI's proposals while AI access is 
   assert.equal(aiProposalChipHtml({ ai: { on: false, proposals } }), "");
   assert.match(aiProposalChipHtml({ ai: { on: true, proposals: [{ id: 3 }] } }), /class="chip warn".*data-id="3">AI proposes 1 write</);
   assert.match(aiProposalChipHtml({ ai: { on: true, proposals } }), />AI proposes 2 writes</);
+});
+
+test("the command for an AI program names this program, its port and a data folder of its own", () => {
+  assert.equal(bridgeCommand({ program: "/usr/bin/bacnetio", data_dir: null }, "8081"), "/usr/bin/bacnetio mcp --web-port 8081");
+  assert.equal(
+    bridgeCommand({ program: "C:\\Program Files\\bacnetio.exe", data_dir: "D:\\plants" }, "8082"),
+    '"C:\\Program Files\\bacnetio.exe" mcp --web-port 8082 --data-dir "D:\\plants"',
+  );
+  // nothing known of the program: the name, as on the PATH
+  assert.equal(bridgeCommand({ program: null, data_dir: null }, "8081"), "bacnetio mcp --web-port 8081");
 });

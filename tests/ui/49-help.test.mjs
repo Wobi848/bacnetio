@@ -1,4 +1,4 @@
-import { assert, open } from "./helpers.mjs";
+import { assert, load, open } from "./helpers.mjs";
 
 // The help opens with ? and from the sidebar, shows a guide with the interface's button names and
 // leads to the place of its first step; the keys moved there from the settings (concept-help.md).
@@ -37,13 +37,13 @@ export default {
     const guides = await page.$$eval("button[data-act=help-guide]", (buttons) => buttons.map((button) => button.dataset.guide));
     assert.equal(guides.length, 16);
     for (const [guide, hash] of [["watch", "#/watch"], ["record", "#/recording"], ["capture", "#/settings"], ["sites", "#/sites"]]) {
-      await page.goto(`${base}/#/help`);
+      await load(page, `${base}/#/help`);
       await page.click(`button[data-guide=${guide}]`);
       await page.waitForSelector(".help-steps li");
       await page.click("button[data-act=help-go]");
       await page.waitForFunction((want) => location.hash === want, hash);
     }
-    await page.goto(`${base}/#/help`);
+    await load(page, `${base}/#/help`);
 
     // the guide that writes leads to the values held, without writing anything
     await page.click("button[data-guide=write]");

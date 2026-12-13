@@ -1,5 +1,5 @@
 import path from "node:path";
-import { assert, open, openDevice } from "./helpers.mjs";
+import { assert, load, open, openDevice } from "./helpers.mjs";
 
 // BACnet/SC, step 2 (docs/concept-sc.md): the site's files chosen and checked in words, a key with
 // its password, the connection to the hub with a search, a value held on an SC device, leaving the
@@ -72,7 +72,7 @@ export default {
     await page.click("[data-act=sc-leave]");
     await page.waitForFunction(() => !document.querySelector(".side-trunk"));
 
-    await page.goto(`${base}/#/log`);
+    await load(page, `${base}/#/log`);
     await page.waitForFunction(() => /Left the hub/.test(document.body.textContent));
     const log = await page.textContent("main");
     assert.match(log, /BACnet\/SC network/);

@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, load, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // The Android back key calls bacnetioBack: one step back each time, and only with no step left
 // does the app ask whether to leave.
@@ -11,7 +11,7 @@ export default {
     await searchInUi(page);
     await openDevice(page, "AHU-01");
     await page.click(".row[data-point]:has-text('Outdoor air temp')");
-    await page.goto(`${base}/#/problems`);
+    await load(page, `${base}/#/problems`);
     await page.waitForSelector("[data-keep=problems]");
 
     assert.deepEqual(await back(page), { stepped: true, held: 0 });
