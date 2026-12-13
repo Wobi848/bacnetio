@@ -187,7 +187,8 @@ async fn a_device_that_does_not_answer_shows_the_retries_and_the_timeout() {
     assert_eq!(waiting.waiting[0].device, Some(SILENT));
     let open = &waiting.entries[0];
     assert!(open.open);
-    assert!(open.took_ms.unwrap() >= 900, "waiting so far");
+    // the request starts a moment after the pause above, so only the first attempt is certain
+    assert!(open.took_ms.unwrap() >= 600, "waiting so far");
     assert_eq!(open.result, "no answer, asked again (1 of 2)");
 
     assert!(request.await.unwrap().is_err());
