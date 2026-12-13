@@ -48,6 +48,50 @@ async fn adapters_are_listed() {
     assert!(body.is_array());
 }
 
+/// The browser tests' state, where the loopback interface counts as an adapter.
+fn with_loopback() -> Arc<AppState> {
+    let mut state = AppState::default();
+    state.loopback = true;
+    Arc::new(state)
+}
+
+#[tokio::test]
+async fn the_adapter_that_reaches_an_address_is_named() {
+    let state = with_loopback();
+    for to in ["127.0.0.1", "127.0.0.0%2F29", "127.0.0.1:47809"] {
+        let path = format!("/api/adapters/route?to={to}");
+        let (status, body) = call_on(&state, Method::GET, &path, "").await;
+        assert_eq!(status, StatusCode::OK, "{to}: {body}");
+        assert_eq!(body["ip"], "127.0.0.1", "{to}");
+        assert!(body["name"].as_str().is_some_and(|name| !name.is_empty()));
+    }
+    // without loopback in the list, no adapter has that address
+    let (status, body) = call(Method::GET, "/api/adapters/route?to=127.0.0.1", "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, Value::Null);
+}
+
+#[tokio::test]
+async fn a_route_to_something_else_than_an_address_is_refused_in_words() {
+    for (query, expected) in [
+        ("", "give an IP address"),
+        ("?to=192.168.10", "is not an IP address or IP:PORT"),
+        ("?to=192.168.10.0%2F33", "is not a subnet"),
+        ("?to=0.0.0.0", "is no address to send to"),
+    ] {
+        let path = format!("/api/adapters/route{query}");
+        let (status, body) = call(Method::GET, &path, "").await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{query}");
+        assert!(
+            body["error"]
+                .as_str()
+                .unwrap_or_default()
+                .contains(expected),
+            "{query}: {body}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn scan_is_idle_at_start() {
     let (status, body) = call(Method::GET, "/api/scan", "").await;

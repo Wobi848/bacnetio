@@ -1,7 +1,7 @@
 //! Network adapters: list them, pick the one that most likely leads to the building network, and
 //! derive the broadcast address and the addresses to ask one by one.
 
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, UdpSocket};
 
 use anyhow::{Context, bail};
 
@@ -78,6 +78,16 @@ impl Subnet {
         Ipv4Addr::from(u32::from(self.address) | !self.netmask())
     }
 
+    /// An address to stand for the subnet, such as where to look which way leads there.
+    pub fn first_host(&self) -> Ipv4Addr {
+        let network = u32::from(self.address) & self.netmask();
+        // /31 and /32 have no network address to leave out
+        match self.prefix_len {
+            31.. => self.address,
+            _ => Ipv4Addr::from(network + 1),
+        }
+    }
+
     /// Every host address except `own`, or `None` if the subnet is too large to ask one by one.
     pub fn hosts(&self, own: Option<Ipv4Addr>) -> Option<Vec<Ipv4Addr>> {
         if self.prefix_len < MIN_SWEEP_PREFIX_LEN {
@@ -143,11 +153,30 @@ fn descriptions() -> std::io::Result<std::collections::HashMap<String, String>> 
     Ok(std::collections::HashMap::new())
 }
 
+/// The local address the system sends from to `destination`, or `None` without a route there.
+/// Connecting a UDP socket only looks the route up; nothing is sent.
+pub fn source_for(destination: Ipv4Addr) -> std::io::Result<Option<Ipv4Addr>> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+    // the port plays no part in the route, but 0 is refused on some systems
+    if socket.connect((destination, 47808)).is_err() {
+        return Ok(None);
+    }
+    match socket.local_addr()?.ip() {
+        std::net::IpAddr::V4(source) => Ok(Some(source)),
+        std::net::IpAddr::V6(_) => Ok(None),
+    }
+}
+
+/// The adapter of the list that has the address `ip`.
+pub fn with_address(adapters: &[Adapter], ip: Ipv4Addr) -> Option<&Adapter> {
+    adapters.iter().find(|adapter| adapter.ip == ip)
+}
+
 /// The adapter with the given address, or the default one.
 pub fn choose(interface: Option<Ipv4Addr>, loopback: bool) -> anyhow::Result<Adapter> {
     let adapters = list(loopback).context("cannot list network adapters")?;
     let chosen = match interface {
-        Some(ip) => adapters.iter().find(|adapter| adapter.ip == ip),
+        Some(ip) => with_address(&adapters, ip),
         None => pick_default(&adapters),
     };
     match (chosen, interface) {
@@ -371,6 +400,26 @@ mod tests {
         assert_eq!(wireless.kind(), AdapterKind::Wireless);
         let adapters = vec![host_only, wireless];
         assert_eq!(pick_default(&adapters).unwrap().name, "WLAN 3");
+    }
+
+    #[test]
+    fn the_system_sends_to_loopback_from_the_loopback_adapter() {
+        let source = source_for(Ipv4Addr::LOCALHOST).unwrap().unwrap();
+        assert_eq!(source, Ipv4Addr::LOCALHOST);
+        let adapters = vec![
+            adapter("eth0", [192, 0, 2, 5], 24),
+            adapter("lo", [127, 0, 0, 1], 8),
+        ];
+        assert_eq!(with_address(&adapters, source).unwrap().name, "lo");
+        assert!(with_address(&adapters[..1], source).is_none());
+    }
+
+    #[test]
+    fn a_subnet_is_probed_at_its_first_host() {
+        let first = |text| Subnet::parse(text).unwrap().first_host();
+        assert_eq!(first("192.168.10.77/24"), Ipv4Addr::new(192, 168, 10, 1));
+        assert_eq!(first("10.0.0.6/31"), Ipv4Addr::new(10, 0, 0, 6));
+        assert_eq!(first("10.0.0.9/32"), Ipv4Addr::new(10, 0, 0, 9));
     }
 
     #[test]
