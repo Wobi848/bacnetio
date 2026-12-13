@@ -98,6 +98,7 @@ export const actions = {
     // after the start of opening, which clears it for another device; below 1200 px the data cover
     // the list and open by More → Device data, so a click in the navigation only opens the device
     if (matchMedia("(min-width: 1200px)").matches) state.deviceData = true;
+    render();
   },
   "tree-type": async (element) => {
     leaveArea();

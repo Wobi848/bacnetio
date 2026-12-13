@@ -161,6 +161,8 @@ export const state = {
   /** Why the server refused the last search (the list stays as it was), or null. */
   searchRefused: null,
   reading: false,
+  /** The last reading of the open device failed: its points may be incomplete, and opening it reads again. */
+  readFailed: false,
   /** The background reading's state while it runs: phase, counts. */
   readProgress: null,
   /** The chosen device's request log is shown, and its entries. */
