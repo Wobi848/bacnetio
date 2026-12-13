@@ -51,8 +51,9 @@ follows the principles below.
 3. **List and details side by side** on the desktop; the phone stacks them.
 4. **Working context stays:** selection, filter, scroll and expanded groups survive actions.
 5. **Dense, but readable:** 14 px text, compact table rows, frames only around cards.
-6. **Buttons in tiers:** one filled button per bar (the next step), `tonal` beside the main path,
-   `quiet` for rare things. Every button looks like a button.
+6. **Buttons in tiers:** one filled button per page or dialog (the next step), every tool grey
+   and raised (`quiet`), orange for a write to a device, red for deleting for good
+   (concept-design-2.md 3.5a). Every button looks like a button.
 7. **Colours for problems:** orange = note, red = fault or danger, green = OK. Never colour alone.
 8. **Keyboard:** `1`–`6` for the areas, `/` for the search across the site, arrows in lists, Enter opens, Escape closes.
 9. **Language and theme follow the system** until chosen in Settings.
