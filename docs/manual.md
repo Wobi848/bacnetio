@@ -108,7 +108,11 @@ when broadcast answers are dropped.
 
 Under *Search settings* in the navigation pane:
 
-- **Plant subnet** for a plant behind a VPN, **BBMD**, **port**.
+- **Plant subnet** for a plant behind a VPN, **BBMD**, **port**. When the computer reaches the BBMD,
+  or without one the plant subnet, over another adapter than the chosen one, a line below the adapter
+  says so: the answers would not arrive. **Switch adapter** chooses the right one; BACnetIO never
+  switches by itself. The same line stands above the device list after a search that found no device
+  or whose devices did not answer.
 - The group **Narrow the search**:
   - **Only networks**: numbers and ranges such as `166, 170-175`, up to 64 networks behind routers,
     one Who-Is each.

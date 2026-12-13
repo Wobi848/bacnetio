@@ -12,7 +12,7 @@ export default {
       "Elija un dispositivo: sus datos aparecen junto a la lista. {btn:dev.openPoints} lee sus puntos de datos.",
     ],
     causes: [
-      "No se encontró ningún dispositivo: compruebe el adaptador de red. Un portátil con Wi-Fi y cable tiene dos.",
+      "No se encontró ningún dispositivo: compruebe el adaptador de red. Un portátil con Wi-Fi y cable tiene dos. Si la subred o el BBMD de la instalación se alcanza por otro, BACnetIO lo indica, con el botón {btn:route.switch}.",
       "Un cortafuegos en este ordenador puede bloquear BACnet (puerto UDP 47808). En Windows, permita BACnetIO cuando lo pregunte en el primer inicio.",
       "La instalación usa otro puerto: introdúzcalo en {btn:port}.",
       "La instalación está en otra subred: vea {guide:vpn}.",
@@ -24,7 +24,7 @@ export default {
     intro: "Una VPN no transmite los broadcasts, así que un Who-Is no llega a la instalación. BACnetIO pregunta entonces directamente a cada dirección de la subred de la instalación, o se registra en el BBMD de la instalación.",
     steps: [
       "Conecte la VPN.",
-      "Abra {btn:side.searchSettings} y elija el adaptador de la VPN como {btn:adapter.title}.",
+      "Abra {btn:side.searchSettings} y elija el adaptador de la VPN como {btn:adapter.title}. Si está elegido un adaptador distinto del que alcanza la instalación, una línea lo indica; {btn:route.switch} elige el correcto.",
       "Introduzca la subred de la instalación en {btn:subnet}, por ejemplo 192.168.10.0/24. Si la instalación tiene un BBMD, introduzca en su lugar su dirección en {btn:bbmd}.",
       "Pulse {btn:searchWithSettings}.",
     ],

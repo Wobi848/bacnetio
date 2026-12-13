@@ -94,6 +94,8 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .search-settings .facts { grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 8px 10px; }
 .search-settings .facts dd input, .search-settings .facts dd select { width: 100%; }
 .search-settings .facts dd.hint { grid-column: 2; margin-top: -4px; }
+.search-settings .facts dd.adapter-route { grid-column: 1 / -1; }
+.search-settings .facts dd.adapter-route:empty { display: none; }
 /* the three kinds of connection in one row; on a phone they wrap and share the width */
 .modal-box.search-settings { width: min(620px, 100%); }
 /* the buttons stay at the bottom while the fields scroll */

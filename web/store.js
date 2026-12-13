@@ -18,6 +18,7 @@ import { activityHtml, newActivity, nowHtml, updateLines } from "./activity.js";
 import { measureCharts } from "./chart.js";
 import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
+import { followRoute } from "./adapter-route.js";
 import { nextbarHtml, searchDialog, sideHtml, statusHtml } from "./shell.js";
 
 /** The areas in the order of their keys 1 to 6; the sites are reached from the top of the sidebar,
@@ -43,6 +44,8 @@ export const state = {
   settings: { bbmd: "", port: "47808", locate: "", locateNetwork: "", locateMac: "", locateId: "", idFrom: "", idTo: "", subnet: "", timeout: "", retries: "", network: "", address: "", listsInSearch: false },
   /** How the search reaches devices: "ip", "mstp" over a serial port (docs/concept-mstp.md), or "sc" through a hub (docs/concept-sc.md). */
   link: "ip",
+  /** The adapter that reaches the BBMD or plant subnet `to`, as last answered (adapter-route.js). */
+  route: { to: "", answer: null },
   /** Whether this bacnetio can use MS/TP at all (not on Android), from /api/info. */
   mstpAvailable: false,
   /** MS/TP: the serial ports (null until asked), the chosen one and speed ("" = find out), and what listening heard. */
@@ -333,6 +336,7 @@ export function render() {
   restore(kept);
   placeMenus();
   placeContextMenu();
+  followRoute(state, render);
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();
 }

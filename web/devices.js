@@ -6,6 +6,7 @@ import { excelLink } from "./excel.js";
 import { bbmdHtml } from "./bbmd.js";
 import { deviceCount, deviceMaker, deviceName, errorStrip, ownObjects } from "./format.js";
 import { noteStripsHtml } from "./notes.js";
+import { searchRouteStripHtml } from "./adapter-route.js";
 import { h } from "./html.js";
 import { pluginMarksHtml } from "./plugins.js";
 import { currentLocale, errorText, eventStateText, objectText, t } from "./i18n.js";
@@ -253,7 +254,7 @@ export function viewDevices(state, also = null) {
   const devices = filterDevices(all, state.deviceFilter);
   const failed = scan.state === "failed" ? errorStrip(errorText(scan.error)) : "";
   const refused = state.searchRefused ? errorStrip(t("search.refused", { reason: errorText(state.searchRefused) })) : "";
-  const notes = noteStripsHtml(state, scan.notes ?? []);
+  const notes = searchRouteStripHtml(state) + noteStripsHtml(state, scan.notes ?? []);
   const routers = (scan.routers ?? []).map((router) =>
     `<div class="strip info">${t("router.networks", { address: h(router.address), networks: router.networks.join(", ") })}</div>`).join("");
   const remembered = scan.remembered_ms
