@@ -6,9 +6,6 @@ import { h } from "./html.js";
 import { currentLocale, t } from "./i18n.js";
 import { foldButtonHtml, foldOpen, settingHtml } from "./settings-layout.js";
 
-/** The command that adds bacnetio to Claude Code, and the one any AI program starts. */
-const CLAUDE_CODE_COMMAND = "claude mcp add bacnetio -- bacnetio mcp";
-const OTHER_COMMAND = "bacnetio mcp";
 /** The fold of the settings page that holds them; closed until opened. */
 const AI_CONNECT_FOLD = "ai-connect";
 /** How many of the AI's latest calls the settings list. */
@@ -16,6 +13,16 @@ const CALLS_SHOWN = 20;
 
 /** The address of the MCP endpoint of this bacnetio, as an AI program on this computer reaches it. */
 export const mcpUrl = () => `http://127.0.0.1:${location.port}/mcp`;
+
+/** A word of a command line: in quotes when a shell would split or change it (a blank, a backslash). */
+const shellWord = (word) => (/^[\w./:-]+$/.test(word) ? word : `"${word}"`);
+
+/** The command an AI program starts to reach this bacnetio: its own program, port and data folder. */
+export function bridgeCommand(connect, port) {
+  const words = [connect?.program ?? "bacnetio", "mcp", "--web-port", String(port)];
+  if (connect?.data_dir) words.push("--data-dir", connect.data_dir);
+  return words.map(shellWord).join(" ");
+}
 
 function deviceOf(state, instance) {
   if (instance === null || instance === undefined) return "";
@@ -56,8 +63,9 @@ export function aiRowsHtml(state) {
   const toggle = on
     ? `<button type="button" class="tonal" data-act="ai-switch" data-on="false">${t("ai.switchOff")}</button>`
     : `<button type="button" class="tonal" data-act="ai-switch" data-on="true">${t("ai.allow")}</button>`;
+  const command = bridgeCommand(state.ai?.connect, location.port);
   const connect = foldButtonHtml(state, AI_CONNECT_FOLD, t("ai.connect"), false)
-    + (foldOpen(state, AI_CONNECT_FOLD, false) ? `<div class="setting-more">${copyRow(t("ai.claudeCode"), CLAUDE_CODE_COMMAND)}${copyRow(t("ai.others"), OTHER_COMMAND)}${copyRow(t("ai.address"), mcpUrl())}</div>` : "");
+    + (foldOpen(state, AI_CONNECT_FOLD, false) ? `<div class="setting-more">${copyRow(t("ai.claudeCode"), `claude mcp add bacnetio -- ${command}`)}${copyRow(t("ai.others"), command)}${copyRow(t("ai.address"), mcpUrl())}</div>` : "");
   return settingHtml(state, {
     id: "ai", group: "ai", name: t("ai.title"), className: "ai-access",
     stateHtml: `<span class="update-status">${t(on ? "ai.isOn" : "ai.isOff")}</span>`, control: toggle,

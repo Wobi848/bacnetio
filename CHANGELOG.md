@@ -22,6 +22,8 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- *Settings → AI access → Connect an AI program* shows commands that work as copied: with the full path of this BACnetIO, its port and, if it is not the usual one, its data folder. Before, they failed where `bacnetio` was not on the PATH.
+
 - A click on the row of the device already open comes back to its points at once; before, they were asked for and drawn again. A device whose reading failed is still read again.
 
 - For developers: the simulators `simulated_controller` and `simulated_plant` move their values from the clock, deterministically: temperatures follow a day curve with fixed noise, zone valves follow with a lag, boiler pumps switch on a schedule, a counter rises; recordings and charts of the examples are no longer flat.

@@ -321,8 +321,10 @@ listed for the session (time, tool, device) under *What the AI did* in the same 
 newest first.
 
 To connect an AI program, *Connect an AI program* shows the command for Claude Code (`claude mcp add bacnetio --
-bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the address
-`http://127.0.0.1:<port>/mcp`, each with a *Copy* button.
+<path>/bacnetio mcp --web-port <port>`), the command other programs start (the part after `--`) and
+the address `http://127.0.0.1:<port>/mcp`, each with a *Copy* button. The commands name this
+BACnetIO with its full path, its port and, if it is not the usual one, its data folder, so they
+work as copied.
 
 ### The AI proposes a write
 
@@ -368,6 +370,9 @@ minutes, or answers with an error status, gets an error in words. If BACnetIO ca
 reached, every request of the AI is answered with an error that says so. Messages for people go
 to stderr; stdout carries protocol lines only. AI access must be on (see above), or the AI is told
 how to switch it on.
+
+The commands below are for a `bacnetio` on the PATH; *Settings → AI access → Connect an AI program*
+shows them with the full path, port and data folder of the running BACnetIO.
 
 - **Claude Code**: `claude mcp add bacnetio -- bacnetio mcp`
 - **Claude Desktop**: in its configuration file (*Settings → Developer → Edit Config*), under
