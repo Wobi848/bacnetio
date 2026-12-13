@@ -266,7 +266,7 @@ fn column_title(point: &RecordedPoint) -> String {
     }
 }
 
-const LOG_COLUMNS: [&str; 8] = [
+const LOG_COLUMNS: [&str; 9] = [
     "Time",
     "Device",
     "Object type",
@@ -275,6 +275,7 @@ const LOG_COLUMNS: [&str; 8] = [
     "Action",
     "Value",
     "Refused",
+    "Proposed by",
 ];
 
 /// Every write of the session, oldest first, as the page lists it; `offset_minutes` as above.
@@ -294,6 +295,7 @@ pub fn log_table(entries: &[Entry], offset_minutes: i32) -> Table {
             action.to_string(),
             value.unwrap_or_default(),
             entry.error.clone().unwrap_or_default(),
+            if entry.proposed_by_ai { "AI" } else { "" }.to_string(),
         ]);
     }
     table
@@ -368,7 +370,7 @@ mod tests {
             1,
         )
         .unwrap();
-        let entry = |action, error: Option<&str>| Entry {
+        let entry = |action, error: Option<&str>, proposed_by_ai| Entry {
             time: SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(3600),
             device: 1001,
             address: None,
@@ -376,26 +378,29 @@ mod tests {
             priority: Some(8),
             action,
             error: error.map(String::from),
-            proposed_by_ai: false,
+            proposed_by_ai,
         };
         let log = log_csv(
             &[
-                entry(Action::Write(PropertyValue::Real(50.0)), None),
-                entry(Action::Release, Some("write access denied")),
+                entry(Action::Write(PropertyValue::Real(50.0)), None, false),
+                entry(Action::Release, Some("write access denied"), true),
             ],
             60,
         );
         assert!(
             log.starts_with(
-                "\u{FEFF}Time;Device;Object type;Instance;Priority;Action;Value;Refused\r\n"
+                "\u{FEFF}Time;Device;Object type;Instance;Priority;Action;Value;Refused;Proposed by\r\n"
             ),
             "{log}"
         );
         assert!(
-            log.contains("1970-01-01 02:00:00;1001;Analog output;1;8;write;50;\r\n"),
+            log.contains("1970-01-01 02:00:00;1001;Analog output;1;8;write;50;;\r\n"),
             "{log}"
         );
-        assert!(log.contains(";8;release;;write access denied\r\n"), "{log}");
+        assert!(
+            log.contains(";8;release;;write access denied;AI\r\n"),
+            "{log}"
+        );
     }
 
     #[test]

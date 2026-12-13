@@ -816,7 +816,8 @@ which, as BACnetIO never joins a trunk by itself. `action` is one of five:
 
 `GET /api/log.csv?offset_min=60` downloads the same entries as CSV for Excel (semicolon, UTF-8 with
 BOM): time at the viewer's offset from UTC, device, object type, instance, priority, action, value
-and why the device refused, if it did.
+why the device refused, if it did, and, as the last column, `Proposed by` with `AI` for an entry
+the AI proposed and the person confirmed (empty otherwise).
 
 A page that shows the log has to take all five; the list grows with what BACnetIO can change.
 
@@ -1034,7 +1035,7 @@ or heads that are no JSON object of texts answer `400`.
   as `points-priorities.csv`.
 - `GET /api/site.xlsx`: the device list, then a sheet per device read, by device ID; `409` before
   any device was read.
-- `GET /api/log.xlsx`: the log, as `log.csv`.
+- `GET /api/log.xlsx`: the log, as `log.csv` (the head `Proposed by` can be translated like the others).
 - `GET /api/recording.xlsx`: the recording, as `recording.csv`.
 
 ## Plugins
