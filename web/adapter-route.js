@@ -28,23 +28,39 @@ export function routeTarget(settings) {
 /** Whether the next search goes over BACnet/IP; MS/TP and BACnet/SC have no adapter to choose. */
 const overIp = (state) => state.link === "ip" && !state.mstp?.trunk && !state.sc?.view?.hub;
 
-/** The adapter to switch to, or null while the chosen one is right or nothing is known. */
-export function otherAdapter(state) {
-  const { to, answer } = state.route;
-  if (!overIp(state) || !state.adapter || !answer || to !== routeTarget(state.settings)) return null;
+/**
+ * The adapter to switch to when the answer `view` ({ answer, adapter }) names another one than the
+ * chosen `view.adapter`, else null. Two adapters in the same subnet stay a mismatch when the system
+ * sends from the other one: the answers are dropped then.
+ */
+function otherThan(state, view) {
+  if (!view?.answer || !view.adapter) return null;
   // another address of the chosen adapter is the same adapter
-  if (answer.name === state.adapter.name) return null;
-  return state.adapters.find((adapter) => adapter.name === answer.name && adapter.ip === answer.ip) ?? null;
+  if (view.answer.name === view.adapter.name) return null;
+  return state.adapters.find((adapter) => adapter.name === view.answer.name && adapter.ip === view.answer.ip) ?? null;
 }
 
-/** The notice with its button; "" while there is nothing to say. */
-export function routeNoticeHtml(state) {
-  const other = otherAdapter(state);
+/**
+ * The adapter to switch to for the settings as they are typed, or null while the chosen one is right
+ * or nothing is known. The last answer stays while a changed address waits for its own.
+ */
+export function otherAdapter(state) {
+  if (!overIp(state) || !routeTarget(state.settings)) return null;
+  return otherThan(state, { answer: state.route.answer, adapter: state.adapter });
+}
+
+/** The adapter to switch to for the search as it ran, whatever the settings are now. */
+export const searchedOtherAdapter = (state) => otherThan(state, state.searched);
+
+function noticeHtml(state, other, chosen, act) {
   if (!other) return "";
   const named = (adapter) => `${adapter.name} · ${adapter.ip}`;
-  const text = t("route.other", { via: named(other), chosen: named(state.adapter) });
-  return `<div class="strip note"><span class="note-line">${h(text)}</span><span class="note-acts"><button type="button" class="quiet" data-act="use-route-adapter">${t("route.switch")}</button></span></div>`;
+  const text = t("route.other", { via: named(other), chosen: named(chosen) });
+  return `<div class="strip note"><span class="note-line">${h(text)}</span><span class="note-acts"><button type="button" class="quiet" data-act="${act}">${t("route.switch")}</button></span></div>`;
 }
+
+/** The notice of the search settings; "" while there is nothing to say. */
+export const routeNoticeHtml = (state) => noticeHtml(state, otherAdapter(state), state.adapter, "use-route-adapter");
 
 /** Whether the last search found nothing, could not start, or found devices that stay silent. */
 function searchMissed(state) {
@@ -54,11 +70,27 @@ function searchMissed(state) {
   // a narrowed search that found nothing keeps the site's devices, and says so in its note
   return scan.devices?.length === 0
     || Boolean(scan.devices?.some((device) => device.objects?.silent))
-    || Boolean(scan.notes?.some((note) => note.code.startsWith("no_answer")));
+    || Boolean(scan.notes?.some((note) => note.code?.startsWith("no_answer")));
 }
 
-/** The notice above the device list, before the search's general notes. */
-export const searchRouteStripHtml = (state) => (searchMissed(state) ? routeNoticeHtml(state) : "");
+/**
+ * The notice above the device list, before the search's general notes. It judges what the search
+ * ran with (`state.searched`), so changing the settings afterwards neither makes nor hides it.
+ */
+export function searchRouteStripHtml(state) {
+  if (!searchMissed(state)) return "";
+  return noticeHtml(state, searchedOtherAdapter(state), state.searched?.adapter, "use-searched-adapter");
+}
+
+/** Keeps the adapter and route a search starts with; `redraw` shows the notice once it is known. */
+export async function rememberSearchRoute(state, redraw) {
+  const to = overIp(state) ? routeTarget(state.settings) : "";
+  const searched = to ? { adapter: state.adapter, answer: null } : null;
+  state.searched = searched;
+  if (!searched) return;
+  searched.answer = await api.adapterRoute(to).catch(() => null);
+  if (state.searched === searched) redraw();
+}
 
 function showInDialog(state) {
   const slot = document.getElementById("adapter-route");
@@ -80,6 +112,8 @@ export function followRoute(state, redraw) {
   askedFor = key;
   const mine = ++round;
   clearTimeout(timer);
+  // the old notice stays until the new answer is there, unless this input can have none
+  if (!to) state.route = { to: "", answer: null };
   showInDialog(state);
   if (!to) return;
   timer = setTimeout(async () => {
