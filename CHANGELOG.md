@@ -19,6 +19,9 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- What can be pressed, filled in or is chosen now looks different, in every theme: buttons are raised on a ground of their own, fields are set into the surface, and the tint of the accent stays with what is chosen (with a tick in the settings). *More about this* and the like no longer look chosen while open.
+- The areas stand apart: the *Activity* drawer has a tinted head and a ground of its own below the list, each group of the settings is one box with its name in a band on top, and the buttons and notes in the status bar stand on one line with air around them.
+
 - AI access is switched on only in BACnetIO's page: `POST /api/ai-access` with `{ "on": true }` from another program (no `Origin` of this BACnetIO) is refused with `403`. Switching it off works from anywhere, as before.
 
 ### Fixed

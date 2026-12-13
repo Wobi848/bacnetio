@@ -48,22 +48,25 @@ button, a.quiet, a.button {
   text-decoration: none;
 }
 button:not(.quiet, .tonal, .plain, .icon, .chip):hover, a.button:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
-button.tonal { background: var(--accent-soft); color: var(--accent); }
-/* Three kinds of button: the page's next step filled in the accent; tools neutral, the accent only
-   under the mouse; toggles in their segmented rows (list.css). All keep border, background and a word. */
-button.quiet, a.quiet { background: var(--surface); border-color: var(--line-strong); color: var(--text); }
+button.tonal { background: var(--control); color: var(--accent-strong); box-shadow: var(--lift); }
+/* What does something is raised: the page's next step filled in the accent, tools on a ground of their
+   own, the accent only under the mouse. What is chosen is flat, in the tint of the accent: pressed
+   buttons, segmented rows (list.css), choices (pages.css). Fields are set into the surface. */
+button.quiet, a.quiet { box-shadow: var(--lift); background: var(--control); border-color: var(--line-strong); color: var(--text); }
 button.quiet:hover, a.quiet:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
 button.quiet[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
 button.tonal:hover { background: var(--accent-soft); border-color: var(--accent-strong); color: var(--accent-strong); }
 button.plain { background: transparent; border-color: transparent; color: var(--text); font-weight: 500; }
 button.plain:hover { background: var(--sunken); }
-button.icon { width: 32px; padding: 0; justify-content: center; background: var(--surface); border-color: var(--line-strong); color: var(--text); }
+button.icon { width: 32px; padding: 0; justify-content: center; box-shadow: var(--lift); background: var(--control); border-color: var(--line-strong); color: var(--text); }
+button.quiet[aria-pressed="true"], button.tonal[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); box-shadow: none; }
 button:disabled { opacity: .45; cursor: default; }
 
 select, input {
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  background: var(--surface);
+  background: var(--field);
+  box-shadow: var(--inset);
   /* colour explicitly: otherwise Windows takes a system colour in the dark theme */
   color: var(--text);
 }

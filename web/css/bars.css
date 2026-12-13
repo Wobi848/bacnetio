@@ -48,12 +48,15 @@
 
 /* ---------------------------------------------------------------- Status bar */
 
-.status { min-height: 32px; padding: 0 20px; gap: 12px; border-top: 1px solid var(--line); border-bottom: 0; font-size: 12px; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.status { min-height: 38px; padding: 0 20px; gap: 12px; background: var(--sunken); border-top: 1px solid var(--line-strong); border-bottom: 0; font-size: 12px; color: var(--muted); overflow: hidden; white-space: nowrap; }
 .status .state { color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.status button[data-act="stop-running"] { min-height: 24px; padding: 0 10px; flex: none; }
+/* buttons and chips of one height, with air above and below */
+.status button, .status .chips .chip { height: 26px; flex: none; }
+.status button:not(.chip) { padding: 0 10px; font-size: 12px; }
 /* on a narrow screen the adapter gives way first, so what is running stays readable */
 .status > .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 100; }
-.status .chips { display: flex; gap: 6px; margin-left: auto; flex: none; }
+/* a neutral chip would vanish on the bar of the same ground */
+.status .chips { --sunken: var(--surface); display: flex; gap: 6px; margin-left: auto; flex: none; }
 
 /* ---------------------------------------------------------------- Menus */
 

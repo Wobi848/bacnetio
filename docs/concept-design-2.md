@@ -202,6 +202,22 @@ stands above the list), and the list about 770 px wide with the details open ins
 - Section heads in sentence case, semibold, no capitals.
 - Empty pages lead: *Recording* gets *Open the point list*; *Watch list* likewise.
 
+### 3.5a What looks alike means the same (13 December 2026)
+
+The maintainer: buttons could not be told from everything else, and the activity drawer and the
+groups of the settings ran into what stood beside them. Since then, in every theme and background:
+
+- **Does something:** raised, on a ground of its own (`--control`, `--lift`); the page's next step
+  stays the only one filled in the accent.
+- **To be filled in:** set into the surface (`--field`, `--inset`).
+- **Chosen:** flat, in the tint of the accent; in the settings with a tick. Open folds are not chosen,
+  so they take no accent.
+- **An area of its own:** a head in the tint of the accent (`--panel-head`) and a clear border; the
+  drawer's lines lie on `--bg`, a group of the settings is one box.
+
+The four are made from the colours of each theme in `web/css/tokens.css`; `ui/67-grounds` measures
+their contrasts in every theme, background and accent.
+
 ### 3.6 Phone, second
 
 - The areas: one button *Areas* with the current one's name instead of tabs that scroll sideways.
