@@ -58,9 +58,9 @@ button.quiet:hover, a.quiet:hover { background: var(--accent-soft); border-color
 button.quiet[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
 /* writes to a device, and what deletes for good: only the click that does it, not the one that asks */
 button.to-plant, button.to-plant:hover { background: var(--plant-fill); border-color: var(--warn); color: var(--warn-ink); box-shadow: var(--plant-shadow); }
-button.to-plant:hover { box-shadow: var(--plant-shadow), 0 0 0 2px color-mix(in srgb, var(--warn) 35%, transparent); }
+button.to-plant:hover:not(:disabled) { box-shadow: var(--plant-hover-shadow); }
 button.removes, button.removes:hover { background: var(--err); border-color: var(--err); color: var(--err-ink); box-shadow: var(--delete-ring); }
-button.removes:hover { box-shadow: var(--delete-ring), 0 0 0 2px color-mix(in srgb, var(--err) 35%, transparent); }
+button.removes:hover:not(:disabled) { box-shadow: var(--delete-hover-shadow); }
 button.plain { box-shadow: none; background: transparent; border-color: transparent; color: var(--text); font-weight: 500; }
 button.plain:hover { background: var(--sunken); }
 button.icon { width: 32px; padding: 0; justify-content: center; box-shadow: var(--lift); background: var(--control); border-color: var(--line-strong); color: var(--text); }

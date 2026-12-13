@@ -101,6 +101,8 @@
   --plant-fill: linear-gradient(180deg, color-mix(in srgb, var(--warn) 92%, #ffffff), var(--warn) 55%, color-mix(in srgb, var(--warn) 90%, #000000));
   --plant-shadow: 0 1px 3px color-mix(in srgb, var(--warn) 45%, transparent);
   --delete-ring: inset 0 0 0 2px color-mix(in srgb, var(--err-ink) 45%, var(--err));
+  --plant-hover-shadow: var(--plant-shadow), 0 0 0 2px color-mix(in srgb, var(--warn) 35%, transparent);
+  --delete-hover-shadow: var(--delete-ring), 0 0 0 2px color-mix(in srgb, var(--err) 35%, transparent);
 }
 :root[data-theme="dark"], :root[data-theme="dark"] .side {
   --control: color-mix(in srgb, var(--line-strong) 45%, var(--surface));
