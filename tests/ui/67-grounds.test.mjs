@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, searchByApi, searchInUi } from "./helpers.mjs";
 
 // What can be pressed, filled in or is chosen looks different, and each area has a ground of its
 // own (docs/concept-design-2.md): measured in every theme, background and accent. The status bar
@@ -80,11 +80,14 @@ async function checkKinds(page, theme, background, accent) {
   return wrong;
 }
 
+/** The kind of each button found, by its class: a tool, writes to the plant, deletes for good. */
+const kindsOf = (page, selector) => page.$$eval(selector, (buttons) => buttons.map((button) => ["quiet", "to-plant", "removes"].find((kind) => button.classList.contains(kind)) ?? "next step"));
+
 const groundOf = (page, selector) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).backgroundColor);
 
 export default {
   name: "Grounds of buttons, fields and areas",
-  async run({ page, base }) {
+  async run({ page, api, base, another }) {
     await open(page, base, { area: "workspace" });
     await searchInUi(page);
     await openDevice(page, "DDC4000_#21");
@@ -170,5 +173,35 @@ export default {
     await page.click("button[data-act=unlock]");
     await page.waitForSelector("#new-value");
     assert.match(await page.getAttribute("button[data-act=write]", "class"), /\bto-plant\b/);
+
+    // a file is only read from the device and saved here
+    await page.click(".row[data-point]:has-text('Parameters.csv')");
+    await page.waitForSelector("button[data-act=save-file]");
+    assert.deepEqual(await kindsOf(page, "button[data-act=save-file]"), ["quiet"]);
+
+    // another system's value: its release, in the row and in the dialog, only asks; the yes writes
+    const other = await another();
+    await searchByApi(other.api);
+    await other.api("devices/1001/objects/1/1/write", "POST", { value: "60", priority: 3 });
+    await page.click(".row[data-point]:has-text('Heating valve')");
+    await page.waitForSelector(".slot-row:not(.mine) button[data-act=release-other]");
+    await page.selectOption("#priority", "3");
+    await page.waitForFunction(() => document.querySelectorAll("button[data-act=release-other]").length === 2);
+    assert.deepEqual(await kindsOf(page, "button[data-act=release-other]"), ["quiet", "quiet"]);
+    await page.click(".slot-row button[data-act=release-other]");
+    assert.deepEqual(await kindsOf(page, "button[data-act=confirm-yes]"), ["to-plant"]);
+    await page.click("button[data-act=confirm-no]");
+    await other.api("devices/1001/objects/1/1/release", "POST", { priority: 3 });
+
+    // the capture: started and stopped by tools, cleared for good at once
+    await page.goto(`${base}/#/settings`);
+    await page.waitForSelector("[data-act=capture-start]");
+    assert.deepEqual(await kindsOf(page, "[data-act=capture-start]"), ["quiet"]);
+    await page.click("[data-act=capture-start]");
+    await page.waitForSelector("[data-act=capture-stop]");
+    await searchByApi(api);
+    await page.waitForSelector("[data-act=capture-clear]");
+    assert.deepEqual(await kindsOf(page, "[data-act=capture-stop], [data-act=capture-clear]"), ["quiet", "removes"]);
+    await page.click("[data-act=capture-stop]");
   },
 };

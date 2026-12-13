@@ -196,7 +196,7 @@ stands above the list), and the list about 770 px wide with the details open ins
 ### 3.5 Weight and words
 
 - Settings: version and packet count in normal text size; the actions (*Look now*, *Start
-  capture*, *Stop capture*) are what stands out, as tonal buttons.
+  capture*, *Stop capture*) are tools with words.
 - *Leave the site* moves to the site field in the navigation (menu of the site), beside *All sites …*;
   it keeps the question about held values.
 - Section heads in sentence case, semibold, no capitals.
@@ -224,14 +224,19 @@ their contrasts in every theme, background and accent.
    page or dialog.
 2. **Tool:** the grey raised look of `button.quiet`, all alike. The accent-outlined `tonal` look is
    gone: a former tonal button is a tool, or the next step where its page or dialog had none (*Change*
-   of a schedule or of properties, the guide's *Go to*, *Start capture*). Pressed toggles keep the chosen look.
+   of a schedule or of properties, the guide's *Go to*). *Start* and *Stop capture* are tools: the
+   settings page has no next step. Pressed toggles keep the chosen look.
 3. **Goes into the plant:** `to-plant`, orange from `--warn` with its own ink `--warn-ink`, with a
-   gradient. Only a click that itself changes a device: write a value (also of a day, a property, a
-   file), release (own, other, all, held), write many, set the clock, change name or ID, restart and
-   the other commands, acknowledge an alarm, confirm an AI proposal. A button that only opens a
-   question or unlocks (*Change value …*, *Allow changes for this session*) is not orange.
+   gradient. Only a click that itself changes a device: write a value (also of a day, a property),
+   release (own, all, held), write many, set the clock, change name or ID, restart and the other
+   commands, acknowledge an alarm, confirm an AI proposal. A button that only opens a question or
+   unlocks (*Change value …*, *Allow changes for this session*) is not orange, and *Save file* only
+   reads from the device: a tool.
+   *Write* and *Release* of an own value are orange although they may ask first, as they write
+   directly when nothing has to be asked. *Release* of another system's value always only asks: a
+   tool; the orange click is the answer to its question.
 4. **Deletes for good:** `removes`, red from `--err`, flat. Only the final click that deletes
-   something kept (a site, a plugin, the SC key, the recording), never the one that asks first.
+   something kept (a site, a plugin, the SC key, the recording, the capture), never the one that asks first.
    Beside a crimson accent red and accent are close, so red has a second mark: an inset ring in its
    ink (`--delete-ring`) and no gradient.
 

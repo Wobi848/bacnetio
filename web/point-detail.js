@@ -42,7 +42,7 @@ function setSlotsHtml(state, object, stateTexts) {
     // someone else's value is released only behind the unlock, and the click asks again
     const release = slot.mine
       ? `<button type="button" class="to-plant" data-act="release" data-priority="${slot.priority}" title="${h(t("releaseMine", { priority: slot.priority }))}">${t("release")}</button>`
-      : state.writeUnlocked ? `<button type="button" class="to-plant" data-act="release-other" data-priority="${slot.priority}" title="${h(t("releaseOther", { priority: slot.priority }))}">${t("release")}</button>` : "";
+      : state.writeUnlocked ? `<button type="button" class="quiet" data-act="release-other" data-priority="${slot.priority}" title="${h(t("releaseOther", { priority: slot.priority }))}">${t("release")}</button>` : "";
     return `<li class="slot-row${slot === winningSlot(object) ? " win" : ""}${slot.mine ? " mine" : ""}"><span class="n">${slot.priority}</span>
       <span class="name">${h(label.name)}</span><b class="v">${h(stateWord(slot.value, stateTexts))}</b><span class="who">${h(holder)}</span>${release}</li>`;
   }).join("");
@@ -135,7 +135,7 @@ function writeHtml(state, object, stateTexts) {
   // someone else's value, chosen in the grid: the plant may depend on it, hence the question
   const chosen = (object.priority_array ?? []).find((slot) => slot.priority === state.writePriority);
   const releaseOther = object.commandable && chosen && chosen.value !== null && !chosen.mine
-    ? `<button type="button" class="to-plant" data-act="release-other" data-priority="${chosen.priority}">${t("releaseOther", { priority: chosen.priority })}</button>` : "";
+    ? `<button type="button" class="quiet" data-act="release-other" data-priority="${chosen.priority}">${t("releaseOther", { priority: chosen.priority })}</button>` : "";
   return `<div class="form">${inputHtml(state, object, stateTexts)}${priority}</div>
     <div class="actions"><button type="button" class="to-plant" data-act="write">${t("writeValue")}</button>${releaseOther}</div>`;
 }
@@ -228,7 +228,7 @@ function eventLogHtml(state, object) {
 /** A File object: saved whole from the device on this computer; nothing goes back to it. */
 function fileHtml(state) {
   const label = state.savingFile ? t("file.saving") : t("file.save");
-  return `<p class="hint">${t("file.hint")}</p><div class="actions"><button type="button" class="to-plant" data-act="save-file"${state.savingFile ? " disabled" : ""}>${label}</button></div>`;
+  return `<p class="hint">${t("file.hint")}</p><div class="actions"><button type="button" class="quiet" data-act="save-file"${state.savingFile ? " disabled" : ""}>${label}</button></div>`;
 }
 
 function changesHtml(changes) {
