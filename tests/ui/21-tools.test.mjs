@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, load, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
 
 // Properties with their types, changing one; the priority that wins per point; sites kept and
 // brought back; a device behind a router asks for what it needs.
@@ -62,13 +62,13 @@ export default {
     assert.equal(await page.locator(".row.log:not(.refused) .chip").count(), 0);
     // the search is kept as a site, shown again after a restart
     await restart();
-    await page.goto(`${base}/#/sites`);
+    await load(page, `${base}/#/sites`);
     await page.reload();
     await page.waitForSelector(".sites .site.open");
     assert.match(await page.textContent(".sites .site.open"), /127\.0\.0\.0\/29/);
     // the site gets a name of the technician's, which the sidebar shows: while it is known only by
     // its network, all sites from the site field open with its name field ready to type
-    await page.goto(`${base}/#/workspace`);
+    await load(page, `${base}/#/workspace`);
     await page.click(".site-group .site-switch");
     await page.click(".site-choices .all-sites");
     await page.waitForFunction(() => location.hash === "#/sites" && document.activeElement?.id === "site-title");
@@ -95,7 +95,7 @@ export default {
     const other = await page.request.get(`${base}/api/site.json?name=127.0.0.0%2F29`);
     assert.equal((await other.json()).title, "Sample School");
     // a new search of the network named before brings its name back
-    await page.goto(`${base}/#/workspace`);
+    await load(page, `${base}/#/workspace`);
     await page.reload();
     await page.waitForFunction(() => document.querySelector(".site-group .site-now")?.textContent === "Plant B");
     await searchInUi(page);
@@ -119,7 +119,7 @@ export default {
     await page.waitForFunction(() => /no BACnetIO site file/.test(document.getElementById("toast")?.textContent ?? ""));
     assert.doesNotMatch(await page.textContent("#toast"), /token|position/i);
     // a device behind a router needs its ID and a valid station address
-    await page.goto(`${base}/#/workspace`);
+    await load(page, `${base}/#/workspace`);
     await page.reload();
     const locate = (data) => page.request.post(`${base}/api/devices/locate`, { data: { interface: "127.0.0.1", port: 47809, address: "127.0.0.2:47809", network: 2, ...data } });
     assert.equal((await locate({ mac: "12" })).status(), 400);

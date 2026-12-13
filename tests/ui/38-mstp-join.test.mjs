@@ -1,4 +1,4 @@
-import { assert, open, openDevice } from "./helpers.mjs";
+import { assert, load, open, openDevice } from "./helpers.mjs";
 
 // MS/TP, step 3 (docs/concept-mstp.md): after listening, bacnetio joins the trunk at the address
 // it proposes and searches it; an address heard while listening is refused; joining and leaving
@@ -50,7 +50,7 @@ export default {
     // leaving closes the port; joining and leaving stand in the log
     await page.click("[data-act=mstp-leave]");
     await page.waitForFunction(() => !document.querySelector(".side-trunk"));
-    await page.goto(`${base}/#/log`);
+    await load(page, `${base}/#/log`);
     await page.waitForFunction(() => /Left on/.test(document.body.textContent));
     const log = await page.textContent("main");
     assert.match(log, /MS\/TP trunk/);

@@ -1,4 +1,4 @@
-import { assert, open, searchInUi } from "./helpers.mjs";
+import { assert, load, open, searchInUi } from "./helpers.mjs";
 
 // The capture for Wireshark (docs/concept-toolbox.md part 3): started in the settings, it counts
 // the packets of a search, shows in the status bar, saves a pcapng file and is cleared.
@@ -8,13 +8,13 @@ export default {
   name: "Capture for Wireshark",
   async run({ page, base }) {
     await open(page, base);
-    await page.goto(`${base}/#/settings`);
+    await load(page, `${base}/#/settings`);
     await page.waitForSelector(".setting.capture");
     assert.equal(await packets(page), 0);
     assert.equal(await page.locator(".setting.capture a[download]").count(), 0, "nothing to save yet");
     await page.click("[data-act=capture-start]");
     await page.waitForSelector("#status [data-area-go=settings]");
-    await page.goto(`${base}/#/workspace`);
+    await load(page, `${base}/#/workspace`);
     await searchInUi(page);
     await page.click("#status [data-area-go=settings]");
     await page.waitForSelector(".setting.capture");
