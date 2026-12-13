@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import os from "node:os";
 import { assert, open, searchByApi } from "./helpers.mjs";
 
 // AI access (docs/concept-ai.md): off by default; switched on in the settings, an AI program's
@@ -31,7 +33,13 @@ export default {
     assert.equal(await page.locator("#settings-ai [data-act=copy-text]").count(), 0);
     await page.click("#settings-ai [data-act=settings-fold][data-fold=ai-connect]");
     const help = await page.textContent("#settings-ai");
-    assert.match(help, /claude mcp add bacnetio -- bacnetio mcp/);
+    const [claudeCode, command] = await page.locator("#settings-ai .copy-line code").allTextContents();
+    assert.equal(claudeCode, `claude mcp add bacnetio -- ${command}`);
+    // the command as shown reaches this bacnetio: started in another folder, as an AI program does
+    const initialize = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } };
+    const bridge = spawnSync(command, { shell: true, cwd: os.tmpdir(), input: `${JSON.stringify(initialize)}\n`, encoding: "utf8", timeout: 20000 });
+    assert.equal(JSON.parse(bridge.stdout).result?.serverInfo?.name, "bacnetio", `${command}: ${bridge.stdout}${bridge.stderr}`);
+    assert.ok(command.includes(`--web-port ${new URL(base).port}`), command);
     assert.match(help, /http:\/\/127\.0\.0\.1:\d+\/mcp/);
     assert.equal(await page.locator("#settings-ai [data-act=copy-text]").count(), 3);
 

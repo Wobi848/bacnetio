@@ -196,7 +196,8 @@ document.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || !edge) return;
   event.preventDefault();
   dragging = true;
-  // the edge keeps the pointer when it leaves the window or the drawer is drawn anew
+  // the edge keeps the pointer when it leaves the window or the drawer is drawn anew; without a
+  // pointerup (the browser takes the pointer for a gesture: pointercancel) the drag still ends
   edge.setPointerCapture?.(event.pointerId);
   document.documentElement.classList.add("resizing");
 });

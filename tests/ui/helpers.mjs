@@ -10,6 +10,22 @@ export const SC_PORT = 47443;
 /** Search settings that reach the simulators: loopback adapter, their port, their addresses. */
 export const SEARCH = { subnet: "127.0.0.0/29", bbmd: "", port: String(SIM_PORT), locate: "", idFrom: "", idTo: "" };
 
+/**
+ * Loads `address` in `page`. WebKit now and then fails a navigation with "encountered an internal
+ * error" when a page is loaded many times in a row; that is a fault of the browser, not of bacnetio,
+ * so exactly this message is tried again, at most twice. Every other error fails at once.
+ */
+export async function load(page, address) {
+  for (let retry = 0; ; retry++) {
+    try {
+      return await page.goto(address);
+    } catch (error) {
+      if (retry >= 2 || !String(error.message).includes("WebKit encountered an internal error")) throw error;
+      await page.waitForTimeout(300);
+    }
+  }
+}
+
 /** Opens bacnetio in `language` with the search settings for the simulators. */
 export async function open(page, base, { language = "en", area = "overview", theme = "light" } = {}) {
   await page.addInitScript(([lang, search, look]) => {
@@ -22,7 +38,7 @@ export async function open(page, base, { language = "en", area = "overview", the
       localStorage.setItem("bacnetio.session", JSON.stringify({ settings: search, adapterIp: "127.0.0.1", device: null }));
     }
   }, [language, SEARCH, theme]);
-  await page.goto(`${base}/#/${area}`);
+  await load(page, `${base}/#/${area}`);
   // on a narrow screen the head of the sidebar is folded, present but hidden
   await page.waitForSelector(".side-card", { state: "attached" });
 }

@@ -196,7 +196,10 @@ function rememberNames(instance, points) {
 export async function openDevice(instance, fresh = false) {
   const device = state.scan.devices?.find((found) => found.instance === instance);
   if (!device) return;
-  if (state.device?.instance !== instance) {
+  const sameDevice = state.device?.instance === instance;
+  // its points are on screen: a click on its row again only comes back to them
+  const shown = sameDevice && state.points && !state.reading && !state.readFailed;
+  if (!sameDevice) {
     state.filter = "";
     state.pointView = "all";
     state.pointTypes = [];
@@ -218,7 +221,14 @@ export async function openDevice(instance, fresh = false) {
     if (state.treeOpen[instance] === false) delete state.treeOpen[instance];
   }
   state.device = device;
+  if (shown && !fresh) {
+    saveMemory(state);
+    go("workspace");
+    selectDevice(instance);
+    return;
+  }
   state.reading = true;
+  state.readFailed = false;
   state.error = null;
   saveMemory(state);
   go("workspace");
@@ -237,6 +247,7 @@ export async function openDevice(instance, fresh = false) {
     if (state.device?.instance === instance) state.reference = await api.reference(instance);
     await loadSitePoints();
   } catch (error) {
+    state.readFailed = true;
     state.error = error.message;
   }
   state.reading = false;

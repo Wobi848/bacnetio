@@ -76,7 +76,7 @@ export default {
     assert.equal(await page.locator(".row.log .chip").count(), 0);
     const [log] = await Promise.all([page.waitForEvent("download"), page.click("a[href^='/api/log.csv']")]);
     assert.equal(log.suggestedFilename(), "log.csv");
-    assert.match(fs.readFileSync(await log.path(), "utf8"), /;1001;Analog output;1;8;write;42\.5;\r\n/);
+    assert.match(fs.readFileSync(await log.path(), "utf8"), /;1001;Analog output;1;8;write;42\.5;;\r\n/);
     await page.click("#next");
     await page.waitForFunction(() => !document.querySelector("button[data-act=release-held]"));
     assert.equal(await page.$(".status .chips .chip"), null);

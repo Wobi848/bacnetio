@@ -37,7 +37,8 @@ Run each as a background task and keep its id, to stop exactly that one later (n
 ## Tell the maintainer (German, short)
 
 - the address and to reload the page
-- the search: *Sucheinstellungen*, subnet `127.0.0.0/29`, port `47809`, *Mit diesen Einstellungen suchen*
+- the search: *Sucheinstellungen*, adapter `lo · 127.0.0.1` (the dialog presets the real one, with which
+  the simulators answer partly or not at all), subnet `127.0.0.0/29`, port `47809`, *Mit diesen Einstellungen suchen*
 - plugins: *Einstellungen → Erweiterungen → Erweiterung installieren …*, the file in `~/Downloads`
 - what to look at, in a few points
 

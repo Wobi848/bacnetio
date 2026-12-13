@@ -185,6 +185,11 @@ for (const test of tests.filter((candidate) => candidate.name.includes(filter) |
     console.log(`✗ ${test.name}\n    ${String(error.stack || error).split("\n").slice(0, 30).join("\n    ")}`);
     await page.screenshot({ path: path.join(os.tmpdir(), `bacnetio-ui-${test.file}.png`) }).catch(() => {});
   } finally {
+    // a test that ends while a route handler still waits for route.fetch() would make
+    // context.close() reject that handler ("Response has been disposed") and Node end the run;
+    // ignoreErrors lets running handlers finish unseen, and a failure here must not hide the test's own error
+    await page.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
+    await context.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
     await context.close();
     server.stop();
   }

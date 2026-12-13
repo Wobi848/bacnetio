@@ -5,7 +5,7 @@
 
 use std::collections::VecDeque;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, absolute};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::SystemTime;
@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use super::ApiError;
 use super::ai_proposals::{ProposalView, Proposals};
 use super::session::Shared;
+use crate::storage;
 
 /// Where the switch is kept in the data folder.
 const FILE: &str = "ai-access.json";
@@ -34,6 +35,34 @@ pub struct AiAccess {
     /// The calls under way, each with its number, the latest last.
     reading: Mutex<Vec<(u64, CallView)>>,
     next_call: AtomicU64,
+    connect: Connect,
+}
+
+/// What an AI program needs to start `bacnetio mcp` for this bacnetio; the page makes the command
+/// from it, as it knows the port.
+#[derive(Serialize, Clone, Default)]
+pub struct Connect {
+    /// The full path of this program, since it need not be on the PATH; none if the system does
+    /// not say.
+    program: Option<String>,
+    /// The data folder, unless it is the one `bacnetio mcp` takes by itself.
+    data_dir: Option<String>,
+}
+
+impl Connect {
+    fn to(dir: &Path) -> Self {
+        let own_dir = storage::default_dir().as_deref() != Some(dir);
+        Connect {
+            program: std::env::current_exe()
+                .ok()
+                .map(|path| path.display().to_string()),
+            // the AI program starts it in a folder of its own, where a relative path leads elsewhere
+            data_dir: own_dir.then(|| {
+                let full = absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
+                full.display().to_string()
+            }),
+        }
+    }
 }
 
 /// One call of a tool by the AI.
@@ -68,6 +97,7 @@ impl AiAccess {
         AiAccess {
             on: AtomicBool::new(stored.on),
             may_propose: AtomicBool::new(stored.may_propose),
+            connect: Connect::to(dir),
             ..AiAccess::default()
         }
     }
@@ -125,6 +155,7 @@ impl AiAccess {
                 .last()
                 .map(|(_, call)| call.clone()),
             calls: crate::locked(&self.calls).iter().cloned().collect(),
+            connect: self.connect.clone(),
         }
     }
 }
@@ -152,6 +183,7 @@ pub struct AiAccessView {
     reading: Option<CallView>,
     /// Every call of this session, oldest first.
     calls: Vec<CallView>,
+    connect: Connect,
 }
 
 #[derive(Deserialize)]

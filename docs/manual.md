@@ -83,7 +83,8 @@ What BACnetIO asks the devices, live. A click on the status bar, its button *Act
 `T` opens a drawer from the bottom, about a third of the window high; drag its top edge to resize
 it (kept in this browser, as is whether it is open). *Close*, `Esc` or a second click on the status
 bar shuts it; `Esc` first closes an open menu or dialog and clears the choice of rows, and only then
-the drawer, and does nothing to it while you type in a field. On a phone it covers the screen like the details. While it is open the page asks the
+the drawer, and does nothing to it while you type in a field. On a phone it covers the screen like
+the details. While it is open the page asks the
 server about twice a second; shut, it asks nothing.
 
 - The head says what waits now, per device (which one holds things up), and how the last minute
@@ -203,7 +204,8 @@ Every platform: a plant whose devices talk through a hub over TLS, chosen under 
 3. The devices on the SC network are read, written and recorded as on IP.
 4. *Leave the SC network* in the navigation pane ends it.
 
-The files are kept for the next start, the key readable only for you; *Settings → Tools → BACnet/SC key* forgets it again.
+The files are kept for the next start, the key readable only for you; *Settings → Tools → BACnet/SC
+key* forgets it again.
 
 ## A device and its points
 
@@ -225,7 +227,8 @@ The chosen point beside the list: its value live (COV where offered), state text
 The device's own data (facts, alarms, request log, commands, BBMD tables, clock, device ID) open
 beside the points with a click on the device in the navigation pane, with *More → Device data* or
 from the context menu, and close with *Close* (on a phone *← Back*) or Esc. The clock can be set to
-this computer's time.
+this computer's time. A click on the row of the device that is already open only shows its data
+again: the list keeps its place and several chosen rows stay chosen.
 
 ## Choosing rows and keys
 
@@ -320,9 +323,12 @@ off. Every call of the AI is
 listed for the session (time, tool, device) under *What the AI did* in the same group, the latest 20,
 newest first.
 
-To connect an AI program, *Connect an AI program* shows the command for Claude Code (`claude mcp add bacnetio --
-bacnetio mcp`), the command other programs start (`bacnetio mcp`) and the address
-`http://127.0.0.1:<port>/mcp`, each with a *Copy* button.
+To connect an AI program, *Connect an AI program* shows the command for Claude Code (`claude mcp add
+bacnetio --
+<path>/bacnetio mcp --web-port <port>`), the command other programs start (the part after `--`) and
+the address `http://127.0.0.1:<port>/mcp`, each with a *Copy* button. The commands name this
+BACnetIO with its full path, its port and, if it is not the usual one, its data folder, so they
+work as copied.
 
 ### The AI proposes a write
 
@@ -369,6 +375,9 @@ reached, every request of the AI is answered with an error that says so. Message
 to stderr; stdout carries protocol lines only. AI access must be on (see above), or the AI is told
 how to switch it on.
 
+The commands below are for a `bacnetio` on the PATH; *Settings → AI access → Connect an AI program*
+shows them with the full path, port and data folder of the running BACnetIO.
+
 - **Claude Code**: `claude mcp add bacnetio -- bacnetio mcp`
 - **Claude Desktop**: in its configuration file (*Settings → Developer → Edit Config*), under
   `mcpServers`:
@@ -379,7 +388,8 @@ how to switch it on.
 
   If `bacnetio` is not on the PATH, give its full path as `command`.
 - **Other programs**: a server with the command `bacnetio mcp`; or, if they speak MCP over HTTP,
-  the address *Settings → AI access → Connect an AI program* shows (`http://127.0.0.1:8081/mcp` unless 8081 was taken).
+  the address *Settings → AI access → Connect an AI program* shows (`http://127.0.0.1:8081/mcp`
+  unless 8081 was taken).
 
 Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another port or folder.
 
@@ -387,7 +397,8 @@ Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another po
 
 Once a day BACnetIO asks GitHub whether a newer release is out and, if so, shows a link to it in the
 navigation pane. GitHub sees the computer's internet address, nothing else; BACnetIO never
-downloads or installs anything by itself. *Settings → Program → Look for new versions* switches the check off, and then
+downloads or installs anything by itself. *Settings → Program → Look for new versions* switches the
+check off, and then
 BACnetIO does not go online at all. Without internet, as on most plants, nothing is shown.
 
 ## Command line

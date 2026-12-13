@@ -1,4 +1,4 @@
-import { assert, open } from "./helpers.mjs";
+import { assert, load, open } from "./helpers.mjs";
 
 // Language, theme, accent colour and background apply at once and stay after a reload.
 export default {
@@ -104,7 +104,7 @@ export default {
     // all five languages are in the menu; ?lang= still opens one for a review
     const menu = await page.$$eval("button[data-code]", (buttons) => buttons.map((button) => button.dataset.code));
     assert.deepEqual(menu, ["auto", "en", "de", "fr", "it", "es"]);
-    await page.goto(`${base}/?lang=fr#/settings`);
+    await load(page, `${base}/?lang=fr#/settings`);
     await page.waitForSelector(".side-card", { state: "attached" });
     assert.equal(await page.textContent(".pagehead h1"), "Réglages");
   },

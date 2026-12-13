@@ -1,4 +1,4 @@
-import { assert, open, openFold, showSite } from "./helpers.mjs";
+import { assert, load, open, openFold, showSite } from "./helpers.mjs";
 
 // The timeout and retries go with every search from the search settings, and a device keeps its
 // own with the site, also after a restart (docs/concept-mstp.md, "Waiting for answers").
@@ -56,7 +56,7 @@ export default {
     await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.evaluate(() => localStorage.setItem("bacnetio.language", "de"));
-    await page.goto(`${base}/?de#/workspace`);
+    await load(page, `${base}/?de#/workspace`);
     await showSite(page);
     await page.click(".row[data-device]:has-text('AHU-01')");
     await page.waitForSelector("button[data-act=timing-edit]");
