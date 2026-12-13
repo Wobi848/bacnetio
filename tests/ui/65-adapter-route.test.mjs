@@ -40,9 +40,16 @@ export default {
     await notice.waitFor();
     assert.equal(await page.evaluate(() => document.activeElement.id), "subnet");
     assert.equal(asked.at(-1), "10.20.0.0/24");
+    // a new complete address keeps the notice until its own answer is there
+    await page.fill("#subnet", "10.21.0.0/24");
+    assert.equal(await notice.count(), 1);
+    await page.waitForTimeout(700);
+    assert.equal(asked.at(-1), "10.21.0.0/24");
+    assert.equal(await notice.count(), 1);
     // the BBMD counts before the subnet
     await page.fill("#bbmd", "10.30.0.1");
-    await notice.waitFor();
+    await page.waitForTimeout(700);
+    assert.equal(await notice.count(), 1);
     assert.equal(asked.at(-1), "10.30.0.1");
 
     await page.click("#adapter-route [data-act=use-route-adapter]");
@@ -57,13 +64,13 @@ export default {
       : { status: 202, body: "" }));
     // the search itself is faked: the server has no adapter with the second one's address
     await page.click("#next");
-    const strip = page.locator(".listwrap .strips .strip.note", { has: page.locator("[data-act=use-route-adapter]") });
+    const strip = page.locator(".listwrap .strips .strip.note", { has: page.locator("[data-act=use-searched-adapter]") });
     await strip.waitFor();
     // before the general hints, which stay
     assert.equal(await page.locator(".listwrap .strips .strip.note").count(), 2);
     assert.match(await page.locator(".listwrap .strips .strip.note").first().textContent(), /Switch adapter/);
-    await strip.locator("[data-act=use-route-adapter]").click();
-    await page.waitForFunction(() => !document.querySelector("[data-act=use-route-adapter]"));
+    await strip.locator("[data-act=use-searched-adapter]").click();
+    await page.waitForFunction(() => !document.querySelector("[data-act=use-searched-adapter]"));
     assert.equal(await page.locator(".listwrap .strips .strip.note").count(), 1);
   },
 };

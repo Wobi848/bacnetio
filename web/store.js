@@ -46,6 +46,8 @@ export const state = {
   link: "ip",
   /** The adapter that reaches the BBMD or plant subnet `to`, as last answered (adapter-route.js). */
   route: { to: "", answer: null },
+  /** The adapter and its route as the last search started with them, so that a notice after it does not follow later changes (adapter-route.js). */
+  searched: null,
   /** Whether this bacnetio can use MS/TP at all (not on Android), from /api/info. */
   mstpAvailable: false,
   /** MS/TP: the serial ports (null until asked), the chosen one and speed ("" = find out), and what listening heard. */

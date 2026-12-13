@@ -1,7 +1,7 @@
 // The network adapters, read again while the page is open: a new address, a VPN that came up or a
 // cable plugged in shows without restarting bacnetio.
 
-import { otherAdapter } from "./adapter-route.js";
+import { otherAdapter, searchedOtherAdapter } from "./adapter-route.js";
 import { api } from "./api.js";
 import { chooseAdapter } from "./format.js";
 import { saveMemory } from "./memory.js";
@@ -20,7 +20,18 @@ export async function loadAdapters(wanted = state.adapter) {
 
 /** The button of the route notice: chooses the adapter that reaches the plant. */
 export function useRouteAdapter() {
-  const other = otherAdapter(state);
+  chooseOther(otherAdapter(state));
+}
+
+/** The button of the notice after a search: the same, for the adapter that search needed. */
+export function useSearchedAdapter() {
+  const other = searchedOtherAdapter(state);
+  // the notice has done its task
+  state.searched = null;
+  chooseOther(other);
+}
+
+function chooseOther(other) {
   if (!other) return;
   state.adapter = other;
   saveMemory(state);

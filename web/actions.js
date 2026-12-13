@@ -1,6 +1,6 @@
 // What each button does: its data-act names the entry.
 
-import { useRouteAdapter } from "./adapter-actions.js";
+import { useRouteAdapter, useSearchedAdapter } from "./adapter-actions.js";
 import { api } from "./api.js";
 import { copyText } from "./clipboard.js";
 import { readBbmdTables } from "./bbmd-actions.js";
@@ -45,6 +45,7 @@ const deviceNameNow = () => (state.scan.devices ?? []).find((device) => device.i
 
 export const actions = {
   "use-route-adapter": useRouteAdapter,
+  "use-searched-adapter": useSearchedAdapter,
   ...activityActions,
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
   find: () => {

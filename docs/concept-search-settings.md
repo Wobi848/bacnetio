@@ -91,6 +91,12 @@ looks like *no answer* although the plant answers.
   no device, could not start (a BBMD that seems not to answer) or found devices that answer no
   request. The page makes it, not `src/diagnosis.rs`: it has to appear when the search failed and so
   has no notes, and to go as soon as the adapter is switched.
+- The notice after a search judges what the search started with (adapter, BBMD or subnet), not the
+  settings of now, so changing them afterwards neither makes nor hides it; the button clears it. In
+  the dialog, the last notice stays while a changed complete address waits for its answer, and goes
+  at once for an empty or unfinished one.
+- Two adapters in the same subnet stay a mismatch when the system sends from the other one, as the
+  answers really are dropped then.
 - Not for MS/TP and BACnet/SC. Another address of the chosen adapter is not said. A plant behind a
   router in the adapter's own subnet goes out over that adapter, so there is nothing to say.
 - *Only this IP or router* is not looked at.

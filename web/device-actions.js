@@ -1,5 +1,6 @@
 // Searching, choosing and opening devices.
 
+import { rememberSearchRoute } from "./adapter-route.js";
 import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { saveMemory } from "./memory.js";
@@ -91,6 +92,7 @@ export async function find() {
 export async function runSearch(start) {
   const before = { scan: state.scan, selectedDevice: state.selectedDevice, chosenDevices: state.chosenDevices, device: state.device, points: state.points, sitePoints: state.sitePoints, node: state.node };
   state.scan = { state: "running", phase: "who_is", found: 0, asked: 0, total: 0, devices: [] };
+  rememberSearchRoute(state, render);
   state.selectedDevice = null;
   state.chosenDevices = [];
   state.device = null;
