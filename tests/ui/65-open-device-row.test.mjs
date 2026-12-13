@@ -22,6 +22,25 @@ export default {
     assert.equal(await page.locator(".row[data-point], .row.group").count(), rows);
     assert.ok(await page.isVisible(".detail"), "its data show beside the list");
 
+    // the list stays where it was, and several chosen rows stay chosen
+    await page.setViewportSize({ width: 1400, height: 500 });
+    const list = page.locator("#points-list");
+    await page.waitForFunction(() => { const rows = document.getElementById("points-list"); return rows.scrollHeight > rows.clientHeight + 40; });
+    const rowsOf = ".rows[data-list=points] .row[data-point]";
+    await page.click(`${rowsOf} >> nth=0`);
+    await page.click(`${rowsOf} >> nth=1`, { modifiers: ["Control"] });
+    await list.evaluate((element) => { element.scrollTop = 40; });
+    const top = await list.evaluate((element) => element.scrollTop);
+    assert.ok(top > 0);
+    await tree(page, "DDC4000_#21").click();
+    assert.equal(await list.evaluate((element) => element.scrollTop), top, "the scroll position stays");
+    assert.equal(await page.locator(".rows .row.active").count(), 2, "the chosen rows stay");
+    // one chosen row is the point shown: the device data replace it
+    await page.click(`${rowsOf} >> nth=0`);
+    await tree(page, "DDC4000_#21").click();
+    assert.equal(await page.locator(".rows .row.active").count(), 0);
+    assert.ok(await page.isVisible(".detail .dhead"));
+
     // from another page the click leads back to the points, still without a question
     await page.click("[data-area=settings], a[href='#/settings']");
     await page.waitForFunction(() => location.hash === "#/settings");

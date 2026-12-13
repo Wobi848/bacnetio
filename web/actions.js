@@ -93,7 +93,9 @@ export const actions = {
     state.node = null;
     state.selectedPoint = null;
     state.object = null;
-    state.selected = [];
+    // one chosen row is the point just shown, which the device data replace; several chosen rows are
+    // work not to lose (another device clears them when it opens)
+    if (state.selected.length < 2) state.selected = [];
     showDevice(instance);
     // after the start of opening, which clears it for another device; below 1200 px the data cover
     // the list and open by More → Device data, so a click in the navigation only opens the device
