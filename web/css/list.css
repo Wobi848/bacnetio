@@ -171,6 +171,8 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .tree { display: none; flex: 1 1 auto; min-height: 96px; overflow: auto; padding: 2px 0 6px; font-size: 13px; }
 .node { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 1px 12px; cursor: default; }
 .node:hover { background: var(--sunken); }
+/* inside the row: the tree scrolls and would cut off a ring around it */
+.node:focus-visible { outline-offset: -2px; }
 .node.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); }
 .node .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .node .end { flex: none; display: flex; align-items: center; gap: 4px; }

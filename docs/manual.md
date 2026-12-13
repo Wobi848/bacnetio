@@ -254,6 +254,13 @@ Rows are chosen as in a file manager:
 | `1`–`6`, `/`, `?` | areas, search, help |
 | `T` | open or close the activity drawer |
 
+The **navigation tree** is one `Tab` stop. In it `↑` `↓` move, `Home` `End` go to the first and last
+row, `→` opens a device or goes into it, `←` closes it or goes to the one above, and `Enter` or
+`Space` does what a click on the row does; the focus stays in the tree, and the keys above for the
+list, `1`–`6`, `/` and `T` rest meanwhile. In the *16 priorities* of a point, with writing unlocked,
+each slot takes the focus and `Enter` or `Space` chooses it for the next write; writing still goes
+through the write dialog.
+
 *Watch* and *Record* stand in the details; for several chosen points as *Watch all* and *Record
 all*. *More → Choose several* turns on tick boxes.
 

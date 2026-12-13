@@ -10,6 +10,7 @@ import { chooseAllRows, clearChoice, copyRows, moveChoice } from "./selection-ac
 import { AREAS, render, state } from "./store.js";
 import { closeMenu, closeTopmost, enter, openPrint, showDevice, showSite } from "./navigation.js";
 import { FIELDS } from "./fields.js";
+import { widgetKey } from "./widget-keys.js";
 
 const PAGE_ROWS = 10;
 const MOVE_KEYS = { ArrowDown: 1, ArrowUp: -1, PageDown: PAGE_ROWS, PageUp: -PAGE_ROWS, Home: -Infinity, End: Infinity };
@@ -118,6 +119,7 @@ document.addEventListener("keydown", (event) => {
     changeChosen();
     return;
   }
+  if (widgetKey(event)) return;
   // 1 to 6 lie side by side on the keyboard, 0 sits apart
   if (/^[1-6]$/.test(event.key)) { enter(AREAS[Number(event.key) - 1]); return; }
   if (event.key === "?") { enter("help"); return; }

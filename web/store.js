@@ -108,6 +108,8 @@ export const state = {
   groupBy: "plant",
   /** Devices whose plant parts the tree shows without their being open. */
   treeOpen: {},
+  /** The id of the tree row last focused: where Tab enters the tree. */
+  treeCurrent: null,
   /** The node of the open device the table shows: "part:…", "kind:…", "view:…", or null for all. */
   node: null,
   /** The plant view a device carries itself (Structured View objects), by device ID. */
@@ -280,7 +282,7 @@ const VIEWS = { workspace: viewWorkspace, problems: viewProblems, watch: viewWat
 function remember() {
   const scroll = [...document.querySelectorAll("[data-keep]")].map((element) => [element.dataset.keep, element.scrollTop]);
   const active = document.activeElement;
-  const focus = active?.id ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
+  const focus = active?.id ? { id: active.id, fallback: active.dataset.fallback, start: active.selectionStart, end: active.selectionEnd } : null;
   return { scroll, focus };
 }
 
@@ -289,9 +291,11 @@ function restore({ scroll, focus }) {
     const element = document.querySelector(`[data-keep="${key}"]`);
     if (element) element.scrollTop = top;
   }
-  const field = focus && document.getElementById(focus.id);
+  // a tree row that is gone (a type, once its device is open) hands the focus to its device
+  const field = focus && (document.getElementById(focus.id) ?? document.getElementById(focus.fallback));
   if (!field) return;
-  field.focus();
+  // a tree row or a slot scrolled out of view stays there: a redraw must not jump to it
+  field.focus({ preventScroll: field.matches("[role=treeitem], .slot") });
   if (focus.start !== null && typeof field.setSelectionRange === "function") {
     try {
       field.setSelectionRange(focus.start, focus.end);

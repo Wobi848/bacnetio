@@ -8,6 +8,7 @@ All notable changes for users of bacnetio.
 
 - The log exports (CSV and Excel) end with a column *Proposed by*, `AI` for a write or release the AI proposed and you confirmed.
 - A wrong network adapter is said before the search: when the BBMD or plant subnet of the search settings is reached over another adapter than the chosen one, whose answers would not arrive, a line below the adapter names both, with *Switch adapter*. The same line stands above the device list after a search that found no device or whose devices did not answer. BACnetIO never switches by itself.
+- The navigation tree and the priority array work with the keyboard: `Tab` reaches the tree, the arrows walk, open and close it, and with writing unlocked a priority is chosen with `Enter` or `Space`.
 
 - The AI can propose a write or a release; it only happens when you confirm it in BACnetIO. Off until switched on under AI access.
 
