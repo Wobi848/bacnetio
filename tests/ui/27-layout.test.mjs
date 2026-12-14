@@ -126,10 +126,6 @@ export default {
     await page.setViewportSize({ width: 390, height: 800 });
     await load(page, `${base}/?phone-device#/workspace`);
     await page.waitForSelector(".row[data-point], .row.group");
-    // a page loaded from the memory has no time of reading yet: read the device again, once the
-    // reading the reload started is done, or the click falls into it
-    await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
-    await page.click("button[data-act=reload]");
     await page.waitForFunction(() => /Read \d/.test(document.querySelector(".pagehead.keep")?.textContent ?? ""));
     const head = await page.locator(".pagehead.keep").innerText().catch(() => "");
     if (!/Read \d/.test(head)) found.push(`390 px: no time of the last reading above the list: ${head}`);

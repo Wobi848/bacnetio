@@ -94,6 +94,8 @@ struct CheckedPoint {
 struct CheckedPoints {
     #[serde(rename = "points")]
     _points: Vec<CheckedPoint>,
+    #[serde(rename = "read_ms")]
+    _read_ms: Option<u64>,
 }
 
 /// A file from outside is checked for what the interface puts into its pages as it is, numbers

@@ -33,6 +33,7 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- The time of the last reading stands in the title bar and on the printed page also for points read before, by another tab or before a restart, and warns when they are old. Points remembered by an earlier version show no time instead of the time the site was saved.
 - *Settings → AI access → Connect an AI program* shows commands that work as copied: with the full path of this BACnetIO, its port and, if it is not the usual one, its data folder. Before, they failed where `bacnetio` was not on the PATH.
 
 - A click on the row of the device already open comes back to its points at once; before, they were asked for and drawn again. The list keeps its place, and several chosen rows stay chosen. A device whose reading failed is still read again.

@@ -36,6 +36,9 @@ pub struct AppState {
     pub(super) scan_stop: tokio::sync::Notify,
     /// The last reading of each device, for the CSV export.
     pub readings: Mutex<HashMap<u32, Vec<Point>>>,
+    /// When each reading was made, milliseconds since 1970; none for one remembered by an older
+    /// version.
+    pub(super) read_times: Mutex<HashMap<u32, u64>>,
     /// Alarm messages received, the last [`KEPT_EVENTS`].
     pub(super) events: Mutex<VecDeque<EventView>>,
     /// The site remembered on disk, shown until a new search (site.rs).
@@ -112,6 +115,21 @@ pub(super) enum ScanStatus {
 }
 
 impl AppState {
+    /// Keeps the reading of a device with the time it was made.
+    pub(super) fn keep_reading(&self, device: u32, points: Vec<Point>, read_ms: u64) {
+        crate::locked(&self.read_times).insert(device, read_ms);
+        crate::locked(&self.readings).insert(device, points);
+    }
+
+    pub(super) fn read_time(&self, device: u32) -> Option<u64> {
+        crate::locked(&self.read_times).get(&device).copied()
+    }
+
+    pub(super) fn forget_readings(&self) {
+        crate::locked(&self.readings).clear();
+        crate::locked(&self.read_times).clear();
+    }
+
     /// Every write and release is appended here, so held values survive a restart.
     pub fn journal_file(&self) -> Option<PathBuf> {
         self.data_dir

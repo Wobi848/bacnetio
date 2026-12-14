@@ -222,7 +222,9 @@ key* forgets it again.
 
 A device's title bar names the device, the time of the last reading and its address (the number of
 points is in the view *All*, the vendor in the device data; while the points are read, or after an
-error, the count stands there too), with these buttons from left to right:
+error, the count stands there too). The time of the last reading is that of the reading itself, also
+after a restart, and turns into the warning colour with its age in minutes after five minutes;
+points remembered by an earlier version show none. The buttons from left to right:
 
 - *Read again* (`F5`) and *Live values* (a toggle: the rows on screen are read every 5 s);
 - *Compare ▾*: *Choose device …* compares with another device by point name; *Save reference* (then
