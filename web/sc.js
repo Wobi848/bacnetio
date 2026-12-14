@@ -77,7 +77,7 @@ export function scActsHtml(state) {
 export function scKeyRowHtml(state) {
   if (!state.scAvailable) return "";
   const kept = Boolean(state.sc.view?.key_kept);
-  const forget = kept ? `<button type="button" data-act="sc-forget-key">${t("sc.forgetKey")}</button>` : "";
+  const forget = kept ? `<button type="button" class="removes" data-act="sc-forget-key">${t("sc.forgetKey")}</button>` : "";
   return settingHtml(state, {
     id: "sc-key", group: "tools", name: t("sc.keyTitle"), className: "sc-key",
     stateHtml: `<span class="update-status">${t(kept ? "sc.stateKept" : "sc.stateNone")}</span>`, control: forget,
@@ -102,7 +102,7 @@ export function scNetworkHtml(state) {
   const count = state.held.length;
   if (state.sc.leaving && count) {
     return `<div class="side-trunk"><div class="strip" role="alert">${count === 1 ? t("sc.leaveHeldOne") : t("sc.leaveHeld", { n: count })}</div>
-      <button type="button" data-act="release-all">${releaseLabel(count)}</button>
+      <button type="button" class="to-plant" data-act="release-all">${releaseLabel(count)}</button>
       <button type="button" class="quiet" data-act="sc-leave-anyway">${t("sc.leaveAnyway")}</button></div>`;
   }
   const link = linkState(state.sc.view);

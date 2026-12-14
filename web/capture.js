@@ -9,11 +9,11 @@ const count = (capture) => (capture.frames === 1 ? t("capture.one") : t("capture
 export function captureRowHtml(state) {
   const capture = state.capture ?? { running: false, frames: 0, overflowed: 0 };
   const toggle = capture.running
-    ? `<button type="button" class="tonal" data-act="capture-stop">${t("capture.stop")}</button>`
-    : `<button type="button" class="tonal" data-act="capture-start">${t("capture.start")}</button>`;
+    ? `<button type="button" class="quiet" data-act="capture-stop">${t("capture.stop")}</button>`
+    : `<button type="button" class="quiet" data-act="capture-start">${t("capture.start")}</button>`;
   const kept = capture.frames
     ? `<a class="quiet" href="/api/capture.pcapng" download>${t("capture.save")}</a>
-       <button type="button" class="quiet" data-act="capture-clear">${t("capture.clear")}</button>`
+       <button type="button" class="removes" data-act="capture-clear">${t("capture.clear")}</button>`
     : "";
   const overflowed = capture.overflowed ? `<p class="hint warn">${t("capture.overflowed", { n: capture.overflowed.toLocaleString() })}</p>` : "";
   const notOnSc = state.sc?.view?.hub ? `<p class="hint warn">${t("capture.notOnSc")}</p>` : "";

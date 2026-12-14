@@ -15,7 +15,7 @@ export const openSiteOf = (state) => state.sites.find((site) => site.open) ?? nu
 
 function actionsHtml(state, site, index) {
   if (state.deletingSite === index) {
-    return `<button type="button" data-act="site-delete">${t("sites.deleteYes")}</button>
+    return `<button type="button" class="removes" data-act="site-delete">${t("sites.deleteYes")}</button>
       <button type="button" class="quiet" data-act="site-keep">${t("cancel")}</button>`;
   }
   const open = site.open ? "" : `<button type="button" data-act="site-open" data-index="${index}">${t("sites.open")}</button>`;

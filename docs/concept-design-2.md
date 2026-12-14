@@ -196,11 +196,53 @@ stands above the list), and the list about 770 px wide with the details open ins
 ### 3.5 Weight and words
 
 - Settings: version and packet count in normal text size; the actions (*Look now*, *Start
-  capture*, *Stop capture*) are what stands out, as tonal buttons.
+  capture*, *Stop capture*) are tools with words.
 - *Leave the site* moves to the site field in the navigation (menu of the site), beside *All sites …*;
   it keeps the question about held values.
 - Section heads in sentence case, semibold, no capitals.
 - Empty pages lead: *Recording* gets *Open the point list*; *Watch list* likewise.
+
+### 3.5a What looks alike means the same (13 December 2026)
+
+The maintainer: buttons could not be told from everything else, and the activity drawer and the
+groups of the settings ran into what stood beside them. Since then, in every theme and background:
+
+- **Does something:** raised, on a ground of its own (`--control`, `--lift`); the page's next step
+  stays the only one filled in the accent (see *By meaning* below).
+- **To be filled in:** set into the surface (`--field`, `--inset`).
+- **Chosen:** flat, in the tint of the accent; in the settings with a tick. Open folds are not chosen,
+  so they take no accent.
+- **An area of its own:** a head in the tint of the accent (`--panel-head`) and a clear border; the
+  drawer's lines lie on `--bg`, a group of the settings is one box.
+
+The four are made from the colours of each theme in `web/css/tokens.css`; `ui/67-grounds` measures
+their contrasts in every theme, background and accent.
+
+**Buttons by meaning (variant D, 13 December 2026).** The look of a button says what its click does:
+
+1. **Next step:** filled in the accent with a subtle vertical gradient (`--next-step-fill`); one per
+   page or dialog.
+2. **Tool:** the grey raised look of `button.quiet`, all alike. The accent-outlined `tonal` look is
+   gone: a former tonal button is a tool, or the next step where its page or dialog had none (*Change*
+   of a schedule or of properties, the guide's *Go to*). *Start* and *Stop capture* are tools: the
+   settings page has no next step. Pressed toggles keep the chosen look.
+3. **Goes into the plant:** `to-plant`, orange from `--warn` with its own ink `--warn-ink`, with a
+   gradient. Only a click that itself changes a device: write a value (also of a day, a property),
+   release (own, all, held), write many, set the clock, change name or ID, restart and the other
+   commands, acknowledge an alarm, confirm an AI proposal. A button that only opens a question or
+   unlocks (*Change value …*, *Allow changes for this session*) is not orange, and *Save file* only
+   reads from the device: a tool.
+   *Write* and *Release* of an own value are orange although they may ask first, as they write
+   directly when nothing has to be asked. *Release* of another system's value always only asks: a
+   tool; the orange click is the answer to its question.
+4. **Deletes for good:** `removes`, red from `--err`, flat. Only the final click that deletes
+   something kept (a site, a plugin, the SC key, the recording, the capture), never the one that asks first.
+   Beside a crimson accent red and accent are close, so red has a second mark: an inset ring in its
+   ink (`--delete-ring`) and no gradient.
+
+The text of every kind keeps 4.5:1 over the whole gradient and under the mouse, in every theme,
+background and accent (`ui/67-grounds`). Only the look changed: wording, places, unlock,
+confirmation, log and the server's checks are as before.
 
 ### 3.6 Phone, second
 
