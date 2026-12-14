@@ -52,6 +52,8 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .slot.win .v { color: var(--accent); }
 .slot.mine .who { color: var(--warn); font-weight: 650; }
 .slot.chosen { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the browser's ring beside the chosen mark, which would otherwise cover it */
+.slot.chosen:focus-visible { outline: auto; outline-offset: 3px; box-shadow: 0 0 0 2px var(--accent); }
 .stack-now { font-weight: 600; margin: 0 0 4px; }
 
 /* ---------------------------------------------------------------- Comparing recorded values */

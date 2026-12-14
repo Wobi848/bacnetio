@@ -78,6 +78,9 @@ export default {
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
     assert.equal(await focused(page), other);
 
+    // a click on a heading or free space of the tree does not leave the focus on the tree itself
+    await page.click(".tree .node.heading, .tree .tree-note, .tree .node[role=presentation]");
+    assert.equal(await focused(page), "BODY");
     // a click leaves no focus behind: the arrows move through the list as before
     await openDevice(page, "AHU-01");
     // Enter on a type may have left the list narrowed
@@ -107,6 +110,48 @@ export default {
     await page.click("#slot-7");
     assert.equal(await focused(page), "BODY");
     assert.equal(await page.inputValue("#priority"), "7");
+
+    // on a slot the arrows, Home, End and digits stay with the slots; the point does not change
+    const chosenRow = ".row[data-point].selected, .row[data-point][aria-selected=true]";
+    const chosen = await page.locator(chosenRow).evaluateAll((rows) => rows.map((row) => row.dataset.point));
+    await page.focus("#slot-5");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await focused(page), "slot-6");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await focused(page), "slot-4");
+    await page.keyboard.press("End");
+    assert.equal(await focused(page), "slot-16");
+    await page.keyboard.press("Home");
+    assert.equal(await focused(page), "slot-1");
+    await page.keyboard.press("3");
+    assert.equal(await page.evaluate(() => location.hash), "#/workspace");
+    assert.deepEqual(await page.locator(chosenRow).evaluateAll((rows) => rows.map((row) => row.dataset.point)), chosen);
+    assert.ok(chosen.length > 0);
+    assert.equal(await page.inputValue("#priority"), "7");
+    // a held Enter does not choose again and again
+    await page.evaluate(() => document.getElementById("slot-9").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true, cancelable: true })));
+    assert.equal(await page.inputValue("#priority"), "7");
+    // the chosen slot shows the browser's ring beside its own mark
+    await page.focus("#slot-7");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowUp");
+    const ring = await page.$eval("#slot-7", (slot) => ({ style: getComputedStyle(slot).outlineStyle, shadow: getComputedStyle(slot).boxShadow }));
+    assert.equal(ring.style, "auto");
+    assert.notEqual(ring.shadow, "none");
+
+    // a tree row does not address the chosen points: F2 and Ctrl+A rest, Shift+F10 opens the row's menu
+    await page.focus(`[id="${other}"]`);
+    await page.keyboard.press("F2");
+    assert.equal(await page.locator(".modal-box").count(), 0);
+    await page.keyboard.press("Control+a");
+    assert.deepEqual(await page.locator(chosenRow).evaluateAll((rows) => rows.map((row) => row.dataset.point)), chosen);
+    await page.keyboard.press("Shift+F10");
+    await page.waitForSelector(".context-menu");
+    await page.keyboard.press("Escape");
+    await page.focus("#slot-7");
+    await page.keyboard.press("Shift+F10");
+    assert.equal(await page.locator(".context-menu").count(), 0);
   },
 };
 

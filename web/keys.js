@@ -10,7 +10,7 @@ import { chooseAllRows, clearChoice, copyRows, moveChoice } from "./selection-ac
 import { AREAS, render, state } from "./store.js";
 import { closeMenu, closeTopmost, enter, openPrint, showDevice, showSite } from "./navigation.js";
 import { FIELDS } from "./fields.js";
-import { widgetKey } from "./widget-keys.js";
+import { inWidget, widgetKey } from "./widget-keys.js";
 
 const PAGE_ROWS = 10;
 const MOVE_KEYS = { ArrowDown: 1, ArrowUp: -1, PageDown: PAGE_ROWS, PageUp: -PAGE_ROWS, Home: -Infinity, End: Infinity };
@@ -104,7 +104,9 @@ document.addEventListener("keydown", (event) => {
     if (!typing() && openContextMenuFromKeyboard()) event.preventDefault();
     return;
   }
+  // a tree row or a priority slot does not address the chosen points: Ctrl+A, Ctrl+C and F2 rest there
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !typing()) {
+    if (inWidget()) return;
     if (event.key === "a" && chooseAllRows()) event.preventDefault();
     // text the user marked in the details is copied as text; the rows only when none is marked
     if (event.key === "c" && state.area === "workspace" && !window.getSelection().toString()) {
@@ -114,7 +116,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (typing() || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.key === "F2" && state.area === "workspace" && state.device && state.selected.length) {
+  if (event.key === "F2" && !inWidget() && state.area === "workspace" && state.device && state.selected.length) {
     event.preventDefault();
     changeChosen();
     return;

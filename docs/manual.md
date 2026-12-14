@@ -257,9 +257,12 @@ Rows are chosen as in a file manager:
 The **navigation tree** is one `Tab` stop. In it `↑` `↓` move, `Home` `End` go to the first and last
 row, `→` opens a device or goes into it, `←` closes it or goes to the one above, and `Enter` or
 `Space` does what a click on the row does; the focus stays in the tree, and the keys above for the
-list, `1`–`6`, `/` and `T` rest meanwhile. In the *16 priorities* of a point, with writing unlocked,
-each slot takes the focus and `Enter` or `Space` chooses it for the next write; writing still goes
-through the write dialog.
+list, `1`–`6`, `/` and `T` rest meanwhile, as do `F2`, `Ctrl`+`A` and `Ctrl`+`C`, which work on the
+chosen points of the list. `Shift`+`F10` or the menu key opens the menu of the row. `F5`, `Ctrl`+`P`,
+`Ctrl`+`F` and `?` work page-wide on purpose: without bacnetio's `F5` the browser would load the page
+anew. In the *16 priorities* of a point, with writing unlocked, each slot takes the focus; `↑` `↓`
+`Home` `End` move between the slots and `Enter` or `Space` chooses one for the next write. Writing
+still goes through the write dialog.
 
 *Watch* and *Record* stand in the details; for several chosen points as *Watch all* and *Record
 all*. *More → Choose several* turns on tick boxes.

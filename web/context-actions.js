@@ -123,6 +123,14 @@ export function openContextMenuFor(event) {
 
 /** Shift+F10 and the menu key: the menu of the chosen row, below that row. */
 export function openContextMenuFromKeyboard() {
+  // on a tree row the menu of that row; on a priority slot there is none
+  const focused = document.activeElement;
+  if (focused?.matches?.(".tree [role=treeitem], .slot[role=button]")) {
+    if (!TREE_ACTS.includes(focused.dataset.act)) return false;
+    const box = focused.getBoundingClientRect();
+    openContextMenu(box.left + 40, box.bottom, treeItems(focused));
+    return true;
+  }
   const inPoints = Boolean(document.querySelector(".rows[data-list=points]"));
   const key = inPoints ? state.cursor : state.selectedDevice;
   const row = document.querySelector(`.rows .row[data-${inPoints ? "point" : "device"}="${CSS.escape(String(key))}"]`);
