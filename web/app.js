@@ -9,6 +9,7 @@ import { resumeRun } from "./list-scan-actions.js";
 import { loadExplanations, loadMemory, loadSettingsFolds, loadPriorityGrid, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
 import { installColumns } from "./columns.js";
 import { installPanels } from "./panels.js";
+import { installRedraw } from "./redraw.js";
 import { installSettingsNav } from "./settings-layout.js";
 import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-actions.js";
 import { selectPoint } from "./object-actions.js";
@@ -172,6 +173,7 @@ async function start() {
   state.settingsFolds = loadSettingsFolds();
   installSettingsNav(state);
   state.area = areaOfHash(location.hash);
+  installRedraw();
   installPanels();
   startActivity();
   installColumns();

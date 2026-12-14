@@ -32,6 +32,8 @@ All notable changes for users of bacnetio.
 
 - A click on the row of the device already open comes back to its points at once; before, they were asked for and drawn again. The list keeps its place, and several chosen rows stay chosen. A device whose reading failed is still read again.
 
+- A click is no longer lost when the page redraws while the mouse button is down, for example on a device
+  in the tree during a search.
 - For developers: the simulators `simulated_controller` and `simulated_plant` move their values from the clock, deterministically: temperatures follow a day curve with fixed noise, zone valves follow with a lag, boiler pumps switch on a schedule, a counter rises; recordings and charts of the examples are no longer flat.
 
 - Dragging a column border in a list moves the border with the pointer, as in a spreadsheet: the column
