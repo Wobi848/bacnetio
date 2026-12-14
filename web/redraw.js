@@ -4,8 +4,10 @@
 
 /** A button held, as in a drag, must not freeze live values for long. */
 const LONGEST_HOLD_MS = 1000;
-/** How long a release waits for its click (a tap's comes in a later task); a drag has none. */
+/** How long a release waits for its click; a drag has none. */
 const CLICK_FOLLOWS_MS = 50;
+/** A tap's click comes in a later task, well after the release when the page is busy. */
+const TAP_FOLLOWS_MS = 300;
 const USER_EVENTS = new Set(["pointerdown", "pointermove", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "keydown", "keyup", "input", "change", "submit"]);
 
 let held = false;
@@ -30,7 +32,16 @@ export function putOff(name, draw) {
 function release() {
   clearTimeout(timer);
   held = false;
-  for (const draw of [...waiting.values()]) draw();
+  const draws = [...waiting.values()];
+  waiting.clear();
+  for (const draw of draws) {
+    try {
+      draw();
+    } catch (error) {
+      // reported as any uncaught error, in a task of its own: the other redraws still happen
+      setTimeout(() => { throw error; });
+    }
+  }
 }
 
 const primary = (event) => event.isPrimary && event.button === 0;
@@ -38,7 +49,7 @@ const primary = (event) => event.isPrimary && event.button === 0;
 function releaseSoon(event) {
   if (!held || !event.isPrimary) return;
   clearTimeout(timer);
-  timer = setTimeout(release, CLICK_FOLLOWS_MS);
+  timer = setTimeout(release, event.pointerType === "touch" ? TAP_FOLLOWS_MS : CLICK_FOLLOWS_MS);
 }
 
 // The click has arrived: nothing is held any more, so that what its handler draws later (after a
