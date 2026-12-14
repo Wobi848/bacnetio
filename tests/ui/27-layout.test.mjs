@@ -140,8 +140,9 @@ export default {
     if (!(await page.locator(".tabs a[href='#/watch']").isVisible())) found.push("390 px: Areas does not open the list of areas");
     if ((await page.locator(".side-foot a:visible").count()) !== 2) found.push("390 px: Settings and Help are not in the list of areas");
     await page.click(".tabs a[href='#/watch']");
+    // the link changes the hash, and hashchange, which draws the button's name, comes a moment later
+    await page.waitForFunction(() => location.hash === "#/watch" && /Watch list/.test(document.getElementById("areas-button")?.textContent ?? ""));
     if (await page.locator(".tabs").isVisible()) found.push("390 px: the list of areas stays open after a choice");
-    if (!/Watch list/.test(await areasButton.innerText())) found.push("390 px: the Areas button does not name the current area");
     // by keyboard: Enter opens the list with the focus kept on the button, Esc closes it, a choice
     // brings the focus back to the button, which then names the chosen area
     await areasButton.focus();
@@ -160,7 +161,7 @@ export default {
     await page.click(".head-toggle");
     await page.click("#site-switch");
     await page.click("#site-choice-all");
-    await page.waitForFunction(() => location.hash === "#/sites");
+    await page.waitForFunction(() => location.hash === "#/sites" && !/Site problems/.test(document.getElementById("areas-button")?.textContent ?? ""));
     if (/tab\./.test(await areasButton.innerText())) found.push(`390 px: the Areas button shows a raw key on the sites page: ${await areasButton.innerText()}`);
     // the views as a select field: every view the buttons have, and choosing one filters the list
     await load(page, `${base}/?phone-views#/workspace`);

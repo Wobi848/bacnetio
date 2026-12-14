@@ -41,14 +41,17 @@ export default {
     assert.equal(await page.evaluate(() => document.activeElement.id), "subnet");
     assert.equal(asked.at(-1), "10.20.0.0/24");
     // a new complete address keeps the notice until its own answer is there
+    const answered = () => page.waitForResponse("**/api/adapters/route?*");
+    let answer = answered();
     await page.fill("#subnet", "10.21.0.0/24");
     assert.equal(await notice.count(), 1);
-    await page.waitForTimeout(700);
+    await answer;
     assert.equal(asked.at(-1), "10.21.0.0/24");
     assert.equal(await notice.count(), 1);
     // the BBMD counts before the subnet
+    answer = answered();
     await page.fill("#bbmd", "10.30.0.1");
-    await page.waitForTimeout(700);
+    await answer;
     assert.equal(await notice.count(), 1);
     assert.equal(asked.at(-1), "10.30.0.1");
 

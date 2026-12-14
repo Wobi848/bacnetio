@@ -24,10 +24,10 @@ export default {
     await page.waitForSelector("#activity .act-line");
 
     // the search: its Who-Is with the I-Am it brought
-    assert.match(await page.locator("#activity .act-line:has-text('Who-Is')").first().textContent(), /\(search\).*\d+ I-Am/s);
+    await page.locator("#activity .act-line:has-text('Who-Is')", { hasText: /\(search\).*\d+ I-Am/s }).first().waitFor();
 
     // who holds things up now, by name, by number and by address alone
-    assert.match(await page.textContent("#activity-now"), /nothing waiting/i);
+    await page.waitForFunction(() => /nothing waiting/i.test(document.getElementById("activity-now").textContent));
     waiting = [{ device: 21, name: "DDC4000_#21", count: 2 }, { device: 77, name: null, count: 1 }];
     await page.waitForFunction(() => /3 waiting/.test(document.getElementById("activity-now").textContent));
     assert.match(await page.textContent("#activity-now"), /DDC4000_#21 2 · .*77 1/);

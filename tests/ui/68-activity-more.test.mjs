@@ -25,9 +25,9 @@ export default {
     const before = asked;
     await page.waitForTimeout(1500);
     assert.equal(asked, before, "a hidden page asks nothing");
+    const again = page.waitForRequest("**/api/traffic*");
     await hide(page, false);
-    await page.waitForTimeout(1200);
-    assert.ok(asked > before, "asks again once visible");
+    await again; // asks again once visible
 
     // a drag that ends in pointercancel is over: a later move does not resize
     const edge = await page.locator("#activity .act-resize").boundingBox();
