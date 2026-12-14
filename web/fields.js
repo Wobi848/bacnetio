@@ -1,5 +1,6 @@
 // Typing and choosing in fields: what goes straight into the state, and what redraws a list.
 
+import { followRoute } from "./adapter-route.js";
 import { importSite, loadSitePoints } from "./site-actions.js";
 import { saveMemory } from "./memory.js";
 import { installPlugin } from "./plugin-actions.js";
@@ -123,6 +124,7 @@ document.addEventListener("input", (event) => {
   if (id === "sc-hub") { state.sc.hub = event.target.value; render(); }
   if (id === "sc-failover") state.sc.failoverHub = event.target.value;
   if (FIELDS[id]) FIELDS[id](event.target.value);
+  if (id === "subnet" || id === "bbmd") followRoute(state, render);
   if (FILTERS[id]) { FILTERS[id](event.target.value); render(); }
   if (id === "table-filter") { state[TABLE_FILTERS[event.target.dataset.list]].text = event.target.value; render(); }
 });

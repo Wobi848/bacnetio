@@ -11,7 +11,7 @@ export default {
       "Ein Gerät wählen: Seine Angaben stehen neben der Liste. {btn:dev.openPoints} liest seine Datenpunkte.",
     ],
     causes: [
-      "Kein Gerät gefunden: den Netzwerkadapter prüfen. Ein Laptop mit WLAN und Kabel hat zwei.",
+      "Kein Gerät gefunden: den Netzwerkadapter prüfen. Ein Laptop mit WLAN und Kabel hat zwei. Wird das Subnetz oder der BBMD der Anlage über einen anderen erreicht, sagt BACnetIO das, mit dem Knopf {btn:route.switch}.",
       "Eine Firewall auf diesem Computer kann BACnet sperren (UDP-Port 47808). Unter Windows BACnetIO zulassen, wenn beim ersten Start danach gefragt wird.",
       "Die Anlage nutzt einen anderen Port: ihn unter {btn:port} eintragen.",
       "Die Anlage liegt in einem anderen Subnetz: siehe {guide:vpn}.",
@@ -23,7 +23,7 @@ export default {
     intro: "Ein VPN leitet keine Broadcasts weiter, ein Who-Is erreicht die Anlage also nicht. BACnetIO fragt dann jede Adresse im Subnetz der Anlage direkt ab oder meldet sich beim BBMD der Anlage an.",
     steps: [
       "Das VPN verbinden.",
-      "{btn:side.searchSettings} öffnen und als {btn:adapter.title} den Adapter des VPN wählen.",
+      "{btn:side.searchSettings} öffnen und als {btn:adapter.title} den Adapter des VPN wählen. Ist ein anderer Adapter gewählt als der, über den die Anlage erreichbar ist, steht das in einer Zeile; {btn:route.switch} wählt den richtigen.",
       "Unter {btn:subnet} das Subnetz der Anlage eintragen, zum Beispiel 192.168.10.0/24. Hat die Anlage einen BBMD, stattdessen seine Adresse unter {btn:bbmd} eintragen.",
       "{btn:searchWithSettings} drücken.",
     ],

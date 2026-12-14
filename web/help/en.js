@@ -12,7 +12,7 @@ export default {
       "Choose a device: its facts stand beside the list. {btn:dev.openPoints} reads its data points.",
     ],
     causes: [
-      "No device found: check the network adapter. A laptop with Wi-Fi and a cable has two.",
+      "No device found: check the network adapter. A laptop with Wi-Fi and a cable has two. If the plant subnet or BBMD is reached over another one, BACnetIO says so with the button {btn:route.switch}.",
       "A firewall on this computer can block BACnet (UDP port 47808). On Windows, allow BACnetIO when it asks at the first start.",
       "The plant uses another port: enter it under {btn:port}.",
       "The plant lies in another subnet: see {guide:vpn}.",
@@ -24,7 +24,7 @@ export default {
     intro: "A VPN does not pass on broadcasts, so a Who-Is does not reach the plant. BACnetIO then asks every address of the plant's subnet directly, or registers at the plant's BBMD.",
     steps: [
       "Connect the VPN.",
-      "Open {btn:side.searchSettings} and choose the VPN's adapter as {btn:adapter.title}.",
+      "Open {btn:side.searchSettings} and choose the VPN's adapter as {btn:adapter.title}. If another adapter is chosen than the one the plant is reached over, a line says so; {btn:route.switch} chooses the right one.",
       "Enter the plant's subnet under {btn:subnet}, for example 192.168.10.0/24. If the plant has a BBMD, enter its address under {btn:bbmd} instead.",
       "Press {btn:searchWithSettings}.",
     ],

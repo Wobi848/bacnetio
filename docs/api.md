@@ -47,6 +47,16 @@ BACnetIO would pick. `description` is the system's adapter description where it 
 from the name (Windows: `"VirtualBox Host-Only Ethernet Adapter"` behind `"Ethernet 2"`), else
 `null`.
 
+`GET /api/adapters/route?to=10.20.0.0/24`: the listed adapter the system sends from to `to`, an IP,
+IP:PORT or subnet (for a subnet, its first host is looked up). Nothing is sent to the network.
+
+```json
+{ "ip": "10.8.0.2", "name": "tun0" }
+```
+
+`null` without a route there, or when the system would send from an address that no listed adapter
+has. `400` when `to` is missing or is no address or subnet.
+
 
 ## MS/TP over a serial port
 

@@ -12,7 +12,7 @@ export default {
       "Scegliete un dispositivo: i suoi dati compaiono accanto all'elenco. {btn:dev.openPoints} legge i suoi punti dati.",
     ],
     causes: [
-      "Nessun dispositivo trovato: controllate la scheda di rete. Un portatile con Wi-Fi e cavo ne ha due.",
+      "Nessun dispositivo trovato: controllate la scheda di rete. Un portatile con Wi-Fi e cavo ne ha due. Se la sottorete o il BBMD dell’impianto si raggiunge tramite un’altra, BACnetIO lo segnala, con il pulsante {btn:route.switch}.",
       "Un firewall su questo computer può bloccare BACnet (porta UDP 47808). Su Windows, consentite BACnetIO quando lo chiede al primo avvio.",
       "L'impianto usa un'altra porta: inseritela in {btn:port}.",
       "L'impianto si trova in un'altra sottorete: vedere {guide:vpn}.",
@@ -24,7 +24,7 @@ export default {
     intro: "Una VPN non inoltra i broadcast, quindi un Who-Is non raggiunge l'impianto. BACnetIO interroga allora direttamente ogni indirizzo della sottorete dell'impianto, oppure si registra presso il BBMD dell'impianto.",
     steps: [
       "Collegate la VPN.",
-      "Aprite {btn:side.searchSettings} e scegliete la scheda della VPN come {btn:adapter.title}.",
+      "Aprite {btn:side.searchSettings} e scegliete la scheda della VPN come {btn:adapter.title}. Se è scelta una scheda diversa da quella tramite cui si raggiunge l’impianto, una riga lo segnala; {btn:route.switch} sceglie quella giusta.",
       "Inserite la sottorete dell'impianto in {btn:subnet}, per esempio 192.168.10.0/24. Se l'impianto ha un BBMD, inserite invece il suo indirizzo in {btn:bbmd}.",
       "Premete {btn:searchWithSettings}.",
     ],
