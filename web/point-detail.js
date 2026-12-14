@@ -49,6 +49,14 @@ function setSlotsHtml(state, object, stateTexts) {
   return rows ? `<ul class="slot-rows">${rows}</ul>` : "";
 }
 
+/** An unlocked slot chooses its priority, by click or key; a screen reader hears it in words. */
+function slotButton(state, slot, label, stateTexts) {
+  const { priority } = slot;
+  const held = slot.value === null ? t("slot.empty", { priority }) : t("slot.held", { priority, value: stateWord(slot.value, stateTexts) });
+  const words = [held, slot.mine ? t("you") : label.name].filter(Boolean).join(", ");
+  return ` id="slot-${priority}" data-act="choose-priority" data-priority="${priority}" role="button" tabindex="0" aria-pressed="${state.writePriority === priority}" aria-label="${h(words)}"`;
+}
+
 /** All 16 priorities at once: who holds what. The lowest number wins. */
 function slotGridHtml(state, object, stateTexts) {
   const winner = winningSlot(object);
@@ -57,7 +65,7 @@ function slotGridHtml(state, object, stateTexts) {
     const classes = ["slot", held ? "held" : "", slot === winner ? "win" : "", slot.mine ? "mine" : "", state.writeUnlocked && state.writePriority === slot.priority ? "chosen" : ""].filter(Boolean).join(" ");
     const label = priorityLabel(state, slot.priority);
     const title = label.name ? ` title="${h(label.by ? `${label.name} (${label.by})` : label.name)}"` : "";
-    return `<li class="${classes}"${title}${state.writeUnlocked ? ` data-act="choose-priority" data-priority="${slot.priority}" role="button"` : ""}>
+    return `<li class="${classes}"${title}${state.writeUnlocked ? slotButton(state, slot, label, stateTexts) : ""}>
       <span class="n">${slot.priority}</span><span class="v">${held ? h(stateWord(slot.value, stateTexts)) : "–"}</span>
       <span class="who">${h(slot.mine ? t("you") : label.name)}</span></li>`;
   }).join("");
