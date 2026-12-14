@@ -1,6 +1,7 @@
 //! The local web server: the user interface from `web/` and the JSON API it talks to
 //! (docs/api.md). Listens on 127.0.0.1 only, because the API can write to the plant.
 
+mod adapter_route;
 mod ai_access;
 mod ai_proposals;
 mod capturing;
@@ -107,6 +108,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/info", get(info))
         .route("/api/update", get(update))
         .route("/api/adapters", get(scanning::adapters))
+        .route("/api/adapters/route", get(adapter_route::route))
         .merge(serial_routes())
         .merge(sc_routes())
         .route("/api/scan/stop", post(scanning::stop))

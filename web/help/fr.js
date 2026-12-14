@@ -12,7 +12,7 @@ export default {
       "Choisissez un appareil : ses informations s'affichent à côté de la liste. {btn:dev.openPoints} lit ses points de données.",
     ],
     causes: [
-      "Aucun appareil trouvé : vérifiez l'adaptateur réseau. Un portable avec Wi-Fi et câble en a deux.",
+      "Aucun appareil trouvé : vérifiez l'adaptateur réseau. Un portable avec Wi-Fi et câble en a deux. Si le sous-réseau ou le BBMD de l’installation est joignable par un autre, BACnetIO le signale, avec le bouton {btn:route.switch}.",
       "Un pare-feu sur cet ordinateur peut bloquer BACnet (port UDP 47808). Sous Windows, autorisez BACnetIO quand il le demande au premier démarrage.",
       "L'installation utilise un autre port : saisissez-le sous {btn:port}.",
       "L'installation se trouve dans un autre sous-réseau : voir {guide:vpn}.",
@@ -24,7 +24,7 @@ export default {
     intro: "Un VPN ne transmet pas les broadcasts, donc un Who-Is n'atteint pas l'installation. BACnetIO interroge alors directement chaque adresse du sous-réseau de l'installation, ou s'inscrit auprès du BBMD de l'installation.",
     steps: [
       "Connectez le VPN.",
-      "Ouvrez {btn:side.searchSettings} et choisissez l'adaptateur du VPN comme {btn:adapter.title}.",
+      "Ouvrez {btn:side.searchSettings} et choisissez l'adaptateur du VPN comme {btn:adapter.title}. Si l’adaptateur choisi n’est pas celui par lequel l’installation est joignable, une ligne le signale ; {btn:route.switch} choisit le bon.",
       "Saisissez le sous-réseau de l'installation sous {btn:subnet}, par exemple 192.168.10.0/24. Si l'installation a un BBMD, saisissez plutôt son adresse sous {btn:bbmd}.",
       "Appuyez sur {btn:searchWithSettings}.",
     ],

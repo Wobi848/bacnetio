@@ -1,5 +1,6 @@
 // The frame around every page: the navigation pane (site, devices, areas, settings), title bar and status bar.
 
+import { routeNoticeHtml } from "./adapter-route.js";
 import { aiChipHtml, aiProposalChipHtml } from "./ai-access.js";
 import { captureChipHtml } from "./capture.js";
 import { h } from "./html.js";
@@ -125,6 +126,7 @@ function ipFields(state) {
   const value = (key) => h(state.settings[key]);
   const field = (id, label, input) => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>`;
   return `${field("adapter", t("adapter.title"), adapterField(state))}
+      <dd class="adapter-route" id="adapter-route" aria-live="polite">${routeNoticeHtml(state)}</dd>
       ${hintHtml(state, t("vpn.hint"))}
       ${field("subnet", t("subnet"), `<input id="subnet" class="mono" placeholder="192.168.10.0/24" value="${value("subnet")}">`)}
       ${field("bbmd", t("bbmd"), `<input id="bbmd" class="mono" placeholder="10.20.0.10" value="${value("bbmd")}">`)}

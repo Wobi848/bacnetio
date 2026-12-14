@@ -76,6 +76,7 @@ export const api = {
   pluginFile: (plugin, path) => fetchFile(pluginFileUrl(plugin, path)).then((file) => file.text()),
   update: () => call("GET", "/api/update"),
   adapters: () => call("GET", "/api/adapters"),
+  adapterRoute: (to) => call("GET", `/api/adapters/route?to=${encodeURIComponent(to)}`),
   serialPorts: () => call("GET", "/api/serial-ports"),
   mstpListen: (port, baud) => call("POST", "/api/mstp/listen", baud ? { port, baud } : { port }),
   mstpSearch: (port, baud, station, search) => call("POST", "/api/mstp/search", { port, baud, station, ...search }),
