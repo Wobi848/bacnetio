@@ -17,6 +17,6 @@ labels: bug
 
 ## Request log
 
-<!-- If it is about reading a device: *More … → Request log* of that device, as a screenshot or text. -->
+<!-- If it is about reading a device: *Device data* → *Show request log* of that device, as a screenshot or text. -->
 
 <!-- Please leave out real site addresses, names and passwords. -->
