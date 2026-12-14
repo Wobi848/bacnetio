@@ -14,7 +14,7 @@ export default {
     assert.equal(await page.textContent(".dhead b"), "Heating valve");
     const order = await page.$$eval(".detail .big, .detail .act-row, .detail h3, .detail button[data-act=technical]", (nodes) => nodes.map((node) => node.className || node.tagName));
     assert.deepEqual(order.slice(0, 2), ["big", "actions act-row"]);
-    assert.deepEqual(await page.$$eval(".act-row button", (buttons) => buttons.map((button) => button.dataset.act)), ["ask-write", "watch-add", "rec-add"]);
+    assert.deepEqual(await page.$$eval(".act-row button", (buttons) => buttons.map((button) => button.dataset.act)), ["ask-write", "watch-add", "rec-add", "copy-name"]);
     // nothing is set yet: no slot rows, the grid of 16 is folded, a click opens it
     assert.equal(await page.$(".slot-row"), null);
     assert.equal(await page.$(".slots"), null, "the full grid is folded");
