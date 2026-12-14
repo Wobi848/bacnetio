@@ -131,8 +131,25 @@ async function openDeviceListChecks(page) {
       assert.ok(await page.isVisible(".detail.open .open-points"), `Open data points in the column over the list ${where}`);
       await page.click(".detail.open [data-act=close-detail]");
       assert.equal(await page.locator(".detail.open").count(), 0);
-      const [button, next] = await page.evaluate(() => ["[data-act=open-device]", "#next"].map((selector) => { const box = document.querySelector(`.nextbar ${selector}`).getBoundingClientRect(); return { right: box.right, top: box.top, bottom: box.bottom }; }));
-      assert.ok(button.right <= next.right && (button.top < next.bottom && next.top < button.bottom ? button.right <= next.right - 40 : button.bottom <= next.top), `left of Search again ${where}`);
+      const { rows, room } = await page.evaluate(() => {
+        const acts = document.querySelector(".nextbar .next-acts");
+        const items = [...acts.querySelectorAll(":scope > *, :scope > .bar-acts > *")].filter((node) => node.getBoundingClientRect().width > 0 && !node.classList.contains("gap"));
+        const boxes = items.map((node) => { const box = node.getBoundingClientRect(); return { act: node.id === "next" ? "next" : node.dataset.act, left: box.left, right: box.right, top: Math.round(box.top) }; });
+        const rows = [];
+        for (const box of boxes) {
+          const row = rows.find((candidate) => Math.abs(candidate[0].top - box.top) < 6);
+          if (row) row.push(box); else rows.push([box]);
+        }
+        return { rows, room: acts.getBoundingClientRect().right };
+      });
+      const rowOf = (act) => rows.findIndex((row) => row.some((box) => box.act === act));
+      const open = rows.flat().find((box) => box.act === "open-device");
+      const next = rows.flat().find((box) => box.act === "next");
+      if (open.right + 8 + (next.right - next.left) <= room) assert.equal(rowOf("open-device"), rowOf("next"), `Open data points and Search again in one row ${where}`);
+      rows.slice(0, -1).forEach((row, index) => {
+        const follower = rows[index + 1][0];
+        assert.ok(row.at(-1).right + 8 + (follower.right - follower.left) > room, `row ${index} has no room for ${follower.act} ${where}`);
+      });
     }
   }
 }

@@ -48,9 +48,9 @@
   /* the buttons wrap into rows here, where a line between groups would stand at a row's end */
   .bar-acts .gap { display: none; }
   .nextbar:not(:has(#next, .head-tool.stays, .bar-acts)) { display: none; }
-  #next { flex: 1; justify-content: center; }
+  /* alone it takes the whole width; beside other buttons it is one of them in the same rows */
+  #next:only-child { flex: 1; justify-content: center; }
   /* the page head keeps only the next step; its tool button moves to the toolbar (PageHead) */
-  .next-acts { flex: 1; justify-content: flex-end; }
   .next-acts .head-tool:not(.stays) { display: none; }
   button, select, input, a.button, a.quiet { height: 36px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: auto; }
