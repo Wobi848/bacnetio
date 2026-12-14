@@ -13,7 +13,7 @@ release what you wrote before you leave.
 | --- | --- | --- |
 | Search on the plant subnet, with a stopwatch | Device shows within 1 s; devices within 10 s, their object counts *not read*; with *Read the object lists during the search* on, devices and object count within 10 s, as fast as the K&P browser | |
 | Compare the object types with the K&P browser | Same counts. **Done 1.11.2026 at the DDC4000: all 11 types and the sum of 170 match** | yes |
-| Open the device, then *More → Device data*, then *Show request log* in it | No line says timeout; the object list is read when the device is opened (with *Read the object lists during the search* on, the first line after the limits says the list came from the search) | |
+| Open the device, then *Device data* in the title bar, then *Show request log* in it | No line says timeout; the object list is read when the device is opened (with *Read the object lists during the search* on, the first line after the limits says the list came from the search) | |
 | *Read again*, then the request log | The object list is read from the device, without a timeout | |
 | A trend log: chart and CSV | Reads without "abort reason=10" | |
 | Open every group | Names and values complete, grouped by plant part as in the K&P browser | |
@@ -91,7 +91,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | Close the page while holding a value | A warning appears | |
 | Restart bacnetio | The value is still listed as held and can be released | |
 | Release | The value returns to what the plant sets; the log has an entry | |
-| *CSV with priorities* | The winning priority and every set slot match the K&P browser | |
+| *Export ▾*, tick *With priorities*, then *CSV* | The winning priority and every set slot match the K&P browser | |
 | *Read priorities* | The same winners as the K&P browser | |
 | Change out of service in the technical details, and back | The device takes it; the log has both entries | |
 | A device that reports COV unasked | Its value says *Live* without a subscription | |
@@ -134,7 +134,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Change the ID in the device data (*More → Device data*) | The device takes it, the search runs, the device shows under the new ID, the log has an entry. Or it refuses, and the reason shows | |
+| Change the ID in the device data (*Device data* in the title bar) | The device takes it, the search runs, the device shows under the new ID, the log has an entry. Or it refuses, and the reason shows | |
 | Change it back | Same, and the management system still finds the device | |
 
 ## 8c. Commands, on a device you may restart

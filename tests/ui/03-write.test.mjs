@@ -14,7 +14,7 @@ export default {
     assert.equal(await page.textContent(".dhead b"), "Heating valve");
     const order = await page.$$eval(".detail .big, .detail .act-row, .detail h3, .detail button[data-act=technical]", (nodes) => nodes.map((node) => node.className || node.tagName));
     assert.deepEqual(order.slice(0, 2), ["big", "actions act-row"]);
-    assert.deepEqual(await page.$$eval(".act-row button", (buttons) => buttons.map((button) => button.dataset.act)), ["ask-write", "watch-add", "rec-add"]);
+    assert.deepEqual(await page.$$eval(".act-row button", (buttons) => buttons.map((button) => button.dataset.act)), ["ask-write", "watch-add", "rec-add", "copy-name"]);
     // nothing is set yet: no slot rows, the grid of 16 is folded, a click opens it
     assert.equal(await page.$(".slot-row"), null);
     assert.equal(await page.$(".slots"), null, "the full grid is folded");
@@ -46,8 +46,8 @@ export default {
     // releasing is the next step, but a new search stays at hand beside it
     assert.equal(await page.textContent("#next"), "Release the held value");
     assert.equal(await page.textContent(".nextbar button[data-act=find]"), "Search again");
-    // the head says what to do, with the count; only the next step is filled, a chosen view is not
-    assert.match(await page.textContent(".pagehead p"), /^25 data points, 1 held by you · /);
+    // the head names what is held here; only the next step is filled, a chosen view is not
+    assert.match(await page.textContent(".pagehead p"), /^1 held · /);
     const filled = (selector) => page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);
     assert.notEqual(await filled(".toolbar .seg button[aria-pressed=true]"), await filled("#next"));
     // on a phone the head keeps the next step; the search moves into the toolbar, nothing is lost
@@ -74,6 +74,7 @@ export default {
     assert.equal(await held.locator(".chip.warn").textContent(), "Priority 8");
     // a write that went through gets no chip in the log
     assert.equal(await page.locator(".row.log .chip").count(), 0);
+    await page.click(".nextbar button[data-act=export-menu]");
     const [log] = await Promise.all([page.waitForEvent("download"), page.click("a[href^='/api/log.csv']")]);
     assert.equal(log.suggestedFilename(), "log.csv");
     assert.match(fs.readFileSync(await log.path(), "utf8"), /;1001;Analog output;1;8;write;42\.5;;\r\n/);

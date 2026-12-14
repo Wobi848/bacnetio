@@ -15,16 +15,15 @@ export function nextStep(state) {
   if (state.scan.state === "running") return null;
   if (state.scan.remembered_ms) return searchStep(state);
   if (state.device) return null;
-  if (state.selectedDevice !== null && state.scan.devices?.some((device) => device.instance === state.selectedDevice)) {
-    return { act: "open-device", data: ` data-id="${state.selectedDevice}"`, label: t("dev.openPoints") };
-  }
   return searchStep(state);
 }
 
 /** A search, named "Search again" once there is a result, kept from before a restart or not. */
 function searchStep(state) {
   const searched = state.scan.state !== "idle" || state.scan.remembered_ms;
-  return { act: "find", label: searched ? t("searchAgain") : t("find") };
+  // with a device chosen, opening it is the step of the page (its column); the search stays where it is, as a tool
+  const chosen = !state.device && state.scan.devices?.some((device) => device.instance === state.selectedDevice);
+  return { act: "find", label: searched ? t("searchAgain") : t("find"), ...(chosen ? { cls: "quiet" } : {}) };
 }
 
 /** While values are held, releasing them is the next step, but a new search stays at hand beside it. */

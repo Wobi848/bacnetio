@@ -301,6 +301,15 @@ async fn foreign_pages_cannot_reach_the_mcp_endpoint() {
     assert_eq!(access["on"], false, "the switch stays off");
 }
 
+#[tokio::test]
+async fn the_program_to_connect_an_ai_is_known_without_a_data_folder() {
+    // a server without a data folder is the one of the tests: current_exe() is known there too
+    let (status, access) = call(Method::GET, "/api/ai-access", "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(access["connect"]["program"].is_string(), "{access}");
+    assert!(access["connect"]["data_dir"].is_null());
+}
+
 #[cfg(not(target_os = "android"))]
 #[tokio::test]
 async fn serial_ports_are_listed() {

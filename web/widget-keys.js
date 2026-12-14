@@ -13,7 +13,12 @@ const LIST_KEYS = /^([1-6/ft]|T|PageUp|PageDown)$/;
 let focusedByMouse = null;
 let mouseDown = false;
 
-document.addEventListener("mousedown", () => { mouseDown = true; }, true);
+// the focus a press gives comes in the same task, so the flag is not kept longer: a press whose release
+// never arrives (the pointer let go outside the window) must not make later keyboard focus a mouse focus
+document.addEventListener("mousedown", () => {
+  mouseDown = true;
+  setTimeout(() => { mouseDown = false; });
+}, true);
 
 document.addEventListener("focusin", (event) => {
   // a click on a heading or free space lands on the scrolling tree itself, which is no stop

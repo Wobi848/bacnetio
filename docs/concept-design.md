@@ -21,6 +21,7 @@ The type chips repeat what the tree already shows under *By type*.
   the views (*All · Faults · Overridden* and the rare ones while they have points).
 - A button *Types* opens a list of the device's types with counts and a tick box each; several at
   once, as the chips now.
+- Superseded by [concept-control-places.md](concept-control-places.md): the menu More … is split.
 - On the right *Read again*, *Live values* and *More …*. *More …* holds what is used now and then:
   device details, export (CSV, priorities, EDE, state texts), open or close all groups, save the
   reference, read winning priorities.

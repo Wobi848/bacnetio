@@ -19,12 +19,13 @@ const showing = (type, instance) => state.area === "workspace" && state.object?.
 // a redraw would throw away what the user is choosing in a list field
 const choosing = () => document.activeElement?.matches?.("select");
 
-export async function selectPoint(key) {
+export async function selectPoint(key, fresh = false) {
   state.selected = [key];
   state.deviceData = false;
   state.anchor = key;
   state.cursor = key;
-  if (state.selectedPoint === key && state.object) {
+  // `fresh`: a jump from elsewhere must not show the value read when the point was last open
+  if (!fresh && state.selectedPoint === key && state.object) {
     state.detailOpen = true;
     render();
     return;

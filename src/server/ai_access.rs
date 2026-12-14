@@ -40,7 +40,7 @@ pub struct AiAccess {
 
 /// What an AI program needs to start `bacnetio mcp` for this bacnetio; the page makes the command
 /// from it, as it knows the port.
-#[derive(Serialize, Clone, Default)]
+#[derive(Serialize, Clone)]
 pub struct Connect {
     /// The full path of this program, since it need not be on the PATH; none if the system does
     /// not say.
@@ -49,13 +49,27 @@ pub struct Connect {
     data_dir: Option<String>,
 }
 
+/// Without a data folder (a server started for a test) the program is known all the same.
+impl Default for Connect {
+    fn default() -> Self {
+        Connect {
+            program: own_program(),
+            data_dir: None,
+        }
+    }
+}
+
+fn own_program() -> Option<String> {
+    std::env::current_exe()
+        .ok()
+        .map(|path| path.display().to_string())
+}
+
 impl Connect {
     fn to(dir: &Path) -> Self {
         let own_dir = storage::default_dir().as_deref() != Some(dir);
         Connect {
-            program: std::env::current_exe()
-                .ok()
-                .map(|path| path.display().to_string()),
+            program: own_program(),
             // the AI program starts it in a folder of its own, where a relative path leads elsewhere
             data_dir: own_dir.then(|| {
                 let full = absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
