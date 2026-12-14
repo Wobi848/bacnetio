@@ -945,7 +945,8 @@ An AI program on this computer can read what BACnetIO reads through the MCP endp
   500: `time` (seconds since 1970, UTC), `tool`, `device` (`null` for a call about no device), and
   for what the person decided about a proposal `decision`: `written`, `declined` or `failed`.
   `connect` is what an AI program needs to start `bacnetio mcp` for this BACnetIO: the full path of
-  the program (`null` if the system does not say) and the data folder, `null` for the usual one.
+  the program (`null` only if the operating system does not tell it, which it does also when the
+  server runs without a data folder) and the data folder, `null` for the usual one.
   `may_propose` and `proposals` are explained under [The AI proposes a
   write](#the-ai-proposes-a-write).
 - `POST /api/ai-access` `{ "on": true }`: switches it on or off; answers as `GET`. On only with this

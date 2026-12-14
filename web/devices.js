@@ -9,6 +9,7 @@ import { noteStripsHtml } from "./notes.js";
 import { searchRouteStripHtml } from "./adapter-route.js";
 import { h } from "./html.js";
 import { pluginMarksHtml } from "./plugins.js";
+import { menuHtml } from "./menu-html.js";
 import { currentLocale, errorText, eventStateText, objectText, t } from "./i18n.js";
 import { listBorders } from "./panels.js";
 import { headToolHtml, searchScope } from "./shell.js";
@@ -55,24 +56,29 @@ function locateMenu(state) {
 }
 
 function exportMenu(state, searching) {
-  const menu = state.menu !== "export" ? "" : `<div class="menu end exports" role="menu">
-    <a class="quiet" href="/api/devices.csv" download>${t("export.devices")}</a>
+  const items = `<a class="quiet" href="/api/devices.csv" download>${t("export.devices")}</a>
     ${excelLink(state, "/api/devices.xlsx", t("xlsx.devicesExport"))}
-    <button type="button" class="quiet" data-act="site-excel" title="${t("xlsx.siteHint")}"${searching || state.reading ? " disabled" : ""}>${t("xlsx.site")}</button>
-    <button type="button" class="quiet" data-act="site-ede" title="${t("ede.siteHint")}"${searching || state.reading ? " disabled" : ""}>${t("ede.site")}</button></div>`;
-  return `<span class="menu-host"><button type="button" class="quiet" data-act="export-menu" aria-expanded="${state.menu === "export"}">${t("export")}</button>${menu}</span>`;
+    <button type="button" class="quiet" role="menuitem" data-act="site-excel" title="${t("xlsx.siteHint")}"${searching || state.reading ? " disabled" : ""}>${t("xlsx.site")}</button>
+    <button type="button" class="quiet" role="menuitem" data-act="site-ede" title="${t("ede.siteHint")}"${searching || state.reading ? " disabled" : ""}>${t("ede.site")}</button>`;
+  return menuHtml(state, "export", t("export"), items);
 }
 
-function toolbar(state, devices, also) {
+/** What acts on the device list as a whole, in the title bar beside *Search again*, which stays where it is. */
+function devicesBar(state, devices) {
   const searching = state.scan.state === "running";
+  // MS/TP and SC have no address to open a device by
+  const locate = state.link === "mstp" || state.link === "sc" ? "" : `<span class="menu-host"><button type="button" class="quiet" data-act="locate-menu" aria-expanded="${state.menu === "locate"}">${t("locate.short")}</button>${locateMenu(state)}</span>`;
+  // where the column does not stand beside the list (below 1200 px, list.css) the way to it and the next step are here, left of Search again
+  const chosen = devices.some((device) => device.instance === state.selectedDevice)
+    ? `<button type="button" class="quiet device-data-bar" data-act="device-details">${t("dev.details")}</button><button type="button" class="open-points-bar" data-act="open-device" data-id="${state.selectedDevice}">${t("dev.openPoints")}</button>` : "";
+  const buttons = `${locate}${devices.length ? listRunMenuHtml(state, devices) : ""}${devices.length ? exportMenu(state, searching) : ""}${chosen}`;
+  return buttons ? `<span class="bar-acts">${buttons}</span>` : "";
+}
+
+function toolbar(state, also) {
   const search = `<input id="device-filter" type="search" placeholder="${t("filter.devices")}" value="${h(state.deviceFilter)}" autocomplete="off">`;
   return `<div class="toolbar">${search}${progress(state.scan)}
-    <div class="end">
-      ${state.selectedDevice !== null ? `<button type="button" class="quiet" data-act="find"${searching ? " disabled" : ""}>${t("searchAgain")}</button>` : headToolHtml(also)}
-      ${state.link === "mstp" || state.link === "sc" ? "" : `<span class="menu-host"><button type="button" class="quiet" data-act="locate-menu" aria-expanded="${state.menu === "locate"}">${t("locate.short")}</button>${locateMenu(state)}</span>`}
-      ${devices.length ? listRunMenuHtml(state, devices) : ""}
-      ${devices.length ? exportMenu(state, searching) : ""}
-    </div></div>`;
+    <div class="end">${headToolHtml(also)}</div></div>`;
 }
 
 /** The device's object count, how far the search has read its list, or that it is not read yet. */
@@ -233,6 +239,7 @@ export function deviceDetailHtml(state) {
     ${state.device ? `<button type="button" class="quiet close-data" data-act="close-device-data">${t("close")}</button>` : ""}
     ${chosenDevicesHtml(state)}
     <div class="dhead"><b>${h(deviceName(device))}</b><span class="sub">${h(deviceMaker(device))}</span></div>
+    ${state.device ? "" : `<button type="button" class="open-points" data-act="open-device" data-id="${device.instance}">${t("dev.openPoints")}</button>`}
         <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${facts}</dl>
     ${state.deviceFacts === null ? `<p class="hint">${t("properties.reading")}</p>` : ""}
     ${alarmsHtml(state)}
@@ -268,7 +275,8 @@ export function viewDevices(state, also = null) {
   return {
     title: t("tab.devices"),
     lead,
-    html: `<section class="listwrap">${listBorders()}${toolbar(state, all, also)}${strips}<div id="devices-list" class="rows" data-keep="devices" tabindex="0" role="listbox" data-list="devices">${rows}</div></section>
+    bar: devicesBar(state, all),
+    html: `<section class="listwrap">${listBorders()}${toolbar(state, also)}${strips}<div id="devices-list" class="rows" data-keep="devices" tabindex="0" role="listbox" data-list="devices">${rows}</div></section>
       ${deviceDetailHtml(state)}`,
   };
 }

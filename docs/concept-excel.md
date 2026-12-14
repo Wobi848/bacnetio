@@ -23,7 +23,7 @@ An *Excel* entry beside each CSV entry, with the same rows:
 | Export | Where | Sheets |
 | --- | --- | --- |
 | Device list | table of the site, export menu | *Devices* |
-| A device's points | table of a device, *More* | one sheet named after the device; *Excel with priorities* beside *CSV with priorities*, with the same two columns |
+| A device's points | table of a device, *Export ▾* in the title bar | one sheet named after the device; *Excel* with the tick *With priorities*, as the CSV, with the same two columns |
 | The whole site | table of the site, export menu: *Excel (all devices)* | *Devices*, then one sheet per device read (named after the device, cut to Excel's 31 characters, made unique) |
 | Held by you / log | *Held by you*, beside *CSV* | *Log* |
 | Recording | *Recording*, beside *CSV* | *Values*: one row per sampling round, one column per point |

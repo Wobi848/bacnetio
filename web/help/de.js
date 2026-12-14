@@ -58,7 +58,7 @@ export default {
       "Das Gerät in der Liste wählen und {btn:dev.openPoints} drücken. BACnetIO liest seine Punkte und zeigt, wie weit es ist.",
       "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}, oder mit {btn:filter.types}. Strg+F springt in die Suche.",
       "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und unter {btn:act.technical} stehen alle Eigenschaften des Objekts.",
-      "{btn:readAgain} und {btn:more} stehen oben rechts. Unter {btn:more} steht, was man ab und zu braucht: {btn:live.off}, {btn:dev.details}, {btn:many.select}, die Exporte, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} und {btn:ref.save}.",
+      "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} und {btn:dev.details} stehen in der Titelleiste. {btn:view.label} über der Liste enthält die Gruppierung, {btn:groups.open}, {btn:groups.close}, {btn:many.select} und {btn:winners.read}.",
     ],
     causes: [
       "Das Lesen dauert lange: Ein Gerät ohne ReadPropertyMultiple oder eines am MS/TP wird Wert für Wert gefragt.",
@@ -73,7 +73,7 @@ export default {
       "{btn:side.searchSettings} öffnen.",
       "Die Adresse des BBMD unter {btn:bbmd} eintragen, zum Beispiel 10.20.0.10, mit :Port, wenn er nicht 47808 nutzt.",
       "{btn:searchWithSettings} drücken.",
-      "Um zu sehen, wie die BBMDs eingerichtet sind, die {btn:dev.details} eines BBMD öffnen (Klick darauf im Navigationsbereich oder {btn:more} → {btn:dev.details}) und {btn:bbmd.read} drücken. BACnetIO liest seine Tabellen nur und ändert sie nie.",
+      "Um zu sehen, wie die BBMDs eingerichtet sind, die {btn:dev.details} eines BBMD öffnen (Klick darauf im Navigationsbereich oder {btn:dev.details} in der Titelleiste) und {btn:bbmd.read} drücken. BACnetIO liest seine Tabellen nur und ändert sie nie.",
     ],
     causes: [
       "Der BBMD hat die Anmeldung abgelehnt: Vielleicht nimmt er keine Fremdgeräte an, oder seine Tabelle dafür ist voll.",
@@ -146,9 +146,9 @@ export default {
     title: "Änderungen sehen, zwei Geräte vergleichen",
     intro: "Eine Referenz merkt sich alle Werte eines Geräts, damit du später siehst, was sich geändert hat, etwa vor und nach der Inbetriebnahme. Ein Vergleich zeigt zwei Geräte nebeneinander.",
     steps: [
-      "Das Gerät öffnen und unter {btn:more} {btn:ref.save} drücken.",
+      "Das Gerät öffnen und unter {btn:compare.menu} {btn:ref.save} drücken.",
       "Später zeigt die Ansicht {btn:view.changed} jeden Punkt, dessen Wert sich seither geändert hat, mit dem Wert von damals.",
-      "Für einen Vergleich mit einem anderen Gerät unter {btn:more} {btn:compare.open} drücken und das Gerät wählen. Die Punkte werden nach Namen zugeordnet.",
+      "Für einen Vergleich mit einem anderen Gerät unter {btn:compare.menu} {btn:compare.open} drücken und das Gerät wählen. Die Punkte werden nach Namen zugeordnet.",
     ],
     causes: [
       "Alles gilt als geändert: Die Referenz gehört zu einem anderen Zustand der Anlage. Eine neue speichern.",
@@ -159,10 +159,10 @@ export default {
     title: "Excel, CSV, Drucken, EDE",
     intro: "Jede Liste verlässt BACnetIO als Datei: CSV und Excel, eine Seite zum Drucken oder als PDF, und EDE-Dateien für Leitsysteme.",
     steps: [
-      "Die Geräteliste und die ganze Anlage: {btn:export} über der Geräteliste, mit {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} und {btn:ede.site}. Noch nicht gelesene Geräte werden zuerst gelesen.",
-      "Die Punkte eines Geräts: {btn:more} in seiner Punkteliste, mit CSV, Excel, auch mit Prioritäten, EDE und seinen Zustandstexten.",
-      "Zum Drucken: {btn:print.open} unter {btn:more}, mit dem Filter der Liste. Der Druckdialog bietet auch «Als PDF speichern».",
-      "Die gehaltenen Werte und die Aufzeichnung haben eigene Buttons für CSV und Excel.",
+      "Die Geräteliste und die ganze Anlage: {btn:export} in der Titelleiste der Geräteliste, mit {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} und {btn:ede.site}. Noch nicht gelesene Geräte werden zuerst gelesen.",
+      "Die Punkte eines Geräts: {btn:export} in der Titelleiste seiner Punkteliste, mit Excel und CSV (auch mit Prioritäten), EDE und seinen Zustandstexten.",
+      "Zum Drucken: {btn:print.open} unter {btn:export}, mit dem Filter der Liste. Der Druckdialog bietet auch «Als PDF speichern».",
+      "Die gehaltenen Werte und die Aufzeichnung haben ein eigenes {btn:export} in der Titelleiste, mit CSV und Excel.",
     ],
     causes: [
       "In der EDE-Datei fehlen Geräte: Was nicht gelesen werden konnte, fehlt, und BACnetIO sagt, wie viele.",

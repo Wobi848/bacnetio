@@ -10,7 +10,7 @@ export default {
     await openDevice(page, "AHU-01");
     // the winning priority shows on the point once asked for
     await api("devices/1001/objects/1/1/write", "POST", { value: "44", priority: 9 });
-    await page.click("button[data-act=more-menu]");
+    await page.click("button[data-act=view-menu]");
     await page.click("button[data-act=read-winners]");
     await page.waitForSelector(".row[data-point]:has-text('Heating valve') .chip:has-text('Priority 9')", { timeout: 20000 });
     await api("devices/1001/objects/1/1/release", "POST", { priority: 9 });

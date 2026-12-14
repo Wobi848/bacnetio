@@ -7,10 +7,12 @@ export default {
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
-    await page.click("button[data-act=more-menu]");
+    await page.click("button[data-act=compare-menu]");
     await page.click("button[data-act=ref-save]");
-    await page.waitForSelector(".seg [data-view=changed]");
-    await page.click(".seg [data-view=changed]");
+    // the view appears as a button, or as an option of the select field where the buttons do not fit
+    await page.waitForSelector("#view-select option[value=changed]", { state: "attached" });
+    if (await page.isVisible("#view-select")) await page.selectOption("#view-select", "changed");
+    else await page.click("button[data-act=point-view][data-view=changed]");
     assert.match(await page.textContent(".rows"), /Nothing changed since the reference/);
   },
 };

@@ -6,12 +6,12 @@ import { DEVICE_TYPE, chips, deviceMaker, deviceName, errorStrip, has, isFault, 
 import { groupByObjectType, groupPoints, sitePattern, typeShort } from "./grouping.js";
 import { h, marked } from "./html.js";
 import { currentLocale, objectText, objectTypeName, t } from "./i18n.js";
-import { excelLink } from "./excel.js";
 import { listBorders } from "./panels.js";
 import { detailHtml } from "./point-detail.js";
 import { pluginMarksHtml } from "./plugins.js";
+import { pointsBarHtml, viewMenuHtml } from "./points-bar.js";
 import { openSiteOf } from "./sites.js";
-import { groupingMenuHtml, groupingPanelHtml } from "./grouping-panel.js";
+import { groupingPanelHtml } from "./grouping-panel.js";
 import { compareHtml } from "./compare.js";
 import { MOST_POINTS, changeManyHtml, chosenDetailHtml } from "./change-many.js";
 import { matchesQuery, parseQuery } from "./point-query.js";
@@ -123,32 +123,6 @@ function pickBar(state) {
     <button type="button" data-act="many-open"${count && count <= MOST_POINTS ? "" : " disabled"}>${t("many.open")}</button></div>`;
 }
 
-/** What is used now and then, so that the toolbar stays with what is used all the time. */
-function moreMenu(state) {
-  const device = state.device.instance;
-  const menu = state.menu !== "more" ? "" : `<div class="menu end exports" role="menu">
-    <button type="button" class="quiet" data-act="live-list" aria-pressed="${state.liveList}" title="${t("live.hint")}">${t(state.liveList ? "live.on" : "live.off")}</button>
-    <button type="button" class="quiet" data-act="device-details">${t("dev.details")}</button>
-    <button type="button" class="quiet" data-act="select-toggle" aria-pressed="${state.selecting}" title="${t("many.selectHint")}">${t("many.select")}</button>
-    <hr>
-    <a class="quiet" href="/api/devices/${device}/points.csv" download>CSV</a>
-    <a class="quiet" href="/api/devices/${device}/points-priorities.csv" download title="${t("csv.prioritiesHint")}">${t("csv.priorities")}</a>
-    ${excelLink(state, `/api/devices/${device}/points.xlsx`, "Excel", [deviceName(state.device)])}
-    ${excelLink(state, `/api/devices/${device}/points-priorities.xlsx`, t("xlsx.priorities"), [deviceName(state.device)])}
-    <a class="quiet" href="/api/devices/${device}/points.ede.csv" download title="${t("ede.hint")}">EDE</a>
-    <a class="quiet" href="/api/devices/${device}/points.ede-states.csv" download title="${t("ede.statesHint")}">${t("ede.states")}</a>
-    <button type="button" class="quiet" data-act="compare-start" title="${t("compare.openHint")}">${t("compare.open")}</button>
-    <button type="button" class="quiet" data-act="print-open" title="${t("print.openHint")}">${t("print.open")}</button>
-    <hr>
-    ${groupingMenuHtml(state)}
-    <button type="button" class="quiet" data-act="groups-all" data-open="true">${t("groups.open")}</button>
-    <button type="button" class="quiet" data-act="groups-all" data-open="false">${t("groups.close")}</button>
-    <hr>
-    <button type="button" class="quiet" data-act="ref-save" title="${t("ref.hint")}">${t(state.reference?.time_ms ? "ref.saveNew" : "ref.save")}</button>
-    <button type="button" class="quiet" data-act="read-winners" title="${t("winners.hint")}"${state.reading || state.readingWinners ? " disabled" : ""}>${t(state.readingWinners ? "winners.reading" : "winners.read")}</button></div>`;
-  return `<span class="menu-host"><button type="button" class="quiet" data-act="more-menu" aria-expanded="${state.menu === "more"}">${t("more")}</button>${menu}</span>`;
-}
-
 /** When the values on screen were read, for the title bar: live values need no such word. */
 function readAtFact(state) {
   const readAt = state.readAt[state.device.instance] ?? state.scan.remembered_ms;
@@ -159,17 +133,15 @@ function readAtFact(state) {
   return `<span class="old">${h(t("read.ago", { time, n: Math.round(age / 60000) }))}</span>`;
 }
 
-/** The title bar's facts of the open device, in muted text: points, last reading, address, maker. */
+/**
+ * The title bar's facts of the open device, in muted text: last reading, address, and what is held.
+ * The number of points is in the view *All*, the maker in the device data; the count stays while the
+ * points are read or the list has an error, where it says something.
+ */
 function pointsFacts(state, points) {
-  const device = state.device;
   const held = points.filter((point) => heldHere(state, point)).length;
-  const count = points.length === 1 ? t("pts.leadOne") : held ? t("pts.leadHeld", { n: points.length, held }) : t("pts.lead", { n: points.length });
-  return [h(count), readAtFact(state), `<span class="mono">${h(device.address)}</span>`, h(deviceMaker(device))].filter(Boolean).join(" · ");
-}
-
-/** What acts on the open device, in the title bar: read it again, and the less used functions. */
-function pointsBar(state) {
-  return `<span class="bar-acts"><button type="button" class="quiet" data-act="reload" title="F5"${state.reading ? " disabled" : ""}>${t("readAgain")}</button>${moreMenu(state)}</span>`;
+  const count = state.reading || state.error ? (points.length === 1 ? t("pts.leadOne") : t("pts.lead", { n: points.length })) : "";
+  return [h(count), held ? h(t("held", { n: held })) : "", readAtFact(state), `<span class="mono">${h(state.device.address)}</span>`].filter(Boolean).join(" · ");
 }
 
 /** The views the bar offers now: the three always, the rare ones while a point is in them, "changed" with a reference. */
@@ -196,11 +168,11 @@ function toolbar(state, points, also) {
   return `<div class="toolbar">
     <button type="button" class="quiet phone-back" data-act="tree-site">← ${t("tab.devices")}</button>
     <input id="filter" type="search" title="${t("filter.hint")} (Ctrl+F)" placeholder="${t("filter")}" value="${h(state.filter)}" autocomplete="off">
-    <span class="seg"${referenceTitle}>${views.map(({ view, count, kind }) => viewButton(state, view, count, kind)).join("")}</span>
-    ${viewSelect(state, views, referenceTitle)}
+    <span class="views"><span class="seg"${referenceTitle}>${views.map(({ view, count, kind }) => viewButton(state, view, count, kind)).join("")}</span>
+    ${viewSelect(state, views, referenceTitle)}</span>
     <div class="end">
       ${headToolHtml(also)}
-      ${typesMenu(state, points)}
+      ${typesMenu(state, points)}${viewMenuHtml(state)}
     </div>
     ${activeFilters(state)}${pickBar(state)}</div>`;
 }
@@ -325,7 +297,7 @@ export function viewPoints(state, also = null) {
   const lead = `${h(deviceMaker(device))} · <span class="mono">#${device.instance} · ${h(device.address)}</span>`;
   if (!state.points) return { title: deviceName(device), lead, phoneHead: true, html: `<section class="listwrap">${listBorders()}${readingHtml(state)}</section>${deviceDataHtml(state)}` };
   const points = state.points.filter((point) => point.type !== DEVICE_TYPE);
-  const facts = { title: deviceName(device), lead: pointsFacts(state, points), phoneHead: true, bar: pointsBar(state) };
+  const facts = { title: deviceName(device), lead: pointsFacts(state, points), phoneHead: true, bar: pointsBarHtml(state) };
   const notes = state.pointNotes.filter((item) => SHOWN_NOTES.includes(item.code)).map((item) => noteStrip(item)).join("");
   const strips = notes || state.error ? `<div class="strips">${errorStrip(state.error)}${notes}</div>` : "";
   // with the boxes on, the bar above the list works the choice; the details would offer the same twice

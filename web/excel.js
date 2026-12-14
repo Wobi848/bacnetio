@@ -35,5 +35,5 @@ export function excelHref(state, path, what = []) {
 }
 
 /** An Excel link as the CSV links are made, with the same words and "Excel" after them. */
-export const excelLink = (state, path, label, what = []) =>
-  `<a class="quiet" href="${excelHref(state, path, what).replaceAll("&", "&amp;")}" download>${label}</a>`;
+export const excelLink = (state, path, label, what = [], tip = "") =>
+  `<a class="quiet" href="${excelHref(state, path, what).replaceAll("&", "&amp;")}" download${tip ? ` title="${tip}"` : ""}>${label}</a>`;

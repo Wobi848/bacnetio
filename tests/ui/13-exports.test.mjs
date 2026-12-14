@@ -1,9 +1,8 @@
 import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
 
-// Device list, point list and recording download as CSV; the point list's exports are under More … in the title bar.
+// Device list, point list, held values and recording download as CSV; every page keeps its exports under Export ▾ in the title bar.
 async function download(page, selector) {
-  // the device list has its export menu, the point list keeps its exports under "More …"
-  if (!(await page.$(selector))) await page.click("button[data-act=export-menu], button[data-act=more-menu]");
+  if (!(await page.$(selector))) await page.click(".nextbar button[data-act=export-menu]");
   const [file] = await Promise.all([page.waitForEvent("download"), page.click(selector)]);
   const stream = await file.createReadStream();
   let text = "";
@@ -16,7 +15,7 @@ export default {
   async run({ page, base, api }) {
     await open(page, base);
     await searchInUi(page);
-    const devices = await download(page, ".toolbar a[href='/api/devices.csv']");
+    const devices = await download(page, ".nextbar a[href='/api/devices.csv']");
     assert.match(devices.text, /AHU-01/);
     assert.match(devices.text, /DDC4000_#21/);
     await openDevice(page, "AHU-01");
@@ -37,19 +36,30 @@ export default {
     assert.match(states.text, new RegExp(`\\n${fanText};Off;On\\r?\\n`));
     // the priority that wins now and every set slot, read from the device
     await api("devices/1001/objects/1/1/write", "POST", { value: "40", priority: 8 });
+    // the tick *With priorities* turns both files into the ones with the priorities and keeps the menu open
+    assert.equal(await page.$(".nextbar a[href$='points-priorities.csv']"), null, "off by default");
+    await page.check("#export-priorities");
+    assert.ok(await page.isVisible(".menu.exports"), "the tick does not close the menu");
+    assert.equal(await page.$(".nextbar a[href$='points.csv']"), null);
+    assert.ok(await page.$(".nextbar a[href^='/api/devices/1001/points-priorities.xlsx']"));
     const held = await download(page, ".nextbar a[href$='points-priorities.csv']");
     await api("devices/1001/objects/1/1/release", "POST", { priority: 8 });
     assert.equal(held.name, "device-1001-priorities.csv");
     assert.match(held.text, /Winning priority;Set priorities/);
     assert.match(held.text, /Heating valve;.*;8;8=40/);
+    await page.keyboard.press("Escape");
     await page.click(".row[data-point]:has-text('Outdoor air temp')");
     await page.click(".detail button[data-act=rec-add]");
     await page.keyboard.press("4");
     await page.click("#next");
     await page.waitForFunction(() => /\d/.test(document.querySelector(".stats tbody td")?.textContent ?? ""), null, { timeout: 15000 });
-    const recording = await download(page, ".toolbar a[href*='recording.csv']");
+    const recording = await download(page, ".nextbar a[href*='recording.csv']");
     assert.match(recording.text, /Outdoor air temp/);
     await page.click("button[data-act=rec-stop]");
+    // the values held by you: their log in the same place
+    await page.keyboard.press("5");
+    const log = await download(page, ".nextbar a[href*='log.csv']");
+    assert.match(log.name, /\.csv$/);
     // the whole site: the device not read yet is read first
     await showSite(page);
     const site = await download(page, "button[data-act=site-ede]");

@@ -22,7 +22,7 @@ borderless or a bare symbol (AGENTS.md). Where the design system asks a control 
 this concept names it, so the maintainer approves each one.
 
 What `concept-design.md` already built stays: the three kinds of button, the one toolbar row with
-*More …*, the details as a third column from 1200 px, the sidebar with one adapter line, the tables
+*More …* (superseded by [concept-control-places.md](concept-control-places.md): the menu is split), the details as a third column from 1200 px, the sidebar with one adapter line, the tables
 of problems and watch list, charts by state, the backgrounds.
 
 ## How it was looked at

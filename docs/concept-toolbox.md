@@ -20,7 +20,7 @@ own and a pull request of its own, built in the order of section 7:
 The technician needs a list for a handover or a report. Today there is CSV for Excel, but no page to
 hand over.
 
-- *More → Print* in the point list opens the device as a page made to print. bacnetio's sidebar,
+- *Export ▾ → Print / PDF …* in the point list opens the device as a page made to print. bacnetio's sidebar,
   tree, toolbar and details do not show on it.
 - The head shows the site's name, the device's name, ID, address, vendor and model, when the values
   were read, and bacnetio's version.
@@ -43,7 +43,7 @@ Nothing is sent to a device. The page uses what the list already has.
 Two air handling units of the same kind should be set up alike, and two controllers of the same
 type should have the same points. Today the technician opens one, then the other.
 
-- *More → Compare with …* in the point list asks for a second device of the site. It offers
+- *Compare ▾ → Choose device …* in the point list asks for a second device of the site. It offers
   devices of the same vendor and model first.
 - The list then shows the points of both devices in one table, matched by name. The shared start
   of the names (as in the grouping) and the device's own prefix are left out. Columns: name; type
@@ -91,7 +91,7 @@ The file is pcapng with one interface for IPv4 and one for MS/TP (`src/pcap.rs`)
 The automatic grouping finds plant parts in path names (`/21/000/09/S337.01/5101`). Some sites use
 other keys, such as `ZUL_VEN_01_TT01` or `B12.AHU1.SupplyTemp`, which it groups by type only.
 
-- *More → Grouping …* in the point list: *Automatic* (as today) or *Own pattern* with a field for a
+- *View ▾ → Own pattern …* in the point list: *Automatic* (as today) or *Own pattern* with a field for a
   regular expression. Its groups in brackets form the plant part, and the rest of the name is the
   point's name. Example: `^(\w+_\w+_\d+)_` gives *ZUL_VEN_01* with the point *TT01*.
 - Under the field a preview takes the first points of the open device and shows "*ZUL_VEN_01* ·
@@ -148,10 +148,10 @@ built:
 
 | Function | Where | Test |
 | --- | --- | --- |
-| Print view of a device's points, filters kept | point list, *More → Print* | `ui/40-print` |
-| Compare two devices by point name | point list, *More → Compare with …* | `ui/41-compare`, `tests/web/compare.test.js` |
+| Print view of a device's points, filters kept | point list, *Export ▾ → Print / PDF …* | `ui/40-print` |
+| Compare two devices by point name | point list, *Compare ▾ → Choose device …* | `ui/41-compare`, `tests/web/compare.test.js` |
 | Capture traffic and save as pcap | *Settings*, card *Capture*; status bar while running | `tests/capture.rs`, `tests/mstp.rs` (`a_capture_on_a_trunk_holds_whole_frames`), `pcap.rs`, `ui/42-capture` |
-| Own grouping pattern per site | point list, *More → Grouping …* | `tests/web/grouping.test.js`, `site.rs`, `ui/43-grouping` |
+| Own grouping pattern per site | point list, *View ▾ → Own pattern …* | `tests/web/grouping.test.js`, `site.rs`, `ui/43-grouping` |
 | Change one property of many points | point list, *Select*, *Change selected …* | `tests/web/change-many.test.js`, `ui/44-change-many` (against the simulated AHU-01) |
 
 ## Compatibility

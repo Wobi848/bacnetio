@@ -59,7 +59,7 @@ export default {
       "Scegliete il dispositivo nell'elenco e premete {btn:dev.openPoints}. BACnetIO legge i suoi punti e mostra a che punto è.",
       "Trovate i punti con {btn:filter}, oppure mostratene solo alcuni con le viste, come {btn:view.faults} o {btn:view.overridden}, oppure con {btn:filter.types}. Ctrl+F porta alla ricerca.",
       "Scegliete un punto: il suo valore si aggiorna in tempo reale, le priorità mostrano chi lo mantiene, e sotto {btn:act.technical} compaiono tutte le proprietà dell'oggetto.",
-      "{btn:readAgain} e {btn:more} stanno in alto a destra. {btn:more} contiene ciò che serve ogni tanto: {btn:live.off}, {btn:dev.details}, {btn:many.select}, le esportazioni, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} e {btn:ref.save}.",
+      "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} e {btn:dev.details} stanno nella barra del titolo. {btn:view.label} sopra l'elenco contiene il raggruppamento, {btn:groups.open}, {btn:groups.close}, {btn:many.select} e {btn:winners.read}.",
     ],
     causes: [
       "La lettura è lenta: un dispositivo senza ReadPropertyMultiple, o su MS/TP, viene interrogato un valore alla volta.",
@@ -74,7 +74,7 @@ export default {
       "Aprite {btn:side.searchSettings}.",
       "Inserite l'indirizzo del BBMD in {btn:bbmd}, per esempio 10.20.0.10, con :porta se non usa la 47808.",
       "Premete {btn:searchWithSettings}.",
-      "Per vedere come sono configurati i BBMD, aprite i {btn:dev.details} di un BBMD (clic su di esso nel riquadro di navigazione, oppure {btn:more} → {btn:dev.details}) e premete {btn:bbmd.read}. BACnetIO legge solo le sue tabelle e non le modifica mai.",
+      "Per vedere come sono configurati i BBMD, aprite i {btn:dev.details} di un BBMD (clic su di esso nel riquadro di navigazione, oppure {btn:dev.details} nella barra del titolo) e premete {btn:bbmd.read}. BACnetIO legge solo le sue tabelle e non le modifica mai.",
     ],
     causes: [
       "Il BBMD ha rifiutato la registrazione: forse non accetta dispositivi esterni, o la sua tabella è piena.",
@@ -147,9 +147,9 @@ export default {
     title: "Vedere cosa è cambiato, confrontare due dispositivi",
     intro: "Un riferimento memorizza tutti i valori di un dispositivo, così vedete in seguito cosa è cambiato, per esempio prima e dopo la messa in servizio. Un confronto mostra due dispositivi affiancati.",
     steps: [
-      "Aprite il dispositivo e premete {btn:ref.save} in {btn:more}.",
+      "Aprite il dispositivo e premete {btn:ref.save} in {btn:compare.menu}.",
       "In seguito, la vista {btn:view.changed} mostra ogni punto il cui valore è cambiato da allora, con il valore che aveva.",
-      "Per confrontare con un altro dispositivo, premete {btn:compare.open} in {btn:more} e sceglietelo. I punti vengono abbinati per nome.",
+      "Per confrontare con un altro dispositivo, premete {btn:compare.open} in {btn:compare.menu} e sceglietelo. I punti vengono abbinati per nome.",
     ],
     causes: [
       "Tutto risulta cambiato: il riferimento appartiene a un altro stato dell'impianto. Salvatene uno nuovo.",
@@ -160,10 +160,10 @@ export default {
     title: "Excel, CSV, stampa, EDE",
     intro: "Ogni elenco esce da BACnetIO come file: CSV ed Excel, una pagina da stampare o salvare come PDF, e file EDE per i sistemi di supervisione.",
     steps: [
-      "L'elenco dei dispositivi e l'intero impianto: {btn:export} sopra l'elenco dei dispositivi, con {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} e {btn:ede.site}. I dispositivi non ancora letti vengono letti prima.",
-      "I punti di un dispositivo: {btn:more} nel suo elenco di punti, con CSV, Excel, anche con le priorità, EDE e i suoi testi di stato.",
-      "Per stampare: {btn:print.open} in {btn:more}, con il filtro dell'elenco. La finestra di stampa offre anche Salva come PDF.",
-      "I valori mantenuti e la registrazione hanno i propri pulsanti per CSV ed Excel.",
+      "L'elenco dei dispositivi e l'intero impianto: {btn:export} nella barra del titolo dell'elenco dei dispositivi, con {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} e {btn:ede.site}. I dispositivi non ancora letti vengono letti prima.",
+      "I punti di un dispositivo: {btn:export} nella barra del titolo del suo elenco di punti, con Excel e CSV (anche con le priorità), EDE e i suoi testi di stato.",
+      "Per stampare: {btn:print.open} in {btn:export}, con il filtro dell'elenco. La finestra di stampa offre anche Salva come PDF.",
+      "I valori mantenuti e la registrazione hanno il proprio {btn:export} nella barra del titolo, con CSV ed Excel.",
     ],
     causes: [
       "Nel file EDE mancano dispositivi: quelli che non è stato possibile leggere vengono tralasciati, e BACnetIO dice quanti sono.",

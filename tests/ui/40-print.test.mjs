@@ -12,7 +12,7 @@ export default {
     await page.fill("#filter", "valve");
     await page.waitForFunction((count) => document.querySelectorAll(".row[data-point]").length < count, all);
     const filtered = await page.locator(".row[data-point]").count();
-    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=export-menu]");
     await page.click("[data-act=print-open]");
     await page.waitForSelector(".print-page");
     assert.equal(await page.isVisible("#side"), false, "no sidebar on the page to print");

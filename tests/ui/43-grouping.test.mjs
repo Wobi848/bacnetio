@@ -8,7 +8,7 @@ export default {
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
-    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=view-menu]");
     await page.click("[data-act=grouping-edit]");
     await page.waitForSelector("#grouping-pattern");
     await page.fill("#grouping-pattern", "^(Room");
@@ -23,25 +23,25 @@ export default {
     // kept with the site
     await page.reload();
     await page.waitForSelector(".row.group[data-group='part:Room temp']");
-    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=view-menu]");
     await page.click("[data-act=grouping-edit]");
     assert.equal(await page.inputValue("#grouping-pattern"), "^(Room \\w+) ");
     await page.click("[data-act=grouping-auto]");
     await page.waitForSelector(".grouping-panel", { state: "detached" });
     await page.waitForSelector(".row.group[data-group='kind:inputs']");
     assert.equal(await page.locator(".row.group[data-group='part:Room temp']").count(), 0);
-    // by object type, from the same panel: one group per type, kept over a reload
-    await page.click("[data-act=more-menu]");
-    await page.click("[data-act=grouping-edit]");
+    // by object type, straight from the menu View: one group per type, kept over a reload
+    await page.click("[data-act=view-menu]");
     await page.click("[data-act=group-by][data-by=type]");
+    assert.equal(await page.getAttribute("[data-act=group-by][data-by=type]", "aria-pressed"), "true");
+    assert.ok(await page.isVisible(".menu.exports"), "the choice keeps the menu open");
     await page.waitForSelector(".row.group[data-group^='bytype:']");
     assert.equal(await page.locator(".row.group[data-group^='kind:']").count(), 0);
     const first = await page.textContent(".row.group[data-group^='bytype:'] .name");
     assert.match(first, /Analog input/);
     await page.reload();
     await page.waitForSelector(".row.group[data-group^='bytype:']");
-    await page.click("[data-act=more-menu]");
-    await page.click("[data-act=grouping-edit]");
+    await page.click("[data-act=view-menu]");
     await page.click("[data-act=group-by][data-by=plant]");
     await page.waitForSelector(".row.group[data-group='kind:inputs']");
   },

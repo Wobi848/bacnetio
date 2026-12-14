@@ -4,6 +4,8 @@ Status: **built** (all seven steps); approved on 28 November 2026 with every rec
 the refinements after the mockup (sections 3.0 and 8), branch `design-round-2`. Clickable mockup: [mockup/design-2.html](mockup/design-2.html). Follows
 [concept-design.md](concept-design.md), whose parts 1 to 5 are built.
 
+Since 14 December 2026 the menu *More …* of this concept is gone: its entries stand where they act, see [concept-control-places.md](concept-control-places.md); where the text below says *More → …*, read the new place from the table there.
+
 ## 1. Why
 
 The maintainer asked for a review of the interface with the user's work first ("das Design soll UX

@@ -10,6 +10,7 @@ import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openS
 import { setLanguage, t } from "./i18n.js";
 import { deviceExpanded } from "./tree.js";
 import { toggleLiveList } from "./live-list.js";
+import { deviceDataShown } from "./points-bar.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
 import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
@@ -101,7 +102,7 @@ export const actions = {
     if (state.selected.length < 2) state.selected = [];
     showDevice(instance);
     // after the start of opening, which clears it for another device; below 1200 px the data cover
-    // the list and open by More → Device data, so a click in the navigation only opens the device
+    // the list and open by *Device data* in the title bar, so a click in the navigation only opens the device
     if (matchMedia("(min-width: 1200px)").matches) state.deviceData = true;
     render();
   },
@@ -118,8 +119,11 @@ export const actions = {
     state.treeOpen[device] = element.getAttribute("aria-expanded") !== "true";
     render();
   },
-  // chosen in the menu "More …" at phone width: the menu would lie over the details
-  "device-details": () => showDeviceData(),
+  // the toggle in the title bar; at phone width the details cover the page, where *Back* shuts them
+  "device-details": () => {
+    if (deviceDataShown(state)) { state.detailOpen = false; state.deviceData = false; render(); return; }
+    showDeviceData();
+  },
   "day-edit": (element) => editDay(Number(element.dataset.day)),
   "day-cancel": () => { state.editDay = null; render(); },
   "day-write": () => writeDay(),
@@ -178,7 +182,9 @@ export const actions = {
   "print-open": () => openPrint(),
   "print-now": () => window.print(),
   "print-close": () => { state.printing = false; render(); },
-  "more-menu": () => { state.menu = state.menu === "more" ? null : "more"; render(); },
+  "compare-menu": () => { state.menu = state.menu === "compare" ? null : "compare"; render(); },
+  "view-menu": () => { state.menu = state.menu === "view" ? null : "view"; render(); },
+  "export-priorities": () => { state.exportPriorities = !state.exportPriorities; render(); },
   "areas-menu": () => { state.menu = state.menu === "areas" ? null : "areas"; render(); },
   "types-menu": () => { state.menu = state.menu === "types" ? null : "types"; render(); },
   "groups-all": (element) => {

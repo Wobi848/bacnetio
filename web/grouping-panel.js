@@ -41,8 +41,6 @@ export function groupingPanelHtml(state, points) {
   const automatic = site?.grouping ? `<button type="button" class="quiet" data-act="grouping-auto">${t("grouping.toAutomatic")}</button>` : "";
   return `<section class="grouping-panel" aria-label="${t("grouping.title")}">
     <h3>${t("grouping.title")}</h3>
-    <div class="choice-row"><span class="hint">${t("grouping.by")}</span><span class="seg">${["plant", "type"].map((by) =>
-      `<button type="button" data-act="group-by" data-by="${by}" aria-pressed="${state.groupBy === by}">${t(`grouping.by.${by}`)}</button>`).join("")}</span></div>
     <p class="hint">${t("grouping.lead")}</p>
     <label class="grouping-field"><span>${t("grouping.pattern")}</span><input id="grouping-pattern" class="mono" maxlength="${LONGEST_PATTERN}" placeholder="^(\\w+_\\w+_\\d+)_" value="${h(text)}" autocomplete="off" spellcheck="false"></label>
     ${previewHtml(points, text)}
@@ -53,5 +51,5 @@ export function groupingPanelHtml(state, points) {
 /** The menu entry; without a site only the grouping by type works, the pattern needs a site to be kept with. */
 export function groupingMenuHtml(state) {
   const title = openSiteOf(state) ? t("grouping.hint") : t("grouping.noSite");
-  return `<button type="button" class="quiet" data-act="grouping-edit" title="${title}">${t("grouping.open")}</button>`;
+  return `<button type="button" class="quiet" role="menuitem" data-act="grouping-edit" title="${title}">${t("grouping.open")}</button>`;
 }

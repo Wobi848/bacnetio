@@ -82,7 +82,7 @@ document.addEventListener("click", (event) => {
   const entry = target.closest(".context-menu [data-ctx]");
   if (entry) { runContextItem(Number(entry.dataset.ctx)); return; }
   if (state.contextMenu && !target.closest(".context-menu")) { state.contextMenu = null; render(); }
-  if (state.menu && !target.closest(".menu, .modal-box, [data-act=network], [data-act=site-menu], [data-act=areas-menu], [data-act=locate-menu], [data-act=export-menu], [data-act=more-menu], [data-act=types-menu]")) {
+  if (state.menu && !target.closest(".menu, .modal-box, [data-act=network], [data-act=site-menu], [data-act=areas-menu], [data-act=locate-menu], [data-act=export-menu], [data-act=compare-menu], [data-act=view-menu], [data-act=lists-menu], [data-act=types-menu]")) {
     // an area chosen from the phone's list: the focus goes to the button, which then names that area
     // and keeps the focus over the redraws (by its id)
     const fromAreas = state.menu === "areas" && target.closest(".tabs a, .side-foot a");
