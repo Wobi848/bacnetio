@@ -7,6 +7,7 @@ import { changeChosen } from "./change-many-actions.js";
 import { closeContextMenu, openContextMenuFromKeyboard } from "./context-actions.js";
 import { find, locate } from "./device-actions.js";
 import { chooseAllRows, clearChoice, copyRows, moveChoice } from "./selection-actions.js";
+import { WRITES_OR_DELETES } from "./focus.js";
 import { AREAS, render, state } from "./store.js";
 import { closeMenu, closeTopmost, enter, openPrint, showDevice, showSite } from "./navigation.js";
 import { FIELDS } from "./fields.js";
@@ -70,7 +71,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   // the focus stays over redraws (focus.js): a held Enter must not write or delete again and again
-  if (event.key === "Enter" && event.repeat && event.target.closest("button.to-plant, button.removes")) {
+  if (event.key === "Enter" && event.repeat && event.target.closest(WRITES_OR_DELETES)) {
     event.preventDefault();
     return;
   }

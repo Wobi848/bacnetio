@@ -283,10 +283,20 @@ export const state = {
 
 const VIEWS = { workspace: viewWorkspace, problems: viewProblems, watch: viewWatch, recording: viewRecording, log: viewLog, settings: viewSettings, sites: viewSites, help: viewHelp };
 
+/** What the page is about: what a button that writes or deletes would act on (focus.js). */
+function subject() {
+  const { area, device, selectedDevice, chosenDevices, selectedPoint, selected, deviceData, object, proposal, asking, confirm, editProperty, editDay, deletingSite } = state;
+  return JSON.stringify([area, device?.instance, selectedDevice, chosenDevices, selectedPoint, selected, deviceData,
+    object?.type, object?.instance, proposal, asking, confirm, editProperty, editDay, deletingSite, state.sites[deletingSite]?.name]);
+}
+
+/** The subject of the page as it was last drawn; the state may have moved on since. */
+let drawnSubject = subject();
+
 /** Scroll positions and the focus survive a redraw: the working context stays. */
 function remember() {
   const scroll = [...document.querySelectorAll("[data-keep]")].map((element) => [element.dataset.keep, element.scrollTop]);
-  return { scroll, focus: rememberFocus() };
+  return { scroll, focus: rememberFocus(drawnSubject) };
 }
 
 function restore({ scroll, focus }) {
@@ -294,7 +304,7 @@ function restore({ scroll, focus }) {
     const element = document.querySelector(`[data-keep="${key}"]`);
     if (element) element.scrollTop = top;
   }
-  restoreFocus(focus);
+  restoreFocus(focus, subject());
 }
 
 /** The drawer, redrawn whole: it keeps its scroll position and focus like the rest of the page. */
@@ -340,6 +350,7 @@ export function render() {
   // before the focus returns: it may have been on the select field, shown only once fitted
   fitViews();
   restore(kept);
+  drawnSubject = subject();
   followRoute(state, render);
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();
