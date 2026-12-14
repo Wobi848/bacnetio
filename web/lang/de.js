@@ -273,7 +273,7 @@ export default {
     "wait.title": "Warten auf Antworten", "wait.timeout": "Timeout (s)", "wait.retries": "Wiederholungen",
     "wait.hint": "Leer: wie bisher, {seconds} s und 1 Wiederholung für jeden Teil einer Antwort. Ein Timeout hier gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt. Nur Wiederholungen behalten diese Wartezeit pro Teil und stellen die ganze Anfrage erneut.",
     "wait.deviceHint": "Für jede Anfrage an dieses Gerät, mit der Anlage gespeichert. Ein Timeout gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt; nur Wiederholungen behalten die Wartezeit pro Teil und stellen die ganze Anfrage erneut. Leer: wie in den Sucheinstellungen.",
-    "wait.fromSearch": "wie in den Sucheinstellungen", "wait.seconds": "{seconds} s",
+    "wait.fromSearch": "wie bei der Suche", "wait.seconds": "{seconds} s",
     "wait.edit": "Timeout und Wiederholungen setzen", "wait.save": "Für dieses Gerät behalten", "wait.clear": "Sucheinstellungen verwenden",
     "wait.invalid": "Das Timeout geht von 0,5 bis 60 s, die Wiederholungen von 0 bis 5.",
     "wait.nextSearch": "Behalten. Die offene Verbindung wartet weniger lang: suche neu, damit das Timeout ganz gilt.",
