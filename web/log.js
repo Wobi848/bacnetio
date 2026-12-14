@@ -84,7 +84,7 @@ function heldRows(state) {
     const release = entry.stops_communication ? t("cmd.resume") : t("release");
     return `<div class="row held"><span class="name">${h(pointName(state, entry))}<span class="desc">${h(place)}</span></span>
       <span class="val">${heldValue(state, entry)}</span><span class="chips"><span class="chip warn">${h(heldKind(entry))}</span></span>
-      <span class="act"><button type="button" class="quiet" data-act="release-held" data-index="${index}">${release}</button></span></div>`;
+      <span class="act"><button type="button" class="to-plant" data-act="release-held" data-index="${index}">${release}</button></span></div>`;
   }).join("");
 }
 
@@ -114,7 +114,7 @@ export function leaveHtml(state) {
   const list = state.held.map((entry) => `<li>${h(entryLabel(state, entry))}${entry.priority ? ` = ${h(valueWord(entry.value))}` : ""} · ${h(heldKind(entry))}</li>`).join("");
   return `<div class="modal" role="dialog" aria-modal="true"><div class="modal-box"><h2>${state.held.length === 1 ? t("leave.titleOne") : t("leave.title", { n: state.held.length })}</h2>
     <ul>${list}</ul><p>${t("leave.text")}</p>
-    <div class="actions"><button type="button" data-act="leave-release">${t("leave.releaseAll")}</button><button type="button" class="quiet" data-act="leave-stay">${t("leave.stay")}</button></div></div></div>`;
+    <div class="actions"><button type="button" class="to-plant" data-act="leave-release">${t("leave.releaseAll")}</button><button type="button" class="quiet" data-act="leave-stay">${t("leave.stay")}</button></div></div></div>`;
 }
 
 /** The button that releases what is held, naming how many: here and beside the workspace's next step. */
@@ -124,7 +124,7 @@ export const releaseLabel = (count) => (count === 1 ? t("next.releaseOne") : t("
 function heldLead(state) {
   const count = state.held.length;
   if (!count) return { lead: t("held.leadNone"), next: null };
-  return { lead: count === 1 ? t("held.leadOne") : t("held.lead", { n: count }), next: { act: "release-all", label: releaseLabel(count) } };
+  return { lead: count === 1 ? t("held.leadOne") : t("held.lead", { n: count }), next: { act: "release-all", label: releaseLabel(count), cls: "to-plant" } };
 }
 
 export function viewLog(state) {

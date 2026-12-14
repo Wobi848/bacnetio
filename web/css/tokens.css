@@ -1,5 +1,6 @@
 /* bacnetio: colours, type, motion as variables. One family: cool blue-grey surfaces and the blue of
-   the icon as the only accent; green, orange and red only for states.
+   the icon as the only accent; green, orange and red for states, and for the buttons that write to
+   the plant (orange) or delete for good (red).
    Light and dark; theme.js sets data-theme before the first drawing. */
 
 :root {
@@ -26,6 +27,7 @@
   --ok-soft: #eef6e2;
   --warn: #a85000;
   --warn-soft: #fbf0e3;
+  --warn-ink: #ffffff;
   --err: #b42318;
   --err-soft: #fdecea;
   --err-ink: #ffffff;
@@ -64,6 +66,7 @@
   --ok-soft: #16271a;
   --warn: #f0a548;
   --warn-soft: #2b2114;
+  --warn-ink: #2b1600;
   --err: #ff7a6e;
   --err-soft: #2f1820;
   --err-ink: #2b0b08;
@@ -79,6 +82,34 @@
   --series-7: #9085e9;
   --series-8: #e66767;
   color-scheme: dark;
+}
+
+/* Three grounds made from the colours above, so that each theme, background and accent has its own:
+   a button stands out of its surface, a field is set into it, and a panel's head has a tint.
+   Again for the navigation pane, which brings surfaces of its own. */
+:root, .side {
+  --control: color-mix(in srgb, var(--line-strong) 20%, var(--surface));
+  --field: var(--surface);
+  --panel-head: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --lift: 0 1px 2px rgba(15, 23, 40, .22);
+  --inset: inset 0 1px 2px rgba(15, 23, 40, .12);
+  /* buttons by meaning: the next step in the accent, what goes into the plant in orange, what deletes
+     for good in red. The next step and the plant's have a vertical gradient; the red one is flat and
+     has a ring of its own, so that it stays apart from a crimson accent. */
+  --next-step-fill: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #ffffff), var(--accent) 55%, color-mix(in srgb, var(--accent) 90%, #000000));
+  --next-step-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28);
+  --plant-fill: linear-gradient(180deg, color-mix(in srgb, var(--warn) 92%, #ffffff), var(--warn) 55%, color-mix(in srgb, var(--warn) 90%, #000000));
+  --plant-shadow: 0 1px 3px color-mix(in srgb, var(--warn) 45%, transparent);
+  --delete-ring: inset 0 0 0 2px color-mix(in srgb, var(--err-ink) 45%, var(--err));
+  --plant-hover-shadow: var(--plant-shadow), 0 0 0 2px color-mix(in srgb, var(--warn) 35%, transparent);
+  --delete-hover-shadow: var(--delete-ring), 0 0 0 2px color-mix(in srgb, var(--err) 35%, transparent);
+}
+:root[data-theme="dark"], :root[data-theme="dark"] .side {
+  --control: color-mix(in srgb, var(--line-strong) 45%, var(--surface));
+  --field: color-mix(in srgb, #000000 40%, var(--surface));
+  --panel-head: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  --lift: 0 1px 2px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .08);
+  --inset: inset 0 1px 3px rgba(0, 0, 0, .5);
 }
 
 /* Accent colours to choose from (settings). Only the accent changes: states keep green, orange

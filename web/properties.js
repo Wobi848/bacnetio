@@ -115,7 +115,7 @@ function rowHtml(state, item, all, object) {
   const label = `<dt>${h(propertyLabel(item.property))}${names}</dt>`;
   if (state.editProperty === item.property) {
     return `${label}<dd><div class="property-edit"><input id="property-value" class="mono" value="${h(state.editValue)}">
-      <button type="button" data-act="property-write">${t("writeValue")}</button><button type="button" class="quiet" data-act="property-cancel">${t("cancel")}</button></div></dd>`;
+      <button type="button" class="to-plant" data-act="property-write">${t("writeValue")}</button><button type="button" class="quiet" data-act="property-cancel">${t("cancel")}</button></div></dd>`;
   }
   const changed = state.changedProperties[item.property] ? ' class="changed"' : "";
   let value;

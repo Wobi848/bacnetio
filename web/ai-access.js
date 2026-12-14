@@ -49,7 +49,7 @@ function callsHtml(state) {
 /** The second switch: the AI may propose writes, which only the person carries out here. */
 function proposeRowHtml(state) {
   const on = Boolean(state.ai?.may_propose);
-  const toggle = `<button type="button" class="tonal" data-act="ai-propose-switch" data-on="${!on}">${t(on ? "ai.proposeOff" : "ai.proposeAllow")}</button>`;
+  const toggle = `<button type="button" class="quiet" data-act="ai-propose-switch" data-on="${!on}">${t(on ? "ai.proposeOff" : "ai.proposeAllow")}</button>`;
   return settingHtml(state, {
     id: "ai-propose", group: "ai", name: t("ai.proposeTitle"), className: "ai-access ai-propose",
     stateHtml: `<span class="update-status">${t(on ? "ai.proposeIsOn" : "ai.proposeIsOff")}</span>`, control: toggle,
@@ -61,8 +61,8 @@ function proposeRowHtml(state) {
 export function aiRowsHtml(state) {
   const on = Boolean(state.ai?.on);
   const toggle = on
-    ? `<button type="button" class="tonal" data-act="ai-switch" data-on="false">${t("ai.switchOff")}</button>`
-    : `<button type="button" class="tonal" data-act="ai-switch" data-on="true">${t("ai.allow")}</button>`;
+    ? `<button type="button" class="quiet" data-act="ai-switch" data-on="false">${t("ai.switchOff")}</button>`
+    : `<button type="button" class="quiet" data-act="ai-switch" data-on="true">${t("ai.allow")}</button>`;
   const command = bridgeCommand(state.ai?.connect, location.port);
   const connect = foldButtonHtml(state, AI_CONNECT_FOLD, t("ai.connect"), false)
     + (foldOpen(state, AI_CONNECT_FOLD, false) ? `<div class="setting-more">${copyRow(t("ai.claudeCode"), `claude mcp add bacnetio -- ${command}`)}${copyRow(t("ai.others"), command)}${copyRow(t("ai.address"), mcpUrl())}</div>` : "");

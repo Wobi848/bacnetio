@@ -150,7 +150,7 @@ export function viewRecording(state) {
   const intervals = INTERVALS.map((seconds) => `<button type="button" data-act="rec-interval" data-seconds="${seconds}" aria-pressed="${seconds === interval}">${t("rec.every", { seconds })}</button>`).join("");
   const offset = -new Date().getTimezoneOffset();
   const windows = WINDOWS.map(([minutes, label]) => `<button type="button" data-act="rec-window" data-minutes="${minutes ?? ""}" aria-pressed="${state.recWindow === minutes && !state.recZoom}">${t(label)}</button>`).join("");
-  const zoom = state.recZoom ? `<button type="button" class="tonal" data-act="rec-zoom-out">${t("rec.zoomOut")}</button>` : "";
+  const zoom = state.recZoom ? `<button type="button" class="quiet" data-act="rec-zoom-out">${t("rec.zoomOut")}</button>` : "";
   const views = [["cards", "rec.oneByOne"], ["compare", "rec.compare"]].map(([view, label]) => `<button type="button" data-act="rec-view" data-view="${view}" aria-pressed="${state.recView === view}">${t(label)}</button>`).join("");
   // while it runs, stopping is a tool: the page has no step to push then
   const stop = { act: "rec-stop", label: t("rec.stop"), stays: true };
@@ -163,7 +163,7 @@ export function viewRecording(state) {
       <div class="toolbar"><span class="sub">${t("rec.interval")}</span><span class="seg">${intervals}</span>
         <span class="seg">${views}</span><span class="seg">${windows}</span>${zoom}
         <div class="end">${stateHtml(recording, points)}
-          <button type="button" class="quiet" data-act="rec-clear"${recording.running ? " disabled" : ""}>${t("rec.clear")}</button>
+          <button type="button" class="removes" data-act="rec-clear"${recording.running ? " disabled" : ""}>${t("rec.clear")}</button>
           <a class="quiet" href="/api/recording.csv?offset_min=${offset}" download>${t("rec.export")}</a>
           ${excelLink(state, "/api/recording.xlsx", t("xlsx.recExport"), [t("tab.recording")])}</div></div>
       ${recording.running ? "" : `<div class="strips"><div class="strip info">${t("rec.notStarted", { interval })}</div></div>`}

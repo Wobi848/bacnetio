@@ -3,7 +3,7 @@
 /* a click on the whole status bar opens it */
 #status { cursor: pointer; }
 
-.activity { position: relative; display: flex; flex-direction: column; flex: none; height: var(--activity-height, 34vh); min-height: 140px; background: var(--surface); border-top: 2px solid var(--line-strong); box-shadow: 0 -6px 18px rgba(15, 23, 40, .12); }
+.activity { position: relative; display: flex; flex-direction: column; flex: none; height: var(--activity-height, 34vh); min-height: 140px; background: var(--bg); border-top: 2px solid var(--line-strong); box-shadow: 0 -6px 18px rgba(15, 23, 40, .12); }
 .activity[hidden] { display: none; }
 /* the top edge, to drag; the arrow keys move it too */
 .act-resize { position: absolute; top: -6px; left: 0; right: 0; z-index: 6; height: 10px; cursor: row-resize; touch-action: none; }
@@ -11,11 +11,11 @@
 .act-resize:hover::after, .act-resize:focus-visible::after, .resizing .act-resize::after { background: var(--accent); }
 .act-resize:focus-visible { outline: none; }
 
-.act-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px 4px; }
-.act-head h2 { margin-right: auto; font-size: 14px; font-weight: 700; }
+.act-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px 4px; background: var(--panel-head); }
+.act-head h2 { margin-right: auto; font-size: 15px; font-weight: 700; }
 .act-head select { max-width: 220px; }
-.act-head button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
-.act-now { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; padding: 4px 20px 8px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.act-head button[aria-pressed="true"] { font-weight: 700; }
+.act-now { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; padding: 4px 20px 8px; background: var(--panel-head); border-bottom: 1px solid var(--line-strong); font-size: 12px; color: var(--muted); }
 .act-waiting b { color: var(--text); }
 .act-minute .chip { margin-left: 2px; }
 .act-paused { padding: 4px 20px 0; }

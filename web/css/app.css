@@ -1,6 +1,7 @@
 /* A tool over the whole window height: sidebar, page head and status bar stay, only the work area
    scrolls. 14 px text, 32 px controls. Buttons in tiers (concept section 3.1):
-   filled = the one next step, tonal = beside the main path, quiet = rare. */
+   by what a button does (concept-design-2 section 3.5a): filled with a gradient = the one next step,
+   quiet = a tool, to-plant = writes to a device (orange), removes = deletes for good (red). */
 
 * { box-sizing: border-box; }
 
@@ -40,30 +41,37 @@ button, a.quiet, a.button {
   padding: 0 12px;
   transition: background .12s var(--ease), filter .12s var(--ease);
   border: 1px solid var(--accent);
-  background: var(--accent);
+  background: var(--next-step-fill);
+  box-shadow: var(--next-step-shadow);
   color: var(--accent-ink);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
 }
-button:not(.quiet, .tonal, .plain, .icon, .chip):hover, a.button:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
-button.tonal { background: var(--accent-soft); color: var(--accent); }
-/* Three kinds of button: the page's next step filled in the accent; tools neutral, the accent only
-   under the mouse; toggles in their segmented rows (list.css). All keep border, background and a word. */
-button.quiet, a.quiet { background: var(--surface); border-color: var(--line-strong); color: var(--text); }
+button:not(.quiet, .plain, .icon, .chip, .to-plant, .removes):hover, a.button:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+/* What does something is raised: the page's next step filled in the accent, tools on a ground of their
+   own, the accent only under the mouse. What is chosen is flat, in the tint of the accent: pressed
+   buttons, segmented rows (list.css), choices (pages.css). Fields are set into the surface. */
+button.quiet, a.quiet { box-shadow: var(--lift); background: var(--control); border-color: var(--line-strong); color: var(--text); }
 button.quiet:hover, a.quiet:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
 button.quiet[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
-button.tonal:hover { background: var(--accent-soft); border-color: var(--accent-strong); color: var(--accent-strong); }
-button.plain { background: transparent; border-color: transparent; color: var(--text); font-weight: 500; }
+/* writes to a device, and what deletes for good: only the click that does it, not the one that asks */
+button.to-plant, button.to-plant:hover { background: var(--plant-fill); border-color: var(--warn); color: var(--warn-ink); box-shadow: var(--plant-shadow); }
+button.to-plant:hover:not(:disabled) { box-shadow: var(--plant-hover-shadow); }
+button.removes, button.removes:hover { background: var(--err); border-color: var(--err); color: var(--err-ink); box-shadow: var(--delete-ring); }
+button.removes:hover:not(:disabled) { box-shadow: var(--delete-hover-shadow); }
+button.plain { box-shadow: none; background: transparent; border-color: transparent; color: var(--text); font-weight: 500; }
 button.plain:hover { background: var(--sunken); }
-button.icon { width: 32px; padding: 0; justify-content: center; background: var(--surface); border-color: var(--line-strong); color: var(--text); }
+button.icon { width: 32px; padding: 0; justify-content: center; box-shadow: var(--lift); background: var(--control); border-color: var(--line-strong); color: var(--text); }
+button.quiet[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); box-shadow: none; }
 button:disabled { opacity: .45; cursor: default; }
 
 select, input {
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  background: var(--surface);
+  background: var(--field);
+  box-shadow: var(--inset);
   /* colour explicitly: otherwise Windows takes a system colour in the dark theme */
   color: var(--text);
 }
@@ -93,7 +101,7 @@ kbd {
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 .chip.err { background: var(--err-soft); color: var(--err); }
 .chip.accent { background: var(--accent-soft); color: var(--accent); }
-button.chip { height: 22px; border: 0; cursor: pointer; }
+button.chip { box-shadow: none; height: 22px; border: 0; cursor: pointer; }
 
 .toast {
   position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 50;

@@ -51,8 +51,9 @@ follows the principles below.
 3. **List and details side by side** on the desktop; the phone stacks them.
 4. **Working context stays:** selection, filter, scroll and expanded groups survive actions.
 5. **Dense, but readable:** 14 px text, compact table rows, frames only around cards.
-6. **Buttons in tiers:** one filled button per bar (the next step), `tonal` beside the main path,
-   `quiet` for rare things. Every button looks like a button.
+6. **Buttons in tiers:** one filled button per page or dialog (the next step), every tool grey
+   and raised (`quiet`), orange for a write to a device, red for deleting for good
+   (concept-design-2.md 3.5a). Every button looks like a button.
 7. **Colours for problems:** orange = note, red = fault or danger, green = OK. Never colour alone.
 8. **Keyboard:** `1`–`6` for the areas, `/` for the search across the site, arrows in lists, Enter opens, Escape closes.
 9. **Language and theme follow the system** until chosen in Settings.
@@ -184,6 +185,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Context menu: *Open details*, *Change value …* / *Change selected …*, *Watch*, *Record*, *Read again*, *Copy rows*, *Copy object ID*, *Device data*; right-click, or Shift+F10 / the menu key; arrows, Enter, Esc | rows, groups (choose their points), navigation nodes, devices | `ui/56-selection` |
 | Keys of a desktop program: F5 read again, F2 change the value of the chosen writable point, Ctrl+C copies the chosen rows tab-separated (group, name, ID, type, value; in the device list name, ID, address, vendor, objects; for a spreadsheet), Ctrl+A, Shift+arrow; the overview in *Help → Keys* | everywhere | `ui/56-selection`, `ui/11-keys` |
 | *Watch* and *Record* of a point or of all chosen; the row says *watched* / *recorded* in its state column, no button in a row (the eye and curve icons and dragging over them are gone, replaced by the choice with Ctrl and Shift and *Watch all* / *Record all*) | point details, context menu | `ui/28-quick`, `ui/05-recording`, `ui/56-selection` |
+| Buttons raised, fields set in, what is chosen in the tint of the accent; drawer, settings groups and status bar on grounds of their own; readable in every theme, background and accent | everywhere | `ui/67-grounds`, `ui/62-sidebar` |
 | The arrow as pointer on rows, tree and tabs; labels and buttons are no text to select, names and values are | everywhere | `ui/56-selection` |
 | Point list as CSV with the winning priority and set slots | table of a device, toolbar, *CSV with priorities* | `ui/13-exports`, `export.rs` |
 | Active alarms of a device (GetEventInformation) | device details | `ui/09-device`, `alarms.rs` (test) |

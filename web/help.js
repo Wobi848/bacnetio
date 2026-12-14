@@ -66,7 +66,7 @@ function guideHtml(guide) {
   const text = words()[guide.id];
   const steps = text.steps ? `<ol class="help-steps">${text.steps.map((step) => `<li>${helpText(step)}</li>`).join("")}</ol>` : "";
   const causes = text.causes ? `<h3>${t("help.causes")}</h3><ul class="help-causes">${text.causes.map((cause) => `<li>${helpText(cause)}</li>`).join("")}</ul>` : "";
-  const target = guide.target ? `<div class="acts"><button type="button" class="tonal" data-act="help-go" data-target="${guide.target}">${t(TARGETS[guide.target])}</button></div>` : "";
+  const target = guide.target ? `<div class="acts"><button type="button" data-act="help-go" data-target="${guide.target}">${t(TARGETS[guide.target])}</button></div>` : "";
   const keys = guide.id === "keys" ? keysHtml() : "";
   return `<article class="card help-guide" id="help-guide" aria-labelledby="help-guide-title">
     <h2 id="help-guide-title">${h(text.title)}</h2>

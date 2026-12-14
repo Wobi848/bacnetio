@@ -53,7 +53,7 @@ right, one short hint under it, and the long explanation behind *More about this
   - *AI access*.
   - *Tools*: capture, SC key and shortcuts.
 - **One row per setting.** The name is on the left, the control on the right, and the state is in
-  normal text (*0 frames*, *kept*). A row's action is a tonal button with words.
+  normal text (*0 frames*, *kept*). A row's action is a tool button with words.
 - **Explanations:** One line stays visible under a row. The rest goes behind *More about this ▸*.
   It is open on the first visit to a section and then remembered in this browser, like *Show
   explanations* in the search settings.
