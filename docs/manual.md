@@ -63,8 +63,9 @@ The layout:
   you* and *Recording* *Export ▾*. Controls that act on the list stand above the list.
 - **Table**: the device list or a device's points, with the details beside it once a row is
   chosen.
-  On the device list a chosen device shows *Open data points* at the top of its column (Enter or a
-  double click do the same); *Search again* stays where it is.
+  On the device list a chosen device shows *Open data points* below its name in its column (Enter or a
+  double click do the same). Where the column does not stand beside the list (window narrower than 1200 px)
+  a click only chooses, and *Open data points* stands in the title bar left of *Search again*, which stays where it is.
 - **Status bar**: what is running, hidden notes, the connection. A click on it, its button
   *Activity* (German *Aktivität*) or the key `T` opens the activity drawer.
 

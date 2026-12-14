@@ -36,7 +36,7 @@ function moveInMenu(event) {
   const menu = event.target.closest(".menu[role=listbox], .menu[role=menu], .context-menu");
   if (!menu || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return false;
   // a disabled entry cannot take the focus: the arrows pass it by
-  const items = [...menu.querySelectorAll("button:not(:disabled), a")];
+  const items = [...menu.querySelectorAll("button:not(:disabled), a, input:not(:disabled)")];
   const at = items.indexOf(document.activeElement);
   const next = event.key === "ArrowDown" ? Math.min(at + 1, items.length - 1) : Math.max(at - 1, 0);
   items[next]?.focus();

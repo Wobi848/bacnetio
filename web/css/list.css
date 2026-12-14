@@ -9,13 +9,12 @@
 .toolbar .seg, .detail .seg { flex-wrap: wrap; max-width: 100%; }
 .toolbar .seg button, .detail .seg button { flex: 1 1 auto; justify-content: center; }
 .toolbar .seg button { padding: 0 8px; }
-/* the views: the buttons while the list has room for them, else the select field, by the room of this
-   very box (a container query), so that the toolbar stays in one row with the column beside the list */
-.toolbar .views { flex: 1 1 0; min-width: 0; container: views / inline-size; }
-@container views (max-width: 34rem) {
-  .toolbar .views .seg { display: none; }
-  .toolbar .views .view-select { display: block; width: 100%; max-width: 280px; }
-}
+/* the views: the buttons while they fit in this box, else the select field; which of the two is
+   decided by measuring after drawing (view-fit.js), as the words differ by language and number */
+.toolbar .views { position: relative; flex: 1 1 0; min-width: 0; container: views / inline-size; }
+.toolbar .views .seg { flex-wrap: nowrap; max-width: none; width: max-content; }
+.toolbar .views.compact .seg { position: absolute; visibility: hidden; pointer-events: none; }
+.toolbar .views.compact .view-select { display: block; width: 100%; max-width: 280px; }
 .toolbar .end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
 .seg button { height: 30px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; }
@@ -243,8 +242,6 @@ button.section-toggle:hover { color: var(--text); background: none; border-color
 .dhead b { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
 /* the rest of the path: one line, cut in the middle by the script, the whole as tooltip; a click copies it */
 .dhead .path { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dhead-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
-.dhead .copy-name { height: 28px; padding: 0 10px; font-size: 12.5px; }
 /* sections in the detail area: small heading on a line, so that you see the structure */
 .detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 650; }
 /* a table inside a section, such as the two BBMD tables: named, but without a line of its own */
@@ -373,6 +370,12 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .many-panel .acts, .many-panel .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* a long label in a narrow panel, as German at 1366 px, wraps instead of running out of it */
 .detail .open-points { display: block; width: 100%; margin: 4px 0 14px; }
+/* Open data points stands once: in the column beside the list (from 1200 px), else in the title bar */
+.open-points-bar { display: none; }
+@media (max-width: 1199px) {
+  .open-points-bar { display: inline-flex; }
+  .detail .open-points { display: none; }
+}
 .detail .actions > button { max-width: 100%; height: auto; min-height: 32px; padding-block: 5px; white-space: normal; text-align: left; }
 /* the AI's own words in a proposal: quoted, set apart from what BACnetIO says */
 .ai-reason { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line-strong); background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; }

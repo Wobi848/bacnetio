@@ -41,22 +41,26 @@ Title bar facts: last reading and address stay, the held count too. The number o
 view *All 180* and the maker in the device data, so both go, except while the points are still read or
 the list has an error.
 
-Narrow list: when the right column is open at 1366 px the toolbar has too little room for the view
-buttons. By a container query on the toolbar the select field `#view-select` takes their place instead
-of wrapping, so the toolbar stays in one row from a window width of 1200 px on. At 390 px nothing
+Narrow list: when the room of the views does not hold their buttons, the select field `#view-select`
+takes their place instead of wrapping, so the toolbar stays in one row from a window width of 1200 px
+on. Which of the two stands is decided by measuring after each drawing and on every change of the
+room (`web/view-fit.js`), since the number of views (3 to 7) and the length of their words differ by
+language; the buttons keep their width while hidden, so a measurement never sets off another one. At 390 px nothing
 scrolls sideways and the menus stay inside the window (`web/menus.js`).
 
 ## 3. Proposal: the other pages
 
 - **Device list.** *Device by IP …*, *Read object lists …* and *Export ▾* move into the title bar
   beside *Search again*; the toolbar keeps the search and the progress. *Search again* never changes its
-  place, also not when a device is chosen. *Open data points* is the primary button at the top of the
-  chosen device's column (Enter and double click as before). While values are held, releasing them stays
+  place, also not when a device is chosen. *Open data points* is the primary button below the name and maker in the
+  chosen device's column from 1200 px on (Enter and double click as before). Where the column does not
+  stand beside the list (below 1200 px) a click, also a right click, only chooses, and *Open data points*
+  stands in the title bar directly left of *Search again* (CSS media query, so it follows a resized window). While values are held, releasing them stays
   the next step and *Search again* stands beside it. *Device by IP …* is not offered on MS/TP and SC.
 - **Held by you** and **Recording**: the two export buttons of each (CSV, Excel) become one *Export ▾*
   in the title bar. *Plant problems*, *Watch list*, *Settings* and *Help* have no export.
-- **Point details**: the value stands directly under name and type; *Copy name* moves beside the
-  type line. *Watch* and *Record* are two whole buttons side by side, or wrapped, at every width, not a
+- **Point details**: the value stands directly under name and type; *Copy name* moves to the
+  buttons below the value, after *Watch* and *Record*. *Watch* and *Record* are two whole buttons side by side, or wrapped, at every width, not a
   two-storey segmented control.
 - **Points table head**: *Description* has the size of the other heads.
 - **Navigation pane**: *Settings* and *Help* look like the other navigation rows (*Watch list*,
@@ -93,9 +97,9 @@ section 3.3 carries the new places. Tests: `ui/69-control-places` goes through t
 | Number of points, maker | title bar facts | view *All 180*, device data; the facts while reading or on an error | `ui/02-points` |
 | Device by IP …, Read object lists …, Export ▾ (devices) | device toolbar | title bar beside *Search again* | `ui/01-search`, `ui/13-exports`, `ui/55-read-object-lists`, `ui/69-control-places` |
 | Search again | title bar, or toolbar once a device is chosen | title bar, always | `ui/69-control-places` |
-| Open data points | title bar | top of the chosen device's column | `ui/65-open-device-row`, `ui/69-control-places` |
+| Open data points | title bar | below name and maker in the chosen device's column; below 1200 px in the title bar left of *Search again* | `ui/65-open-device-row`, `ui/69-control-places` |
 | Export log, export recording (CSV, Excel) | toolbar, two buttons each | title bar, *Export ▾* | `ui/13-exports` |
-| Copy name, Watch, Record | details head, two-storey segment | beside the type line; two whole buttons | `ui/14-details`, `ui/69-control-places` |
+| Copy name, Watch, Record | details head, two-storey segment | buttons below the value: two whole buttons, then *Copy name* | `ui/14-details`, `ui/69-control-places` |
 | Settings, Help | pane, button look | pane, navigation row look | `ui/62-sidebar` |
 
 Kept unchanged: every shortcut, context menu entry and tooltip; the menu openers in `web/navigation.js`

@@ -64,6 +64,13 @@ async function throughTable(page, width) {
     await page.uncheck("#export-priorities");
     for (const href of ["points.ede.csv", "points.ede-states.csv"]) assert.ok(await page.isVisible(`${menu} a[href$='${href}']`), href);
     assert.ok(await page.isVisible(`${menu} [data-act=print-open]`));
+    await page.locator(`${menu} a, ${menu} button`).last().focus();
+    const stops = new Set();
+    for (let step = 0; step < 12; step += 1) {
+      await page.keyboard.press("ArrowUp");
+      stops.add(await page.evaluate(() => document.activeElement?.id));
+    }
+    assert.ok(stops.has("export-priorities"), "the arrow keys stop at the tick box");
   });
 
   // the list's own tools under View ▾, in the toolbar
@@ -97,6 +104,31 @@ async function throughTable(page, width) {
   assert.equal(await page.$(".pick-bar"), null);
 }
 
+
+/** Below 1200 px a click only chooses; Open data points stands left of Search again, from 1200 px only in the column. */
+async function openDeviceListChecks(page) {
+  const devices = { 1100: "title bar", 1366: "column", 390: "title bar" };
+  for (const [width, place] of Object.entries(devices)) {
+    await page.setViewportSize({ width: Number(width), height: 800 });
+    const where = `at ${width} px`;
+    await page.waitForSelector(".row[data-device]");
+    await page.click(".row[data-device]:has-text('AHU-01')");
+    await page.click(".row[data-device]:has-text('DDC4000')", { modifiers: ["Control"] });
+    assert.equal(await page.locator(".row[data-device].active").count(), 2, `Ctrl chooses several ${where}`);
+    await page.click(".row[data-device]:has-text('AHU-01')");
+    await page.click(".row[data-device]:has-text('AHU-01')", { button: "right" });
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".detail.open").count(), 0, `a click and a right click only choose ${where}`);
+    const inBar = await page.isVisible(`${bar} [data-act=open-device]`);
+    assert.equal(inBar, place === "title bar", `Open data points in the ${place} ${where}`);
+    assert.equal(await page.locator(".detail [data-act=open-device]").isVisible(), place === "column", `Open data points in the column ${where}`);
+    if (inBar) {
+      const [button, next] = await page.evaluate(() => ["[data-act=open-device]", "#next"].map((selector) => { const box = document.querySelector(`.nextbar ${selector}`).getBoundingClientRect(); return { right: box.right, top: box.top, bottom: box.bottom }; }));
+      assert.ok(button.right <= next.right && (button.top < next.bottom && next.top < button.bottom ? button.right <= next.right - 40 : button.bottom <= next.top), `left of Search again ${where}`);
+    }
+  }
+}
+
 export default {
   name: "Every control stands where it acts",
   async run({ page, base }) {
@@ -109,18 +141,25 @@ export default {
       assert.equal(await page.$(`.toolbar [data-act=${act}]`), null, `${act} is not in the toolbar`);
     }
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
+    // found and measured in one step: the page redraws between two calls
     const search = async () => {
-      await page.waitForSelector("#next", { state: "visible" });
-      return page.locator("#next").boundingBox();
+      const handle = await page.waitForFunction(() => {
+        const box = document.querySelector("#next")?.getBoundingClientRect();
+        return box?.width ? { x: box.x, y: box.y, width: box.width, height: box.height } : null;
+      });
+      return handle.jsonValue();
     };
     assert.equal(await page.textContent("#next"), "Search again");
     const before = await search();
+    await openDeviceListChecks(page);
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await page.keyboard.press("Escape");
     await page.click(".row[data-device]:has-text('AHU-01')");
     await page.waitForSelector(".detail [data-act=open-device]");
     assert.deepEqual(await search(), before, "Search again keeps its place when a device is chosen");
-    assert.equal(await page.$(`${bar} [data-act=open-device]`), null, "Open data points is in the column");
+    assert.equal(await page.isVisible(`${bar} [data-act=open-device]`), false, "from 1200 px Open data points is only in the column");
     assert.equal(await page.$(".toolbar [data-act=find]"), null);
-    assert.equal((await page.locator(".detail > *:not(.back):not(.close-data)").first().getAttribute("data-act")), "open-device", "at the top of the column");
+    assert.equal(await page.getAttribute(".detail .dhead + *", "data-act"), "open-device", "below the name and maker in the column");
     await page.keyboard.press("Enter");
     await page.waitForSelector(".row[data-point], .row.group");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
@@ -136,6 +175,7 @@ export default {
     // Device data: a toggle at the far right of the title bar, above its column
     const toggle = `${bar} [data-act=device-details]`;
     assert.equal(await pressed(page, toggle), "false");
+    assert.ok(await page.isVisible(".toolbar .seg") && !(await page.isVisible("#view-select")), "without the column the views are buttons at 1366 px");
     await page.click(toggle);
     await page.waitForSelector(".detail .facts");
     assert.equal(await pressed(page, toggle), "true");
@@ -144,7 +184,7 @@ export default {
     // with the column open the views are a select field and the toolbar stays in one row
     assert.ok(await page.isVisible("#view-select"));
     assert.equal(await page.isVisible(".toolbar .seg"), false);
-    assert.ok((await page.locator(".toolbar").boundingBox()).height < 60, "the toolbar is one row");
+    assert.ok(await page.evaluate(() => document.querySelector(".toolbar").getBoundingClientRect().height < 60), "the toolbar is one row");
     await page.click(toggle);
     assert.equal(await page.locator(".detail").count(), 0, "the toggle closes the column");
     assert.equal(await pressed(page, toggle), "false");
@@ -152,13 +192,12 @@ export default {
     // the point's details: value right under name and type, Watch and Record as whole buttons
     await page.click(".row[data-point]:has-text('Outdoor air temp')");
     await page.waitForSelector(".detail .big");
-    const head = await page.locator(".detail .dhead").boundingBox();
-    const value = await page.locator(".detail .big").boundingBox();
-    assert.ok(value.y - (head.y + head.height) < 24, "the value stands directly under the head");
-    assert.ok(await page.isVisible(".dhead-line [data-act=copy-name]"), "Copy name beside the type");
+    const gap = await page.evaluate(() => document.querySelector(".detail .big").getBoundingClientRect().top - document.querySelector(".detail .dhead").getBoundingClientRect().bottom);
+    assert.ok(gap < 24, "the value stands directly under the head");
+    assert.equal(await page.$(".dhead [data-act=copy-name]"), null, "Copy name is not in the head");
     assert.equal(await page.$(".act-row .seg"), null);
     const buttons = await page.$$eval(".act-row .toggles button", (nodes) => nodes.map((node) => ({ act: node.dataset.act, radius: getComputedStyle(node).borderTopLeftRadius, right: getComputedStyle(node).borderTopRightRadius })));
-    assert.deepEqual(buttons.map((button) => button.act), ["watch-add", "rec-add"]);
+    assert.deepEqual(buttons.map((button) => button.act), ["watch-add", "rec-add", "copy-name"], "Copy name after Watch and Record");
     for (const button of buttons) assert.equal(button.radius, button.right, "a whole button, no cut corner");
 
     // the head of the table: Description as large as the other heads

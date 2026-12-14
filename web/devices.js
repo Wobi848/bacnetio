@@ -68,7 +68,10 @@ function devicesBar(state, devices) {
   const searching = state.scan.state === "running";
   // MS/TP and SC have no address to open a device by
   const locate = state.link === "mstp" || state.link === "sc" ? "" : `<span class="menu-host"><button type="button" class="quiet" data-act="locate-menu" aria-expanded="${state.menu === "locate"}">${t("locate.short")}</button>${locateMenu(state)}</span>`;
-  const buttons = `${locate}${devices.length ? listRunMenuHtml(state, devices) : ""}${devices.length ? exportMenu(state, searching) : ""}`;
+  // where the column does not stand beside the list (below 1200 px, list.css) the next step is here, left of Search again
+  const chosen = devices.some((device) => device.instance === state.selectedDevice)
+    ? `<button type="button" class="open-points-bar" data-act="open-device" data-id="${state.selectedDevice}">${t("dev.openPoints")}</button>` : "";
+  const buttons = `${locate}${devices.length ? listRunMenuHtml(state, devices) : ""}${devices.length ? exportMenu(state, searching) : ""}${chosen}`;
   return buttons ? `<span class="bar-acts">${buttons}</span>` : "";
 }
 
@@ -233,10 +236,10 @@ export function deviceDetailHtml(state) {
   const commandsOpen = state.commandsOpen || (typeof state.asking === "string" && !state.asking.startsWith("ack:") && state.asking !== "properties");
   return `<aside class="detail${state.detailOpen ? " open" : ""}" data-keep="device-detail">
     <button type="button" class="quiet back" data-act="close-detail">← ${t("back")}</button>
-    ${state.device ? "" : `<button type="button" class="open-points" data-act="open-device" data-id="${device.instance}">${t("dev.openPoints")}</button>`}
     ${state.device ? `<button type="button" class="quiet close-data" data-act="close-device-data">${t("close")}</button>` : ""}
     ${chosenDevicesHtml(state)}
     <div class="dhead"><b>${h(deviceName(device))}</b><span class="sub">${h(deviceMaker(device))}</span></div>
+    ${state.device ? "" : `<button type="button" class="open-points" data-act="open-device" data-id="${device.instance}">${t("dev.openPoints")}</button>`}
         <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${facts}</dl>
     ${state.deviceFacts === null ? `<p class="hint">${t("properties.reading")}</p>` : ""}
     ${alarmsHtml(state)}

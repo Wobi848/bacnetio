@@ -189,7 +189,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | The arrow as pointer on rows, tree and tabs; labels and buttons are no text to select, names and values are | everywhere | `ui/56-selection` |
 | Point list as CSV with the winning priority and set slots | title bar of a device, *Export ▾*, tick *With priorities* | `ui/13-exports`, `export.rs` |
 | Moved with the menu *More …* (docs/concept-control-places.md): *Compare ▾* (*Choose device …*, *Save reference* / *New reference*), *Export ▾* (tick *With priorities*, Excel, CSV, EDE, EDE state texts, *Print / PDF …*), *View ▾* (*Group the list by*, *Own pattern …*, *Open all groups*, *Close all groups*, *Choose several*, *Read priorities*), *Live values*, *Device data* | title bar of a device, toolbar of its list | `ui/69-control-places`, `ui/02-points` |
-| *Device by IP …*, *Read object lists …*, *Export ▾* beside *Search again*, which never moves; *Open data points* at the top of the chosen device's column | title bar of the device list, column | `ui/69-control-places`, `ui/10-locate`, `ui/55-read-object-lists` |
+| *Device by IP …*, *Read object lists …*, *Export ▾* beside *Search again*, which never moves; *Open data points* below name and maker in the chosen device's column (below 1200 px in the title bar left of *Search again*) | title bar of the device list, column | `ui/69-control-places`, `ui/10-locate`, `ui/55-read-object-lists` |
 | *Export ▾* (CSV, Excel) of *Held by you* and of *Recording* | title bar | `ui/13-exports` |
 | Active alarms of a device (GetEventInformation) | device details | `ui/09-device`, `alarms.rs` (test) |
 | Save a reference, show what changed since | table of a device, toolbar | `ui/06-reference`, `reference.rs` |
@@ -197,7 +197,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | All 16 priorities: who holds what, what wins | point details: the winner in a sentence, the set slots as rows, the grid behind *Show all 16 priorities* (remembered in the browser) | `ui/03-write`, `ui/19-priorities` |
 | Write and release with priority, after the session unlock | point details: *Change value …* in the action row, *Release* in the slot rows | `ui/03-write`, `write.rs`, `typed.rs` (what was typed) |
 | Every property of an object | point details, *Technical details* | `ui/14-details`, `read.rs` |
-| Copy an object's whole name (*Copy name* in the head of its details); says so where the browser has no clipboard | point details | `ui/14-details` |
+| Copy an object's whole name (*Copy name* with the buttons below the value of its details); says so where the browser has no clipboard | point details | `ui/14-details` |
 | Trend logs of the device as chart and CSV | point details of a trend log | `ui/08-trend`, `trend.rs` |
 | Trend Log Multiple: a chart per point it logs, CSV with a column per point | point details of a trend log multiple | `ui/08-trend`, `trend.rs` |
 | Event Log: past alarms and events newest first, CSV | point details of an event log | `ui/08-trend`, `event_log.rs` |
