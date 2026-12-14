@@ -90,7 +90,7 @@ export async function find() {
 
 /** A new search: the old devices go, the workspace shows the new ones as they come. */
 export async function runSearch(start) {
-  const before = { scan: state.scan, selectedDevice: state.selectedDevice, chosenDevices: state.chosenDevices, device: state.device, points: state.points, sitePoints: state.sitePoints, node: state.node };
+  const before = { scan: state.scan, selectedDevice: state.selectedDevice, chosenDevices: state.chosenDevices, device: state.device, points: state.points, sitePoints: state.sitePoints, readAt: state.readAt, node: state.node };
   state.scan = { state: "running", phase: "who_is", found: 0, asked: 0, total: 0, devices: [] };
   rememberSearchRoute(state, render);
   state.selectedDevice = null;
@@ -98,6 +98,7 @@ export async function runSearch(start) {
   state.device = null;
   state.points = null;
   state.sitePoints = {};
+  state.readAt = {};
   state.node = null;
   go("workspace");
   try {

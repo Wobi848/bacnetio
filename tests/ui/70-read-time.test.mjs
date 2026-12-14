@@ -47,5 +47,35 @@ export default {
     await page.waitForSelector(".row[data-point]");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"));
     assert.doesNotMatch(await titleFacts(page), /Read/);
+
+    // a new search and another site forget the points, and with them their time: values that come
+    // then without a time of their own (a reading that breaks off) show none from before
+    const { points } = await api(`devices/${instance}/points/last`);
+    const forget = [
+      () => page.click("button[data-act=find]"),
+      async () => {
+        await page.click(".side .site-switch");
+        await page.click("[data-act=sites-all]");
+        await page.click(".sites [data-act=site-open]");
+      },
+    ];
+    await api("site.json", "POST", { ...(await api("site.json")), name: "Other plant" });
+    for (const leave of forget) {
+      await page.unrouteAll();
+      await page.reload();
+      await openDevice(page, "AHU-01");
+      await waitForFacts(page);
+      await page.click(".tabs a[data-act=tree-site]");
+      await leave();
+      await page.waitForFunction(() => document.querySelectorAll(".row[data-device]").length === 2 && !document.querySelector(".progress"));
+      await page.route("**/points/last", (route) => route.fulfill({ json: null }));
+      await page.route("**/read", (route) => route.fulfill(route.request().method() === "POST"
+        ? { status: 202, body: "" }
+        : { json: { state: "failed", error: "no answer", points, notes: [] } }));
+      await page.click('.node[data-act=tree-device]:has-text("AHU-01")');
+      await page.waitForSelector(".listwrap .row.group, .listwrap .row[data-point]");
+      await page.waitForSelector(".listwrap .strips:has-text('no answer')");
+      assert.doesNotMatch(await titleFacts(page), /Read/);
+    }
   },
 };

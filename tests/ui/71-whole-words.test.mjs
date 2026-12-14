@@ -42,6 +42,8 @@ export default {
     const check = async (where) => {
       for (const word of await brokenWords(page)) found.push(`${where}: ${word}`);
     };
+    // found and clicked in one step: $eval would click a button a redraw has replaced meanwhile
+    const press = (selector) => page.evaluate((target) => document.querySelector(target).click(), selector);
     for (const language of LANGUAGES) {
       await page.evaluate((lang) => localStorage.setItem("bacnetio.language", lang), language);
       for (const width of WIDTHS) {
@@ -57,13 +59,13 @@ export default {
           if (await page.locator(".detail .back").isVisible()) await page.click(".detail .back");
         }
         // the link is folded away on a narrow window
-        await page.$eval(".tabs a[data-act=tree-site]", (link) => link.click());
+        await press(".tabs a[data-act=tree-site]");
         await page.waitForSelector(".row[data-device]");
         await page.click(".row[data-device]");
         // on a narrow window the device's facts open over the list only on request
         await page.waitForSelector(".detail .facts", { state: "attached" });
         await check(`${language}, ${width} px, device`);
-        await page.$eval("#search-settings", (button) => button.click());
+        await press("#search-settings");
         await page.waitForSelector(".search-settings .facts");
         await check(`${language}, ${width} px, search settings`);
         await load(page, `${base}/?${language}-${width}-help#/help`);

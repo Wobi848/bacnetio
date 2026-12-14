@@ -33,6 +33,7 @@ async function showSite(change) {
     state.noteDetails = [];
     state.device = null;
     state.points = null;
+    state.readAt = {};
     state.selectedDevice = null;
     state.chosenDevices = [];
     state.selectedPoint = null;
