@@ -1,4 +1,4 @@
-import { assert, load, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, load, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // In every language, width and theme: nothing runs out of the window, no button, field or state
 // chip is cut off, the page never scrolls sideways. With a controller of 170+ points and long names.
@@ -145,14 +145,14 @@ export default {
     if (await page.locator(".tabs").isVisible()) found.push("390 px: the list of areas stays open after a choice");
     // by keyboard: Enter opens the list with the focus kept on the button, Esc closes it, a choice
     // brings the focus back to the button, which then names the chosen area
-    await areasButton.focus();
+    await focusOn(page, areasButton);
     await page.keyboard.press("Enter");
     if (!(await page.locator(".tabs a[href='#/problems']").isVisible())) found.push("390 px: Enter does not open the areas");
     if (await page.evaluate(() => document.activeElement?.id) !== "areas-button") found.push("390 px: opening the areas loses the focus");
     await page.keyboard.press("Escape");
     if (await page.locator(".tabs").isVisible()) found.push("390 px: Esc does not close the areas");
     await page.keyboard.press("Enter");
-    await page.locator(".tabs a[href='#/problems']").focus();
+    await focusOn(page, page.locator(".tabs a[href='#/problems']"));
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => location.hash === "#/problems" && /problems/i.test(document.getElementById("areas-button")?.textContent ?? ""));
     if (await page.evaluate(() => document.activeElement?.id) !== "areas-button") found.push("390 px: a chosen area loses the focus");

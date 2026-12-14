@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
 
 // The activity drawer by keyboard and what only shows with a slow device: a line copies itself
 // (Ctrl+C and the context menu) and opens its device with Enter, the search has its line, the head
@@ -34,7 +34,7 @@ export default {
 
     // a line copies itself, by key and from its menu
     const line = page.locator("#activity .act-line:has-text('DDC4000_#21')").first();
-    await line.focus();
+    await focusOn(page, line);
     await page.keyboard.press("Control+c");
     await page.waitForFunction(() => window.copied?.includes("DDC4000_#21"));
     assert.match(await page.evaluate(() => window.copied), /^\d\d:\d\d:\d\d\.\d{3} {2}DDC4000_#21 {2}\S+.* {2}(\d+ ms|\d+\.\d s) {2}ok$/);
@@ -45,7 +45,7 @@ export default {
 
     // the height by the arrow keys at the edge, and back by a double click
     const before = await height(page);
-    await page.focus("#activity .act-resize");
+    await focusOn(page, "#activity .act-resize");
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowUp");
     assert.ok(Math.abs((await height(page)) - before - 32) <= 2, "two steps higher");
@@ -55,7 +55,7 @@ export default {
     assert.ok(Math.abs((await height(page)) - before) <= 2, "its own height again");
 
     // Enter on a line opens its device
-    await line.focus();
+    await focusOn(page, line);
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.querySelector(".pagehead h1")?.textContent.includes("DDC4000_#21"));
   },

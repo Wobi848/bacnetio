@@ -1,4 +1,4 @@
-import { assert, open, readListsInSearch, searchInUi, showSite } from "./helpers.mjs";
+import { assert, focusOn, open, readListsInSearch, searchInUi, showSite } from "./helpers.mjs";
 
 // The object list of one device, scanned from its details: a pause for slow buses, stopped part
 // way, then read again. A complete list read again stays until the new one is complete, and a list
@@ -62,7 +62,7 @@ export default {
     assert.match(await page.textContent(`${controller} .objects .list-gap`), /not read/);
     assert.doesNotMatch(await page.textContent("body"), /Offline/);
     // chosen by the keys, the device shows its details without being opened and read
-    await page.focus(".rows[data-list=devices]");
+    await focusOn(page, ".rows[data-list=devices]");
     await page.keyboard.press("ArrowDown");
     await page.waitForSelector(".detail .list-status[data-state=notRead]");
     // again without a pause: the list comes complete

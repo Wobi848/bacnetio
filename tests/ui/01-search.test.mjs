@@ -1,4 +1,4 @@
-import { assert, open, openFold, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openFold, searchInUi } from "./helpers.mjs";
 
 // The overview's next step searches; devices fill in with names, the sidebar counts them.
 export default {
@@ -30,13 +30,13 @@ export default {
     // Hide moves every note into the status bar, with their number, from where they open again
     const count = await page.locator(".strip.note").count();
     // by keyboard, the focus stays on a control that is still there: Details, then the status bar's button, then Hide
-    await port.locator("[data-act=note-details]").focus();
+    await focusOn(page, port.locator("[data-act=note-details]"));
     await page.keyboard.press("Enter");
     assert.equal(await page.locator(".note-technical").count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "note-details");
     await page.keyboard.press("Enter");
     assert.equal(await page.locator(".note-technical").count(), 1);
-    await port.locator("[data-act=hide-notes]").focus();
+    await focusOn(page, port.locator("[data-act=hide-notes]"));
     await page.keyboard.press("Enter");
     assert.equal(await page.locator(".strip.note").count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "show-notes");

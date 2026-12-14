@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // Panels to resize: the navigation pane and the details stand beside the list from 1200 px; a dragged border is
 // remembered after a reload, a double-click hands the width back, the arrow keys move it too.
@@ -66,7 +66,7 @@ export default {
     await page.dblclick(".resize[data-panel=side]");
     assert.ok(Math.abs(await width(page, ".side") - navigation) <= 2, "double-click: automatic width");
 
-    await page.focus(".resize[data-panel=side]");
+    await focusOn(page, ".resize[data-panel=side]");
     const side = await width(page, ".side");
     await page.keyboard.press("ArrowRight");
     assert.equal(await width(page, ".side"), side + 16);
