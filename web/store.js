@@ -6,6 +6,7 @@ import { t } from "./i18n.js";
 import { viewHelp } from "./help.js";
 import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
+import { putOff } from "./redraw.js";
 import { isPluginArea, pluginDialogHtml, viewPlugin } from "./plugins.js";
 import { viewProblems } from "./problems.js";
 import { viewRecording } from "./recording.js";
@@ -307,6 +308,7 @@ function restore({ scroll, focus }) {
 
 /** The drawer, redrawn whole: it keeps its scroll position and focus like the rest of the page. */
 export function renderActivity() {
+  if (putOff("activity", renderActivity)) return;
   const kept = remember();
   const host = document.getElementById("activity");
   host.hidden = !state.activity.open;
@@ -317,6 +319,8 @@ export function renderActivity() {
 
 /** What the poll changes: the head's facts and, unless it stands still, the lines. */
 export function renderActivityLive(withLines) {
+  // new lines move the others: they wait like a redraw of the page
+  if (putOff(withLines ? "activity-lines" : "activity-now", () => renderActivityLive(withLines))) return;
   const now = document.getElementById("activity-now");
   if (!now) return;
   now.innerHTML = nowHtml(state.activity);
@@ -327,6 +331,7 @@ export function renderActivityLive(withLines) {
 }
 
 export function render() {
+  if (putOff("page", render)) return;
   if (state.menu !== "network") state.searchFolds = {};
   const kept = remember();
   const view = state.siteSearch.trim() ? viewSearch(state) : (isPluginArea(state.area) ? viewPlugin : VIEWS[state.area])(state);
