@@ -2,7 +2,7 @@
 // point of either side.
 
 import { api } from "./api.js";
-import { openPointAt } from "./device-actions.js";
+import { noteReadAt, openPointAt } from "./device-actions.js";
 import { selectPoint } from "./object-actions.js";
 import { loadSitePoints, readDevice } from "./site-actions.js";
 import { render, state, toast } from "./store.js";
@@ -36,7 +36,10 @@ export async function readBoth() {
   try {
     for (const instance of [left, other]) await readDevice(instance);
     const last = await api.lastPoints(left);
-    if (last && state.device?.instance === left) state.points = last.points;
+    if (last && state.device?.instance === left) {
+      state.points = last.points;
+      noteReadAt(left, last.read_ms);
+    }
   } catch (error) {
     toast(error.message, true);
   }

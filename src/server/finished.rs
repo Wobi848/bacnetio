@@ -59,7 +59,7 @@ async fn remember_search(
         .as_ref()
         .is_some_and(|site| site.name != scope);
     if other_site {
-        crate::locked(&state.readings).clear();
+        state.forget_readings();
     }
     state.remember(|site| {
         choices.apply(site);

@@ -33,6 +33,10 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- The keyboard focus stays on a button or link when the page redraws, as it does with every live value, instead of jumping to the start of the page; a held `Enter` on a button that writes or deletes acts once. Such a button keeps the focus only while the page is about the same point, device and question, so `Enter` never acts on another one.
+- French, Italian and Spanish address you the same way everywhere (*vous*, *voi*, *usted*) instead of switching to *tu* or *tú* in some texts. In Italian, buttons and menu entries that were worded in *tu* are now infinitives like the others.
+- The lists of label and value, as in the right column, no longer break a word in the middle: the labels take only the room they need and the values get the rest.
+- The time of the last reading stands in the title bar and on the printed page also for points read before, by another tab or before a restart, and warns when they are old. Points remembered by an earlier version show no time instead of the time the site was saved.
 - *Settings → AI access → Connect an AI program* shows commands that work as copied: with the full path of this BACnetIO, its port and, if it is not the usual one, its data folder. Before, they failed where `bacnetio` was not on the PATH.
 
 - A click on the row of the device already open comes back to its points at once; before, they were asked for and drawn again. The list keeps its place, and several chosen rows stay chosen. A device whose reading failed is still read again.

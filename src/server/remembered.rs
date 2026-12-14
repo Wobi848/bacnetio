@@ -3,6 +3,7 @@
 //! which is all an export of remembered data can give.
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::net::SocketAddrV4;
 use std::sync::LazyLock;
 
@@ -172,9 +173,15 @@ pub(super) fn restore(state: &AppState) {
     };
     *crate::locked(&state.devices) = site.scan.as_ref().map(devices_of).unwrap_or_default();
     let mut readings = crate::locked(&state.readings);
+    let mut read_times = crate::locked(&state.read_times);
     for (instance, remembered) in &site.points {
-        if let (Ok(instance), Some(points)) = (instance.parse(), points_of(remembered)) {
-            readings.entry(instance).or_insert(points);
+        if let (Ok(instance), Some(points)) = (instance.parse(), points_of(remembered))
+            && let Entry::Vacant(free) = readings.entry(instance)
+        {
+            free.insert(points);
+            if let Some(read_ms) = remembered["read_ms"].as_u64() {
+                read_times.insert(instance, read_ms);
+            }
         }
     }
 }

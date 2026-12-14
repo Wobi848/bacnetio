@@ -29,5 +29,9 @@ WebKit sometimes fails a page load with "encountered an internal error" when it 
 a row. `load()` in `helpers.mjs` tries exactly that again (twice at most); use it instead of
 `page.goto`.
 
+The app redraws its HTML at any time, so `page.focus` can focus an element that is replaced a moment
+later. `focusOn(page, selector or locator)` in `helpers.mjs` finds and focuses in one step and
+checks that the element has the focus; use it instead of `page.focus` and `locator.focus`.
+
 Loopback addresses other than 127.0.0.1 exist on Linux out of the box; on macOS add them first
 (`sudo ifconfig lo0 alias 127.0.0.2` and `127.0.0.3`). Windows runs the tests in WSL.

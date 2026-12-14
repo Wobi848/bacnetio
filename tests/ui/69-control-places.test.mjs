@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
 
 // docs/concept-control-places.md section 5: every control stands where it acts. The test goes
 // through the table of that section and finds each function at its new place, working.
@@ -64,7 +64,7 @@ async function throughTable(page, width) {
     await page.uncheck("#export-priorities");
     for (const href of ["points.ede.csv", "points.ede-states.csv"]) assert.ok(await page.isVisible(`${menu} a[href$='${href}']`), href);
     assert.ok(await page.isVisible(`${menu} [data-act=print-open]`));
-    await page.locator(`${menu} a, ${menu} button`).last().focus();
+    await focusOn(page, page.locator(`${menu} a, ${menu} button`).last());
     const stops = new Set();
     for (let step = 0; step < 12; step += 1) {
       await page.keyboard.press("ArrowUp");

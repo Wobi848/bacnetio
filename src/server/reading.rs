@@ -3,7 +3,7 @@
 
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
 use axum::Json;
 use axum::extract::{Path, State};
@@ -323,14 +323,16 @@ fn finish(state: &Shared, device: u32, result: anyhow::Result<points::DeviceRead
             job.read = reading.points.len();
             job.points = reading.points.clone();
             job.notes = reading.notes;
+            let read_ms = crate::unix_time::millis(SystemTime::now());
             let remembered = serde_json::json!({
                 "points": reading.points.iter().map(PointView::new).collect::<Vec<_>>(),
                 "notes": Vec::<()>::new(),
+                "read_ms": read_ms,
             });
             state.remember(|site| {
                 site.points.insert(device.to_string(), remembered);
             });
-            crate::locked(&state.readings).insert(device, reading.points);
+            state.keep_reading(device, reading.points, read_ms);
         }
         Err(error) => job.error = Some(format!("{error:#}")),
     }

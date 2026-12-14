@@ -1,4 +1,4 @@
-import { assert, load, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, focusOn, load, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
 
 // The status bar opens the activity drawer (docs/concept-traffic.md): the lines of a reading, a
 // device that does not answer marked as a problem, the filters, pause and clear, closing in every
@@ -64,7 +64,7 @@ export default {
     // a capital T (Shift or Caps Lock) opens too; Esc in a field of the drawer leaves it open
     await page.keyboard.press("Shift+T");
     assert.equal(await shown(page), true);
-    await page.focus("#activity-device");
+    await focusOn(page, "#activity-device");
     await page.keyboard.press("Escape");
     assert.equal(await shown(page), true, "Esc belongs to the field");
     await page.evaluate(() => document.activeElement.blur());
@@ -77,7 +77,7 @@ export default {
     assert.equal(await page.inputValue("#activity-device"), "21", "preset to the open device");
     // Esc in a field of the drawer closes nothing under it either, such as the device's data
     await page.waitForSelector(".detail");
-    await page.focus("#activity-device");
+    await focusOn(page, "#activity-device");
     await page.keyboard.press("Escape");
     assert.equal(await shown(page), true, "the drawer stays");
     assert.ok(await page.$(".detail"), "the device's data under the drawer stay open");

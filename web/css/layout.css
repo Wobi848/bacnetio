@@ -93,7 +93,7 @@
   /* the menu opens below the head and the title bar and must end above the status bar: it scrolls inside */
   .menu.exports { max-height: max(240px, calc(100vh - 300px)); }
   .menu.dialog { position: fixed; left: 12px; right: 12px; top: 60px; min-width: 0; }
-  .facts { grid-template-columns: 110px minmax(0, 1fr); }
+  .facts { grid-template-columns: fit-content(min(110px, 40%)) minmax(0, 1fr); }
 }
 
 /* ---------------------------------------------------------------- Details */

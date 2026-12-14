@@ -246,7 +246,9 @@ button.section-toggle:hover { color: var(--text); background: none; border-color
 .detail h3 { margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 650; }
 /* a table inside a section, such as the two BBMD tables: named, but without a line of its own */
 .detail h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 650; }
-.facts { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 10px; margin: 0; }
+/* the labels take what they need, at most 130 px and never more than two fifths, so the values get
+   the rest; a value's words wrap at word ends and only one wider than its column breaks inside */
+.facts { display: grid; grid-template-columns: fit-content(min(130px, 40%)) minmax(0, 1fr); gap: 4px 10px; margin: 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .facts.mono dt, .facts.mono dd { font-size: 12px; }

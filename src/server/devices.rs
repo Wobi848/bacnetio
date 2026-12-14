@@ -1,6 +1,7 @@
 //! A device's points and one object in depth.
 
 use std::collections::HashMap;
+use std::time::SystemTime;
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -20,6 +21,9 @@ use crate::{alarms, bbmd, points, present, property_text, structure, write};
 pub struct PointsView {
     points: Vec<PointView>,
     notes: Vec<NoteView<ReadNote>>,
+    /// When the device was read, milliseconds since 1970.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    read_ms: Option<u64>,
 }
 
 pub async fn points(
@@ -30,11 +34,13 @@ pub async fn points(
     let reading = points::read_device(&client, device)
         .await
         .map_err(|error| ApiError::device(format!("{error:#}")))?;
+    let read_ms = crate::unix_time::millis(SystemTime::now());
     let view = PointsView {
         points: reading.points.iter().map(PointView::new).collect(),
         notes: reading.notes.into_iter().map(NoteView::new).collect(),
+        read_ms: Some(read_ms),
     };
-    crate::locked(&state.readings).insert(device, reading.points);
+    state.keep_reading(device, reading.points, read_ms);
     Ok(Json(view))
 }
 
@@ -48,6 +54,7 @@ pub async fn last_points(
         let view = PointsView {
             points: points.iter().map(PointView::new).collect(),
             notes: Vec::new(),
+            read_ms: state.read_time(device),
         };
         return Json(Some(serde_json::to_value(view).expect("points are JSON")));
     }

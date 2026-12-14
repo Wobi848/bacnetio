@@ -90,7 +90,7 @@ export async function find() {
 
 /** A new search: the old devices go, the workspace shows the new ones as they come. */
 export async function runSearch(start) {
-  const before = { scan: state.scan, selectedDevice: state.selectedDevice, chosenDevices: state.chosenDevices, device: state.device, points: state.points, sitePoints: state.sitePoints, node: state.node };
+  const before = { scan: state.scan, selectedDevice: state.selectedDevice, chosenDevices: state.chosenDevices, device: state.device, points: state.points, sitePoints: state.sitePoints, readAt: state.readAt, node: state.node };
   state.scan = { state: "running", phase: "who_is", found: 0, asked: 0, total: 0, devices: [] };
   rememberSearchRoute(state, render);
   state.selectedDevice = null;
@@ -98,6 +98,7 @@ export async function runSearch(start) {
   state.device = null;
   state.points = null;
   state.sitePoints = {};
+  state.readAt = {};
   state.node = null;
   go("workspace");
   try {
@@ -194,6 +195,12 @@ function rememberNames(instance, points) {
   }
 }
 
+/** When the device's values on screen were read; unknown for points remembered without a time. */
+export function noteReadAt(instance, readMs) {
+  if (readMs) state.readAt[instance] = readMs;
+  else delete state.readAt[instance];
+}
+
 /** Opens the device's points; `fresh` asks the device again even if it was read before. */
 export async function openDevice(instance, fresh = false) {
   const device = state.scan.devices?.find((found) => found.instance === instance);
@@ -240,6 +247,7 @@ export async function openDevice(instance, fresh = false) {
     if (last) {
       state.points = last.points;
       state.pointNotes = last.notes;
+      noteReadAt(instance, last.read_ms);
       rememberNames(instance, last.points);
     } else {
       state.readingDevice = instance;
@@ -273,7 +281,8 @@ async function followReading(instance) {
     if (view.state === "failed") throw new Error(view.error);
     if (view.state !== "running") {
       state.pointNotes = view.notes;
-      state.readAt[instance] = Date.now();
+      // a reading stopped before the first values leaves the old ones, with their old time
+      if (view.points.length) noteReadAt(instance, Date.now());
       return;
     }
     render();

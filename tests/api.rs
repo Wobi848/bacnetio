@@ -121,6 +121,26 @@ async fn no_last_reading_before_one() {
     assert_eq!(body, Value::Null);
 }
 
+/// A site file says when its points were read; one stored before has no time, and none is made up.
+#[tokio::test]
+async fn remembered_points_keep_the_time_they_were_read() {
+    let state = Arc::new(AppState::default());
+    let site = r#"{"scan":{"state":"done","devices":[]},"points":{
+        "1":{"points":[{"type":0,"instance":1}],"read_ms":1700000000000},
+        "2":{"points":[{"type":0,"instance":1}]}}}"#;
+    let (status, _) = call_on(&state, Method::POST, "/api/site.json", site).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let get = |path: &'static str| call_on(&state, Method::GET, path, "");
+    let (_, read) = get("/api/devices/1/points/last").await;
+    assert_eq!(read["read_ms"], 1_700_000_000_000_u64);
+    let (_, unknown) = get("/api/devices/2/points/last").await;
+    assert_eq!(unknown["points"][0]["instance"], 1);
+    assert!(unknown.get("read_ms").is_none());
+    let (_, all) = get("/api/site/points").await;
+    assert_eq!(all["1"]["read_ms"], 1_700_000_000_000_u64);
+    assert!(all["2"].get("read_ms").is_none());
+}
+
 #[tokio::test]
 async fn bad_input_is_refused_in_words() {
     let path = "/api/devices/1/objects/1/1/write";
