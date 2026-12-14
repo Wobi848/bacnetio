@@ -102,7 +102,8 @@ function headHtml(object) {
   const large = h(last).replaceAll("_", "_<wbr>");
   const shortPath = path ? `<span class="path" title="${h(name)}">${h(middleCut(path))}</span>` : "";
   const copy = `<button type="button" class="quiet copy-name" data-act="copy-name" data-name="${h(name)}" title="${h(t("copyName"))}">${t("copyNameButton")}</button>`;
-  return `<div class="dhead"><b>${large}</b>${shortPath}<span class="sub">${h(objectText(object))}</span>${copy}</div>`;
+  // the type and the copy button share a line, so that the value stands right under the head
+  return `<div class="dhead"><b>${large}</b>${shortPath}<span class="dhead-line"><span class="sub">${h(objectText(object))}</span>${copy}</span></div>`;
 }
 
 function inputHtml(state, object, stateTexts) {
@@ -311,7 +312,7 @@ export function detailHtml(state) {
   const recorded = (state.recording?.points ?? []).some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   const watched = state.watch.some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   // one row of toggles: each shows whether it is on, the long words stay as tooltips
-  const toggle = (act, on, label, tip) => `<button type="button" data-act="${act}" aria-pressed="${on}" title="${tip}">${label}</button>`;
+  const toggle = (act, on, label, tip) => `<button type="button" class="quiet" data-act="${act}" aria-pressed="${on}" title="${tip}">${label}</button>`;
   const watch = RECORDABLE.includes(object.type) ? toggle(watched ? "watch-remove-here" : "watch-add", watched, t("act.watch"), t(watched ? "watch.remove" : "watch.add")) : "";
   const record = RECORDABLE.includes(object.type) ? toggle(recorded ? "rec-remove-here" : "rec-add", recorded, t("act.record"), t(recorded ? "rec.removeHere" : "rec.add")) : "";
   const facts = [[t("col.type"), objectText(object)], [t("description"), object.description || "–"], [t("status"), statusText(object.status)]];
@@ -321,7 +322,7 @@ export function detailHtml(state) {
   const who = writable && object.commandable ? stackHtml(state, object, stateTexts) : "";
   // the next step first, then the two switches; the form it opens stands under the row
   const change = writable && !proposal && !state.writeUnlocked && state.asking !== true ? `<button type="button" data-act="ask-write">${t("changeValue")}</button>` : "";
-  const switches = watch || record ? `<span class="seg">${watch}${record}</span>` : "";
+  const switches = watch || record ? `<span class="toggles">${watch}${record}</span>` : "";
   const actions = change || switches ? `<div class="actions act-row">${change}${switches}</div>` : "";
   const direct = writable && !object.commandable ? `<h3>${t("direct.title")}</h3><p class="hint">${t("direct.lead")}</p>` : "";
   return `<aside class="detail${open}" data-keep="point-detail">${back}

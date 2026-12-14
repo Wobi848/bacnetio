@@ -83,6 +83,8 @@ export const state = {
   liveModes: {},
   /** The rows on screen update by themselves. */
   liveList: false,
+  /** The export menu of the points page: the files with the priorities of the writable objects. */
+  exportPriorities: false,
   /** When each device's points were last read here. */
   readAt: {},
   /** All groups open or closed by choice; groups clicked since stand apart. */
@@ -105,7 +107,7 @@ export const state = {
   sitePoints: {},
   /** Alarm messages devices sent by themselves. */
   events: [],
-  /** The point list groups by "plant" part or by object "type" (More → Grouping …). */
+  /** The point list groups by "plant" part or by object "type" (View ▾ → Group the list by). */
   groupBy: "plant",
   /** Devices whose plant parts the tree shows without their being open. */
   treeOpen: {},

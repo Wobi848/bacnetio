@@ -24,7 +24,7 @@ export default {
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
-    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=view-menu]");
     await page.click("[data-act=select-toggle]");
     await page.fill("#filter", "Room temp 2.0");
     await page.waitForFunction(() => document.querySelectorAll(".row[data-point]").length === 9);
@@ -53,7 +53,7 @@ export default {
 
     // the same without boxes, as on a desktop: Ctrl+A chooses what the filter shows, the details say
     // how many and hold Change selected …; the unlock and the one more question are the same
-    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=view-menu]");
     await page.click("[data-act=select-toggle]");
     assert.equal(await page.locator(".pick-bar").count(), 0, "the boxes went with the mode");
     await page.click(".rows[data-list=points] .row[data-point] >> nth=0");

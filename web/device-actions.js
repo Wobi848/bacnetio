@@ -312,6 +312,7 @@ export async function toggleRequests() {
 }
 
 export async function saveReference() {
+  state.menu = null;
   try {
     state.reference = await api.saveReference(state.device.instance);
     toast(t("ref.saved"));

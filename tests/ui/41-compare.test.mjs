@@ -11,7 +11,7 @@ export default {
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
-    await page.click("[data-act=more-menu]");
+    await page.click("[data-act=compare-menu]");
     await page.click("[data-act=compare-start]");
     await page.waitForSelector(".compare-choices");
     await page.click(".compare-choices [data-act=compare-choose]:has-text('DDC4000')");

@@ -30,7 +30,6 @@ export default {
     await page.dblclick(".row[data-device]:has-text('AHU-01')");
     await page.waitForSelector(".row[data-point], .row.group");
     assert.equal(await page.locator(".detail").count(), 0, "no column with no point chosen");
-    await page.click("[data-act=more-menu]");
     await page.click("[data-act=device-details]");
     await page.waitForSelector(".detail .facts");
     await page.click(".detail [data-act=close-device-data]");
@@ -46,11 +45,10 @@ export default {
     await page.waitForSelector(".detail .big");
     assert.equal(await page.locator(".detail [data-act=close-device-data]").count(), 0, "a point replaces the device data");
 
-    // at phone width the device data cover the list from More → Device data, and Back shuts them for
+    // at phone width the device data cover the list from Device data in the title bar, and Back shuts them for
     // good: a wider window afterwards shows no column either
     await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.click("[data-act=more-menu]");
     await page.click("[data-act=device-details]");
     await page.waitForSelector(".detail.open .facts");
     assert.equal(await page.locator(".detail.open .back").isVisible(), true, "Back closes the data on a phone");

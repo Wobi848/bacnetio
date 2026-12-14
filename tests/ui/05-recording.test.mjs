@@ -24,7 +24,11 @@ export default {
     assert.match(await page.textContent(".strips"), /is not running: press “Start recording” above/);
     assert.match(await page.textContent(".pagehead .lead"), /^Chosen values every 10 s, as charts and CSV\./);
     assert.match(await page.textContent(".toolbar .rec-state"), /^Stopped · 1 point · 0 values$/);
-    assert.equal(await page.textContent(".toolbar a[href*='recording.csv']"), "Export CSV");
+    // the exports are one menu in the title bar, the long words stay as tooltips
+    await page.click(".nextbar button[data-act=export-menu]");
+    assert.equal(await page.getAttribute(".nextbar a[href*='recording.csv']", "title"), "Export CSV");
+    assert.equal(await page.textContent(".nextbar a[href*='recording.csv']"), "CSV");
+    await page.keyboard.press("Escape");
     // recorded by the device's reports instead of polling
     await page.click("button[data-act=rec-mode][data-mode=cov]");
     await page.waitForSelector("button[data-act=rec-mode][data-mode=cov][aria-pressed=true]");

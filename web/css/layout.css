@@ -45,6 +45,8 @@
   .nextbar:has(.pagehead.keep) { flex-wrap: wrap; padding-block: 6px; }
   .nextbar .pagehead.keep { flex-basis: 100%; }
   .nextbar { padding: 6px 12px; }
+  /* the buttons wrap into rows here, where a line between groups would stand at a row's end */
+  .bar-acts .gap { display: none; }
   .nextbar:not(:has(#next, .head-tool.stays, .bar-acts)) { display: none; }
   #next { flex: 1; justify-content: center; }
   /* the page head keeps only the next step; its tool button moves to the toolbar (PageHead) */
@@ -53,9 +55,8 @@
   button, select, input, a.button, a.quiet { height: 36px; }
   .toolbar input[type=search] { flex: 1 1 100%; width: auto; }
   .toolbar .end { margin-left: 0; order: 2; }
-  /* the views as a select field instead of buttons that would fill rows */
-  .toolbar .seg { display: none; }
-  .toolbar .view-select { display: block; flex: 1 1 40%; min-width: 130px; order: 2; }
+  /* the views, as a select field by their own room (list.css), on a row of their own with the menus */
+  .toolbar .views { flex: 1 1 40%; min-width: 130px; order: 2; }
   .toolbar .filters { order: 3; }
   /* list over the whole width with the way back; the groups in the table stand in for the tree */
   .listwrap { border-right: 0; }
@@ -146,18 +147,16 @@
   :root[data-theme="dark"][data-background="black"] .side { --surface: #000000; --bg: #0b0b0d; --sunken: #141416; --line: #232327; --line-strong: #5a5a63; --text: #f0f0f2; --muted: #a9a9b2; color: #f0f0f2; }
   /* the devices as a tree between the first area and the others take what the window leaves */
   .side .tabs { flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; }
-  .side .tabs a { flex: none; height: 32px; color: var(--text); font-weight: 500; }
+  .side .tabs a, .side .side-foot a { flex: none; height: 32px; color: var(--text); font-weight: 500; }
   .side .tree + a { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
   /* Settings and Help share the line by their words, and stack where a language makes them longer */
   .side-foot { display: flex; flex-wrap: wrap; gap: 8px; }
   .side-foot .settings-link { flex: 1 1 auto; width: auto; }
   /* the page you are on: a bar, a light ground and the icon in the accent, seen at once but not
      filled, so the page's next step stays the one filled thing (SidebarNav, concept-hierarchy.md) */
-  .side .tabs a[aria-current="page"], .side .tabs a[aria-current="page"]:hover { color: var(--text); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); font-weight: 650; }
-  .side .tabs a[aria-current="page"] .nav-i { color: var(--accent); }
+  .side .tabs a[aria-current="page"], .side .tabs a[aria-current="page"]:hover, .side .side-foot a[aria-current="page"], .side .side-foot a[aria-current="page"]:hover { color: var(--text); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); font-weight: 650; }
+  .side .tabs a[aria-current="page"] .nav-i, .side .side-foot a[aria-current="page"] .nav-i { color: var(--accent); }
   .side .settings-link { width: 100%; min-width: 0; justify-content: flex-start; }
-  .side .settings-link[aria-current="page"], .side .settings-link[aria-current="page"]:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
-  .side .settings-link[aria-current="page"] .nav-i { color: var(--accent); }
   .side .menu { left: calc(100% + 8px); top: 0; }
   /* the site list opens under its field, as wide as it */
   .side .menu.site-choices { left: 0; top: calc(100% + 4px); }

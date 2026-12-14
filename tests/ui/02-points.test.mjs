@@ -26,16 +26,17 @@ export default {
     const bar = await page.locator(".nextbar").boundingBox();
     assert.ok(bar.height <= 48, `title bar ${bar.height} px`);
     assert.equal(await page.textContent(".pagehead h1"), "DDC4000_#21");
-    assert.match(await page.textContent(".pagehead p"), /^\d+ data points · Read \d\d:\d\d · 127\.0\.0\.3:\d+ · /);
+    assert.match(await page.textContent(".pagehead p"), /^Read \d\d:\d\d · 127\.0\.0\.3:\d+$/);
     assert.ok(await page.isVisible(".nextbar button[data-act=reload]"));
-    assert.ok(await page.isVisible(".nextbar button[data-act=more-menu]"));
-    // above the list only its search, the views and the types; what moved is in More …
+    // what acts on the device stands in the title bar, what acts on the list above the list
+    for (const act of ["live-list", "compare-menu", "export-menu", "device-details"]) assert.ok(await page.isVisible(`.nextbar button[data-act=${act}]`), act);
+    assert.equal(await page.$("[data-act=more-menu]"), null, "no menu More … any more");
     const toolbar = await page.textContent(".toolbar");
-    assert.doesNotMatch(toolbar, /Read again|Live values|Select|Read \d/);
+    assert.doesNotMatch(toolbar, /Read again|Live values|Device data|Read \d/);
     assert.equal(await page.$(".toolbar .chip"), null, "the time of the reading is no chip above the list");
-    await page.click("button[data-act=more-menu]");
-    for (const act of ["live-list", "device-details", "select-toggle"]) assert.ok(await page.isVisible(`.menu [data-act=${act}]`), act);
-    await page.click("button[data-act=more-menu]");
+    await page.click(".toolbar button[data-act=view-menu]");
+    for (const act of ["group-by", "grouping-edit", "groups-all", "select-toggle", "read-winners"]) assert.ok(await page.isVisible(`.menu [data-act=${act}]`), act);
+    await page.click(".toolbar button[data-act=view-menu]");
     // a quiet list: normal weight for a point at rest, bold for one out of service
     const weight = (selector) => page.$eval(selector, (element) => Number(getComputedStyle(element).fontWeight));
     assert.equal(await weight(".row[data-point]:has-text('state') .name"), 400);

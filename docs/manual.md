@@ -57,9 +57,14 @@ The layout:
   as a tree (routers and their networks, the plant parts of a device; a click on a device's name
   or its arrow expands and collapses it, the name also opens it), then *Site problems*,
   *Watch list*, *Recording*, *Held by you*, and *Settings* and *Help* last.
-- **Title bar**: one line with the title, its facts and the next step (*Read again*, *More …*).
+- **Title bar**: one line with the title, its facts and what acts on the page: on the device list
+  *Device by IP …*, *Read object lists …*, *Export ▾* and the next step *Search again*; on a
+  device's points *Read again*, *Live values*, *Compare ▾*, *Export ▾* and *Device data*; on *Held by
+  you* and *Recording* *Export ▾*. Controls that act on the list stand above the list.
 - **Table**: the device list or a device's points, with the details beside it once a row is
   chosen.
+  On the device list a chosen device shows *Open data points* at the top of its column (Enter or a
+  double click do the same); *Search again* stays where it is.
 - **Status bar**: what is running, hidden notes, the connection. A click on it, its button
   *Activity* (German *Aktivität*) or the key `T` opens the activity drawer.
 
@@ -149,7 +154,7 @@ line each: what happened and what to do.
 
 ## Object lists
 
-*Read object lists …* above the device list reads the lists after the search, in the background:
+*Read object lists …* in the title bar of the device list reads the lists after the search, in the background:
 
 - *Of all devices* or *Of the selected devices*.
 - Eight devices at a time over BACnet/IP, one at a time on each MS/TP bus, with the pause set under
@@ -214,24 +219,35 @@ key* forgets it again.
 
 ## A device and its points
 
-A device's title bar names its points, the time of the last reading, address and vendor, with *Read
-again* and *More …*.
+A device's title bar names the device, the time of the last reading and its address (the number of
+points is in the view *All*, the vendor in the device data; while the points are read, or after an
+error, the count stands there too), with these buttons from left to right:
+
+- *Read again* (`F5`) and *Live values* (a toggle: the rows on screen are read every 5 s);
+- *Compare ▾*: *Choose device …* compares with another device by point name; *Save reference* (then
+  *New reference*) remembers all values to see later what changed;
+- *Export ▾*: under *Table* the tick *With priorities* (off; it reads the priority array of every
+  commandable object, so it takes a moment) and *Excel* and *CSV*, which then are the files with the
+  priorities; under *Engineering list* *EDE* and *EDE state texts*; then *Print / PDF …*;
+- *Device data* at the far right, above its column: opens and closes the device's own data.
 
 The point list:
 
 - grouped by plant part where the names are paths (`/21/000/00/00/HZ_Kessel.01/temp`), otherwise
-  by kind; by object type under *More → Grouping …*;
+  by kind; by object type under *View ▾ → Group the list by*;
 - its search (Ctrl+F), the views (faults, overrides, changes since a saved reference) and *Object
   types ▾*;
-- CSV, a page to print, a comparison with another device by point name;
+- *View ▾* beside *Object types ▾*: *Group the list by* plant part or object type (kept in this
+  browser), *Own pattern …* (the site's own grouping), *Open all groups*, *Close all groups*,
+  *Choose several* and *Read priorities*;
 - one property changed at many points at once, behind the unlock.
 
 The chosen point beside the list: its value live (COV where offered), state texts, who holds it
 (priority array), write and release after unlocking, every property, trend logs as chart and CSV.
 
 The device's own data (facts, alarms, request log, commands, BBMD tables, clock, device ID) open
-beside the points with a click on the device in the navigation pane, with *More → Device data* or
-from the context menu, and close with *Close* (on a phone *← Back*) or Esc. The clock can be set to
+beside the points with a click on the device in the navigation pane, with *Device data* in the title bar or
+from the context menu, and close with *Device data* again, *Close* (on a phone *← Back*) or Esc. The clock can be set to
 this computer's time. A click on the row of the device that is already open only shows its data
 again: the list keeps its place and several chosen rows stay chosen.
 
@@ -265,7 +281,7 @@ anew. In the *16 priorities* of a point, with writing unlocked, each slot takes 
 still goes through the write dialog.
 
 *Watch* and *Record* stand in the details; for several chosen points as *Watch all* and *Record
-all*. *More → Choose several* turns on tick boxes.
+all*. *View ▾ → Choose several* turns on tick boxes.
 
 ## Site problems, watch list, recording
 
@@ -294,7 +310,9 @@ value, is not orange.
 
 ## Exports and sites
 
-- Device list and points as CSV and as Excel files, also with priorities.
+- Device list and points as CSV and as Excel files, also with priorities; every page with a table
+  has them under *Export ▾* in its title bar (the device list, a device's points, *Held by you*,
+  *Recording*).
 - The whole site in one Excel file.
 - EDE files with state texts, per device or for the whole site.
 - A device's points as a page to print or save as PDF, with the list's filter.

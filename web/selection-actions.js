@@ -103,6 +103,11 @@ export function chooseDevices(instances, anchor, cursor = anchor) {
 export function clickDevice(instance, event) {
   const next = choose({ shown: shownDeviceKeys(), chosen: state.chosenDevices, anchor: state.deviceAnchor }, instance, modifiersOf(event));
   chooseDevices(next.chosen, next.anchor, instance);
+  // where the column does not fit beside the list it slides over it, with *Open data points* at its top
+  if (state.chosenDevices.length === 1 && matchMedia("(max-width: 1199px)").matches) {
+    state.detailOpen = true;
+    render();
+  }
 }
 
 /** Arrow, Page and Home/End keys: move the choice, or with Shift stretch it from where it began. */

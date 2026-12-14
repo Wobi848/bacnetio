@@ -16,35 +16,37 @@
 .side .site-search:focus-within kbd, .side #site-search:not(:placeholder-shown) + kbd { display: none; }
 
 .tabs { display: flex; gap: 2px; }
-.tabs a {
+.tabs a, .side-foot a {
   display: inline-flex; align-items: center; gap: 8px;
   height: 36px; padding: 0 10px;
   color: var(--muted); font-weight: 600; text-decoration: none;
   transition: background .12s var(--ease);
   border-radius: 8px;
 }
-.tabs a:hover { color: var(--text); background: var(--sunken); }
-.tabs a[aria-current="page"] { color: var(--text); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.tabs a:hover, .side-foot a:hover { color: var(--text); background: var(--sunken); }
+.tabs a[aria-current="page"], .side-foot a[aria-current="page"] { color: var(--text); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--brand); }
 .tabs a.off { opacity: .5; }
 .tabs .n { margin-left: auto; min-width: 20px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
 .tabs .n.warn { background: var(--warn-soft); color: var(--warn); }
 .tabs .n:empty { display: none; }
 .nav-i { flex: none; width: 18px; height: 18px; color: var(--muted); }
-.tabs a[aria-current="page"] .nav-i { color: var(--accent); }
+.tabs a[aria-current="page"] .nav-i, .side-foot a[aria-current="page"] .nav-i { color: var(--accent); }
 
 /* ---------------------------------------------------------------- Page head */
 
 .content { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .content > .work { flex: 1; }
 /* the title bar: one line of about 44 px, the title, its facts in muted text, the actions on the right */
-.nextbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.pagehead { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
-.pagehead h1 { flex: 0 1 auto; max-width: 60%; font-size: 16px; line-height: 1.5; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nextbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 44px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.pagehead { flex: 1 1 15rem; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.pagehead h1 { flex: 0 0 auto; max-width: 60%; font-size: 16px; line-height: 1.5; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pagehead p { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
 .pagehead p .old { color: var(--warn); }
-.next-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.next-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; padding-block: 4px; }
 #next { flex: 0 1 auto; max-width: 100%; height: auto; min-height: 32px; padding: 4px 14px; white-space: normal; text-align: left; }
-.bar-acts { display: inline-flex; gap: 8px; align-items: center; }
+.bar-acts { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* a thin line between the groups of the title bar's buttons: the page, what leaves it, the device */
+.bar-acts .gap { align-self: stretch; width: 1px; margin: 4px 2px; background: var(--line-strong); }
 
 /* ---------------------------------------------------------------- Status bar */
 

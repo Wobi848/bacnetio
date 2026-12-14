@@ -1,6 +1,6 @@
 # Concept: every control stands where it acts
 
-Date: 2026-12-14 · Status: **approved on 2026-12-13**, all questions decided as below (branch `guardian/control-places`); built on the same branch (step list in section 7)
+Date: 2026-12-14 · Status: **approved on 2026-12-13**, all questions decided as below (branch `guardian/control-places`); **built on 2026-12-14**
 
 ## 1. Why
 

@@ -59,7 +59,7 @@ export default {
       "Choisissez l'appareil dans la liste et appuyez sur {btn:dev.openPoints}. BACnetIO lit ses points et indique l'avancement.",
       "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}, ou avec {btn:filter.types}. Ctrl+F va à la recherche.",
       "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet sont sous {btn:act.technical}.",
-      "{btn:readAgain} et {btn:more} sont en haut à droite. {btn:more} contient ce qui sert de temps en temps : {btn:live.off}, {btn:dev.details}, {btn:many.select}, les exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} et {btn:ref.save}.",
+      "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} et {btn:dev.details} sont dans la barre de titre. {btn:view.label} au-dessus de la liste contient le regroupement, {btn:groups.open}, {btn:groups.close}, {btn:many.select} et {btn:winners.read}.",
     ],
     causes: [
       "La lecture est longue : un appareil sans ReadPropertyMultiple, ou sur MS/TP, est interrogé une valeur à la fois.",
@@ -74,7 +74,7 @@ export default {
       "Ouvrez {btn:side.searchSettings}.",
       "Saisissez l'adresse du BBMD sous {btn:bbmd}, par exemple 10.20.0.10, avec :port s'il n'utilise pas 47808.",
       "Appuyez sur {btn:searchWithSettings}.",
-      "Pour voir comment les BBMD sont configurés, ouvrez les {btn:dev.details} d'un BBMD (clic sur lui dans le volet de navigation, ou {btn:more} → {btn:dev.details}) et appuyez sur {btn:bbmd.read}. BACnetIO lit seulement ses tables et ne les modifie jamais.",
+      "Pour voir comment les BBMD sont configurés, ouvrez les {btn:dev.details} d'un BBMD (clic sur lui dans le volet de navigation, ou {btn:dev.details} dans la barre de titre) et appuyez sur {btn:bbmd.read}. BACnetIO lit seulement ses tables et ne les modifie jamais.",
     ],
     causes: [
       "Le BBMD a refusé l'inscription : il n'accepte peut-être pas d'appareils étrangers, ou sa table est pleine.",
@@ -147,9 +147,9 @@ export default {
     title: "Voir ce qui a changé, comparer deux appareils",
     intro: "Une référence mémorise toutes les valeurs d'un appareil, pour voir plus tard ce qui a changé, par exemple avant et après la mise en service. Une comparaison montre deux appareils côte à côte.",
     steps: [
-      "Ouvrez l'appareil et appuyez sur {btn:ref.save} sous {btn:more}.",
+      "Ouvrez l'appareil et appuyez sur {btn:ref.save} sous {btn:compare.menu}.",
       "Plus tard, la vue {btn:view.changed} montre chaque point dont la valeur a changé depuis, avec la valeur qu'il avait.",
-      "Pour comparer avec un autre appareil, appuyez sur {btn:compare.open} sous {btn:more} et choisissez-le. Les points sont associés par leur nom.",
+      "Pour comparer avec un autre appareil, appuyez sur {btn:compare.open} sous {btn:compare.menu} et choisissez-le. Les points sont associés par leur nom.",
     ],
     causes: [
       "Tout compte comme changé : la référence appartient à un autre état de l'installation. Enregistrez-en une nouvelle.",
@@ -160,10 +160,10 @@ export default {
     title: "Excel, CSV, impression, EDE",
     intro: "Chaque liste quitte BACnetIO sous forme de fichier : CSV et Excel, une page à imprimer ou à enregistrer en PDF, et des fichiers EDE pour les systèmes de gestion.",
     steps: [
-      "La liste des appareils et tout le site : {btn:export} au-dessus de la liste des appareils, avec {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} et {btn:ede.site}. Les appareils pas encore lus sont lus d'abord.",
-      "Les points d'un appareil : {btn:more} dans sa liste de points, avec CSV, Excel, aussi avec les priorités, EDE et ses textes d'état.",
-      "Pour imprimer : {btn:print.open} sous {btn:more}, avec le filtre de la liste. La boîte de dialogue d'impression propose aussi Enregistrer en PDF.",
-      "Les valeurs maintenues et l'enregistrement ont leurs propres boutons pour CSV et Excel.",
+      "La liste des appareils et tout le site : {btn:export} dans la barre de titre de la liste des appareils, avec {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} et {btn:ede.site}. Les appareils pas encore lus sont lus d'abord.",
+      "Les points d'un appareil : {btn:export} dans la barre de titre de sa liste de points, avec Excel et CSV (aussi avec les priorités), EDE et ses textes d'état.",
+      "Pour imprimer : {btn:print.open} sous {btn:export}, avec le filtre de la liste. La boîte de dialogue d'impression propose aussi Enregistrer en PDF.",
+      "Les valeurs maintenues et l'enregistrement ont leur propre {btn:export} dans la barre de titre, avec CSV et Excel.",
     ],
     causes: [
       "Le fichier EDE ne contient pas tous les appareils : ceux qui n'ont pas pu être lus sont laissés de côté, et BACnetIO dit combien.",

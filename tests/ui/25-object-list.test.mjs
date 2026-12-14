@@ -13,14 +13,13 @@ export default {
     await page.fill("#filter", "duct");
     assert.equal(await page.textContent(`${row} .desc mark`), "duct");
     await page.fill("#filter", "");
-    await page.click("button[data-act=more-menu]");
+    await page.click("button[data-act=view-menu]");
     await page.click("button[data-act=groups-all][data-open=false]");
     assert.equal(await page.$(".row[data-point]"), null, "all groups closed");
-    await page.click("button[data-act=more-menu]");
+    await page.click("button[data-act=view-menu]");
     await page.click("button[data-act=groups-all][data-open=true]");
     await page.waitForSelector(row);
-    // live values, in More …: a change on the device reaches the list by itself
-    await page.click("button[data-act=more-menu]");
+    // live values, in the title bar: a change on the device reaches the list by itself
     await page.click("button[data-act=live-list]");
     assert.match(await page.textContent("button[data-act=live-list]"), /on/);
     await api("devices/1001/objects/1/1/write", "POST", { value: "63", priority: 9 });

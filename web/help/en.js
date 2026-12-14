@@ -59,7 +59,7 @@ export default {
       "Choose the device in the list and press {btn:dev.openPoints}. BACnetIO reads its points and shows how far it is.",
       "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}, or with {btn:filter.types}. Ctrl+F goes to the search.",
       "Choose a point: its value follows live, its priorities show who holds it, and every property of the object stands under {btn:act.technical}.",
-      "{btn:readAgain} and {btn:more} stand at the top right. {btn:more} holds what is used now and then: {btn:live.off}, {btn:dev.details}, {btn:many.select}, the exports, {btn:compare.open}, {btn:print.open}, {btn:grouping.open} and {btn:ref.save}.",
+      "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} and {btn:dev.details} stand in the title bar. {btn:view.label} above the list holds the grouping, {btn:groups.open}, {btn:groups.close}, {btn:many.select} and {btn:winners.read}.",
     ],
     causes: [
       "Reading takes long: a device without ReadPropertyMultiple, or one on MS/TP, is asked one value at a time.",
@@ -74,7 +74,7 @@ export default {
       "Open {btn:side.searchSettings}.",
       "Enter the BBMD's address under {btn:bbmd}, for example 10.20.0.10, with :port if it does not use 47808.",
       "Press {btn:searchWithSettings}.",
-      "To see how the BBMDs are set up, open a BBMD's {btn:dev.details} (click it in the navigation pane, or {btn:more} → {btn:dev.details}) and press {btn:bbmd.read}. BACnetIO only reads its tables and never changes them.",
+      "To see how the BBMDs are set up, open a BBMD's {btn:dev.details} (click it in the navigation pane, or {btn:dev.details} in the title bar) and press {btn:bbmd.read}. BACnetIO only reads its tables and never changes them.",
     ],
     causes: [
       "The BBMD refused the registration: it may not take foreign devices, or its table of them is full.",
@@ -147,9 +147,9 @@ export default {
     title: "See what changed, compare two devices",
     intro: "A reference remembers all values of a device, so you see later what changed, for example before and after commissioning. A comparison shows two devices side by side.",
     steps: [
-      "Open the device and press {btn:ref.save} under {btn:more}.",
+      "Open the device and press {btn:ref.save} under {btn:compare.menu}.",
       "Later, the view {btn:view.changed} shows every point whose value changed since then, with the value it had.",
-      "To compare with another device, press {btn:compare.open} under {btn:more} and choose it. The points are matched by name.",
+      "To compare with another device, press {btn:compare.open} under {btn:compare.menu} and choose it. The points are matched by name.",
     ],
     causes: [
       "Everything counts as changed: the reference belongs to another state of the plant. Save a new one.",
@@ -160,10 +160,10 @@ export default {
     title: "Excel, CSV, print, EDE",
     intro: "Every list leaves BACnetIO as a file: CSV and Excel, a page to print or save as PDF, and EDE files for management systems.",
     steps: [
-      "The device list and the whole site: {btn:export} above the device list, with {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} and {btn:ede.site}. Devices not read yet are read first.",
-      "A device's points: {btn:more} in its point list, with CSV, Excel, also with priorities, EDE and its state texts.",
-      "To print: {btn:print.open} under {btn:more}, with the list's filter. The print dialog also offers Save as PDF.",
-      "The values held and the recording have their own buttons for CSV and Excel.",
+      "The device list and the whole site: {btn:export} in the title bar of the device list, with {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} and {btn:ede.site}. Devices not read yet are read first.",
+      "A device's points: {btn:export} in the title bar of its point list, with Excel and CSV (also with priorities), EDE and its state texts.",
+      "To print: {btn:print.open} under {btn:export}, with the list's filter. The print dialog also offers Save as PDF.",
+      "The values held and the recording have their own {btn:export} in the title bar, with CSV and Excel.",
     ],
     causes: [
       "The EDE file lacks devices: those that could not be read are left out, and BACnetIO says how many.",

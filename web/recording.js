@@ -2,7 +2,7 @@
 
 import { byUnit, extent, figures, inWindow } from "./analysis.js";
 import { chartHtml, compareChartHtml, numberText, valueLabel } from "./chart.js";
-import { excelLink } from "./excel.js";
+import { exportFilesMenu } from "./menu-html.js";
 import { h } from "./html.js";
 import { currentLocale, objectText, t } from "./i18n.js";
 
@@ -159,13 +159,13 @@ export function viewRecording(state) {
     lead,
     next: recording.running ? null : { act: "rec-start", label: t("rec.start") },
     also: recording.running ? stop : null,
+    bar: `<span class="bar-acts">${exportFilesMenu(state, { csv: `/api/recording.csv?offset_min=${offset}`, csvTitle: t("rec.export"), excel: "/api/recording.xlsx", excelTitle: t("xlsx.recExport"), what: t("tab.recording") })}</span>`,
     html: `<div class="split single"><section class="listwrap">
       <div class="toolbar"><span class="sub">${t("rec.interval")}</span><span class="seg">${intervals}</span>
         <span class="seg">${views}</span><span class="seg">${windows}</span>${zoom}
         <div class="end">${stateHtml(recording, points)}
           <button type="button" class="removes" data-act="rec-clear"${recording.running ? " disabled" : ""}>${t("rec.clear")}</button>
-          <a class="quiet" href="/api/recording.csv?offset_min=${offset}" download>${t("rec.export")}</a>
-          ${excelLink(state, "/api/recording.xlsx", t("xlsx.recExport"), [t("tab.recording")])}</div></div>
+</div></div>
       ${recording.running ? "" : `<div class="strips"><div class="strip info">${t("rec.notStarted", { interval })}</div></div>`}
       <div class="page" data-keep="recording">${state.recView === "compare" ? `<div class="analysis">${compareHtml(state, points)}</div>` : `<div class="cards two">${points.map((point, index) => card(recording, point, index)).join("")}</div>`}</div></section></div>`,
   };

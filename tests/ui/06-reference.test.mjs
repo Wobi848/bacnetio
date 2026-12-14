@@ -7,10 +7,11 @@ export default {
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
-    await page.click("button[data-act=more-menu]");
+    await page.click("button[data-act=compare-menu]");
     await page.click("button[data-act=ref-save]");
-    await page.waitForSelector(".seg [data-view=changed]");
-    await page.click(".seg [data-view=changed]");
+    // with the device's data beside the list the views are the select field, whose option appears too
+    await page.waitForSelector("#view-select option[value=changed]", { state: "attached" });
+    await page.selectOption("#view-select", "changed");
     assert.match(await page.textContent(".rows"), /Nothing changed since the reference/);
   },
 };

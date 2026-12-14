@@ -193,8 +193,8 @@ export function sideHtml(state) {
     ${areasButton(state)}
     <nav class="tabs${state.menu === "areas" ? " open" : ""}" id="areas" aria-label="${t("areas")}">${devices}${treeHtml(state)}${areas.join("")}${pluginTabsHtml(state)}</nav>
     <div class="side-foot${state.menu === "areas" ? " open" : ""}">
-    <a class="quiet settings-link" href="#/settings" data-area="settings"${settingsCurrent} title="${t("tab.settings")} (${listed.length + 1})">${SETTINGS_ICON}<span class="side-label">${t("tab.settings")}</span></a>
-    <a class="quiet settings-link help-link" href="#/help" data-area="help"${helpCurrent} title="${t("help.title")} (?)">${HELP_ICON}<span class="side-label">${t("help.title")}</span></a>
+    <a class="settings-link" href="#/settings" data-area="settings"${settingsCurrent} title="${t("tab.settings")} (${listed.length + 1})">${SETTINGS_ICON}<span class="side-label">${t("tab.settings")}</span></a>
+    <a class="settings-link help-link" href="#/help" data-area="help"${helpCurrent} title="${t("help.title")} (?)">${HELP_ICON}<span class="side-label">${t("help.title")}</span></a>
     </div>
     ${resizeHandle("side")}`;
 }
@@ -216,7 +216,7 @@ export const headToolHtml = (also) => (also ? `<button type="button" class="quie
 
 /**
  * The title bar of one line: the title, the facts beside it in muted text (`lead`), and on the
- * right what acts on the page (`bar`, for a device Read again and More …), the tool and the next step.
+ * right what acts on the page (`bar`, for a device Read again, Live values, Compare, Export and Device data), the tool and the next step.
  */
 export function nextbarHtml(view) {
   const next = view.next ? `<button type="button" id="next"${view.next.cls ? ` class="${view.next.cls}"` : ""} data-act="${view.next.act}"${view.next.data ?? ""}>${h(view.next.label)}</button>` : "";

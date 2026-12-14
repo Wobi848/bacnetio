@@ -72,8 +72,8 @@ export default {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
 
-      await page.click("[data-act=more-menu]");
-      await page.click("[data-act=device-details]");
+      // a wide window shows the data already: the toggle would close them
+      if ((await page.getAttribute("[data-act=device-details]", "aria-pressed")) !== "true") await page.click("[data-act=device-details]");
       await page.waitForSelector(".detail .dhead");
       await page.click(".detail button[data-act=requests]");
       await page.click(".detail button[data-act=toggle-commands]");
@@ -100,15 +100,15 @@ export default {
     await page.setViewportSize({ width: 1366, height: 800 });
     await page.click(".row[data-point]:has-text('Zuluft_Temperatur')");
     await page.waitForSelector(".detail .big");
-    // the segmented rows are filled with the surface: the pointer still tints a choice in them
-    const choice = ".detail .act-row .seg button[aria-pressed=false] >> nth=0";
+    // the pointer still tints a button of the column, which stands on the ground of the column
+    const choice = ".detail .act-row .toggles button[aria-pressed=false] >> nth=0";
     // a redraw (live values) replaces the button under a still pointer, which is then no longer
     // :hover, and cuts its transition short: point at it again until the transition has ended
     let tint, fill;
     for (let attempt = 0; attempt < 20 && tint === fill; attempt++) {
       await page.hover(choice);
       await page.waitForTimeout(150);
-      [tint, fill] = await page.$eval(choice, (button) => [button, button.parentElement].map((element) => getComputedStyle(element).backgroundColor));
+      [tint, fill] = await page.$eval(choice, (button) => [button, button.closest(".detail")].map((element) => getComputedStyle(element).backgroundColor));
     }
     assert.notEqual(tint, fill, "a choice under the pointer is tinted");
     const { handle, column } = await places(page);

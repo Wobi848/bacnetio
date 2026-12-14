@@ -69,7 +69,6 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .choices button[aria-pressed="true"], .choices button[aria-pressed="true"]:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 700; }
 /* a tick says which one is chosen without relying on the colour */
 .choices button[aria-pressed="true"]::before, .setting .seg button[aria-pressed="true"]::before { content: "✓"; content: "✓" / ""; }
-.choice-row { display: grid; gap: 6px; justify-items: start; }
 .update-status { margin: 0; }
 .update-details { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
 .swatch { display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }

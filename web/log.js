@@ -1,7 +1,7 @@
 // The log: values you still hold in the plant, with release, and every write of this session.
 
 import { DEVICE_TYPE, deviceName } from "./format.js";
-import { excelLink } from "./excel.js";
+import { exportFilesMenu } from "./menu-html.js";
 import { h } from "./html.js";
 import { currentLocale, objectText, t, valueWord } from "./i18n.js";
 
@@ -134,10 +134,8 @@ export function viewLog(state) {
     title: t("tab.log"),
     lead,
     next,
-    html: `<div class="split single"><section class="listwrap"><div class="toolbar"><div class="end">
-      <a class="quiet" href="/api/log.csv?offset_min=${offset}" download>${t("log.export")}</a>
-      ${excelLink(state, "/api/log.xlsx", t("xlsx.logExport"), [t("tab.log")])}
-      </div></div><div class="rows" data-keep="log">
+    bar: `<span class="bar-acts">${exportFilesMenu(state, { csv: `/api/log.csv?offset_min=${offset}`, csvTitle: t("log.export"), excel: "/api/log.xlsx", excelTitle: t("xlsx.logExport"), what: t("tab.log") })}</span>`,
+    html: `<div class="split single"><section class="listwrap"><div class="rows" data-keep="log">
       <div class="row group plain"><span class="name">${t("held.now")}</span><span class="count">${state.held.length}</span></div>
       ${heldRows(state)}
       <div class="row group plain"><span class="name">${t("log.written")}</span><span class="count">${state.log.length}</span></div>

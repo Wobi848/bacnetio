@@ -473,6 +473,11 @@ test("the counts above the list count the chosen plant part, and the list says w
   assert.doesNotMatch(html, /min ago/);
   state.readAt[7] = Date.now();
   assert.doesNotMatch(viewPoints(state).lead, /min ago/);
+  // the number of points is in the view, the maker in the device data: the facts name neither
+  assert.match(viewPoints(state).lead, /^Read /);
+  assert.doesNotMatch(viewPoints(state).lead, /data points/);
+  // while the points are read again or the list has an error, the count says something
+  state.reading = true;
   assert.match(viewPoints(state).lead, /^3 data points · Read /);
 });
 
