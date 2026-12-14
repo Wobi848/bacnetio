@@ -47,6 +47,11 @@
 .next-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; padding-block: 4px; }
 #next { flex: 0 1 auto; max-width: 100%; height: auto; min-height: 32px; padding: 4px 14px; white-space: normal; text-align: left; }
 .bar-acts { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* below 1200 px the bar's buttons, Search again included, flow from the left in one sequence, so a row is full before the next begins; the title takes a row of its own when they do not fit beside it */
+@media (max-width: 1199px) {
+  .bar-acts { display: contents; }
+  .next-acts { flex: 0 1 auto; justify-content: flex-start; }
+}
 /* a thin line between the groups of the title bar's buttons: the page, what leaves it, the device */
 .bar-acts .gap { align-self: stretch; width: 1px; margin: 4px 2px; background: var(--line-strong); }
 
