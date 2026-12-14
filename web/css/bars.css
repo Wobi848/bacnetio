@@ -38,6 +38,8 @@
 .content > .work { flex: 1; }
 /* the title bar: one line of about 44 px, the title, its facts in muted text, the actions on the right */
 .nextbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 44px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+/* narrow, the bar wraps into rows: the same room above and below as at its sides */
+@media (max-width: 1199px) { .nextbar { padding-block: 8px; } }
 .pagehead { flex: 1 1 15rem; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
 .pagehead h1 { flex: 0 0 auto; max-width: 60%; font-size: 16px; line-height: 1.5; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pagehead p { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }

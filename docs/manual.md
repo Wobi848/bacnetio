@@ -65,7 +65,7 @@ The layout:
   chosen.
   On the device list a chosen device shows *Open data points* below its name in its column (Enter or a
   double click do the same). Where the column does not stand beside the list (window narrower than 1200 px)
-  a click only chooses, and *Open data points* stands in the title bar left of *Search again*, which stays where it is.
+  a click only chooses; with one device chosen the title bar has *Device data* (its column with facts, alarms and commands) and *Open data points* left of *Search again*, which stays where it is.
 - **Status bar**: what is running, hidden notes, the connection. A click on it, its button
   *Activity* (German *Aktivität*) or the key `T` opens the activity drawer.
 

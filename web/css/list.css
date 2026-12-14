@@ -371,10 +371,12 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 /* a long label in a narrow panel, as German at 1366 px, wraps instead of running out of it */
 .detail .open-points { display: block; width: 100%; margin: 4px 0 14px; }
 /* Open data points stands once: in the column beside the list (from 1200 px), else in the title bar */
-.open-points-bar { display: none; }
+.open-points-bar, .device-data-bar { display: none; }
 @media (max-width: 1199px) {
-  .open-points-bar { display: inline-flex; }
+  .open-points-bar, .device-data-bar { display: inline-flex; }
   .detail .open-points { display: none; }
+  /* the column over the list has no title bar beside it to the next step */
+  .detail.open .open-points { display: block; }
 }
 .detail .actions > button { max-width: 100%; height: auto; min-height: 32px; padding-block: 5px; white-space: normal; text-align: left; }
 /* the AI's own words in a proposal: quoted, set apart from what BACnetIO says */

@@ -68,9 +68,9 @@ function devicesBar(state, devices) {
   const searching = state.scan.state === "running";
   // MS/TP and SC have no address to open a device by
   const locate = state.link === "mstp" || state.link === "sc" ? "" : `<span class="menu-host"><button type="button" class="quiet" data-act="locate-menu" aria-expanded="${state.menu === "locate"}">${t("locate.short")}</button>${locateMenu(state)}</span>`;
-  // where the column does not stand beside the list (below 1200 px, list.css) the next step is here, left of Search again
+  // where the column does not stand beside the list (below 1200 px, list.css) the way to it and the next step are here, left of Search again
   const chosen = devices.some((device) => device.instance === state.selectedDevice)
-    ? `<button type="button" class="open-points-bar" data-act="open-device" data-id="${state.selectedDevice}">${t("dev.openPoints")}</button>` : "";
+    ? `<button type="button" class="quiet device-data-bar" data-act="device-details">${t("dev.details")}</button><button type="button" class="open-points-bar" data-act="open-device" data-id="${state.selectedDevice}">${t("dev.openPoints")}</button>` : "";
   const buttons = `${locate}${devices.length ? listRunMenuHtml(state, devices) : ""}${devices.length ? exportMenu(state, searching) : ""}${chosen}`;
   return buttons ? `<span class="bar-acts">${buttons}</span>` : "";
 }

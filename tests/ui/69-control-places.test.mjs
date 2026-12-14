@@ -122,7 +122,15 @@ async function openDeviceListChecks(page) {
     const inBar = await page.isVisible(`${bar} [data-act=open-device]`);
     assert.equal(inBar, place === "title bar", `Open data points in the ${place} ${where}`);
     assert.equal(await page.locator(".detail [data-act=open-device]").isVisible(), place === "column", `Open data points in the column ${where}`);
+    assert.equal(await page.isVisible(`${bar} [data-act=device-details]`), place === "title bar", `Device data in the ${place} ${where}`);
     if (inBar) {
+      const order = await page.$$eval(`${bar} .bar-acts > *, ${bar} #next`, (nodes) => nodes.map((node) => (node.id === "next" ? "next" : node.dataset.act)));
+      assert.deepEqual(order.slice(-3), ["device-details", "open-device", "next"], `Device data, Open data points, Search again ${where}`);
+      await page.click(`${bar} [data-act=device-details]`);
+      await page.waitForSelector(".detail.open .facts");
+      assert.ok(await page.isVisible(".detail.open .open-points"), `Open data points in the column over the list ${where}`);
+      await page.click(".detail.open [data-act=close-detail]");
+      assert.equal(await page.locator(".detail.open").count(), 0);
       const [button, next] = await page.evaluate(() => ["[data-act=open-device]", "#next"].map((selector) => { const box = document.querySelector(`.nextbar ${selector}`).getBoundingClientRect(); return { right: box.right, top: box.top, bottom: box.bottom }; }));
       assert.ok(button.right <= next.right && (button.top < next.bottom && next.top < button.bottom ? button.right <= next.right - 40 : button.bottom <= next.top), `left of Search again ${where}`);
     }

@@ -42,9 +42,9 @@
   .pagehead.keep { display: block; }
   .pagehead.keep h1 { max-width: 100%; font-size: 15px; }
   .pagehead.keep p { white-space: normal; font-size: 12.5px; }
-  .nextbar:has(.pagehead.keep) { flex-wrap: wrap; padding-block: 6px; }
+  .nextbar:has(.pagehead.keep) { flex-wrap: wrap; padding-block: 8px; }
   .nextbar .pagehead.keep { flex-basis: 100%; }
-  .nextbar { padding: 6px 12px; }
+  .nextbar { padding: 8px 12px; }
   /* the buttons wrap into rows here, where a line between groups would stand at a row's end */
   .bar-acts .gap { display: none; }
   .nextbar:not(:has(#next, .head-tool.stays, .bar-acts)) { display: none; }

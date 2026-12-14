@@ -96,8 +96,9 @@ section 3.3 carries the new places. Tests: `ui/69-control-places` goes through t
 | Read priorities | *More → Read priorities* | *View ▾ → Read priorities* | `ui/19-priorities`, `ui/53-object-list-scan` |
 | Number of points, maker | title bar facts | view *All 180*, device data; the facts while reading or on an error | `ui/02-points` |
 | Device by IP …, Read object lists …, Export ▾ (devices) | device toolbar | title bar beside *Search again* | `ui/01-search`, `ui/13-exports`, `ui/55-read-object-lists`, `ui/69-control-places` |
+| Device data (device list) | context menu only | below 1200 px, one device chosen: title bar, quiet, left of *Open data points*; from 1200 px the column is beside the list | `ui/69-control-places` |
 | Search again | title bar, or toolbar once a device is chosen | title bar, always | `ui/69-control-places` |
-| Open data points | title bar | below name and maker in the chosen device's column; below 1200 px in the title bar left of *Search again* | `ui/65-open-device-row`, `ui/69-control-places` |
+| Open data points | title bar | below name and maker in the chosen device's column (also when the column covers the list); below 1200 px also in the title bar left of *Search again* | `ui/65-open-device-row`, `ui/69-control-places` |
 | Export log, export recording (CSV, Excel) | toolbar, two buttons each | title bar, *Export ▾* | `ui/13-exports` |
 | Copy name, Watch, Record | details head, two-storey segment | buttons below the value: two whole buttons, then *Copy name* | `ui/14-details`, `ui/69-control-places` |
 | Settings, Help | pane, button look | pane, navigation row look | `ui/62-sidebar` |
