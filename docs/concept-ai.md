@@ -1,6 +1,6 @@
 # Concept: an AI that reads the plant with bacnetio
 
-Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum. Steps 1 to 4 built (the endpoint `/mcp` with every tool, the switch and the list of calls under `/api/ai-access`, docs/api.md; the settings card and the status bar chip; the command `bacnetio mcp`); step 5 open.
+Status: approved on 1 December 2026. Decided with the recommendations: the AI may search and read devices; *AI access* (*KI-Zugriff*); not on Android for now; own MCP code on axum. Steps 1 to 4 built (the endpoint `/mcp` with every tool, the switch and the list of calls under `/api/ai-access`, docs/api.md; the settings card and the status bar chip; the command `bacnetio mcp`); step 5: README and manual are written, the hand test with Claude Code is open.
 
 ## Why
 
@@ -78,7 +78,7 @@ The tools that propose a write or a release are in
 | `priorities` | who holds a commandable value: the set priorities, value and holder | `GET /api/devices/{d}/objects/{t}/{i}` |
 | `problems` | faults, alarms, overrides, out of service, incomplete lists, devices that do not answer | the data of *Site problems*: `GET /api/scan`, `/api/site/points`, `/api/held`, `/api/events` |
 | `alarms` | active alarms of a device | `/api/devices/{d}/alarms` |
-| `request_log` | the device's request log: requests, answers, refusals, times | `GET /api/devices/{d}/read` |
+| `request_log` | the device's request log: requests, answers, refusals, times; without a device the newest 200 entries of `GET /api/traffic` | `GET /api/devices/{d}/read` |
 | `read_property` | one property of one object, with the answer time or the refusal | `/api/devices/{d}/read-property` |
 | `trend` | a trend log's records | `GET /api/devices/{d}/objects/20/{i}/trend` |
 | `held` | values held by this bacnetio and the write log | `/api/held`, `/api/log` |

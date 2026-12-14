@@ -81,7 +81,7 @@ when dark. Each theme keeps its own background. In the light theme the navigatio
 too; in the dark theme it stays dark.
 
 On a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current area's
-name, and the views of a point list become a select field.
+name. The views of a point list become a select field there, and wherever their buttons do not fit.
 
 ### Activity
 
@@ -98,8 +98,8 @@ server about twice a second; shut, it asks nothing.
 - A line is one request to a device: time, device, service and what it asked, how long it took
   (or has waited so far) and what came of it in words: *ok*, *error: …*, *no answer, asked again (2
   of 3)*, *abort: …*, *reject: …*. Problems stand in red. A search shows its Who-Is with the I-Am it
-  brought, and COV notifications come as one line per device and minute. The last 2000 requests are
-  kept in memory, whether the drawer is open or not.
+  brought, and COV notifications come as one line per device and minute. The last 2000 entries
+  (requests, searches, COV counts) are kept in memory, whether the drawer is open or not.
 - A click on a line opens its device; the context menu and `Ctrl+C` copy the line for a message to
   a colleague.
 - *All devices* chooses one device (preset to the open one); *Only problems* hides the rest;
@@ -311,7 +311,8 @@ value, is not orange.
 **Held by you** lists:
 
 - the values you still hold, also after a restart, with their unit and priority;
-- every write, with the device's reason where it refused, also as CSV.
+- every write, with the device's reason where it refused, also as CSV and Excel. A write the AI
+  proposed and you confirmed is marked `AI` in the column *Proposed by*.
 
 *Leave the site* (in the menu of the site field) releases what you hold first.
 
