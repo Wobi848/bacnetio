@@ -1,6 +1,6 @@
 # Concept: shorter search settings
 
-Status: built on 2 December 2026 (branch `search-settings-short`); approved the same day (the maintainer chose the groups, then: explanations off by
+Status: built on 2 December 2026 (branch `search-settings-short`), the adapter notice on 13 December 2026; approved the same day (the maintainer chose the groups, then: explanations off by
 default, one switch in the dialog head, "die comments sind eh unnötig wenn der user die app kennt").
 
 ## Why
