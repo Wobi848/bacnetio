@@ -1,0 +1,51 @@
+// The keyboard focus survives a redraw, which replaces the elements. One with an id is found by it;
+// any other by what it is (tag, data-* attributes, address) and its place among those alike.
+
+// A button that writes or deletes mostly does not say what it acts on: it gets the focus back only
+// while the page is still about the same, so that Enter never writes to another point or device.
+
+/** The buttons that write to the plant or delete for good. */
+export const WRITES_OR_DELETES = ".to-plant, .removes";
+
+/** The parts of the shell that are drawn apart. */
+const REGIONS = "#side, #nextbar, #work, #activity, #status, #dialog";
+
+const likeness = (element) => JSON.stringify([element.tagName, element.getAttribute("href"), Object.entries(element.dataset).sort()]);
+const alikeIn = (region, like) => [...region.querySelectorAll("*")].filter((element) => likeness(element) === like);
+
+/**
+ * Where the focused element is, to find it again after the redraw; null when there is none to keep.
+ * `subject` is what the page about to be replaced was drawn about.
+ */
+export function rememberFocus(subject) {
+  const active = document.activeElement;
+  if (!active) return null;
+  const kept = { subject, start: active.selectionStart, end: active.selectionEnd };
+  if (active.id) return { ...kept, id: active.id, fallback: active.dataset.fallback };
+  // only what the keyboard focused: a click of the mouse leaves no focus behind
+  const region = active.closest(REGIONS);
+  if (!region || !active.matches(":focus-visible")) return null;
+  const like = likeness(active);
+  return { ...kept, region: region.id, like, at: alikeIn(region, like).indexOf(active) };
+}
+
+function find({ id, fallback, region, like, at }) {
+  // a tree row that is gone (a type, once its device is open) hands the focus to its device
+  if (id) return document.getElementById(id) ?? document.getElementById(fallback);
+  return alikeIn(document.getElementById(region), like)[at];
+}
+
+/** Gives the focus back after the redraw; `subject` is what the page is about now. */
+export function restoreFocus(kept, subject) {
+  const element = kept && find(kept);
+  if (!element || (element.matches(WRITES_OR_DELETES) && kept.subject !== subject)) return;
+  // a tree row or a slot scrolled out of view stays there: a redraw must not jump to it
+  element.focus({ preventScroll: !kept.id || element.matches("[role=treeitem], .slot"), focusVisible: true });
+  if (kept.start !== null && typeof element.setSelectionRange === "function") {
+    try {
+      element.setSelectionRange(kept.start, kept.end);
+    } catch {
+      // fields like number inputs have no caret to put back
+    }
+  }
+}

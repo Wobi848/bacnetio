@@ -381,6 +381,8 @@ already runs; `409` while its object list is scanned) and answers like
 `GET /api/devices/{instance}/points/last` answers the last reading of the device without asking
 it again, with empty `notes`. After a restart it answers the points remembered in `site.json`;
 `null` if the device was not read since the last search. The UI uses it after a reload.
+`read_ms` says when the device was read (milliseconds since 1970), kept in `site.json` and site
+files; points remembered by an older version have none.
 
 `GET /api/devices/{instance}/points.ede.csv` downloads the last reading as EDE file (Engineering
 Data Exchange, B.I.G.-EU layout 2.3, semicolon, UTF-8) for management systems
@@ -518,7 +520,8 @@ kept already, the file is kept beside it as `10.0.0.0/24 (2)` and never replaces
 brought in again (same `saved_ms`) replaces itself.
 
 `GET /api/site/points` answers the points of every device read, by device ID:
-`{ "21": { "points": [ … ] } }`, read since the start or else as remembered, without asking a device.
+`{ "21": { "points": [ … ], "read_ms": 1765700000000 } }` (`read_ms` where known, as above), read
+since the start or else as remembered, without asking a device.
 A finished search on another network or trunk, like opening another site, starts without the
 points read before.
 

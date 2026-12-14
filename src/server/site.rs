@@ -102,7 +102,11 @@ pub async fn points(State(state): State<Shared>) -> Json<Map<String, Value>> {
         .unwrap_or_default();
     for (device, points) in crate::locked(&state.readings).iter() {
         let points: Vec<PointView> = points.iter().map(PointView::new).collect();
-        all.insert(device.to_string(), serde_json::json!({ "points": points }));
+        let mut entry = serde_json::json!({ "points": points });
+        if let Some(read_ms) = state.read_time(*device) {
+            entry["read_ms"] = read_ms.into();
+        }
+        all.insert(device.to_string(), entry);
     }
     Json(all)
 }
@@ -253,7 +257,7 @@ pub async fn list(State(state): State<Shared>) -> Json<Vec<SiteView>> {
 pub(super) fn show(state: &AppState, site: Site) {
     *crate::locked(&state.site) = Some(site);
     state.set_scan(ScanStatus::Idle);
-    crate::locked(&state.readings).clear();
+    state.forget_readings();
     super::reading::forget(state);
     super::list_runs::forget(state);
     super::object_lists::forget(state);

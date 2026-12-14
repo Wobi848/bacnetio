@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // The site as a whole: problems across devices, the search, the watch list, and leaving.
 export default {
@@ -18,7 +18,7 @@ export default {
     assert.equal(await page.getAttribute(".side button[data-act=network]", "title"), "Search settings");
     assert.equal(await page.$(".side-card .adapter-name"), null, "the adapter is setup, in the search settings");
     // reached with the keyboard: from the site field one Tab on, Enter opens the settings
-    await page.focus(".side .site-switch");
+    await focusOn(page, ".side .site-switch");
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "network");
     await page.keyboard.press("Enter");

@@ -43,13 +43,15 @@ export default {
 
     // from another page the click leads back to the points, still without a question
     await page.click("[data-area=settings], a[href='#/settings']");
-    await page.waitForFunction(() => location.hash === "#/settings");
+    await page.waitForSelector(".settings-group");
     await tree(page, "DDC4000_#21").click();
     await page.waitForSelector(".row[data-point], .row.group");
     assert.deepEqual(asked, []);
 
     // another device and back: that one is opened as before
     await openDevice(page, "AHU-01");
+    // the rows of the device before are still there for a moment
+    await page.waitForFunction(() => document.querySelector(".pagehead h1")?.textContent.includes("AHU-01"));
     assert.ok(asked.length > 0, "a device not open is asked for");
 
     // a reading that failed is tried again with the next click

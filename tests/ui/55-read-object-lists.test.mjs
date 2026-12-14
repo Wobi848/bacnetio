@@ -1,4 +1,4 @@
-import { assert, open, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, searchInUi } from "./helpers.mjs";
 
 // The object lists as a second step after the search (concept-search-stages.md section 2.2): the
 // command above the device list reads them of the chosen device or of all devices in the
@@ -16,7 +16,7 @@ export default {
 
     // a long pause keeps the controller's scan between two requests until it is stopped
     // chosen by the keys, the device shows its details without being opened and read
-    await page.focus(".rows[data-list=devices]");
+    await focusOn(page, ".rows[data-list=devices]");
     while (!(await page.locator(`${controller}.active`).count())) await page.keyboard.press("ArrowDown");
     await page.click(menu);
     assert.match(await page.textContent(".menu.list-run"), /eight devices at a time over BACnet\/IP and one at a time on each MS\/TP bus/);

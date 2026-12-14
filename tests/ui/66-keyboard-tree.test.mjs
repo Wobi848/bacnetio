@@ -1,4 +1,4 @@
-import { assert, open, openDevice, readListsInSearch, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, readListsInSearch, searchInUi } from "./helpers.mjs";
 
 const focused = (page) => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
 const rows = (page) => page.$$eval(".tree [role=treeitem]", (nodes) => nodes.map((node) => node.id));
@@ -24,7 +24,7 @@ export default {
     await searchInUi(page);
     assert.equal(await page.locator(".tree [role=treeitem][tabindex='0']").count(), 1);
     // Tab from the entry above the tree enters it
-    await page.focus(".tabs a[data-act=tree-site]");
+    await focusOn(page, ".tabs a[data-act=tree-site]");
     await page.keyboard.press("Tab");
     const [first, second] = await rows(page);
     assert.equal(await focused(page), first);
@@ -70,7 +70,7 @@ export default {
 
     // Enter on a type of a device not open: its row goes, the focus stays on the device
     const other = (await rows(page)).filter((id) => /^tree:\d+$/.test(id)).find((id) => id !== first);
-    await page.focus(`[id="${other}"]`);
+    await focusOn(page, `[id="${other}"]`);
     await page.keyboard.press("ArrowRight");
     await walkToType(page, other);
     await page.keyboard.press("Enter");
@@ -94,7 +94,7 @@ export default {
     await page.click("button[data-act=ask-write]");
     await page.click("text=Allow changes for this session");
     const before = (await api("log")).length;
-    await page.focus("button[data-act=priority-grid]");
+    await focusOn(page, "button[data-act=priority-grid]");
     await tabTo(page, ".slot[role=button]");
     assert.equal(await focused(page), "slot-1");
     assert.equal(await page.getAttribute("#slot-1", "aria-label"), "Priority 1, empty, Manual life safety");
@@ -114,7 +114,7 @@ export default {
     // on a slot the arrows, Home, End and digits stay with the slots; the point does not change
     const chosenRow = ".row[data-point].selected, .row[data-point][aria-selected=true]";
     const chosen = await page.locator(chosenRow).evaluateAll((rows) => rows.map((row) => row.dataset.point));
-    await page.focus("#slot-5");
+    await focusOn(page, "#slot-5");
     await page.keyboard.press("ArrowDown");
     assert.equal(await focused(page), "slot-6");
     await page.keyboard.press("ArrowUp");
@@ -133,7 +133,7 @@ export default {
     await page.evaluate(() => document.getElementById("slot-9").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true, cancelable: true })));
     assert.equal(await page.inputValue("#priority"), "7");
     // the chosen slot shows the browser's ring beside its own mark
-    await page.focus("#slot-7");
+    await focusOn(page, "#slot-7");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowUp");
     const ring = await page.$eval("#slot-7", (slot) => ({ style: getComputedStyle(slot).outlineStyle, shadow: getComputedStyle(slot).boxShadow }));
@@ -141,7 +141,7 @@ export default {
     assert.notEqual(ring.shadow, "none");
 
     // a tree row does not address the chosen points: F2 and Ctrl+A rest, Shift+F10 opens the row's menu
-    await page.focus(`[id="${other}"]`);
+    await focusOn(page, `[id="${other}"]`);
     await page.keyboard.press("F2");
     assert.equal(await page.locator(".modal-box").count(), 0);
     await page.keyboard.press("Control+a");
@@ -151,11 +151,11 @@ export default {
     await page.keyboard.press("Escape");
     // the menu of a tree row gives the focus back to that row, not to the list
     assert.equal(await page.evaluate(() => document.activeElement.id), other, "Esc returns to the tree row");
-    await page.focus("#slot-7");
+    await focusOn(page, "#slot-7");
     await page.keyboard.press("Shift+F10");
     assert.equal(await page.locator(".context-menu").count(), 0);
     // last, as choosing an entry changes the page
-    await page.focus(`[id="${other}"]`);
+    await focusOn(page, `[id="${other}"]`);
     await page.keyboard.press("Shift+F10");
     await page.waitForSelector(".context-menu");
     await page.keyboard.press("Enter");
@@ -165,7 +165,7 @@ export default {
     await page.mouse.move(130, 560);
     await page.mouse.down();
     await page.waitForTimeout(80);
-    await page.focus(`[id="${other}"]`);
+    await focusOn(page, `[id="${other}"]`);
     await page.mouse.up();
     assert.equal(await page.evaluate(() => document.activeElement.id), other, "the release does not take the keyboard's focus away");
   },

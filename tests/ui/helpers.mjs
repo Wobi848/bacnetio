@@ -26,6 +26,35 @@ export async function load(page, address) {
   }
 }
 
+/**
+ * Focuses the element `target` (a CSS selector, Playwright selectors such as `has-text` or `>>`
+ * included, or a locator; the first match counts) and makes sure it is `document.activeElement`.
+ * `page.focus` finds the element and focuses it in two steps; when the app redraws in between, the
+ * focus goes to the replaced element and is lost. Here finding and focusing are one `evaluate`, and
+ * when a redraw took the focus away afterwards, the element is found and focused again, for at most
+ * `timeout` milliseconds.
+ */
+export async function focusOn(page, target, { timeout = 5000 } = {}) {
+  const locator = (typeof target === "string" ? page.locator(target) : target).first();
+  const deadline = Date.now() + timeout;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    try {
+      await locator.waitFor({ timeout: Math.max(deadline - Date.now(), 1) });
+      const focused = await locator.evaluate((element) => {
+        element.focus();
+        return element === document.activeElement;
+      });
+      // a redraw after the focus replaces the element: look it up again before trusting the focus
+      if (focused && await locator.evaluate((element) => element === document.activeElement)) return;
+    } catch (error) {
+      lastError = error;
+    }
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`focusOn: ${locator} did not keep the focus within ${timeout} ms${lastError ? `: ${String(lastError.message).split("\n")[0]}` : ""}`);
+}
+
 /** Opens bacnetio in `language` with the search settings for the simulators. */
 export async function open(page, base, { language = "en", area = "overview", theme = "light" } = {}) {
   await page.addInitScript(([lang, search, look]) => {

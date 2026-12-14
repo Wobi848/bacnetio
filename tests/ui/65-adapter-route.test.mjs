@@ -41,14 +41,18 @@ export default {
     assert.equal(await page.evaluate(() => document.activeElement.id), "subnet");
     assert.equal(asked.at(-1), "10.20.0.0/24");
     // a new complete address keeps the notice until its own answer is there
+    // the page keeps an answer and fills the notice in one step, a moment after the response
+    // fetched ahead: waitForFunction would take the promise of an import for true
+    await page.evaluate(async () => { window.pageState = (await import("/store.js")).state; });
+    const answered = (to) => page.waitForFunction((address) => window.pageState.route.to === address, to);
     await page.fill("#subnet", "10.21.0.0/24");
     assert.equal(await notice.count(), 1);
-    await page.waitForTimeout(700);
+    await answered("10.21.0.0/24");
     assert.equal(asked.at(-1), "10.21.0.0/24");
     assert.equal(await notice.count(), 1);
     // the BBMD counts before the subnet
     await page.fill("#bbmd", "10.30.0.1");
-    await page.waitForTimeout(700);
+    await answered("10.30.0.1");
     assert.equal(await notice.count(), 1);
     assert.equal(asked.at(-1), "10.30.0.1");
 

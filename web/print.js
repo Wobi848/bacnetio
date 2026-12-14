@@ -20,7 +20,7 @@ function narrowedBy(state) {
 function factsHtml(state, points, shownCount, version) {
   const device = state.device;
   const site = openSiteOf(state);
-  const readAt = state.readAt[device.instance] ?? state.scan.remembered_ms;
+  const readAt = state.readAt[device.instance];
   const narrowed = narrowedBy(state);
   const count = narrowed
     ? t("print.some", { what: h(narrowed), shown: shownCount, n: points.length })

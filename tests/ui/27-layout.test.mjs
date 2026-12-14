@@ -1,4 +1,4 @@
-import { assert, load, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, load, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // In every language, width and theme: nothing runs out of the window, no button, field or state
 // chip is cut off, the page never scrolls sideways. With a controller of 170+ points and long names.
@@ -126,10 +126,6 @@ export default {
     await page.setViewportSize({ width: 390, height: 800 });
     await load(page, `${base}/?phone-device#/workspace`);
     await page.waitForSelector(".row[data-point], .row.group");
-    // a page loaded from the memory has no time of reading yet: read the device again, once the
-    // reading the reload started is done, or the click falls into it
-    await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
-    await page.click("button[data-act=reload]");
     await page.waitForFunction(() => /Read \d/.test(document.querySelector(".pagehead.keep")?.textContent ?? ""));
     const head = await page.locator(".pagehead.keep").innerText().catch(() => "");
     if (!/Read \d/.test(head)) found.push(`390 px: no time of the last reading above the list: ${head}`);
@@ -144,18 +140,19 @@ export default {
     if (!(await page.locator(".tabs a[href='#/watch']").isVisible())) found.push("390 px: Areas does not open the list of areas");
     if ((await page.locator(".side-foot a:visible").count()) !== 2) found.push("390 px: Settings and Help are not in the list of areas");
     await page.click(".tabs a[href='#/watch']");
+    // the link changes the hash, and hashchange, which draws the button's name, comes a moment later
+    await page.waitForFunction(() => location.hash === "#/watch" && /Watch list/.test(document.getElementById("areas-button")?.textContent ?? ""));
     if (await page.locator(".tabs").isVisible()) found.push("390 px: the list of areas stays open after a choice");
-    if (!/Watch list/.test(await areasButton.innerText())) found.push("390 px: the Areas button does not name the current area");
     // by keyboard: Enter opens the list with the focus kept on the button, Esc closes it, a choice
     // brings the focus back to the button, which then names the chosen area
-    await areasButton.focus();
+    await focusOn(page, areasButton);
     await page.keyboard.press("Enter");
     if (!(await page.locator(".tabs a[href='#/problems']").isVisible())) found.push("390 px: Enter does not open the areas");
     if (await page.evaluate(() => document.activeElement?.id) !== "areas-button") found.push("390 px: opening the areas loses the focus");
     await page.keyboard.press("Escape");
     if (await page.locator(".tabs").isVisible()) found.push("390 px: Esc does not close the areas");
     await page.keyboard.press("Enter");
-    await page.locator(".tabs a[href='#/problems']").focus();
+    await focusOn(page, page.locator(".tabs a[href='#/problems']"));
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => location.hash === "#/problems" && /problems/i.test(document.getElementById("areas-button")?.textContent ?? ""));
     if (await page.evaluate(() => document.activeElement?.id) !== "areas-button") found.push("390 px: a chosen area loses the focus");
@@ -164,7 +161,7 @@ export default {
     await page.click(".head-toggle");
     await page.click("#site-switch");
     await page.click("#site-choice-all");
-    await page.waitForFunction(() => location.hash === "#/sites");
+    await page.waitForFunction(() => location.hash === "#/sites" && !/Site problems/.test(document.getElementById("areas-button")?.textContent ?? ""));
     if (/tab\./.test(await areasButton.innerText())) found.push(`390 px: the Areas button shows a raw key on the sites page: ${await areasButton.innerText()}`);
     // the views as a select field: every view the buttons have, and choosing one filters the list
     await load(page, `${base}/?phone-views#/workspace`);

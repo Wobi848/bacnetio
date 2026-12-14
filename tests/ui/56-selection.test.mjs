@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // Choosing rows as in a file manager (docs/concept-design-2.md section 2.2): click, Ctrl+click,
 // Shift+click and Shift+arrow, Ctrl+A, Esc; the context menu and the keys F5, F2 and Ctrl+C; the
@@ -124,7 +124,7 @@ export default {
     assert.equal((await page.textContent(".detail .dhead")).trim(), "9 points chosen");
     // filled in the accent while the list has the focus, grey while another pane has it
     assert.equal(await fillOf(page, ".rows .row.active >> nth=0"), await accent(page));
-    await page.focus("#filter");
+    await focusOn(page, "#filter");
     assert.notEqual(await fillOf(page, ".rows .row.active >> nth=0"), await accent(page));
     await page.click(rowAt(0), { modifiers: ["Control"] });
     await page.keyboard.press("Escape");

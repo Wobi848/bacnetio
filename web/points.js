@@ -125,7 +125,7 @@ function pickBar(state) {
 
 /** When the values on screen were read, for the title bar: live values need no such word. */
 function readAtFact(state) {
-  const readAt = state.readAt[state.device.instance] ?? state.scan.remembered_ms;
+  const readAt = state.readAt[state.device.instance];
   if (!readAt || state.liveList) return "";
   const time = new Date(readAt).toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
   const age = Date.now() - readAt;

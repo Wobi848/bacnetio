@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // The print view (docs/concept-toolbox.md part 1): the device's points as a page, with the list's
 // filter, without bacnetio around it; on paper without its buttons; Ctrl+P in the list opens it.
@@ -34,7 +34,7 @@ export default {
     assert.equal(await page.isVisible("#side"), true);
     // Ctrl+P in the list prints the print view, not the screen
     await page.evaluate(() => { window.printed = 0; window.print = () => { window.printed += 1; }; });
-    await page.focus(".rows");
+    await focusOn(page, ".rows");
     await page.keyboard.press("Control+p");
     await page.waitForSelector(".print-page");
     assert.equal(await page.evaluate(() => window.printed), 1);
