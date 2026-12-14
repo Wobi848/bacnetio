@@ -14,17 +14,18 @@ const CALLS_SHOWN = 20;
 /** The address of the MCP endpoint of this bacnetio, as an AI program on this computer reaches it. */
 export const mcpUrl = () => `http://127.0.0.1:${location.port}/mcp`;
 
-/** A Windows path (drive or share), which has no quote inside and is held by double quotes. */
+/** A Windows path (drive or share). */
 const WINDOWS_PATH = /^([A-Za-z]:[\\/]|\\\\)/;
 
 /**
  * A word of a command line, quoted so that the shell hands it over unchanged: single quotes for a
- * POSIX shell (inside double quotes it would still expand $, a backtick and !), double quotes for a
- * Windows path.
+ * POSIX shell (inside double quotes it would still expand $, a backtick and !); for a Windows path
+ * double quotes, which cmd and PowerShell both take, except with a $ or a backtick, which PowerShell
+ * still expands there: such a path goes in single quotes, with ' doubled, as PowerShell takes it literally.
  */
 function shellWord(word) {
   if (/^[\w./:-]+$/.test(word)) return word;
-  if (WINDOWS_PATH.test(word)) return `"${word}"`;
+  if (WINDOWS_PATH.test(word)) return /[$`]/.test(word) ? `'${word.replaceAll("'", "''")}'` : `"${word}"`;
   return `'${word.replaceAll("'", `'\\''`)}'`;
 }
 

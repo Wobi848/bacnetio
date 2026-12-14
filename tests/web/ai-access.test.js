@@ -49,6 +49,13 @@ test("a path with a dollar sign, backtick, quote or exclamation mark reaches a P
   }
 });
 
-test("a Windows path stays in double quotes, which hold it for cmd and PowerShell alike", () => {
+test("a Windows path without a dollar sign or backtick stays in double quotes, which cmd and PowerShell both take", () => {
   assert.equal(bridgeCommand({ program: "C:/Users/a b/bacnetio.exe", data_dir: "\\\\server\\share\\plants" }, "8081"), '"C:/Users/a b/bacnetio.exe" mcp --web-port 8081 --data-dir "\\\\server\\share\\plants"');
+});
+
+test("a Windows path with a dollar sign or a backtick is in single quotes, which PowerShell takes literally", () => {
+  assert.equal(
+    bridgeCommand({ program: "C:\\Users\\o'brien\\$HOME\\bacnetio.exe", data_dir: "D:\\plant`s" }, "8081"),
+    "'C:\\Users\\o''brien\\$HOME\\bacnetio.exe' mcp --web-port 8081 --data-dir 'D:\\plant`s'",
+  );
 });
