@@ -33,8 +33,15 @@ function marksHtml(state, device, points) {
   return `${faults ? `<span class="chip err" title="${t("ov.faults", { n: faults })}">${faults}</span>` : ""}${overridden ? `<span class="chip warn" title="${t("ov.overridden", { n: overridden })}">${overridden}</span>` : ""}`;
 }
 
-const nodeHtml = (level, active, attributes, label, end = "") =>
-  `<div class="node level-${level}${active ? " active" : ""}" role="treeitem" aria-selected="${active}" ${attributes}><span class="label">${label}</span><span class="end">${end}</span></div>`;
+/** A row's id keeps the focus on it over a redraw. */
+const rowId = (...parts) => h(["tree", ...parts].join(":"));
+
+/** What makes a row a part of the tree; which one takes Tab is set once all rows stand. */
+const rowAttributes = (id, depth, active) => `id="${id}" role="treeitem" tabindex="-1" aria-level="${depth}" aria-selected="${active}"`;
+
+/** A row below a device; `depth` is its level in the tree, `indent` how far it is set in. */
+const nodeHtml = ({ indent, depth = indent, active = false, id, device, attributes, label, end = "" }) =>
+  `<div class="node level-${indent}${active ? " active" : ""}" ${rowAttributes(id, depth, active)} data-fallback="${rowId(device)}" ${attributes}><span class="label">${label}</span><span class="end">${end}</span></div>`;
 
 const headingHtml = (label, end = "", title = "") =>
   `<div class="node level-2 heading" role="presentation"${title ? ` title="${h(title)}"` : ""}><span class="label">${label}</span><span class="end">${end}</span></div>`;
@@ -47,7 +54,8 @@ function partHtml(state, device, key, level, title, items, extra = "") {
   const isOpen = state.device?.instance === device.instance;
   const choose = `data-act="tree-node" data-device="${device.instance}" data-node="${h(key)}"`;
   const end = `${extra}${marksHtml(state, device, items)}<span class="count">${items.length}</span>`;
-  return nodeHtml(level, isOpen && state.node === key, choose, h(title), end);
+  const id = rowId(device.instance, "node", key);
+  return nodeHtml({ indent: level, active: isOpen && state.node === key, id, device: device.instance, attributes: choose, label: h(title), end });
 }
 
 /** The device's own plant view: a node per Structured View, then what no view holds. */
@@ -84,7 +92,11 @@ function typesHtml(device, points) {
   counts.delete(DEVICE_TYPE);
   if (!counts.size) return "";
   const rows = [...counts].sort(([first], [second]) => first - second).map(([type, count]) =>
-    nodeHtml(3, false, `data-act="tree-type" data-device="${device.instance}" data-type="${type}"`, `<span class="type mono">${typeShort(type)}</span> ${h(objectTypeName(type))}`, `<span class="count">${count}</span>`));
+    nodeHtml({
+      indent: 3, depth: 2, id: rowId(device.instance, "type", type), device: device.instance,
+      attributes: `data-act="tree-type" data-device="${device.instance}" data-type="${type}"`,
+      label: `<span class="type mono">${typeShort(type)}</span> ${h(objectTypeName(type))}`, end: `<span class="count">${count}</span>`,
+    }));
   return headingHtml(t("filter.types")) + rows.join("");
 }
 
@@ -99,12 +111,22 @@ function deviceHtml(state, device) {
   const expanded = deviceExpanded(state, device.instance);
   const hasChildren = Boolean(points?.length || Object.keys(device.objects?.types ?? {}).length);
   const arrow = hasChildren
-    ? `<span class="arrow" data-act="tree-toggle" data-device="${device.instance}" role="button" aria-label="${t("tree.toggle")}" aria-expanded="${expanded}">${expanded ? "▾" : "▸"}</span>`
+    ? `<span class="arrow" data-act="tree-toggle" data-device="${device.instance}" aria-hidden="true" aria-expanded="${expanded}">${expanded ? "▾" : "▸"}</span>`
     : `<span class="arrow"></span>`;
   const count = ownObjects(device.objects?.total) ?? null;
-  const row = `<div class="node level-1${isOpen && !state.node ? " active" : ""}" role="treeitem" aria-selected="${isOpen && !state.node}" data-act="tree-device" data-device="${device.instance}">
+  const active = isOpen && !state.node;
+  const opens = hasChildren ? ` aria-expanded="${expanded}"` : "";
+  const row = `<div class="node level-1${active ? " active" : ""}" ${rowAttributes(rowId(device.instance), 1, active)}${opens} data-act="tree-device" data-device="${device.instance}">
     ${arrow}<span class="label">${h(deviceName(device))}</span><span class="end">${pluginMarksHtml(state, device.instance)}${marksHtml(state, device, points)}${count === null ? "" : `<span class="count">${count}</span>`}</span></div>`;
   return row + (expanded ? childrenHtml(state, device, points) + (isOpen ? "" : typesHtml(device, points)) : "");
+}
+
+/** One focus stop for the whole tree: the row last focused, else the chosen one, else the first. */
+function withTabStop(rows, current) {
+  const stop = [current && `id="${h(current)}" `, 'aria-selected="true"', 'role="treeitem"'].find((mark) => mark && rows.includes(mark));
+  if (!stop) return rows;
+  const at = rows.indexOf('tabindex="-1"', rows.lastIndexOf("<div", rows.indexOf(stop)));
+  return `${rows.slice(0, at)}tabindex="0"${rows.slice(at + 'tabindex="-1"'.length)}`;
 }
 
 export function treeHtml(state) {
@@ -116,5 +138,7 @@ export function treeHtml(state) {
     routed.set(key, [...(routed.get(key) ?? []), device]);
   }
   const behind = [...routed].map(([, list]) => `<div class="node level-1 heading" role="presentation"><span class="label">${t("tree.router", { address: h(list[0].address), network: list[0].network })}</span></div>${list.map((device) => deviceHtml(state, device)).join("")}`).join("");
-  return `<div class="tree" data-keep="tree" role="tree" aria-label="${t("tree.label")}">${direct.map((device) => deviceHtml(state, device)).join("")}${behind}</div>`;
+  const rows = `${direct.map((device) => deviceHtml(state, device)).join("")}${behind}`;
+  // tabindex on the tree: a browser may otherwise stop on it because it scrolls
+  return `<div class="tree" data-keep="tree" role="tree" tabindex="-1" aria-label="${t("tree.label")}">${withTabStop(rows, state.treeCurrent)}</div>`;
 }
