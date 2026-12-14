@@ -199,16 +199,16 @@ export default {
     title: "Laisser un programme d'IA lire l'installation",
     intro: "Un programme d'IA sur cet ordinateur (Claude Desktop, Claude Code et d'autres) peut lire ce que BACnetIO lit. Il n'écrit jamais de lui-même dans l'installation. Ce qu'il lit va chez le fournisseur de l'IA.",
     steps: [
-      "Ouvrir {btn:tab.settings} et, dans {btn:ai.title}, appuyer sur {btn:ai.allow}.",
-      "Connecter le programme d'IA avec la commande ou l'adresse affichée ; {btn:ai.copy} la copie.",
-      "Poser des questions à l'IA sur l'installation. {btn:ai.did} liste ce qu'elle a lu ; la barre d'état l'indique pendant la lecture.",
-      "Pour que l'IA puisse proposer l'écriture ou la libération d'un point, appuyer aussi sur {btn:ai.proposeAllow}. Une proposition attend dans la barre d'état : cliquer dessus, lire la raison de l'IA, appuyer sur {btn:unlock.allow}, puis sur {btn:ai.pr.write} ou {btn:ai.pr.decline}. Rien n'est écrit avant.",
-      "Appuyer sur {btn:ai.switchOff} quand c'est fini.",
+      "Ouvrez {btn:tab.settings} et, dans {btn:ai.title}, appuyez sur {btn:ai.allow}.",
+      "Connectez le programme d'IA avec la commande ou l'adresse affichée ; {btn:ai.copy} la copie.",
+      "Posez des questions à l'IA sur l'installation. {btn:ai.did} liste ce qu'elle a lu ; la barre d'état l'indique pendant la lecture.",
+      "Pour que l'IA puisse proposer l'écriture ou la libération d'un point, appuyez aussi sur {btn:ai.proposeAllow}. Une proposition attend dans la barre d'état : cliquez dessus, lisez la raison de l'IA, appuyez sur {btn:unlock.allow}, puis sur {btn:ai.pr.write} ou {btn:ai.pr.decline}. Rien n'est écrit avant.",
+      "Appuyez sur {btn:ai.switchOff} quand c'est fini.",
     ],
     causes: [
-      "L'IA dit qu'elle ne peut pas proposer d'écritures : appuyer sur {btn:ai.proposeAllow} sous {btn:ai.title}. Une proposition non décidée en 10 minutes expire.",
+      "L'IA dit qu'elle ne peut pas proposer d'écritures : appuyez sur {btn:ai.proposeAllow} sous {btn:ai.title}. Une proposition non décidée en 10 minutes expire.",
       "L'IA dit que l'accès IA est désactivé : il l'est tant que vous n'avez pas appuyé sur {btn:ai.allow}, et après chaque nouvelle installation.",
-      "L'IA ne trouve aucun appareil : chercher d'abord l'installation dans BACnetIO, ou laisser l'IA lancer une recherche.",
+      "L'IA ne trouve aucun appareil : cherchez d'abord l'installation dans BACnetIO, ou laissez l'IA lancer une recherche.",
     ],
   },
   plugins: {
