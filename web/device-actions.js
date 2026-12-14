@@ -292,10 +292,13 @@ export function localClock() {
   };
 }
 
-/** Opens a device and a point on it, from the problems, the search or the watch list. */
+/**
+ * Opens a device and a point on it, from the problems, the search or the watch list. A device that
+ * is open already is not read again, but the point's own value is read afresh.
+ */
 export async function openPointAt(device, key) {
   await openDevice(device);
-  if (key) await selectPoint(key);
+  if (key) await selectPoint(key, true);
 }
 
 /** Shows or hides the request log of the chosen device. */

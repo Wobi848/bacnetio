@@ -15,27 +15,38 @@ import { isWritable } from "./point-detail.js";
 import { chooseGroup, chosenPoints, clickDevice, clickPoint, copyObjectIds, copyRows, recordChosen, showDeviceData, watchChosen } from "./selection-actions.js";
 import { render, state } from "./store.js";
 
-const focusList = () => document.querySelector(".rows[data-list]")?.focus();
+/**
+ * Gives the focus back to where it was when the menu opened: a tree row, found again by its id as
+ * the page redraws; otherwise (the menu was opened on the list) the list.
+ */
+function returnFocus(from) {
+  const row = from ? document.getElementById(from) : null;
+  (row ?? document.querySelector(".rows[data-list]"))?.focus();
+}
 
 export function openContextMenu(x, y, items) {
-  state.contextMenu = { x, y, items };
+  const focused = document.activeElement;
+  const from = focused?.matches?.(".tree [role=treeitem]") ? focused.id : null;
+  state.contextMenu = { x, y, items, from };
   render();
   document.querySelector(".context-menu button:not(:disabled)")?.focus();
 }
 
 export function closeContextMenu() {
   if (!state.contextMenu) return;
+  const { from } = state.contextMenu;
   state.contextMenu = null;
   render();
-  focusList();
+  returnFocus(from);
 }
 
 export function runContextItem(index) {
   const item = state.contextMenu?.items[index];
   if (!item || item === SEPARATOR || item.disabled?.()) return;
+  const { from } = state.contextMenu;
   state.contextMenu = null;
-  // the list gets the focus back first, so that the redraw of the entry keeps it there
-  focusList();
+  // the focus goes back first, so that the redraw of the entry keeps it there
+  returnFocus(from);
   item.run();
   render();
 }

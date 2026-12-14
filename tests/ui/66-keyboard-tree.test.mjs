@@ -149,9 +149,25 @@ export default {
     await page.keyboard.press("Shift+F10");
     await page.waitForSelector(".context-menu");
     await page.keyboard.press("Escape");
+    // the menu of a tree row gives the focus back to that row, not to the list
+    assert.equal(await page.evaluate(() => document.activeElement.id), other, "Esc returns to the tree row");
     await page.focus("#slot-7");
     await page.keyboard.press("Shift+F10");
     assert.equal(await page.locator(".context-menu").count(), 0);
+    // last, as choosing an entry changes the page
+    await page.focus(`[id="${other}"]`);
+    await page.keyboard.press("Shift+F10");
+    await page.waitForSelector(".context-menu");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.closest(".tree") !== null), true, "a chosen entry leaves the focus in the tree");
+    // a press of the mouse without its release (the pointer let go outside the window) must not
+    // make the next keyboard focus on a row a mouse focus, which the release would take away
+    await page.mouse.move(130, 560);
+    await page.mouse.down();
+    await page.waitForTimeout(80);
+    await page.focus(`[id="${other}"]`);
+    await page.mouse.up();
+    assert.equal(await page.evaluate(() => document.activeElement.id), other, "the release does not take the keyboard's focus away");
   },
 };
 

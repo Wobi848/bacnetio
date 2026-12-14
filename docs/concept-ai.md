@@ -41,8 +41,8 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
 │ [ Allow AI access ]                                       │
 │                                                           │
 │ Connect your AI program:                                  │
-│  Claude Code: claude mcp add bacnetio -- bacnetio mcp [Copy]│
-│  Others:      bacnetio mcp                         [Copy] │
+│  Claude Code: claude mcp add bacnetio -- <command>  [Copy]│
+│  Others:      <path> mcp --web-port 8081           [Copy] │
 │  Over HTTP:   http://127.0.0.1:8081/mcp            [Copy] │
 └───────────────────────────────────────────────────────────┘
 ```
@@ -53,6 +53,8 @@ bacnetio holds no AI itself, no API key and no account. Nothing goes online from
   `reading` from `GET /api/ai-access`.
 
 ### How the AI program connects
+
+The commands name the program's full path (it need not be on the PATH), the port of this bacnetio and, for another than the usual data folder, `--data-dir`; a path with a blank or a special character is put in quotes (`<command>` above is the one under *Others*).
 
 - **`bacnetio mcp`**: a command the AI program starts (stdio, which every MCP client supports). It
   does not open BACnet itself: it forwards to the bacnetio already running, and starts one without a

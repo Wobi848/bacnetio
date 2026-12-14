@@ -251,6 +251,10 @@ from the context menu, and close with *Device data* again, *Close* (on a phone *
 this computer's time. A click on the row of the device that is already open only shows its data
 again: the list keeps its place and several chosen rows stay chosen.
 
+A jump to a point of the device that is already open (from *Site problems*, the watch list, the
+search or the activity) shows the point without reading the whole device again; the point's own
+value is read afresh from the device.
+
 ## Choosing rows and keys
 
 Rows are chosen as in a file manager:

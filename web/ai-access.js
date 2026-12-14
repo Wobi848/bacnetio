@@ -14,8 +14,19 @@ const CALLS_SHOWN = 20;
 /** The address of the MCP endpoint of this bacnetio, as an AI program on this computer reaches it. */
 export const mcpUrl = () => `http://127.0.0.1:${location.port}/mcp`;
 
-/** A word of a command line: in quotes when a shell would split or change it (a blank, a backslash). */
-const shellWord = (word) => (/^[\w./:-]+$/.test(word) ? word : `"${word}"`);
+/** A Windows path (drive or share), which has no quote inside and is held by double quotes. */
+const WINDOWS_PATH = /^([A-Za-z]:[\\/]|\\\\)/;
+
+/**
+ * A word of a command line, quoted so that the shell hands it over unchanged: single quotes for a
+ * POSIX shell (inside double quotes it would still expand $, a backtick and !), double quotes for a
+ * Windows path.
+ */
+function shellWord(word) {
+  if (/^[\w./:-]+$/.test(word)) return word;
+  if (WINDOWS_PATH.test(word)) return `"${word}"`;
+  return `'${word.replaceAll("'", `'\\''`)}'`;
+}
 
 /** The command an AI program starts to reach this bacnetio: its own program, port and data folder. */
 export function bridgeCommand(connect, port) {
