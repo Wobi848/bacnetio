@@ -2,54 +2,52 @@
 
 All notable changes for users of bacnetio.
 
-## Unreleased
+## v0.7.0 (14.12.2026)
 
 ### Added
 
-- The log exports (CSV and Excel) end with a column *Proposed by*, `AI` for a write or release the AI proposed and you confirmed.
+- The status bar opens the *Activity* drawer (also the button *Activity* or the key `T`): each request to a device with how long it took and what came of it, what is waiting now per device, the last minute's ok and problems, and a search's Who-Is with its I-Am. Filter by device or *Only problems*, *Pause*, *Clear*; a line opens its device or copies itself. A phone shows it over the whole screen.
 - A wrong network adapter is said before the search: when the BBMD or plant subnet of the search settings is reached over another adapter than the chosen one, whose answers would not arrive, a line below the adapter names both, with *Switch adapter*. The same line stands above the device list after a search that found no device or whose devices did not answer. BACnetIO never switches by itself.
 - The navigation tree and the priority array work with the keyboard: `Tab` reaches the tree, the arrows walk, open and close it, and with writing unlocked a priority is chosen with `Enter` or `Space`.
-
 - The AI can propose a write or a release; it only happens when you confirm it in BACnetIO. Off until switched on under AI access.
-
+- The log exports (CSV and Excel) end with a column *Proposed by*, `AI` for a write or release the AI proposed and you confirmed.
 - Settings are one list in groups (*Look*, *Program*, *Extensions*, *AI access*, *Tools*), one row per setting with its hint; the explanations are behind *More about this* (open the first time, then remembered in this browser), and from 1000 px a list of the groups jumps to one.
-
-- The web API keeps what BACnetIO does on the network: `GET /api/traffic` lists the last 2000 requests to devices with how long each took, its result and retries, what is waiting now, each search's Who-Is with the I-Am it brought and the COV notifications per device and minute; the MCP tool `request_log` without a device answers the same for all devices.
-
-- The status bar opens the *Activity* drawer (also the button *Activity* or the key `T`): each request to a device with how long it took and what came of it, what is waiting now per device, the last minute's ok and problems, and a search's Who-Is with its I-Am. Filter by device or *Only problems*, *Pause*, *Clear*; a line opens its device or copies itself. A phone shows it over the whole screen.
+- The web API keeps what BACnetIO does on the network: `GET /api/traffic` lists the last 2000 entries (requests with their time, result and retries, each search's Who-Is with its I-Am, COV notifications per device and minute) and what is waiting now; the MCP tool `request_log` without a device answers the newest 200 of them.
 
 ### Changed
 
-- The arrow keys in a menu also stop at its tick box, such as *With priorities*.
-- In the command for an AI program a Windows path with `$` or a backtick is in single quotes, so PowerShell takes it literally.
-- Every control stands where it acts. On a device's points the menu *More …* is gone: *Live values*, *Compare ▾* (*Choose device …*, *Save reference*), *Export ▾* (Excel, CSV, with the tick *With priorities* instead of two more entries, EDE, EDE state texts, *Print / PDF …*) and *Device data* (now a button that opens and closes its column) stand in the title bar; *Group the list by*, *Own pattern …*, *Open all groups*, *Close all groups*, *Choose several* and *Read priorities* are under *View ▾* beside *Object types ▾*. The choice by object type left the grouping panel, since it is in the menu. The title bar's facts no longer repeat the number of points and the maker. The views become a select field when their buttons do not fit, measured by the room and the words of the language, so the toolbar stays in one row. On the device list *Device by IP …*, *Read object lists …* and *Export ▾* moved into the title bar; *Search again* no longer moves into the toolbar when a device is chosen, and *Open data points* stands below the device's name in its column; below 1200 px, where the column is not beside the list, a click only chooses, and the title bar has *Device data* (the device's column with its facts, alarms and commands) and *Open data points* left of *Search again*; *Open data points* also stands in the column when it covers the list. The wrapped title bar keeps 8 px above and below, fills its rows from the left (*Search again* beside *Open data points*), and a view button with the focus hands it to the select field and back. *Held by you* and *Recording* have one *Export ▾* in the title bar instead of two buttons. Every shortcut, context menu entry and tooltip stays.
-- In a point's details the value stands directly under its name and type (*Copy name* stands with the buttons below the value), and *Watch* and *Record* are two whole buttons side by side. The head *Description* of the points table has the size of the other heads. *Settings* and *Help* look like the other rows of the navigation pane.
+Every control stands where it acts; every function, shortcut and context menu entry stays:
 
-- What can be pressed, filled in or is chosen now looks different, in every theme: buttons are raised on a ground of their own, fields are set into the surface, and the tint of the accent stays with what is chosen (with a tick in the settings). *More about this* and the like no longer look chosen while open.
-- Buttons look like what they do: the one next step is filled in the accent with a soft gradient, tools are grey and raised, a button whose click writes to a device (write, release, set the clock, change a name or ID, acknowledge, send a command, confirm an AI proposal) is orange, and the final click that deletes for good (a site, a plugin, the SC key, the recording, the capture) is red with a ring of its own. The accent-outlined look is gone. A button that only opens a question or unlocks is not orange: *Release* beside another system's value and *Save file* are tools.
-- The areas stand apart: the *Activity* drawer has a tinted head and a ground of its own below the list, each group of the settings is one box with its name in a band on top, and the buttons and notes in the status bar stand on one line with air around them.
+- On a device's points the menu *More …* is gone. *Live values*, *Compare ▾*, *Export ▾* (Excel, CSV, with the tick *With priorities* instead of two more entries, EDE, *Print / PDF …*) and *Device data* stand in the title bar; grouping, *Choose several* and *Read priorities* are under *View ▾* beside *Object types ▾*.
+- On the device list *Device by IP …*, *Read object lists …* and *Export ▾* stand in the title bar beside *Search again*, which no longer moves, and *Open data points* below the device's name in its column.
+- In a window narrower than 1200 px a click on a device only chooses it; *Device data* and *Open data points* stand in the title bar, whose buttons fill their rows from the left.
+- In a point's details the value stands directly under its name and type; below it *Change value*, *Watch*, *Record* and *Copy name*.
+- *Held by you* and *Recording* have one *Export ▾* in the title bar instead of two buttons.
+- The views of a point list become a select field where their buttons do not fit, so the toolbar stays in one row.
+
+Buttons look like what they do, in every theme:
+
+- The one next step is filled in the accent, tools are grey and raised, fields are set into the surface. A button whose click writes to a device (write, release, set the clock, change a name or ID, acknowledge, send a command, confirm an AI proposal) is orange; the final click that deletes for good is red with a ring of its own. One that only asks first is neither.
+- The areas stand apart: the *Activity* drawer has a tinted head and a ground of its own, each group of the settings is one box with its name on top.
+
+Others:
 
 - AI access is switched on only in BACnetIO's page: `POST /api/ai-access` with `{ "on": true }` from another program (no `Origin` of this BACnetIO) is refused with `403`. Switching it off works from anywhere, as before.
+- The arrow keys in a menu also stop at its tick box, such as *With priorities*.
 
 ### Fixed
 
-- The keyboard focus stays on a button or link when the page redraws, as it does with every live value, instead of jumping to the start of the page; a held `Enter` on a button that writes or deletes acts once. Such a button keeps the focus only while the page is about the same point, device and question, so `Enter` never acts on another one.
-- French, Italian and Spanish address you the same way everywhere (*vous*, *voi*, *usted*) instead of switching to *tu* or *tú* in some texts. In Italian, buttons and menu entries that were worded in *tu* are now infinitives like the others.
-- The lists of label and value, as in the right column, no longer break a word in the middle: the labels take only the room they need and the values get the rest.
+- A click is no longer lost when the page redraws while the mouse button is down, for example on a device in the tree during a search.
+- The keyboard focus stays on a button or link when the page redraws, as it does with every live value. A button that writes or deletes keeps it only while the page is about the same point, device and question, so `Enter` never acts on another one, and a held `Enter` acts once.
 - The time of the last reading stands in the title bar and on the printed page also for points read before, by another tab or before a restart, and warns when they are old. Points remembered by an earlier version show no time instead of the time the site was saved.
-- *Settings → AI access → Connect an AI program* shows commands that work as copied: with the full path of this BACnetIO, its port and, if it is not the usual one, its data folder. Before, they failed where `bacnetio` was not on the PATH.
-
 - A click on the row of the device already open comes back to its points at once; before, they were asked for and drawn again. The list keeps its place, and several chosen rows stay chosen. A device whose reading failed is still read again.
+- *Settings → AI access → Connect an AI program* shows commands that work as copied: with the full path of this BACnetIO, its port and, if it is not the usual one, its data folder. Before, they failed where `bacnetio` was not on the PATH. Windows paths with `$` or a backtick are quoted for PowerShell.
+- French, Italian and Spanish address you the same way everywhere (*vous*, *voi*, *usted*). In Italian, buttons and menu entries are now infinitives.
+- The lists of label and value, as in the right column, no longer break a word in the middle.
+- Dragging a column border in a list moves the border with the pointer, as in a spreadsheet: the column left of it grows and the one right of it gives the room. Before, the border stayed and the columns to its left moved.
+- The border to widen the details column has a strip of its own beside the list's scroll bar; before, it lay on the scroll bar, and scrolling the list widened the column instead.
 
-- A click is no longer lost when the page redraws while the mouse button is down, for example on a device
-  in the tree during a search.
-- For developers: the simulators `simulated_controller` and `simulated_plant` move their values from the clock, deterministically: temperatures follow a day curve with fixed noise, zone valves follow with a lag, boiler pumps switch on a schedule, a counter rises; recordings and charts of the examples are no longer flat.
-
-- Dragging a column border in a list moves the border with the pointer, as in a spreadsheet: the column
-  left of it grows and the one right of it gives the room. Before, the border stayed and the columns
-  to its left moved.
-- The border to widen the details column has a strip of its own beside the list's scroll bar; before, it
-  lay on the scroll bar, and scrolling the list widened the column instead.
+For developers: the simulators `simulated_controller` and `simulated_plant` move their values from the clock, the same on every run, so recordings and charts of the examples are no longer flat.
 
 ## v0.6.0 (06.12.2026)
 
