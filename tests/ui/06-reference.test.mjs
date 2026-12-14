@@ -9,9 +9,10 @@ export default {
     await openDevice(page, "AHU-01");
     await page.click("button[data-act=compare-menu]");
     await page.click("button[data-act=ref-save]");
-    // with the device's data beside the list the views are the select field, whose option appears too
+    // the view appears as a button, or as an option of the select field where the buttons do not fit
     await page.waitForSelector("#view-select option[value=changed]", { state: "attached" });
-    await page.selectOption("#view-select", "changed");
+    if (await page.isVisible("#view-select")) await page.selectOption("#view-select", "changed");
+    else await page.click("button[data-act=point-view][data-view=changed]");
     assert.match(await page.textContent(".rows"), /Nothing changed since the reference/);
   },
 };

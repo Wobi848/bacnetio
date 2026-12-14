@@ -19,6 +19,7 @@ import { activityHtml, newActivity, nowHtml, updateLines } from "./activity.js";
 import { measureCharts } from "./chart.js";
 import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
+import { fitViews } from "./view-fit.js";
 import { followRoute } from "./adapter-route.js";
 import { nextbarHtml, searchDialog, sideHtml, statusHtml } from "./shell.js";
 
@@ -349,6 +350,7 @@ export function render() {
   restore(kept);
   placeMenus();
   placeContextMenu();
+  fitViews();
   followRoute(state, render);
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();
