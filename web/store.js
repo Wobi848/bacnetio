@@ -3,6 +3,7 @@
 
 import { api } from "./api.js";
 import { t } from "./i18n.js";
+import { rememberFocus, restoreFocus } from "./focus.js";
 import { viewHelp } from "./help.js";
 import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
@@ -282,12 +283,10 @@ export const state = {
 
 const VIEWS = { workspace: viewWorkspace, problems: viewProblems, watch: viewWatch, recording: viewRecording, log: viewLog, settings: viewSettings, sites: viewSites, help: viewHelp };
 
-/** Scroll positions and the focused field survive a redraw: the working context stays. */
+/** Scroll positions and the focus survive a redraw: the working context stays. */
 function remember() {
   const scroll = [...document.querySelectorAll("[data-keep]")].map((element) => [element.dataset.keep, element.scrollTop]);
-  const active = document.activeElement;
-  const focus = active?.id ? { id: active.id, fallback: active.dataset.fallback, start: active.selectionStart, end: active.selectionEnd } : null;
-  return { scroll, focus };
+  return { scroll, focus: rememberFocus() };
 }
 
 function restore({ scroll, focus }) {
@@ -295,18 +294,7 @@ function restore({ scroll, focus }) {
     const element = document.querySelector(`[data-keep="${key}"]`);
     if (element) element.scrollTop = top;
   }
-  // a tree row that is gone (a type, once its device is open) hands the focus to its device
-  const field = focus && (document.getElementById(focus.id) ?? document.getElementById(focus.fallback));
-  if (!field) return;
-  // a tree row or a slot scrolled out of view stays there: a redraw must not jump to it
-  field.focus({ preventScroll: field.matches("[role=treeitem], .slot") });
-  if (focus.start !== null && typeof field.setSelectionRange === "function") {
-    try {
-      field.setSelectionRange(focus.start, focus.end);
-    } catch {
-      // fields like number inputs have no caret to put back
-    }
-  }
+  restoreFocus(focus);
 }
 
 /** The drawer, redrawn whole: it keeps its scroll position and focus like the rest of the page. */
@@ -347,10 +335,11 @@ export function render() {
   document.getElementById("dialog").innerHTML = searchDialog(state) + leaveHtml(state) + pluginDialogHtml(state) + contextMenuHtml(state);
   document.title = `${view.title} · BACnetIO`;
   syncFrames(state);
-  restore(kept);
   placeMenus();
   placeContextMenu();
+  // before the focus returns: it may have been on the select field, shown only once fitted
   fitViews();
+  restore(kept);
   followRoute(state, render);
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();

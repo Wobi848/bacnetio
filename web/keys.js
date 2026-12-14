@@ -69,6 +69,11 @@ document.addEventListener("keydown", (event) => {
     else if (event.key === "Tab") closeContextMenu();
     return;
   }
+  // the focus stays over redraws (focus.js): a held Enter must not write or delete again and again
+  if (event.key === "Enter" && event.repeat && event.target.closest("button.to-plant, button.removes")) {
+    event.preventDefault();
+    return;
+  }
   if (moveInMenu(event) || keepInDialog(event)) {
     event.preventDefault();
     return;
