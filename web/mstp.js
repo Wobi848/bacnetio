@@ -2,7 +2,7 @@
 // speed, and what listening to the trunk heard. Listening sends nothing.
 
 import { h } from "./html.js";
-import { t } from "./i18n.js";
+import { currentLocale, t } from "./i18n.js";
 import { releaseLabel } from "./log.js";
 import { hintHtml } from "./search-folds.js";
 
@@ -75,8 +75,33 @@ export function trunkHtml(state) {
       <button type="button" class="to-plant" data-act="release-all">${releaseLabel(count)}</button>
       <button type="button" class="quiet" data-act="mstp-leave-anyway">${t("mstp.leaveAnyway")}</button></div>`;
   }
-  return `<div class="side-trunk"><span class="side-detail">${t("mstp.onTrunk", { station: trunk.station, baud: trunk.baud })}</span>
+  return `<div class="side-trunk"><div class="side-detail"><span>${t("mstp.onTrunk", { station: trunk.station, baud: trunk.baud })}</span><div id="mstp-timing">${tokenTimingHtml(trunk.timing)}</div></div>
     <button type="button" class="quiet" data-act="mstp-leave">${t("mstp.leave")}</button></div>`;
+}
+
+/**
+ * Whether bacnetio answers the token in time since it joined (docs/concept-mstp.md, "Answering the
+ * token in time"): an answer dropped or sent late means the master asking may have left bacnetio
+ * out of the ring.
+ */
+export const answersInTime = (timing) => timing.expired_requests === 0 && timing.late_replies === 0;
+
+/** The counts that tell whether bacnetio keeps the ring's timing, under the trunk in the sidebar. */
+export function tokenTimingHtml(timing) {
+  if (!timing) return "";
+  const inTime = answersInTime(timing);
+  const number = (value) => value.toLocaleString(currentLocale());
+  const facts = [
+    ["mstp.tokensPassed", number(timing.token_rotations)],
+    ["mstp.answersDropped", number(timing.expired_requests)],
+    ["mstp.answersLate", number(timing.late_replies)],
+    ["mstp.startsDeferred", number(timing.deferred_starts)],
+    ["mstp.tokenRetries", number(timing.token_retries)],
+    ["mstp.tokenRegenerations", number(timing.token_regenerations)],
+    ["mstp.wakeDelay", `${number(timing.longest_wake_delay_ms)} ms`],
+  ].map(([label, value]) => `<dt>${t(label)}</dt><dd class="mono">${value}</dd>`).join("");
+  return `<span class="state mstp-timing-state"><span class="dot ${inTime ? "on" : "warn"}"></span>${t(inTime ? "mstp.inTime" : "mstp.late")}</span>
+    <dl class="facts mstp-timing">${facts}</dl>`;
 }
 
 /** What listening heard, in words: the speed, the stations, a free address; or why nothing came. */

@@ -4,6 +4,8 @@
 import { api } from "./api.js";
 import { narrowing, runSearch, searchTimingToSend } from "./device-actions.js";
 import { saveMemory } from "./memory.js";
+import { tokenTimingHtml } from "./mstp.js";
+import { putOff } from "./redraw.js";
 import { loadSc } from "./sc-actions.js";
 import { render, state, toast } from "./store.js";
 
@@ -103,10 +105,61 @@ export async function loadTrunk() {
   });
   state.mstp.trunk = trunk;
   if (trunk) {
+    pollTrunk();
     state.link = "mstp";
     state.mstp.port = trunk.port;
     // the port list belongs to MS/TP: without it the dialog would listen on a port it does not show
     if (state.mstp.ports === null) loadSerialPorts();
   }
   render();
+}
+
+/** How often the sidebar asks how bacnetio keeps the token ring's timing. */
+const TRUNK_POLL_MS = 5000;
+let pollingTrunk = false;
+
+/**
+ * While bacnetio is on a trunk, its token timing in the sidebar follows; it stops once it left. A
+ * failed ask is told once and the next one tried: a short hiccup must not end the counts.
+ */
+function pollTrunk() {
+  if (pollingTrunk) return;
+  pollingTrunk = true;
+  (async () => {
+    let failing = false;
+    try {
+      while (state.mstp.trunk) {
+        await new Promise((done) => setTimeout(done, TRUNK_POLL_MS));
+        const before = state.mstp.trunk;
+        if (!before) break;
+        let now;
+        try {
+          now = await api.mstpTrunk();
+          failing = false;
+        } catch (error) {
+          if (!failing) toast(error.message, true);
+          failing = true;
+          continue;
+        }
+        // left or joined anew meanwhile: that answer is out of date
+        if (state.mstp.trunk !== before) continue;
+        state.mstp.trunk = now;
+        if (sameTrunk(before, now)) renderTokenTiming();
+        else render();
+      }
+    } finally {
+      // a drawing that throws must not leave the poll marked as running for good
+      pollingTrunk = false;
+    }
+  })();
+}
+
+const sameTrunk = (one, other) =>
+  Boolean(one && other) && ["port", "baud", "station", "max_master"].every((key) => one[key] === other[key]);
+
+/** Only the counts are drawn again: the focus, a value being typed and an open dialog stay. */
+function renderTokenTiming() {
+  if (putOff("mstp-timing", renderTokenTiming)) return;
+  const slot = document.getElementById("mstp-timing");
+  if (slot && state.mstp.trunk) slot.innerHTML = tokenTimingHtml(state.mstp.trunk.timing);
 }

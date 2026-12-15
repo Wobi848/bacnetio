@@ -157,6 +157,27 @@ async fn joining_a_trunk_finds_its_device_and_reads_it() {
     connection.close().await.unwrap();
 }
 
+#[tokio::test]
+async fn the_trunk_runs_on_a_thread_of_its_own_and_counts_its_timing() {
+    use bacnetio::connection::{Trunk, open_mstp_on};
+    let (ours, theirs) = bacnet_transport::mstp::LoopbackSerial::pair();
+    let _device = device_on(theirs).await;
+    let trunk = Trunk {
+        port: "loopback".to_string(),
+        baud: 38_400,
+        station: 6,
+        max_master: 127,
+    };
+    let connection = open_mstp_on(ours, &trunk, Default::default())
+        .await
+        .unwrap();
+    let timing = bacnetio::mstp::token_timing(&connection.client).expect("on a trunk");
+    assert!(timing.dedicated_thread, "{timing:?}");
+    assert!(timing.token_rotations > 0, "joined only once in the ring");
+    assert_eq!(timing.expired_requests, 0, "{timing:?}");
+    connection.close().await.unwrap();
+}
+
 /// bacnetio on an in-memory trunk with the device as station 5, the device known to the client.
 async fn on_trunk() -> (
     bacnet_server::server::BACnetServer<

@@ -124,6 +124,9 @@ button.chip { box-shadow: none; height: 22px; border: 0; cursor: pointer; }
 .side-card .side-detail .mono { overflow-wrap: anywhere; }
 /* the way off the trunk wraps below its line in a narrow sidebar, beside it where there is room */
 .side-card .side-trunk { display: grid; justify-items: start; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* whether bacnetio answers the token in time: the word first, the counts below in small print */
+.side-card .mstp-timing-state { color: var(--text); }
+.side-card .mstp-timing { gap: 1px 8px; font-size: 12px; }
 /* the state wraps rather than being cut off: it says what to do */
 .side-card .state { min-width: 0; line-height: 1.25; }
 /* the search settings: a framed icon, the word joins it where the card has room */

@@ -375,11 +375,25 @@ impl AppState {
 
     /// The trunk bacnetio is on, if it is on one.
     pub(super) async fn trunk(&self) -> Option<Trunk> {
+        self.on_trunk(|trunk, _| trunk.clone()).await
+    }
+
+    /// The trunk bacnetio is on with how it kept the ring's timing so far, if it is on one.
+    #[cfg(not(target_os = "android"))]
+    pub(super) async fn trunk_timing(&self) -> Option<(Trunk, Option<crate::mstp::TokenTiming>)> {
+        self.on_trunk(|trunk, connection| {
+            (trunk.clone(), crate::mstp::token_timing(&connection.client))
+        })
+        .await
+    }
+
+    /// What `read` takes from the trunk bacnetio is on and its connection, if it is on one.
+    async fn on_trunk<T>(&self, read: impl FnOnce(&Trunk, &Connection) -> T) -> Option<T> {
         match &*self.connection.lock().await {
             Some(Open {
                 key: Key::Mstp(trunk),
-                ..
-            }) => Some(trunk.clone()),
+                connection,
+            }) => Some(read(trunk, connection)),
             _ => None,
         }
     }
