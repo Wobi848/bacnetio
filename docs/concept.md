@@ -286,6 +286,8 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
   default ([concept-ai.md](concept-ai.md)): built; the hand test with an AI program is open
 - The AI proposes a write or a release, the person confirms it in BACnetIO
   ([concept-ai-write.md](concept-ai-write.md)): approved on 6 December 2026, built
+- What the AI does, visible in the activity: a column *Source*, tool calls as head rows, *Only AI*,
+  what the AI reads taken into the page ([concept-ai-activity.md](concept-ai-activity.md)): proposal
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
   ([concept-plugin-package.md](concept-plugin-package.md)): built
 
