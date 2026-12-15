@@ -48,6 +48,10 @@ pub struct Connection {
     pub local_port: u16,
     /// Why the requested port could not be used; another one was taken instead.
     pub port_unavailable: Option<String>,
+    /// The fine system timer an MS/TP trunk needs, held as long as the connection is open: only
+    /// its drop, after the client's, is wanted.
+    #[allow(dead_code)]
+    pub(crate) timer_resolution: Option<crate::windows_timer::TimerResolution>,
 }
 
 /// Opens the client on the requested port, or on a port the system picks if that one is taken,
@@ -125,14 +129,20 @@ pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
     trunk: &Trunk,
     timings: Timings,
 ) -> anyhow::Result<Connection> {
-    use bacnet_transport::mstp::{MstpConfig, MstpTransport};
+    use bacnet_transport::mstp::{MstpConfig, MstpExecutionMode, MstpTransport};
+    // before the MAC loop starts: its first answers to a Poll For Master already need it
+    let timer_resolution = crate::windows_timer::TimerResolution::fine();
     let config = MstpConfig {
         this_station: trunk.station,
         max_master: trunk.max_master,
         baud_rate: trunk.baud,
         ..MstpConfig::default()
     };
-    let transport: AnyTransport = MstpTransport::new(serial, config).into();
+    // the web server, the AI access and reading share the application's runtime; a busy moment
+    // there must not hold the answer to the token back
+    let transport: AnyTransport = MstpTransport::new(serial, config)
+        .with_execution_mode(MstpExecutionMode::dedicated_thread())
+        .into();
     let client = BACnetClient::generic_builder()
         .transport(transport)
         .apdu_timeout_ms(timings.client_timeout_ms(MSTP_TIMEOUT_MS))
@@ -156,6 +166,7 @@ pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
         client: Arc::new(client),
         local_port: 0,
         port_unavailable: None,
+        timer_resolution: Some(timer_resolution),
     })
 }
 
@@ -204,6 +215,7 @@ async fn finish(
         client: Arc::new(client),
         local_port,
         port_unavailable,
+        timer_resolution: None,
     })
 }
 

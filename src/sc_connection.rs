@@ -81,6 +81,7 @@ pub async fn open_sc(
         client: Arc::new(Client::new(client, IP_TIMEOUT_MS, timings)),
         local_port: 0,
         port_unavailable: None,
+        timer_resolution: None,
     })
 }
 
