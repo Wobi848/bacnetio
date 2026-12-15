@@ -4,9 +4,11 @@ use std::net::SocketAddrV4;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, bail};
-use bacnet_client::discovery::RoutedDeviceConfig;
+use bacnet_client::discovery::{DiscoveredDevice, RoutedDeviceConfig};
 use bacnet_services::who_is::DeviceInstanceRange;
-use bacnet_types::enums::Segmentation;
+use bacnet_types::MacAddr;
+use bacnet_types::enums::{ObjectType, Segmentation};
+use bacnet_types::primitives::ObjectIdentifier;
 
 use super::{Device, ObjectList, RemoteStation, details, sweep};
 use crate::address::Address;
@@ -185,6 +187,27 @@ async fn remember_routed(
         .with_context(|| format!("cannot reach device {instance} through {router}"))
 }
 
+/// Where `device` was found, as a row of the client's device table: behind a router with the
+/// router's address as the next hop and the limits assumed until it announces its own; none for an
+/// instance no device can have.
+pub fn table_row(device: &Device) -> Option<DiscoveredDevice> {
+    let object_identifier = ObjectIdentifier::new(ObjectType::DEVICE, device.instance).ok()?;
+    Some(DiscoveredDevice {
+        object_identifier,
+        mac_address: MacAddr::from_slice(&device.address.mac()),
+        max_apdu_length: ASSUMED_ROUTED_APDU,
+        segmentation_supported: Segmentation::NONE,
+        max_segments_accepted: None,
+        vendor_id: 0,
+        last_seen: Instant::now(),
+        source_network: device.remote.as_ref().map(|remote| remote.network),
+        source_address: device
+            .remote
+            .as_ref()
+            .map(|remote| MacAddr::from_slice(&remote.mac)),
+    })
+}
+
 /// Makes requests by `device.instance` go to this very device. Where several devices share an ID,
 /// the client knows one of them only, the one it heard first, not always the one in the list
 /// (field test 3 November: a new ID went to another actuator than the one shown).
@@ -228,7 +251,8 @@ pub async fn aim_at(client: &Client, device: &Device) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_station;
+    use super::*;
+    use crate::address::Address;
 
     #[test]
     fn a_station_is_a_number_or_bytes_in_hex() {
@@ -236,5 +260,28 @@ mod tests {
         assert_eq!(parse_station("00:1a"), Ok(vec![0, 0x1a]));
         assert!(parse_station("300").is_err());
         assert!(parse_station("zz:1").is_err());
+    }
+
+    #[test]
+    fn a_device_behind_a_router_is_reached_through_the_router() {
+        let device = Device {
+            instance: 20,
+            address: Address::Mstp(1),
+            remote: Some(RemoteStation {
+                network: 40,
+                mac: vec![10, 0, 0, 20, 0xBA, 0xC0],
+            }),
+            answered_who_is: true,
+            details: Default::default(),
+            objects: ObjectList::default(),
+        };
+        let row = table_row(&device).unwrap();
+        assert_eq!(row.object_identifier.instance_number(), 20);
+        assert_eq!(row.mac_address.as_slice(), [1]);
+        assert_eq!(row.source_network, Some(40));
+        assert_eq!(
+            row.source_address.as_deref(),
+            Some([10, 0, 0, 20, 0xBA, 0xC0].as_slice())
+        );
     }
 }

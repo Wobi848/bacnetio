@@ -66,6 +66,7 @@ happens over the VPN; *Device by IP* still finds it.
 | Reading a large device without ReadPropertyMultiple | No Units asked of binary, multi-state, schedule or file objects, no Present_Value of files; an entry of the list without an answer is asked again at the end and does not end the device | |
 | Object count of a device | The device list, the tree, the command line and another tool show the same number (device object included) | |
 | *Device by IP …* with router address, network, MAC and device ID | The device opens and reads; this has only been tested on its input so far | |
+| Reads after the search, bacnetio on the trunk behind the only router to a BACnet/IP network (field test 15 December 2026), also 15 minutes later | *Read object lists …*, opening a device and the AI's `read_device` and `read_property` send ReadProperty to the router at once, addressed to the device's network and MAC; a capture shows no Who-Is per read and none every minute for the devices behind the router. A device bacnetio does not know says *search first* in words | Proven against a simulated router that passes no Who-Is, over BACnet/IP, after the connection's device table lost the devices (`tests/device_table.rs`); open on a real MS/TP trunk |
 
 ## 4b. MS/TP directly over a USB RS-485 adapter
 

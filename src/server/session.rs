@@ -173,12 +173,38 @@ impl AppState {
         Ok(state)
     }
 
-    /// The client of the open connection; there is none before the first scan.
+    /// The client of the open connection; there is none before the first scan. It knows where the
+    /// devices of the list on its link are, as the search or the site found them.
     pub async fn client(&self) -> Result<Arc<Client>, ApiError> {
-        match &*self.connection.lock().await {
-            Some(open) => Ok(Arc::clone(&open.connection.client)),
-            None => Err(ApiError::conflict("search for devices first")),
+        let client = match &*self.connection.lock().await {
+            Some(open) => Arc::clone(&open.connection.client),
+            None => return Err(ApiError::conflict("search for devices first")),
+        };
+        self.tell_listed(&client);
+        Ok(client)
+    }
+
+    /// The client, for a request to `device`: refuses a device neither the client nor the list
+    /// knows on this connection, in words, instead of the library's "not in device table".
+    pub async fn client_reaching(&self, device: u32) -> Result<Arc<Client>, ApiError> {
+        let client = self.client().await?;
+        if client.known_device(device).await.is_none() {
+            return Err(ApiError::conflict(not_known(device)));
         }
+        Ok(client)
+    }
+
+    /// Gives `client` where the listed devices of its link are, for a request to one that its
+    /// table never held or lost; a device found over IP is not on the trunk, and its address
+    /// means nothing there.
+    fn tell_listed(&self, client: &Client) {
+        let link = connection::link(client);
+        let rows = crate::locked(&self.devices)
+            .iter()
+            .filter(|device| device.address.link() == link)
+            .filter_map(scan::table_row)
+            .collect();
+        client.know_listed(rows);
     }
 
     /// The client, made ready for `device`: opens a connection on the default adapter if none is
@@ -589,8 +615,10 @@ async fn follow_notifications(
 }
 
 /// The client forgets a device 10 minutes after its last I-Am, answers to requests do not count,
-/// and then every request to it fails. Before that, ask each known device again, or for one that
-/// only answers at its address, note it again; a device that no longer answers is forgotten.
+/// and then every request to it fails. Before that, ask each known device again; note one that
+/// only answers at its address again, and one behind a router again at the address it was found
+/// at: a router need not pass a Who-Is on (field test 15 December), and the requests to the device
+/// show whether it is still there. A local device that no longer answers is forgotten.
 /// Holds the client only weakly between rounds, so a search on another adapter can close it.
 /// Only devices of the client's own link: a device found over IP is not on the trunk, and its
 /// address means nothing there.
@@ -599,24 +627,16 @@ async fn keep_devices_known(state: Shared, client: Weak<Client>, link: Link) {
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         ticks.tick().await;
-        let current = state
-            .connection
-            .lock()
-            .await
-            .as_ref()
-            .map(|open| Arc::clone(&open.connection.client));
+        let current = state.client().await.ok();
         let Some(client) = current.filter(|current| Arc::as_ptr(current) == client.as_ptr()) else {
             return;
         };
-        let known: Vec<(u32, Option<Address>)> = crate::locked(&state.devices)
+        let known: Vec<(u32, Renewal)> = crate::locked(&state.devices)
             .iter()
             .filter(|device| device.address.link() == link)
-            .map(|device| {
-                let by_address = !device.answered_who_is && device.remote.is_none();
-                (device.instance, by_address.then_some(device.address))
-            })
+            .map(|device| (device.instance, Renewal::of(device)))
             .collect();
-        for (instance, by_address) in known {
+        for (instance, renewal) in known {
             let fresh = client
                 .get_device(instance)
                 .await
@@ -624,14 +644,49 @@ async fn keep_devices_known(state: Shared, client: Weak<Client>, link: Link) {
             if fresh {
                 continue;
             }
-            match by_address {
-                Some(address) => {
+            match renewal {
+                Renewal::WhoIs => scan::ask_again(&client, instance).await,
+                Renewal::AtAddress(address) => {
                     let _ = client.add_device(instance, &address.mac()).await;
                 }
-                None => scan::ask_again(&client, instance).await,
+                Renewal::ThroughRouter => {
+                    // put back from where it was reached if the table lost it, then noted afresh
+                    if let Some(row) = client.known_device(instance).await
+                        && let Err(reason) = client.restore(&row).await
+                    {
+                        eprintln!("Warning: device {instance} is not known again: {reason}");
+                    }
+                }
             }
         }
     }
+}
+
+/// How [`keep_devices_known`] keeps a device in the client's table.
+enum Renewal {
+    /// It answers Who-Is: asked again.
+    WhoIs,
+    /// It only answers at its address: noted there again.
+    AtAddress(Address),
+    /// Behind a router: noted again at the address it was reached at.
+    ThroughRouter,
+}
+
+impl Renewal {
+    fn of(device: &Device) -> Self {
+        if device.remote.is_some() {
+            Renewal::ThroughRouter
+        } else if device.answered_who_is {
+            Renewal::WhoIs
+        } else {
+            Renewal::AtAddress(device.address)
+        }
+    }
+}
+
+/// A device neither the client nor the list knows on the connection open now.
+fn not_known(device: u32) -> String {
+    format!("device {device} is not known on this connection: search for it first")
 }
 
 /// Why `device`, last reached at `address`, cannot be reached on the link bacnetio is on now: it

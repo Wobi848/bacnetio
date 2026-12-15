@@ -153,7 +153,7 @@ pub async fn start(
     State(state): State<Shared>,
     Path(device): Path<u32>,
 ) -> Result<Json<ReadView>, ApiError> {
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     // a device opened while a run reads its list reads the list itself, from where the run got to
     super::object_lists::hand_over(&state, device).await;
     {

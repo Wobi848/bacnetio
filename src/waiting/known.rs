@@ -23,6 +23,13 @@ impl Known {
         crate::locked(&self.0).insert(instance, device);
     }
 
+    /// Notes `device` unless a row of it is noted already: that one is where the client itself
+    /// last reached it.
+    pub(super) fn note_new(&self, device: DiscoveredDevice) {
+        let instance = device.object_identifier.instance_number();
+        crate::locked(&self.0).entry(instance).or_insert(device);
+    }
+
     pub(super) fn get(&self, instance: u32) -> Option<DiscoveredDevice> {
         crate::locked(&self.0).get(&instance).cloned()
     }

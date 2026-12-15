@@ -40,7 +40,7 @@ pub use reach::{Reach, Search, networks_text, parse_networks};
 pub use sweep::WILDCARD_INSTANCE;
 
 use live::Live;
-pub use locate::{aim_at, ask_again, find_one, find_routed, locate, parse_station};
+pub use locate::{aim_at, ask_again, find_one, find_routed, locate, parse_station, table_row};
 pub use objects::{Bus, mstp_bus, pace_of, read_object_list};
 
 /// Where a device behind a BACnet router sits.

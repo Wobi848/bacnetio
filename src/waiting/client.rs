@@ -175,6 +175,16 @@ impl Client {
         }
     }
 
+    /// Knows where `devices` are from the search or the site, unless the client noted a row of its
+    /// own for one of them. They go into the library's table at the first request to each, so a
+    /// device the table never held or lost is asked at that address, not by a Who-Is that a router
+    /// may not pass on (field test 15 December).
+    pub fn know_listed(&self, devices: Vec<DiscoveredDevice>) {
+        for device in devices {
+            self.known.note_new(device);
+        }
+    }
+
     /// Runs `request` with the values set for `device`, see [`ask_timed`], once the library's
     /// table knows where `device` is.
     async fn ask<R, F>(
