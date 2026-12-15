@@ -48,10 +48,6 @@ pub struct Connection {
     pub local_port: u16,
     /// Why the requested port could not be used; another one was taken instead.
     pub port_unavailable: Option<String>,
-    /// The fine system timer an MS/TP trunk needs, held as long as the connection is open: only
-    /// its drop, after the client's, is wanted.
-    #[allow(dead_code)]
-    pub(crate) timer_resolution: Option<crate::windows_timer::TimerResolution>,
 }
 
 /// Opens the client on the requested port, or on a port the system picks if that one is taken,
@@ -151,7 +147,7 @@ pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
         .build()
         .await
         .with_context(|| format!("cannot join the MS/TP trunk on {}", trunk.port))?;
-    let client = Client::new(client, MSTP_TIMEOUT_MS, timings);
+    let client = Client::new(client, MSTP_TIMEOUT_MS, timings).holding(timer_resolution);
     // a Who-Is sent before bacnetio holds the token would wait in its queue, and the search
     // would end before the answers come
     if let Err(error) = wait_in_ring(&client, trunk).await {
@@ -166,7 +162,6 @@ pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
         client: Arc::new(client),
         local_port: 0,
         port_unavailable: None,
-        timer_resolution: Some(timer_resolution),
     })
 }
 
@@ -215,7 +210,6 @@ async fn finish(
         client: Arc::new(client),
         local_port,
         port_unavailable,
-        timer_resolution: None,
     })
 }
 

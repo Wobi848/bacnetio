@@ -30,6 +30,7 @@ use super::timed::ask_timed;
 use super::{Timing, Timings};
 use crate::activity::{Activity, Asked, in_words};
 use crate::present::object_text;
+use crate::windows_timer::TimerResolution;
 
 /// The client of a connection, over any transport, so that a connection to an MS/TP trunk or a
 /// BACnet/SC hub can take BACnet/IP's place (`docs/concept-mstp.md`).
@@ -48,6 +49,11 @@ pub struct Client {
     /// Objects per ReadPropertyMultiple that got an answer from each device after larger requests
     /// got none, for the next reading of the device not to wait for those timeouts again.
     objects_per_request: Mutex<HashMap<u32, usize>>,
+    /// The fine system timer an MS/TP trunk needs (`windows_timer.rs`). Declared after `inner`, so
+    /// it ends only once the transport, and with it the MAC loop, has gone, however long a scan
+    /// still holds the client after its connection closed.
+    #[allow(dead_code, reason = "held only to be dropped")]
+    timer_resolution: Option<TimerResolution>,
 }
 
 impl Deref for Client {
@@ -80,6 +86,15 @@ impl Client {
             known: Known::default(),
             activity: Mutex::default(),
             objects_per_request: Mutex::default(),
+            timer_resolution: None,
+        }
+    }
+
+    /// Holds `timer_resolution` for as long as the client lives.
+    pub fn holding(self, timer_resolution: TimerResolution) -> Self {
+        Client {
+            timer_resolution: Some(timer_resolution),
+            ..self
         }
     }
 
