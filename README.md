@@ -78,6 +78,7 @@ BACnetIO explains each case in the program as well.
 | `bacnetio scan` | find devices |
 | `bacnetio scan --subnet 192.168.10.0/24` | also ask this subnet, such as behind a VPN |
 | `bacnetio scan --network 166,170-175` | only these networks behind routers |
+| `bacnetio scan --mstp COM7` | find devices on an MS/TP trunk (also `read`, `write`, `release`) |
 | `bacnetio read 1001 --csv points.csv` | read the points of device 1001 |
 | `bacnetio write 1001 ao:1 42.5 --priority 8` | write a value |
 | `bacnetio release 1001 ao:1 --priority 8` | release it again |

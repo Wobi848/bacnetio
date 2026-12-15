@@ -1,5 +1,5 @@
 use std::net::{Ipv4Addr, SocketAddrV4};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, anyhow};
@@ -9,13 +9,18 @@ use bacnetio::connection::{self, BACNET_PORT, Connection, Endpoint};
 use bacnetio::diagnosis;
 use bacnetio::interfaces::{self, Adapter, Subnet};
 use bacnetio::mcp_bridge;
+use bacnetio::mstp;
 use bacnetio::points::{self, DeviceReading};
 use bacnetio::scan::{self, Device, Reach, ScanReport, Search};
 use bacnetio::server::{self, Open};
 use bacnetio::waiting::Timings;
 use bacnetio::{export, present, storage, table};
 use clap::{Args, Parser, Subcommand};
+use console::say;
+use mstp_cli::MstpArgs;
 
+mod console;
+mod mstp_cli;
 mod write_cli;
 
 #[derive(Parser)]
@@ -54,7 +59,7 @@ enum Command {
         #[command(flatten)]
         link: NetworkArgs,
         /// Do not ask each address of the subnet directly
-        #[arg(long, conflicts_with_all = ["network", "address"])]
+        #[arg(long, conflicts_with_all = ["network", "address", "mstp"])]
         no_sweep: bool,
         /// Save the device list as CSV (for Excel)
         #[arg(long, value_name = "FILE")]
@@ -63,14 +68,14 @@ enum Command {
         #[arg(long, value_name = "FROM-TO", value_parser = parse_range)]
         range: Option<(u32, u32)>,
         /// Ask every address of this subnet instead of the adapter's, e.g. a plant behind a VPN
-        #[arg(long, value_name = "NET/BITS", value_parser = Subnet::parse, conflicts_with_all = ["network", "address"])]
+        #[arg(long, value_name = "NET/BITS", value_parser = Subnet::parse, conflicts_with_all = ["network", "address", "mstp"])]
         subnet: Option<Subnet>,
         /// Only the devices on these networks behind a router (1 to 65534, at most 64), e.g. MS/TP
         /// trunks: 166 or 166,170-175
         #[arg(long, value_name = "LIST", value_parser = scan::parse_networks)]
         network: Option<NetworkList>,
         /// Ask only this address, a device or a router (IP or IP:PORT), instead of everyone
-        #[arg(long, value_name = "ADDRESS", value_parser = connection::parse_address)]
+        #[arg(long, value_name = "ADDRESS", value_parser = connection::parse_address, conflicts_with = "mstp")]
         address: Option<SocketAddrV4>,
     },
     /// Read the data points of one device
@@ -79,7 +84,7 @@ enum Command {
         #[arg(required_unless_present = "address")]
         device: Option<u32>,
         /// IP address of the device; needed when it does not answer Who-Is
-        #[arg(long)]
+        #[arg(long, conflicts_with = "mstp")]
         address: Option<Ipv4Addr>,
         /// Save the point list as CSV (for Excel)
         #[arg(long, value_name = "FILE")]
@@ -121,7 +126,7 @@ struct DeviceArgs {
     /// Device ID
     device: u32,
     /// IP address of the device; needed when it does not answer Who-Is
-    #[arg(long)]
+    #[arg(long, conflicts_with = "mstp")]
     address: Option<Ipv4Addr>,
     #[command(flatten)]
     network: NetworkArgs,
@@ -135,12 +140,14 @@ struct NetworkArgs {
     /// UDP port of the BACnet network
     #[arg(long, default_value_t = BACNET_PORT)]
     port: u16,
-    /// Seconds to wait for answers to Who-Is
-    #[arg(long, default_value_t = scan::DEFAULT_WHO_IS_WAIT.as_secs())]
-    wait: u64,
+    /// Seconds to wait for answers to Who-Is (default: 3, on MS/TP 5)
+    #[arg(long)]
+    wait: Option<u64>,
     /// BBMD to register with, to reach devices in other subnets (IP or IP:PORT)
     #[arg(long, value_name = "ADDRESS", value_parser = connection::parse_address)]
     bbmd: Option<SocketAddrV4>,
+    #[command(flatten)]
+    mstp: MstpArgs,
 }
 
 impl Cli {
@@ -228,7 +235,7 @@ async fn main() -> anyhow::Result<()> {
 /// Started by double-click on Windows, the window closes at once and an error would be unseen.
 fn wait_for_enter() {
     if cfg!(windows) {
-        println!("Press Enter to close.");
+        say!("Press Enter to close.");
         // nothing to do if the console is gone
         let _ = std::io::stdin().read_line(&mut String::new());
     }
@@ -239,7 +246,7 @@ fn list_interfaces() -> anyhow::Result<()> {
     let default = interfaces::pick_default(&adapters);
     for adapter in &adapters {
         let marker = if Some(adapter) == default { "*" } else { " " };
-        println!(
+        say!(
             "{marker} {:<15} /{:<2}  {}",
             adapter.ip.to_string(),
             adapter.prefix_len,
@@ -247,7 +254,7 @@ fn list_interfaces() -> anyhow::Result<()> {
         );
     }
     if default.is_some() {
-        println!("\n* used by default; choose another with: --interface <IP>");
+        say!("\n* used by default; choose another with: --interface <IP>");
     }
     Ok(())
 }
@@ -260,42 +267,55 @@ async fn scan(
     search: &Search,
 ) -> anyhow::Result<()> {
     let (adapter, connection) = connect(network).await?;
-    let (sweep, targets) =
-        diagnosis::plan_search_sweep(&search.reach, &adapter, subnet, !no_sweep, network.port);
-    print!("Searching: {}", what_is_asked(&search.reach));
+    let (sweep, targets) = match &adapter {
+        Some(adapter) => {
+            diagnosis::plan_search_sweep(&search.reach, adapter, subnet, !no_sweep, network.port)
+        }
+        None => (diagnosis::Sweep::Disabled, Vec::new()),
+    };
+    let mut asking = format!("Searching: {}", what_is_asked(&search.reach));
     if let Some((from, to)) = search.instances {
-        print!(" for the IDs {from}-{to}");
+        asking.push_str(&format!(" for the IDs {from}-{to}"));
     }
     if search.reach == Reach::Everywhere && !targets.is_empty() {
-        print!(", then asking {} addresses directly", targets.len());
+        asking.push_str(&format!(
+            ", then asking {} addresses directly",
+            targets.len()
+        ));
     }
-    println!(" ...\n");
+    say!("{asking} ...\n");
 
     let report =
         scan::run_search(&connection.client, wait(network), targets, search, &|_| {}).await?;
+    let saved = save_csv(
+        csv.as_deref(),
+        export::device_list_csv(&report.devices),
+        "Device list",
+    )?;
     print_devices(&report);
     for router in &report.routers {
         let networks: Vec<String> = router.networks.iter().map(u16::to_string).collect();
-        println!(
+        say!(
             "Router {} reaches network(s) {}",
             present::address_text(router.address),
             networks.join(", ")
         );
     }
-    let context = diagnosis::Context {
-        instances: search.instances,
-        ..diagnosis::Context::new(sweep, &adapter, connection.port_unavailable.clone())
-    };
-    for note in diagnosis::notes(&report, &context) {
-        println!("Note: {note}");
+    // the notes speak of the IP network: its adapter, broadcasts and sweep
+    if let Some(adapter) = &adapter {
+        let context = diagnosis::Context {
+            instances: search.instances,
+            ..diagnosis::Context::new(sweep, adapter, connection.port_unavailable.clone())
+        };
+        for note in diagnosis::notes(&report, &context) {
+            say!("Note: {note}");
+        }
     }
     for (address, reason) in &report.refused {
-        println!("  {address}: {reason}");
+        say!("  {address}: {reason}");
     }
-    if let Some(path) = csv {
-        std::fs::write(&path, export::device_list_csv(&report.devices))
-            .with_context(|| format!("cannot save {}", path.display()))?;
-        println!("Device list saved to {}", path.display());
+    if let Some(saved) = saved {
+        say!("{saved}");
     }
     connection.close().await
 }
@@ -319,13 +339,16 @@ async fn read(
     csv: Option<PathBuf>,
 ) -> anyhow::Result<()> {
     let (connection, instance) = locate(network, device, address).await?;
-    println!("Reading device {instance} ...\n");
+    say!("Reading device {instance} ...\n");
     let reading = points::read_device(&connection.client, instance).await?;
+    let saved = save_csv(
+        csv.as_deref(),
+        export::point_list_csv(instance, &reading.points),
+        "Point list",
+    )?;
     print_points(&reading);
-    if let Some(path) = csv {
-        std::fs::write(&path, export::point_list_csv(instance, &reading.points))
-            .with_context(|| format!("cannot save {}", path.display()))?;
-        println!("Point list saved to {}", path.display());
+    if let Some(saved) = saved {
+        say!("{saved}");
     }
     connection.close().await
 }
@@ -342,7 +365,7 @@ async fn locate(
 ) -> anyhow::Result<(Connection, u32)> {
     let (_, connection) = connect(network).await?;
     if let Some(reason) = &connection.port_unavailable {
-        println!("Note: {}\n", diagnosis::port_note(reason));
+        say!("Note: {}\n", diagnosis::port_note(reason));
     }
     let address = address.map(|ip| SocketAddrV4::new(ip, network.port));
     let instance = scan::locate(
@@ -352,21 +375,28 @@ async fn locate(
         wait(network),
     )
     .await
-    .map_err(|error| match address {
-        None => {
+    .map_err(|error| match (address, &network.mstp.mstp) {
+        (None, None) => {
             anyhow!("{error:#}. If `bacnetio scan` found it \"direct\", add --address <IP>.")
         }
-        Some(_) => error,
+        _ => error,
     })?;
     Ok((connection, instance))
 }
 
-async fn connect(network: &NetworkArgs) -> anyhow::Result<(Adapter, Connection)> {
+/// Connects to the IP network, or to the MS/TP trunk with `--mstp`; only the IP network has an
+/// adapter.
+async fn connect(network: &NetworkArgs) -> anyhow::Result<(Option<Adapter>, Connection)> {
+    if let Some(port) = &network.mstp.mstp {
+        return Ok((None, mstp_cli::join(&network.mstp, port).await?));
+    }
     let adapter = interfaces::choose(network.interface, false)
         .map_err(|error| anyhow!("{error}; see: bacnetio interfaces"))?;
-    println!(
+    say!(
         "Network: {} {}/{}",
-        adapter.name, adapter.ip, adapter.prefix_len
+        adapter.name,
+        adapter.ip,
+        adapter.prefix_len
     );
     let endpoint = Endpoint {
         interface: adapter.ip,
@@ -376,30 +406,48 @@ async fn connect(network: &NetworkArgs) -> anyhow::Result<(Adapter, Connection)>
     };
     let connection = connection::open(&endpoint, Timings::default()).await?;
     if let Some(bbmd) = network.bbmd {
-        println!("Registered as foreign device at BBMD {bbmd}");
+        say!("Registered as foreign device at BBMD {bbmd}");
     }
-    Ok((adapter, connection))
+    Ok((Some(adapter), connection))
+}
+
+/// Writes the CSV file, if one was asked for, and returns the line that says so. Called before
+/// anything is printed: a console that is gone must not cost the file.
+fn save_csv(path: Option<&Path>, csv: String, what: &str) -> anyhow::Result<Option<String>> {
+    let Some(path) = path else {
+        return Ok(None);
+    };
+    std::fs::write(path, csv).with_context(|| format!("cannot save {}", path.display()))?;
+    Ok(Some(format!("{what} saved to {}", path.display())))
 }
 
 fn wait(network: &NetworkArgs) -> Duration {
-    Duration::from_secs(network.wait)
+    let default = if network.mstp.mstp.is_some() {
+        mstp::WHO_IS_WAIT
+    } else {
+        scan::DEFAULT_WHO_IS_WAIT
+    };
+    network.wait.map_or(default, Duration::from_secs)
 }
 
 fn print_devices(report: &ScanReport) {
     if report.devices.is_empty() {
-        println!("No devices found.\n");
+        say!("No devices found.\n");
         return;
     }
-    println!("Found {} devices:", report.devices.len());
+    say!("Found {} devices:", report.devices.len());
     let rows: Vec<Vec<String>> = report.devices.iter().map(device_row).collect();
-    table::print(
-        &["ID", "Address", "Vendor", "Model", "Name", "Found by"],
-        &rows,
+    say!(
+        "{}",
+        table::render(
+            &["ID", "Address", "Vendor", "Model", "Name", "Found by"],
+            &rows
+        )
     );
-    println!();
+    say!();
     for device in &report.devices {
         if let Some(error) = &device.details.error {
-            println!(
+            say!(
                 "Device {}: some details could not be read ({error})",
                 device.instance
             );
@@ -434,7 +482,7 @@ fn device_row(device: &Device) -> Vec<String> {
 }
 
 fn print_points(reading: &DeviceReading) {
-    println!("{} objects:", reading.points.len());
+    say!("{} objects:", reading.points.len());
     let rows: Vec<Vec<String>> = reading
         .points
         .iter()
@@ -447,15 +495,18 @@ fn print_points(reading: &DeviceReading) {
             ]
         })
         .collect();
-    table::print(&["Object", "Name", "Value", "Status"], &rows);
-    println!();
+    say!(
+        "{}",
+        table::render(&["Object", "Name", "Value", "Status"], &rows)
+    );
+    say!();
     for point in &reading.points {
         if let Some(error) = &point.error {
-            println!("{}: {error}", present::object_text(point.object));
+            say!("{}: {error}", present::object_text(point.object));
         }
     }
     for note in &reading.notes {
-        println!("Note: {note}");
+        say!("Note: {note}");
     }
 }
 
