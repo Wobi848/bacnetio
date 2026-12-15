@@ -50,6 +50,7 @@ pub mod storage;
 pub mod structure;
 pub mod table;
 pub mod trend;
+pub mod type_properties;
 pub mod typed;
 pub mod unix_time;
 pub mod update;
