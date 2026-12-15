@@ -217,6 +217,22 @@ Windows and Linux, with a USB RS-485 adapter on an MS/TP trunk, chosen under *Se
 2. Then it **joins** the trunk and searches it. Its devices are read, written and recorded as on IP.
 3. *Leave the trunk* in the navigation pane frees the port.
 
+While BACnetIO is on a trunk, the navigation pane says whether it **answers the token in time**,
+with the counts since it joined, every 5 s:
+
+| Count | What it means |
+| --- | --- |
+| Tokens passed on | BACnetIO is in the ring; it grows all the time |
+| Answers too late to send | answers dropped because the asking station had stopped waiting; above 0 the ring leaves BACnetIO out |
+| Answers sent late | answers that started after their send-by time; they still went out |
+| Sends that waited for a quiet line | frames held back because the line had just been busy; normal now and then |
+| Token passes repeated | the next station did not take the token at the first pass |
+| Token made anew | the token was lost and BACnetIO made a new one: the ring broke, or BACnetIO is alone on the trunk |
+| Longest timer delay | how late the system woke BACnetIO at most; about 1 ms is right, about 15 ms means the fine timer is missing |
+
+On Windows BACnetIO holds the system timer at 1 ms while it is on a trunk, also with its window
+minimised, and gives it back when it leaves.
+
 On Linux the user must be in the group `dialout` once.
 
 ## BACnet/SC

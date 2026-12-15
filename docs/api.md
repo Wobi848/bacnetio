@@ -104,8 +104,21 @@ the one heard, or at an address that answered while listening: joining a trunk t
 timing (`docs/concept-mstp.md`). `502` when no master takes BACnetIO into the ring. Joining is
 logged (`GET /api/log`, under device 4194303, action `command`).
 
-`GET /api/mstp/trunk`: the trunk BACnetIO is on, `{ "port": "/dev/ttyACM0", "baud": 38400,
-"station": 9, "max_master": 127 }`, or `null`.
+`GET /api/mstp/trunk`: the trunk BACnetIO is on, or `null`:
+
+```json
+{ "port": "/dev/ttyACM0", "baud": 38400, "station": 9, "max_master": 127,
+  "timing": { "token_rotations": 330, "expired_requests": 0, "late_replies": 0,
+              "deferred_starts": 2, "token_retries": 0, "token_regenerations": 0,
+              "longest_wake_delay_ms": 1.1, "dedicated_thread": true } }
+```
+
+`timing` counts since joining whether BACnetIO keeps the token ring's timing (`docs/concept-mstp.md`,
+*Answering the token in time*): tokens passed on, answers dropped because they could no longer
+start in time (`expired_requests`, above 0 the ring leaves BACnetIO out), answers sent after their
+send-by time, own frames that waited for a quiet line, token passes repeated, tokens made anew
+after the token was lost, the longest delay of a timer wake in ms, and whether the trunk runs on a
+thread of its own.
 
 `POST /api/mstp/leave`: leaves the trunk and closes its port; logged like joining. `204`, also when
 BACnetIO is on no trunk.

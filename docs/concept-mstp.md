@@ -126,6 +126,7 @@ New rows for `docs/concept.md` section 3.3. No existing function moves or goes a
 | Refuse an own address already in use | server and page | `mstp.rs`, `ui/` new |
 | Log entry for joining and leaving | *Written* log | `storage.rs` |
 | Devices with MAC instead of IP | table of the site, device details, CSV | `scan.rs`, `ui/13-exports` |
+| Whether bacnetio answers the token in time, with the counts | navigation pane head, below the trunk | `mstp.rs`, `tests/mstp.rs`, `web/ui.test.js`, `ui/38-mstp-join` |
 
 For the functions that stay IP-only (BBMD, foreign device, *Device by IP …*, port, sweep), the
 search settings show them only with BACnet/IP chosen. Their rows in 3.3 get the note "BACnet/IP".
@@ -229,6 +230,45 @@ answered the search is no longer offline because of its list: the tree and the d
 the entries read (97 / 118) or "not read" (`docs/api.md`, *Object list of one device*). A reading
 takes a complete list as it is and asks the trunk only for the values; only *Read object list
 again* asks the device for the list once more (`docs/concept.md`, section 13, item 4).
+
+## Answering the token in time
+
+Built on 15 December 2026 after a field test on Windows 11 (bacnetio 0.7.0, CH343 adapter, 115200
+baud, one router as the only other master). In a capture of 60 s the router passed the token to
+bacnetio 330 times; 138 times nothing came back, so the router polled for bacnetio's address again
+and the ring broke all the time. bacnetio's answers came after 15 ms in the median, 22 ms at most;
+reads ended in "abort reason=10" or took 1.6 to 23 s. YABE on the same adapter and trunk worked.
+
+**Cause.** bacnet-transport 0.15 waits T_turnaround (40 bit times, 0.35 ms at 115200 baud) before
+every frame of its own with a Tokio timer. Windows wakes a sleeping thread only at its system timer
+resolution, 15.6 ms by default, so the short wait lasted up to 15.6 ms. bacnet-mstp-core drops a
+Reply To Poll For Master that cannot start within 20 ms less one octet and 1 ms, as the asking
+master has stopped waiting. Nothing in the chain (bacnetio, bacnet-transport, Tokio, mio-serial)
+raised the resolution. On top of that the MAC loop ran on the application's runtime, beside the web
+server, the AI access and reading.
+
+**Decided.**
+
+1. While an MS/TP connection is open on Windows, bacnetio holds the system timer at 1 ms
+   (`timeBeginPeriod(1)`), ended by a guard when the connection closes, also on every error path
+   (`src/windows_timer.rs`, held by `Connection`). Windows 11 ignores a raised resolution for a
+   process whose windows are minimised or hidden, so bacnetio also opts out of timer-resolution
+   throttling (`SetProcessInformation`, `PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION`). It
+   costs some power while on a trunk only. Other systems wake at once; there the guard does nothing.
+2. The MAC loop runs on a thread of its own (`MstpExecutionMode::dedicated_thread()`), so a busy
+   moment of the application cannot hold an answer back. No real-time priority: it would need
+   rights bacnetio does not ask for.
+3. The navigation pane shows, every 5 s, the library's counts that tell this problem: answers
+   dropped unsent (`expired_requests`) and sent late, starts deferred, token passes repeated,
+   tokens made anew, and the longest timer delay (about 15 ms without the fine timer, about 1 ms
+   with it); `GET /api/mstp/trunk` has them as `timing`. *Answers the token in time* while no
+   answer was dropped or late. The next field test shows at a glance whether bacnetio answers in
+   time (`docs/field-test.md`, 4b).
+
+Tests: the guard's begin and end without Windows (`src/windows_timer.rs`), the thread and the counts
+on an in-memory trunk (`tests/mstp.rs`), the counts in the sidebar (`web/ui.test.js`,
+`ui/38-mstp-join`). Windows itself is checked by `cargo check` and `cargo clippy` for
+`x86_64-pc-windows-gnu` and by CI on Windows; the timing only on a real trunk.
 
 ## Decided (7 November 2026)
 
