@@ -103,10 +103,36 @@ export async function loadTrunk() {
   });
   state.mstp.trunk = trunk;
   if (trunk) {
+    pollTrunk();
     state.link = "mstp";
     state.mstp.port = trunk.port;
     // the port list belongs to MS/TP: without it the dialog would listen on a port it does not show
     if (state.mstp.ports === null) loadSerialPorts();
   }
   render();
+}
+
+/** How often the sidebar asks how bacnetio keeps the token ring's timing. */
+const TRUNK_POLL_MS = 5000;
+let pollingTrunk = false;
+
+/** While bacnetio is on a trunk, its token timing in the sidebar follows; it stops once it left. */
+function pollTrunk() {
+  if (pollingTrunk) return;
+  pollingTrunk = true;
+  (async () => {
+    while (state.mstp.trunk) {
+      await new Promise((done) => setTimeout(done, TRUNK_POLL_MS));
+      if (!state.mstp.trunk) break;
+      const before = JSON.stringify(state.mstp.trunk);
+      try {
+        state.mstp.trunk = await api.mstpTrunk();
+      } catch (error) {
+        toast(error.message, true);
+        break;
+      }
+      if (JSON.stringify(state.mstp.trunk) !== before) render();
+    }
+    pollingTrunk = false;
+  })();
 }

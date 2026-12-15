@@ -2,7 +2,8 @@ import { assert, load, open, openDevice } from "./helpers.mjs";
 
 // MS/TP, step 3 (docs/concept-mstp.md): after listening, bacnetio joins the trunk at the address
 // it proposes and searches it; an address heard while listening is refused; joining and leaving
-// are in the log. The simulated device is station 5; Linux only, like 37-mstp.
+// are in the log; the sidebar counts how bacnetio keeps the ring's timing. The simulated device
+// is station 5; Linux only, like 37-mstp.
 export default {
   name: "MS/TP: join the trunk, find its device, leave",
   async run({ page, base, api }) {
@@ -29,6 +30,11 @@ export default {
     await page.waitForSelector(".row[data-device='2005']", { timeout: 30000 });
     assert.match(await page.textContent(".row[data-device='2005']"), /MSTP-05/);
     assert.match(await page.textContent(".side-trunk"), /station 6, 38400 baud/);
+    // whether bacnetio answers the token in time, counted since it joined, on a thread of its own
+    assert.match(await page.textContent(".side-trunk"), /Tokens passed on/);
+    const { timing } = await api("mstp/trunk");
+    assert.ok(timing.token_rotations > 0, JSON.stringify(timing));
+    assert.equal(timing.dedicated_thread, true);
     // no device by IP on a trunk
     assert.equal(await page.locator("[data-act=locate-menu]").count(), 0);
     // the device's points are read over the trunk as over IP

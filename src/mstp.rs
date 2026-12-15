@@ -1,9 +1,12 @@
-//! MS/TP over a serial port (docs/concept-mstp.md): the ports to choose from, and listening to a
-//! trunk without joining it, to find its speed, its stations and a free address for bacnetio.
+//! MS/TP over a serial port (docs/concept-mstp.md): the ports to choose from, listening to a
+//! trunk without joining it, to find its speed, its stations and a free address for bacnetio, and
+//! whether bacnetio keeps the token ring's timing once it joined.
 
 use std::time::Duration;
 
 use anyhow::Context;
+use bacnet_transport::any::AnyTransport;
+use bacnet_transport::mstp::MstpDiagnosticsSnapshot;
 use bacnet_transport::mstp::monitor::{MonitorConfig, MonitorRead, MonitorStats, MstpMonitor};
 use bacnet_transport::mstp_serial::{ReceiveOnlyPort, SerialConfig};
 use serde::Serialize;
@@ -246,9 +249,91 @@ fn is_permission_denied(error: &anyhow::Error) -> bool {
     })
 }
 
+/// Whether bacnetio answers the token ring in time, counted since it joined the trunk
+/// (docs/concept-mstp.md, "Answering the token in time"). An answer to a Poll For Master that
+/// cannot start within 20 ms is dropped, and the polling master leaves bacnetio out of the ring.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TokenTiming {
+    /// Tokens bacnetio passed on to the next station.
+    pub token_rotations: u64,
+    /// Answers dropped unsent because they could no longer start in time: the asker had stopped
+    /// waiting. Above zero, bacnetio answers too late.
+    pub expired_requests: u64,
+    /// Answers that started after their send-by time; they were still sent.
+    pub late_replies: u64,
+    /// Own frames that waited because the line was active just before them.
+    pub deferred_starts: u64,
+    /// Token passes repeated because the next station did not take the token.
+    pub token_retries: u64,
+    /// Tokens bacnetio made anew after the token was lost: the ring broke, or bacnetio is alone.
+    pub token_regenerations: u64,
+    /// How late the latest timer wake came after it was due, in milliseconds: about 15 on
+    /// Windows without the fine timer, about 1 with it.
+    pub longest_wake_delay_ms: f64,
+    /// The MAC loop runs on a thread of its own, apart from the web server and reading.
+    pub dedicated_thread: bool,
+}
+
+impl TokenTiming {
+    fn of(snapshot: &MstpDiagnosticsSnapshot, dedicated_thread: bool) -> Self {
+        let mac = &snapshot.mac;
+        let wake_delay_us = mac.deadline_lateness.max.as_micros() as f64;
+        Self {
+            token_rotations: mac.token_rotations,
+            expired_requests: mac.expired_requests,
+            late_replies: mac.late_replies,
+            deferred_starts: mac.deferred_starts,
+            token_retries: mac.token_retries,
+            token_regenerations: mac.token_regenerations,
+            longest_wake_delay_ms: (wake_delay_us / 100.0).round() / 10.0,
+            dedicated_thread,
+        }
+    }
+}
+
+/// The token timing of the client's trunk; `None` when the client is not on one.
+pub fn token_timing(client: &crate::connection::Client) -> Option<TokenTiming> {
+    let AnyTransport::Mstp(transport) = client.transport() else {
+        return None;
+    };
+    let diagnostics = transport.diagnostics();
+    let dedicated_thread = diagnostics
+        .execution_status()
+        .is_some_and(|status| status.dedicated_thread);
+    Some(TokenTiming::of(&diagnostics.snapshot(), dedicated_thread))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn token_timing_takes_the_counts_that_tell_a_late_answer() {
+        let mut snapshot = MstpDiagnosticsSnapshot::default();
+        snapshot.mac.token_rotations = 330;
+        snapshot.mac.expired_requests = 138;
+        snapshot.mac.late_replies = 4;
+        snapshot.mac.deferred_starts = 2;
+        snapshot.mac.token_retries = 3;
+        snapshot.mac.token_regenerations = 1;
+        // the MS/TP core's own time type, which bacnet-network re-exports
+        snapshot.mac.deadline_lateness.max =
+            bacnet_network::router_table::Duration::from_micros(15_620);
+        let timing = TokenTiming::of(&snapshot, true);
+        assert_eq!(
+            serde_json::to_value(timing).unwrap(),
+            serde_json::json!({
+                "token_rotations": 330,
+                "expired_requests": 138,
+                "late_replies": 4,
+                "deferred_starts": 2,
+                "token_retries": 3,
+                "token_regenerations": 1,
+                "longest_wake_delay_ms": 15.6,
+                "dedicated_thread": true,
+            })
+        );
+    }
 
     fn trial(baud: u32, frames: u64, damaged: u64) -> Trial {
         Trial {

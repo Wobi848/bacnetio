@@ -699,3 +699,18 @@ test("a system set to French, Italian or Spanish starts in that language", async
   assert.equal(await start(["pt-BR", "fr"]), "fr");
   assert.equal(await start(["pt-BR"]), "en");
 });
+
+test("the sidebar says whether bacnetio answers the token in time, with the counts", async () => {
+  setLanguage("en");
+  const { answersInTime, tokenTimingHtml } = await import("../../web/mstp.js");
+  const timing = { token_rotations: 330, expired_requests: 0, late_replies: 0, deferred_starts: 2, token_retries: 0, token_regenerations: 0, longest_wake_delay_ms: 1.2, dedicated_thread: true };
+  assert.ok(answersInTime(timing));
+  assert.match(tokenTimingHtml(timing), /dot on.*Answers the token in time/s);
+  assert.match(tokenTimingHtml(timing), /Longest timer delay<\/dt><dd class="mono">1\.2 ms/);
+  const late = { ...timing, expired_requests: 138 };
+  assert.ok(!answersInTime(late));
+  assert.match(tokenTimingHtml(late), /dot warn.*too late/s);
+  assert.match(tokenTimingHtml(late), /Answers too late to send<\/dt><dd class="mono">138/);
+  assert.ok(!answersInTime({ ...timing, late_replies: 1 }));
+  assert.equal(tokenTimingHtml(null), "");
+});

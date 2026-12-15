@@ -384,6 +384,18 @@ impl AppState {
         }
     }
 
+    /// The trunk bacnetio is on with how it kept the ring's timing so far, if it is on one.
+    #[cfg(not(target_os = "android"))]
+    pub(super) async fn trunk_timing(&self) -> Option<(Trunk, Option<crate::mstp::TokenTiming>)> {
+        match &*self.connection.lock().await {
+            Some(Open {
+                key: Key::Mstp(trunk),
+                connection,
+            }) => Some((trunk.clone(), crate::mstp::token_timing(&connection.client))),
+            _ => None,
+        }
+    }
+
     /// Reuses the open connection with `key` when its client waits as long as `timings` need,
     /// else opens a new one: the client's timeout is fixed when it is built.
     async fn connect_with<F>(
