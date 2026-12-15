@@ -6,7 +6,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use bacnet_types::enums::ObjectType;
 use bacnet_types::primitives::ObjectIdentifier;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::ApiError;
 use super::narrowing::NarrowRequest;
@@ -14,7 +14,7 @@ use super::scanning::{begin_scan, search_link, spawn_scan};
 use super::session::{ScanStatus, Shared};
 use super::writing::record_command;
 use crate::connection::Trunk;
-use crate::mstp::{self, Heard, SerialPortChoice};
+use crate::mstp::{self, Heard, SerialPortChoice, TokenTiming};
 use crate::scan::WILDCARD_INSTANCE;
 
 /// A port the browser tests' simulator opened (a pseudo-terminal), listed beside the real ones
@@ -161,9 +161,22 @@ pub async fn search(
     Ok(StatusCode::ACCEPTED)
 }
 
+/// The trunk bacnetio is on and how it keeps the token ring's timing.
+#[derive(Serialize)]
+pub struct OnTrunk {
+    #[serde(flatten)]
+    trunk: Trunk,
+    timing: Option<TokenTiming>,
+}
+
 /// The trunk bacnetio is on, or `null`.
-pub async fn trunk(State(state): State<Shared>) -> Json<Option<Trunk>> {
-    Json(state.trunk().await)
+pub async fn trunk(State(state): State<Shared>) -> Json<Option<OnTrunk>> {
+    Json(
+        state
+            .trunk_timing()
+            .await
+            .map(|(trunk, timing)| OnTrunk { trunk, timing }),
+    )
 }
 
 /// Leaves the trunk and closes its port; nothing to do when bacnetio is on none.

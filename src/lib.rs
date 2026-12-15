@@ -56,6 +56,7 @@ pub mod unix_time;
 pub mod update;
 pub mod waiting;
 pub mod watch;
+pub mod windows_timer;
 pub mod workbook;
 pub mod write;
 

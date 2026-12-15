@@ -125,14 +125,20 @@ pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
     trunk: &Trunk,
     timings: Timings,
 ) -> anyhow::Result<Connection> {
-    use bacnet_transport::mstp::{MstpConfig, MstpTransport};
+    use bacnet_transport::mstp::{MstpConfig, MstpExecutionMode, MstpTransport};
+    // before the MAC loop starts: its first answers to a Poll For Master already need it
+    let timer_resolution = crate::windows_timer::TimerResolution::fine();
     let config = MstpConfig {
         this_station: trunk.station,
         max_master: trunk.max_master,
         baud_rate: trunk.baud,
         ..MstpConfig::default()
     };
-    let transport: AnyTransport = MstpTransport::new(serial, config).into();
+    // the web server, the AI access and reading share the application's runtime; a busy moment
+    // there must not hold the answer to the token back
+    let transport: AnyTransport = MstpTransport::new(serial, config)
+        .with_execution_mode(MstpExecutionMode::dedicated_thread())
+        .into();
     let client = BACnetClient::generic_builder()
         .transport(transport)
         .apdu_timeout_ms(timings.client_timeout_ms(MSTP_TIMEOUT_MS))
@@ -141,7 +147,7 @@ pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
         .build()
         .await
         .with_context(|| format!("cannot join the MS/TP trunk on {}", trunk.port))?;
-    let client = Client::new(client, MSTP_TIMEOUT_MS, timings);
+    let client = Client::new(client, MSTP_TIMEOUT_MS, timings).holding(timer_resolution);
     // a Who-Is sent before bacnetio holds the token would wait in its queue, and the search
     // would end before the answers come
     if let Err(error) = wait_in_ring(&client, trunk).await {

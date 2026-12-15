@@ -7,6 +7,7 @@ All notable changes for users of bacnetio.
 ### Added
 
 - The commands `scan`, `read`, `write` and `release` work on an MS/TP trunk: `--mstp PORT` (such as `COM7`) with `--baud` and `--station`. As in the program, bacnetio first listens, finds the speed when `--baud` is left out, takes the free address right above the highest station when `--station` is left out, and refuses a station that answered.
+- On an MS/TP trunk the navigation pane says whether BACnetIO answers the token in time, with the counts since joining: tokens passed on, answers too late to send, answers sent late, sends that waited for a quiet line, token passes repeated, token made anew, and the longest timer delay. `GET /api/mstp/trunk` has them as `timing`.
 
 ### Changed
 
@@ -19,6 +20,7 @@ All notable changes for users of bacnetio.
 
 - `read` and `scan` with `--csv` save the file before they print, and a console that is gone (a pipe closed by `| head`) ends the output, not the command: the file is written and the exit code is 0. Before, bacnetio stopped with an error and wrote no file.
 - One entry of the object list without an answer no longer ends the reading of the whole device: it is asked again at the end, and if it still does not answer, the other objects are read and the points say how many entries are missing. Only three entries in a row without an answer end the list.
+- On Windows, BACnetIO answers the MS/TP token in time: while it is on a trunk it holds the system timer at 1 ms (also with its window minimised) and runs the trunk on a thread of its own. Before, Windows woke it only every 15.6 ms, too late for a master asking at 115200 baud, so the ring left it out again and again and reads timed out.
 
 ## v0.7.0 (14.12.2026)
 
