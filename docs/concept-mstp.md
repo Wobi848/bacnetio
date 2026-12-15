@@ -251,7 +251,9 @@ server, the AI access and reading.
 
 1. While an MS/TP connection is open on Windows, bacnetio holds the system timer at 1 ms
    (`timeBeginPeriod(1)`), ended by a guard when the connection closes, also on every error path
-   (`src/windows_timer.rs`, held by `Connection`). Windows 11 ignores a raised resolution for a
+   (`src/windows_timer.rs`). The client holds the guard and drops it after its transport, so the
+   period ends only once the MAC loop has stopped, also when a scan still holds the client after
+   the connection was closed. Windows 11 ignores a raised resolution for a
    process whose windows are minimised or hidden, so bacnetio also opts out of timer-resolution
    throttling (`SetProcessInformation`, `PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION`). It
    costs some power while on a trunk only. Other systems wake at once; there the guard does nothing.
@@ -261,8 +263,10 @@ server, the AI access and reading.
 3. The navigation pane shows, every 5 s, the library's counts that tell this problem: answers
    dropped unsent (`expired_requests`) and sent late, starts deferred, token passes repeated,
    tokens made anew, and the longest timer delay (about 15 ms without the fine timer, about 1 ms
-   with it); `GET /api/mstp/trunk` has them as `timing`. *Answers the token in time* while no
-   answer was dropped or late. The next field test shows at a glance whether bacnetio answers in
+   with it); `GET /api/mstp/trunk` has them as `timing`. *Answered the token in time since
+   joining* while no answer was dropped or late since joining; like the longest timer delay, one
+   late answer stays shown until bacnetio leaves the trunk, and only the counts are drawn again,
+   so the focus and an open dialog stay. The next field test shows at a glance whether bacnetio answers in
    time (`docs/field-test.md`, 4b).
 
 Tests: the guard's begin and end without Windows (`src/windows_timer.rs`), the thread and the counts

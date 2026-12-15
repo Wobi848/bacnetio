@@ -117,7 +117,7 @@ logged (`GET /api/log`, under device 4194303, action `command`).
 *Answering the token in time*): tokens passed on, answers dropped because they could no longer
 start in time (`expired_requests`, above 0 the ring leaves BACnetIO out), answers sent after their
 send-by time, own frames that waited for a quiet line, token passes repeated, tokens made anew
-after the token was lost, the longest delay of a timer wake in ms, and whether the trunk runs on a
+after the token was lost, the longest delay of a timer wake since joining in ms, and whether the trunk runs on a
 thread of its own.
 
 `POST /api/mstp/leave`: leaves the trunk and closes its port; logged like joining. `204`, also when

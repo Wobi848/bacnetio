@@ -83,7 +83,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | Write and release a point you may change | As on IP; the value held while written, gone after the release | |
 | *Leave the trunk*, then listen again | The port is free; the stations as before, bacnetio's address no longer heard | |
 | On Windows: the same on a COM port | As on Linux, without administrator rights | |
-| On the trunk, the navigation pane after a minute, also with BACnetIO's window minimised; a capture (YABE, Wireshark) beside it | *Answers the token in time*, *Answers too late to send* 0, *Longest timer delay* about 1 ms; in the capture BACnetIO answers the token under 15 ms, and no master sends a Poll For Master to BACnetIO's address once it is in the ring | |
+| On the trunk, the navigation pane after a minute, also with BACnetIO's window minimised; a capture (YABE, Wireshark) beside it | *Answered the token in time since joining*, *Answers too late to send* 0, *Longest timer delay since joining* about 1 ms; in the capture BACnetIO answers the token under 15 ms, and no master sends a Poll For Master to BACnetIO's address once it is in the ring | |
 
 ## 5. Writing, on a point you may change
 

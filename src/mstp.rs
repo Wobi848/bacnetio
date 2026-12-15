@@ -267,8 +267,9 @@ pub struct TokenTiming {
     pub token_retries: u64,
     /// Tokens bacnetio made anew after the token was lost: the ring broke, or bacnetio is alone.
     pub token_regenerations: u64,
-    /// How late the latest timer wake came after it was due, in milliseconds: about 15 on
-    /// Windows without the fine timer, about 1 with it.
+    /// How late the latest of all timer wakes since joining came after it was due, in
+    /// milliseconds: about 15 on Windows without the fine timer, about 1 with it. A single late
+    /// wake stays here until bacnetio leaves the trunk.
     pub longest_wake_delay_ms: f64,
     /// The MAC loop runs on a thread of its own, apart from the web server and reading.
     pub dedicated_thread: bool,
