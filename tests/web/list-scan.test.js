@@ -15,7 +15,7 @@ const stopped = { read: 98, total: 119, done: false, error: "the scan of the obj
 const failed = { read: 0, total: null, done: false, error: "timeout", types: {} };
 
 test("a list that stopped part way says how far it got, one never read says so", () => {
-  assert.deepEqual(listGap(stopped), { kind: "incomplete", read: 97, total: 118 });
+  assert.deepEqual(listGap(stopped), { kind: "incomplete", read: 98, total: 119 });
   assert.deepEqual(listGap(failed), { kind: "notRead" });
   assert.equal(listGap({ read: 119, total: 119, done: true, error: null }), null);
   assert.equal(listGap(undefined), null);
@@ -26,8 +26,15 @@ test("a device that answered the search is not offline in the tree", () => {
   const state = { scan: { devices: [device(stopped), { ...device(failed), instance: 19 }] }, device: null, sitePoints: {}, treeOpen: {}, structure: {}, held: [], marks: {}, plugins: [], treeView: "type", settings: { subnet: "10.0.0.0/24", bbmd: "" }, sites: [] };
   const html = treeHtml(state);
   assert.doesNotMatch(html, /Offline/);
-  assert.match(html, /title="List incomplete: 97 of 118: The scan of the object list was stopped.">97 \/ 118</);
+  assert.match(html, /title="List incomplete: 98 of 119: The scan of the object list was stopped.">98 \/ 119</);
   assert.match(html, /title="List not read: timeout">not read</);
+});
+
+test("a device counts the entries of its object list, the device object included", () => {
+  setLanguage("en");
+  const complete = { read: 119, total: 119, done: true, error: null, types: {} };
+  const state = { scan: { devices: [device(complete)] }, device: null, sitePoints: {}, treeOpen: {}, structure: {}, held: [], marks: {}, plugins: [], treeView: "type", settings: { subnet: "10.0.0.0/24", bbmd: "" }, sites: [] };
+  assert.match(treeHtml(state), /<span class="count">119<\/span>/);
 });
 
 test("the details offer to go on where the list stopped", () => {
@@ -38,7 +45,7 @@ test("the details offer to go on where the list stopped", () => {
   assert.match(html, /Goes on after entry 98/);
   const running = listScanHtml({ listScan: { device: 18, view: { state: "running", read: 11, total: 119 } }, listPause: "500" }, device(stopped));
   assert.match(running, /data-act="list-stop">Stop reading the list</);
-  assert.match(running, /10 of 118 entries/);
+  assert.match(running, /11 of 119 entries/);
   // a stop waits for the request in flight, and says so meanwhile
   const stopping = listScanHtml({ listScan: { device: 18, stopping: true, view: { state: "running", read: 11, total: 119 } }, listPause: "500" }, device(stopped));
   assert.match(stopping, /data-act="list-stop" disabled>Stopping after the request in flight …</);
@@ -66,7 +73,7 @@ test("a complete list read again that stopped stays, and the details say so", ()
   const complete = { read: 119, total: 119, done: true, error: null, types: {} };
   const stoppedAgain = { listScan: { device: 18, view: { state: "stopped", read: 4, total: 119, error: null } }, listPause: "0" };
   const html = listScanHtml(stoppedAgain, device(complete));
-  assert.match(html, /data-state="done">Read completely: 118 entries Reading it again did not finish; the complete list read before stays\.</);
+  assert.match(html, /data-state="done">Read completely: 119 entries Reading it again did not finish; the complete list read before stays\.</);
   assert.match(html, /data-act="list-scan">Read object list again</);
   assert.doesNotMatch(listScanHtml({ listScan: null, listPause: "0" }, device(complete)), /did not finish/);
 });
@@ -75,7 +82,7 @@ test("a list of a site opened from memory is not called complete before it is re
   setLanguage("en");
   const remembered = { read: 119, total: 119, done: true, error: null, types: {}, remembered: true };
   const html = listScanHtml({ listScan: null, listPause: "0" }, device(remembered));
-  assert.match(html, /data-state="remembered">Remembered with the site: 118 entries\./);
+  assert.match(html, /data-state="remembered">Remembered with the site: 119 entries\./);
   assert.doesNotMatch(html, /Read completely/);
   assert.match(html, /data-act="list-scan">Read object list</);
 });

@@ -14,12 +14,14 @@ use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use serde::Serialize;
 
 use crate::connection::{Client, decode_value, decode_values, is_timeout};
-use crate::limits::{self, Limits};
+use crate::limits::{self, Limits, answer_bytes};
 use crate::object_list::{self, Pace, Partial};
 use crate::observe::{Event, Observer, Request, timed};
 use crate::precedence::Precedence;
 use crate::present;
 use crate::property_text;
+use crate::type_properties;
+use crate::waiting::SILENT_IN_A_ROW;
 
 const PROPERTIES: [PropertyIdentifier; 5] = [
     PropertyIdentifier::OBJECT_NAME,
@@ -42,8 +44,6 @@ const REPORTING: [ObjectType; 10] = [
     ObjectType::MULTI_STATE_OUTPUT,
     ObjectType::MULTI_STATE_VALUE,
 ];
-/// Objects without any answer in a row before the device counts as gone.
-const GIVE_UP_AFTER_SILENT_OBJECTS: usize = 3;
 /// Refusals of ReadPropertyMultiple for a single object before it is no longer tried.
 const MULTIPLE_REFUSALS_ALLOWED: usize = 2;
 
@@ -86,6 +86,7 @@ pub struct DeviceReading {
 #[serde(tag = "code", rename_all = "snake_case")]
 pub enum ReadNote {
     ObjectListEntryByEntry,
+    ObjectListGaps { missing: usize },
     NoReadPropertyMultiple,
     StoppedAnswering { unread: usize },
     StoppedByUser { unread: usize },
@@ -97,6 +98,10 @@ impl fmt::Display for ReadNote {
             ReadNote::ObjectListEntryByEntry => write!(
                 f,
                 "The device cannot send its object list in one piece; it was read in parts."
+            ),
+            ReadNote::ObjectListGaps { missing } => write!(
+                f,
+                "{missing} entries of the object list got no answer, also when asked again; their objects were not read."
             ),
             ReadNote::NoReadPropertyMultiple => write!(
                 f,
@@ -117,13 +122,14 @@ impl fmt::Display for ReadNote {
 /// and gone on from.
 fn known_list_text(list: &Partial) -> Option<String> {
     let read = list.objects.len();
+    let asked = list.asked();
     match list.count {
-        _ if read == 0 => None,
+        _ if asked == 0 => None,
         Some(count) if list.is_complete() => {
             Some(format!("Object list from the search, {count} entries"))
         }
         Some(count) => Some(format!(
-            "Partial object list from the search, {read} of {count} entries; going on after entry {read}"
+            "Partial object list from the search, {read} of {count} entries; going on after entry {asked}"
         )),
         None => Some(format!(
             "Partial object list from the search, {read} entries"
@@ -146,8 +152,10 @@ pub async fn read_device(client: &Client, instance: u32) -> anyhow::Result<Devic
 /// Like [`read_device`], reporting each request and how far it is to `observe`. Request sizes
 /// follow the limits the device tells (limits.rs). `known_list` is what the search or a scan of the
 /// list read already: a complete list is not asked for again, one that stopped part way goes on
-/// after its last entry, as `pace` says. Between two requests the reading gives way to what a user
-/// waits for (`precedence`). When the list fails, `known_list` keeps what was read of it.
+/// after its last entry, as `pace` says. Entries of the list that got no answer, also when asked
+/// again, do not end the reading: the objects that came are read, with a note. Between two requests
+/// the reading gives way to what a user waits for (`precedence`). When the list fails, `known_list`
+/// keeps what was read of it.
 pub async fn read_device_observed(
     client: &Client,
     instance: u32,
@@ -175,7 +183,16 @@ pub async fn read_device_observed(
             failed: None,
         }));
     }
-    object_list::read_on(client, instance, limits, pace, known_list, observe).await?;
+    if let Err(error) =
+        object_list::read_on(client, instance, limits, pace, known_list, observe).await
+    {
+        if !known_list.has_gaps() {
+            return Err(error);
+        }
+        notes.push(ReadNote::ObjectListGaps {
+            missing: known_list.missing.len(),
+        });
+    }
     let (objects, in_parts) = (known_list.objects.clone(), known_list.in_parts);
     if in_parts {
         notes.push(ReadNote::ObjectListEntryByEntry);
@@ -185,13 +202,12 @@ pub async fn read_device_observed(
         read: 0,
         points: &points,
     });
-    let batch = limits.points_per_request();
     read_properties(
         client,
         instance,
         &mut points,
         &mut notes,
-        batch,
+        limits,
         observe,
         precedence,
     )
@@ -211,13 +227,12 @@ pub async fn read_again(
         .unwrap_or(Limits::ASSUMED);
     let mut points: Vec<Point> = objects.into_iter().map(Point::new).collect();
     let mut notes = Vec::new();
-    let batch = limits.points_per_request();
     read_properties(
         client,
         instance,
         &mut points,
         &mut notes,
-        batch,
+        limits,
         &|_| {},
         &Precedence::default(),
     )
@@ -225,22 +240,29 @@ pub async fn read_again(
     points
 }
 
+/// The properties of `points`, as many objects per ReadPropertyMultiple as fit in one answer of the
+/// device. Where a request gets no answer it is halved; the size that then works is remembered for
+/// the device, for its next reading in this session.
 async fn read_properties(
     client: &Client,
     instance: u32,
     points: &mut [Point],
     notes: &mut Vec<ReadNote>,
-    mut batch: usize,
+    limits: Limits,
     observe: Observer<'_>,
     precedence: &Precedence,
 ) {
+    let mut most = client
+        .objects_per_request(instance)
+        .unwrap_or(limits::MOST_POINTS);
+    let mut halved = false;
     let mut multiple_usable = true;
     let mut multiple_refusals = 0;
     let mut silent_objects = 0;
     let mut next = 0;
     while next < points.len() {
         precedence.turn().await;
-        if silent_objects >= GIVE_UP_AFTER_SILENT_OBJECTS {
+        if silent_objects >= SILENT_IN_A_ROW {
             let left = points.len() - next;
             for point in &mut points[next..] {
                 point
@@ -251,16 +273,27 @@ async fn read_properties(
             return;
         }
         if multiple_usable {
-            let end = (next + batch).min(points.len());
+            let size = limits.objects_per_request(
+                points[next..]
+                    .iter()
+                    .map(|point| answer_bytes(&point.properties())),
+                most,
+            );
+            let end = next + size;
             match read_multiple(client, instance, &mut points[next..end], observe).await {
                 Ok(()) => {
+                    if halved {
+                        client.remember_objects_per_request(instance, size);
+                        halved = false;
+                    }
                     next = end;
                     silent_objects = 0;
                     observe(Event::Values { read: next, points });
                     continue;
                 }
-                Err(_) if batch > 1 => {
-                    batch /= 2;
+                Err(_) if size > 1 => {
+                    most = size / 2;
+                    halved = true;
                     continue;
                 }
                 Err(_) => {
@@ -378,11 +411,15 @@ impl Point {
         }
     }
 
-    /// What is read of this object: multi-state and binary objects also name their states, and
-    /// objects that alarm their notification class.
+    /// What is read of this object: of name, value, units, status and description those its type
+    /// has; multi-state and binary objects also name their states, and objects that alarm their
+    /// notification class.
     fn properties(&self) -> Vec<PropertyIdentifier> {
         let kind = self.object.object_type();
-        let mut properties = PROPERTIES.to_vec();
+        let mut properties: Vec<_> = PROPERTIES
+            .into_iter()
+            .filter(|property| type_properties::may_have(kind, *property))
+            .collect();
         if present::is_multistate(kind) {
             properties.push(PropertyIdentifier::STATE_TEXT);
         }
@@ -503,6 +540,7 @@ mod tests {
         let list = |count, read| Partial {
             count: Some(count),
             objects: objects(read),
+            missing: Vec::new(),
             in_parts: true,
             silent: false,
         };
@@ -514,6 +552,23 @@ mod tests {
         assert_eq!(
             known_list_text(&list(118, 97)).as_deref(),
             Some("Partial object list from the search, 97 of 118 entries; going on after entry 97")
+        );
+    }
+
+    #[test]
+    fn only_properties_the_type_has_are_asked() {
+        let object = |kind, instance| Point::new(ObjectIdentifier::new(kind, instance).unwrap());
+        let file = object(ObjectType::FILE, 1).properties();
+        assert!(!file.contains(&PropertyIdentifier::PRESENT_VALUE));
+        assert!(!file.contains(&PropertyIdentifier::UNITS));
+        assert!(file.contains(&PropertyIdentifier::OBJECT_NAME));
+        let binary = object(ObjectType::BINARY_VALUE, 1).properties();
+        assert!(!binary.contains(&PropertyIdentifier::UNITS));
+        assert!(binary.contains(&PropertyIdentifier::ACTIVE_TEXT));
+        assert!(
+            analog_input(1)
+                .properties()
+                .contains(&PropertyIdentifier::UNITS)
         );
     }
 

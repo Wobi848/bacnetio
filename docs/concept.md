@@ -143,7 +143,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Device list as CSV | device list, title bar, *Export ▾ → Device list (CSV)* | `ui/13-exports`, `export.rs` |
 | Device facts (vendor, firmware, protocol, clock …) | details of the chosen device | `ui/09-device` |
 | Set the device clock to this computer's time, logged | device data, behind the unlock | `ui/09-device`, `storage.rs` |
-| Read all points, with fallbacks (object list in parts, no RPM), sized to the device's limits, in the background with progress | table of a device | `read.rs`, `fallback.rs`, `limits.rs`, `ui/02-points` |
+| Read all points, with fallbacks (object list in parts, no RPM), sized to what fits in one answer of the device also where it segments, the size that worked kept per device, only the properties each object type has, in the background with progress; entries of the list without an answer asked again at the end, a gap left noted ([concept-search-stages.md](concept-search-stages.md) section 9) | table of a device | `read.rs`, `fallback.rs`, `limits.rs`, `read_strategy.rs`, `type_properties.rs`, `ui/02-points` |
 | Request log of a reading | device data, *Show request log* | `ui/16-requests`, `read.rs` |
 | Send one ReadProperty by hand: answer, refusal or none, time taken | device data, *Send one ReadProperty* | `ui/53-read-one-property`, `api.rs` (`one_read_property_by_hand_says_what_the_device_did`), `web/single-read.test.js` |
 | Hint for a device that answers the search but not requests: longer timeout, smaller requests, the router | device data, *Site problems* | `ui/54-no-answer-hint`, `web/no-answer.test.js`, `object_list_scan.rs`, `details.rs` |
@@ -151,7 +151,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Plant view from the device's own Structured View objects (type 29, Subordinate_List), nested, with what no view holds; names group where a device has none | navigation pane, table of a device | `ui/23-plant`, `web/ui.test.js`, `tests/structure.rs`, `structure.rs` (decoding) |
 | Search points; filter faults, overrides, changes, object type | bar above the list: search (Ctrl+F or `f`), views, *Object types ▾* (tick box and count per type) | `ui/02-points`, `ui/18-sort-filter`, `web/ui.test.js` |
 | Object list with description and ID in columns of their own, search marked | table of a device | `ui/25-object-list` |
-| Object list of one device read on its own: progress, pause between requests, stop (after the request in flight), continue after the last entry, read again; a complete list stays while it is read again; small from the start on MS/TP | device data, *Object list* | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
+| Object list of one device read on its own: progress, pause between requests, stop (after the request in flight), continue after the last entry, read again; a complete list stays while it is read again; whole first where it can come, also on MS/TP, else in parts, entry by entry on MS/TP; the count is the entries of the list, the device object included | device data, *Object list* | `object_list_scan.rs`, `web/list-scan.test.js`, `ui/53-object-list-scan` |
 | Live values in the list, only for the rows on screen | title bar of a device, *Live values* | `ui/25-object-list` |
 | Object types: the menu *Object types ▾* with a tick box and a count per type, the plant parts of a device in the navigation pane, the list grouped by type, remembered | *Object types ▾* above the list; the plant parts: the navigation pane; the list grouped by type: *View ▾ → Group the list by*, remembered | `ui/12-workspace`, `ui/23-plant`, `ui/43-grouping`, `ui/18-sort-filter` |
 | Open or close all groups | toolbar of a device, *View ▾* | `ui/25-object-list`, `ui/69-control-places` |
@@ -645,7 +645,8 @@ Open:
      and the next scan, reading or search goes on after the last one instead of starting again. A
      complete list is read again from the start, but stays the device's list until the new one is
      complete. On MS/TP (bacnetio on the trunk) and behind a router at a one-octet MAC (an MS/TP
-     station) the list is asked small from the start: object-list[0], then entry by entry. A device
+     station) a list read in parts is read entry by entry; since the field test of 15 December 2026
+     the whole list is asked for first where it can come (concept-search-stages.md section 9). A device
      that answered the search is never offline for its list: it shows the entries read (97 / 118)
      or "not read", and keeps the partial list. A list scan, a reading of the same device and a new
      search exclude each other. A reading takes a list that is already complete (from the search

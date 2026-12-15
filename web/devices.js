@@ -4,7 +4,7 @@
 import { STOP_COMMANDS } from "./device-commands.js";
 import { excelLink } from "./excel.js";
 import { bbmdHtml } from "./bbmd.js";
-import { deviceCount, deviceMaker, deviceName, errorStrip, ownObjects } from "./format.js";
+import { deviceCount, deviceMaker, deviceName, errorStrip } from "./format.js";
 import { noteStripsHtml } from "./notes.js";
 import { searchRouteStripHtml } from "./adapter-route.js";
 import { h } from "./html.js";
@@ -87,8 +87,8 @@ function objectsCell(device, searching) {
   if (!objects) return "";
   const gap = listGap(objects);
   if (gap) return listGapChip(gap, objects.error);
-  if (objects.done) return String(ownObjects(objects.total));
-  if (objects.total) return `${ownObjects(objects.read)} / ${ownObjects(objects.total)}`;
+  if (objects.done) return String(objects.total);
+  if (objects.total) return `${objects.read} / ${objects.total}`;
   // a search without object lists, or a device opened by its address, leaves the list to opening;
   // the device answered all the same, so this is no warning
   return searching ? "…" : `<span title="${t("dev.objectsOnOpenHint")}">${t("dev.objectsOnOpen")}</span>`;

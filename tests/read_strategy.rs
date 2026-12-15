@@ -1,0 +1,316 @@
+//! Reading a device as the field test of 15 December 2026 asked for: requests that fit in one
+//! answer of the device even where it segments, the size that worked remembered for the device,
+//! the object list in one piece also on MS/TP, and an entry without an answer asked again at the
+//! end instead of ending the device.
+
+mod common;
+
+use std::sync::Mutex;
+
+use bacnet_objects::analog::AnalogInputObject;
+use bacnet_objects::traits::BACnetObject;
+use bacnet_types::constructed::{PropertyReference, ReadAccessSpecification};
+use bacnet_types::enums::{EngineeringUnits, ObjectType, PropertyIdentifier, Segmentation};
+use bacnet_types::primitives::ObjectIdentifier;
+use bacnetio::connection::Client;
+use bacnetio::object_list::{Pace, Partial};
+use bacnetio::observe::{Event, Request};
+use bacnetio::points::{self, DeviceReading, ReadNote};
+use bacnetio::precedence::Precedence;
+use common::{Losing, impatient, picky_link, simulated_device_taking};
+
+/// Thirteen sensors and the device object: fourteen entries, as device 20 of the field test.
+const SENSORS: u32 = 13;
+const ENTRIES: usize = SENSORS as usize + 1;
+/// An MS/TP device's answer size, as device 20 of the field test.
+const MSTP_APDU: u16 = 480;
+const SMALLEST_APDU: u16 = 50;
+const ETHERNET_APDU: u16 = 1476;
+
+fn sensors() -> Vec<Box<dyn BACnetObject>> {
+    (0..SENSORS)
+        .map(|instance| {
+            Box::new(
+                AnalogInputObject::new(
+                    instance,
+                    format!("Sensor {instance}"),
+                    EngineeringUnits::DEGREES_CELSIUS,
+                )
+                .unwrap(),
+            ) as Box<dyn BACnetObject>
+        })
+        .collect()
+}
+
+/// Reads the device as the server does, small on MS/TP or not, with every request made.
+async fn read(
+    client: &Client,
+    device: u32,
+    list: &mut Partial,
+    small: bool,
+) -> (anyhow::Result<DeviceReading>, Vec<Request>) {
+    let requests = Mutex::new(Vec::new());
+    let pace = Pace {
+        small,
+        ..Pace::default()
+    };
+    let reading = points::read_device_observed(
+        client,
+        device,
+        list,
+        pace,
+        &|event| {
+            if let Event::Request(request) = event {
+                requests.lock().unwrap().push(request);
+            }
+        },
+        &Precedence::default(),
+    )
+    .await;
+    (reading, requests.into_inner().unwrap())
+}
+
+fn failed(requests: &[Request]) -> Vec<&Request> {
+    requests
+        .iter()
+        .filter(|request| request.failed.is_some())
+        .collect()
+}
+
+/// A Complex-ACK sent in segments: BVLC (4 octets) and a local NPDU (2) before the APDU.
+fn segmented_answer() -> Losing {
+    const SEGMENTED_COMPLEX_ACK: u8 = 0x38;
+    Box::new(|_, packet| {
+        packet
+            .get(6)
+            .is_some_and(|apdu| apdu & 0xF8 == SEGMENTED_COMPLEX_ACK)
+    })
+}
+
+/// A ReadProperty of object-list[`index`]: property 76 (context tag 1), array index (tag 2) last.
+fn entry_request(index: u8) -> impl Fn(&[u8]) -> bool {
+    move |packet: &[u8]| packet.ends_with(&[0x19, 0x4C, 0x29, index])
+}
+
+fn passes() -> Losing {
+    Box::new(|_, _| false)
+}
+
+/// Device 20 of the field test: 480 octets with segmentation, but a ReadPropertyMultiple whose
+/// answer needs segments never gets one. The reading asks what fits in one answer from the start,
+/// and not one request waits for a timeout.
+#[tokio::test]
+async fn a_device_that_segments_is_asked_what_fits_in_one_answer() {
+    const DEVICE: u32 = 2801;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 1",
+        45_100,
+        Segmentation::BOTH,
+        MSTP_APDU,
+        sensors(),
+    )
+    .await;
+    picky_link(45_101, 45_100, passes(), segmented_answer()).await;
+    let connection = impatient(45_102, DEVICE, 45_101).await;
+    let client = &connection.client;
+    // the plant's behaviour: every object in one request gets no answer
+    let all = (0..SENSORS)
+        .map(|instance| ReadAccessSpecification {
+            object_identifier: ObjectIdentifier::new(ObjectType::ANALOG_INPUT, instance).unwrap(),
+            list_of_property_references: [
+                PropertyIdentifier::OBJECT_NAME,
+                PropertyIdentifier::PRESENT_VALUE,
+                PropertyIdentifier::UNITS,
+                PropertyIdentifier::STATUS_FLAGS,
+            ]
+            .into_iter()
+            .map(|property_identifier| PropertyReference {
+                property_identifier,
+                property_array_index: None,
+            })
+            .collect(),
+        })
+        .collect();
+    assert!(
+        client
+            .read_property_multiple_from_device(DEVICE, all)
+            .await
+            .is_err()
+    );
+
+    let (reading, requests) = read(client, DEVICE, &mut Partial::default(), false).await;
+
+    connection.close().await.unwrap();
+    let reading = reading.unwrap();
+    assert!(failed(&requests).is_empty(), "{requests:#?}");
+    assert_eq!(reading.points.len(), ENTRIES);
+    assert!(reading.points.iter().all(|point| point.name.is_some()));
+}
+
+/// Larger requests than the device answers are halved; the size that worked is where the next
+/// reading of the device starts, without waiting for the same timeouts again.
+#[tokio::test]
+async fn the_size_that_worked_is_where_the_next_reading_starts() {
+    const DEVICE: u32 = 2802;
+    const LONGEST_ANSWER: usize = 300;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 2",
+        45_110,
+        Segmentation::NONE,
+        ETHERNET_APDU,
+        sensors(),
+    )
+    .await;
+    picky_link(
+        45_111,
+        45_110,
+        passes(),
+        Box::new(|_, packet| packet.len() > LONGEST_ANSWER),
+    )
+    .await;
+    let connection = impatient(45_112, DEVICE, 45_111).await;
+
+    let (first, first_requests) =
+        read(&connection.client, DEVICE, &mut Partial::default(), false).await;
+    let (second, second_requests) =
+        read(&connection.client, DEVICE, &mut Partial::default(), false).await;
+
+    connection.close().await.unwrap();
+    assert!(!failed(&first_requests).is_empty(), "{first_requests:#?}");
+    assert!(failed(&second_requests).is_empty(), "{second_requests:#?}");
+    for reading in [first.unwrap(), second.unwrap()] {
+        assert_eq!(reading.points.len(), ENTRIES);
+        assert!(reading.points.iter().all(|point| point.name.is_some()));
+    }
+}
+
+/// Device 20 over MS/TP: the whole object list in one read, in segments, instead of entry by entry.
+#[tokio::test]
+async fn on_mstp_the_list_of_a_segmenting_device_comes_in_one_piece() {
+    const DEVICE: u32 = 2803;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 3",
+        45_120,
+        Segmentation::BOTH,
+        SMALLEST_APDU,
+        sensors(),
+    )
+    .await;
+    picky_link(45_121, 45_120, passes(), passes()).await;
+    let connection = impatient(45_122, DEVICE, 45_121).await;
+    let mut list = Partial::default();
+
+    let (reading, requests) = read(&connection.client, DEVICE, &mut list, true).await;
+
+    connection.close().await.unwrap();
+    reading.unwrap();
+    assert!(list.is_complete());
+    assert!(!list.in_parts);
+    assert!(
+        requests
+            .iter()
+            .any(|request| request.what == "ReadProperty object-list"),
+        "{requests:#?}"
+    );
+    assert!(
+        !requests
+            .iter()
+            .any(|request| request.what.starts_with("ReadProperty object-list[1]")),
+        "{requests:#?}"
+    );
+}
+
+/// An entry that gets no answer once is asked again at the end; the device is read whole.
+#[tokio::test]
+async fn an_entry_without_an_answer_is_asked_again_at_the_end() {
+    const DEVICE: u32 = 2804;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 4",
+        45_130,
+        Segmentation::NONE,
+        SMALLEST_APDU,
+        sensors(),
+    )
+    .await;
+    let lost_once = std::sync::atomic::AtomicBool::new(false);
+    let second = entry_request(2);
+    picky_link(
+        45_131,
+        45_130,
+        Box::new(move |_, packet| {
+            second(packet) && !lost_once.swap(true, std::sync::atomic::Ordering::SeqCst)
+        }),
+        passes(),
+    )
+    .await;
+    let connection = impatient(45_132, DEVICE, 45_131).await;
+    let mut list = Partial::default();
+
+    let (reading, requests) = read(&connection.client, DEVICE, &mut list, true).await;
+
+    connection.close().await.unwrap();
+    let reading = reading.unwrap();
+    assert!(list.is_complete(), "{list:?}");
+    assert_eq!(reading.points.len(), ENTRIES);
+    let asked: Vec<_> = requests
+        .iter()
+        .filter(|request| request.what.starts_with("ReadProperty object-list["))
+        .map(|request| (request.what.as_str(), request.failed.is_some()))
+        .collect();
+    assert_eq!(asked[2], ("ReadProperty object-list[2]", true), "{asked:?}");
+    assert_eq!(
+        asked.last(),
+        Some(&("ReadProperty object-list[2]", false)),
+        "{asked:?}"
+    );
+    let unique: std::collections::HashSet<_> = list.objects.iter().collect();
+    assert_eq!(unique.len(), ENTRIES);
+    // the entry asked again lands in its place
+    assert_eq!(list.objects[1].object_type(), ObjectType::ANALOG_INPUT);
+}
+
+/// An entry that never answers leaves a gap: the other objects are read, the reading says how many
+/// entries are missing, and the list keeps the gap for the next reading to ask again.
+#[tokio::test]
+async fn an_entry_that_never_answers_does_not_end_the_device() {
+    const DEVICE: u32 = 2805;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 5",
+        45_140,
+        Segmentation::NONE,
+        SMALLEST_APDU,
+        sensors(),
+    )
+    .await;
+    let second = entry_request(2);
+    picky_link(
+        45_141,
+        45_140,
+        Box::new(move |_, packet| second(packet)),
+        passes(),
+    )
+    .await;
+    let connection = impatient(45_142, DEVICE, 45_141).await;
+    let mut list = Partial::default();
+
+    let (reading, _) = read(&connection.client, DEVICE, &mut list, true).await;
+
+    connection.close().await.unwrap();
+    let reading = reading.unwrap();
+    assert_eq!(list.missing, vec![2]);
+    assert!(list.has_gaps());
+    assert_eq!(reading.points.len(), ENTRIES - 1);
+    assert!(
+        reading
+            .notes
+            .contains(&ReadNote::ObjectListGaps { missing: 1 }),
+        "{:?}",
+        reading.notes
+    );
+    assert!(reading.points.iter().all(|point| point.name.is_some()));
+}

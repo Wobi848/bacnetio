@@ -8,9 +8,17 @@ All notable changes for users of bacnetio.
 
 - The commands `scan`, `read`, `write` and `release` work on an MS/TP trunk: `--mstp PORT` (such as `COM7`) with `--baud` and `--station`. As in the program, bacnetio first listens, finds the speed when `--baud` is left out, takes the free address right above the highest station when `--station` is left out, and refuses a station that answered.
 
+### Changed
+
+- Reading a device asks as many objects per ReadPropertyMultiple as fit in one answer of the device, also where it says it segments, estimated from the properties asked; a size that got no answer is halved, and the size that worked is where the next reading of the device starts. A device with 480 octets and segmentation was read in 17.7 s before, mostly waiting for timeouts.
+- The object list is asked for in one read first also on MS/TP, where the device segments or the list fits in one answer; entry by entry only when that fails.
+- Only the properties an object type has are asked: no Units of binary, multi-state, schedule or file objects, no Present_Value of files. On a device without ReadPropertyMultiple that saves one failing request each.
+- Object counts include the device object everywhere, as the command line, the AI access, the exports and other BACnet tools count them: a controller with 13 points shows 14 objects. Before, the interface left it out.
+
 ### Fixed
 
 - `read` and `scan` with `--csv` save the file before they print, and a console that is gone (a pipe closed by `| head`) ends the output, not the command: the file is written and the exit code is 0. Before, bacnetio stopped with an error and wrote no file.
+- One entry of the object list without an answer no longer ends the reading of the whole device: it is asked again at the end, and if it still does not answer, the other objects are read and the points say how many entries are missing. Only three entries in a row without an answer end the list.
 
 ## v0.7.0 (14.12.2026)
 

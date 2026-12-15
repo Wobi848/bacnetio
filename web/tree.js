@@ -1,7 +1,7 @@
 // The devices in the navigation pane: devices (behind their router), and for a device its plant
 // parts. Faults and overrides show on a closed device too.
 
-import { DEVICE_TYPE, deviceName, isFault, isHeldEntry, isOverridden, ownObjects } from "./format.js";
+import { DEVICE_TYPE, deviceName, isFault, isHeldEntry, isOverridden } from "./format.js";
 import { groupPoints, sitePattern, typeShort } from "./grouping.js";
 import { h } from "./html.js";
 import { listGap, listGapChip } from "./list-scan.js";
@@ -113,7 +113,8 @@ function deviceHtml(state, device) {
   const arrow = hasChildren
     ? `<span class="arrow" data-act="tree-toggle" data-device="${device.instance}" aria-hidden="true" aria-expanded="${expanded}">${expanded ? "▾" : "▸"}</span>`
     : `<span class="arrow"></span>`;
-  const count = ownObjects(device.objects?.total) ?? null;
+  // the entries of the object list, the device object included, as everywhere (docs/manual.md)
+  const count = device.objects?.total ?? null;
   const active = isOpen && !state.node;
   const opens = hasChildren ? ` aria-expanded="${expanded}"` : "";
   const row = `<div class="node level-1${active ? " active" : ""}" ${rowAttributes(rowId(device.instance), 1, active)}${opens} data-act="tree-device" data-device="${device.instance}">

@@ -66,9 +66,6 @@ export function split(point) {
   return [value, ""];
 }
 
-/** A device's objects without the device object itself, as the table and other browsers count them. */
-export const ownObjects = (count) => (count ? count - 1 : count);
-
 /** The value as HTML for a list or the detail area: number and unit apart, words translated. */
 export function valueHtml(point, stateTexts) {
   if (isWord(point)) return `<span class="word">${h(stateWord(point.value, stateTexts))}</span>`;

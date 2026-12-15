@@ -18,7 +18,7 @@ release what you wrote before you leave.
 | A trend log: chart and CSV | Reads without "abort reason=10" | |
 | Open every group | Names and values complete, grouped by plant part as in the K&P browser | |
 
-Counts leave out the device object itself, so a device of 170 objects plus its device object shows 170 everywhere. If a count ever differs, keep the request log of *Read again* and a Wireshark capture.
+Counts are the entries of the object list, the device object included, so a device of 170 objects plus its device object shows 171 everywhere (since the field test of 15 December 2026; before, the interface left the device object out). If a count ever differs, keep the request log of *Read again* and a Wireshark capture.
 
 **Adaptive timeouts are not built.** rusty-bacnet has one timeout per client, not per device or
 request. Without a value of its own every request waits 2 s (3 s on MS/TP); *Search settings* and
@@ -62,6 +62,9 @@ happens over the VPN; *Device by IP* still finds it.
 | Open a device behind a router, read and search its points | Complete, without timeouts | |
 | Traffic while the search reads object lists (*Read the object lists during the search* on) | The MS/TP trunk stays usable for the plant; note it if not | |
 | Devices 18 and 19 on network 36 (`docs/field/2026-11-26-mstp-net36-devices-18-19.md`), and the WRF06/07 at 9600 baud | With a longer timeout under *Waiting for answers* and, if needed, *Object list* with a pause, both read completely; the request log shows no timeout | |
+| Reading a device that segments with a small APDU (480), over IP and over MS/TP | The request log shows no ReadPropertyMultiple that runs into the timeout; the object list comes in one read; a second reading starts with the size that worked | |
+| Reading a large device without ReadPropertyMultiple | No Units asked of binary, multi-state, schedule or file objects, no Present_Value of files; an entry of the list without an answer is asked again at the end and does not end the device | |
+| Object count of a device | The device list, the tree, the command line and another tool show the same number (device object included) | |
 | *Device by IP …* with router address, network, MAC and device ID | The device opens and reads; this has only been tested on its input so far | |
 
 ## 4b. MS/TP directly over a USB RS-485 adapter

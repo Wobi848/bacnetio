@@ -14,7 +14,7 @@ use tokio::sync::Notify;
 use super::ApiError;
 use super::json::{NoteView, PointView};
 use super::session::{AppState, Shared};
-use crate::object_list::{Pace, Partial};
+use crate::object_list::{self, Pace, Partial};
 use crate::observe::{Event, Request};
 use crate::points::{self, Point, ReadNote};
 use crate::scan;
@@ -222,6 +222,7 @@ fn spawn_reading(
         let error = match &result {
             _ if known_list.is_complete() => None,
             Some(Err(error)) => Some(format!("{error:#}")),
+            Some(Ok(_)) if known_list.has_gaps() => Some(object_list::gaps_text(&known_list)),
             _ => Some(STOPPED.to_string()),
         };
         super::object_lists::settle(&state, device, known_list, error);
