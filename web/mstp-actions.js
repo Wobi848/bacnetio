@@ -127,26 +127,30 @@ function pollTrunk() {
   pollingTrunk = true;
   (async () => {
     let failing = false;
-    while (state.mstp.trunk) {
-      await new Promise((done) => setTimeout(done, TRUNK_POLL_MS));
-      const before = state.mstp.trunk;
-      if (!before) break;
-      let now;
-      try {
-        now = await api.mstpTrunk();
-        failing = false;
-      } catch (error) {
-        if (!failing) toast(error.message, true);
-        failing = true;
-        continue;
+    try {
+      while (state.mstp.trunk) {
+        await new Promise((done) => setTimeout(done, TRUNK_POLL_MS));
+        const before = state.mstp.trunk;
+        if (!before) break;
+        let now;
+        try {
+          now = await api.mstpTrunk();
+          failing = false;
+        } catch (error) {
+          if (!failing) toast(error.message, true);
+          failing = true;
+          continue;
+        }
+        // left or joined anew meanwhile: that answer is out of date
+        if (state.mstp.trunk !== before) continue;
+        state.mstp.trunk = now;
+        if (sameTrunk(before, now)) renderTokenTiming();
+        else render();
       }
-      // left or joined anew meanwhile: that answer is out of date
-      if (state.mstp.trunk !== before) continue;
-      state.mstp.trunk = now;
-      if (sameTrunk(before, now)) renderTokenTiming();
-      else render();
+    } finally {
+      // a drawing that throws must not leave the poll marked as running for good
+      pollingTrunk = false;
     }
-    pollingTrunk = false;
   })();
 }
 

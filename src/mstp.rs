@@ -267,7 +267,7 @@ pub struct TokenTiming {
     pub token_retries: u64,
     /// Tokens bacnetio made anew after the token was lost: the ring broke, or bacnetio is alone.
     pub token_regenerations: u64,
-    /// How late the latest of all timer wakes since joining came after it was due, in
+    /// The largest delay of any timer wake since joining past the moment it was due, in
     /// milliseconds: about 15 on Windows without the fine timer, about 1 with it. A single late
     /// wake stays here until bacnetio leaves the trunk.
     pub longest_wake_delay_ms: f64,
