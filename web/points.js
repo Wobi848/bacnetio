@@ -26,7 +26,7 @@ const OLD_AFTER_MS = 5 * 60 * 1000;
 /** Rows of a flat list until all are asked for. */
 const MOST_ROWS = 1000;
 /** Notes about how the device was read that matter to the user; the rest is technical. */
-const SHOWN_NOTES = ["no_read_property_multiple", "stopped_answering", "stopped_by_user"];
+const SHOWN_NOTES = ["object_list_gaps", "no_read_property_multiple", "stopped_answering", "stopped_by_user"];
 
 const POINT_COLUMNS = {
   name: ({ name, point }) => name || objectText(point),

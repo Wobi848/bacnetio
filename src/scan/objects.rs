@@ -34,6 +34,7 @@ impl ObjectList {
                 in_parts: list.in_parts,
                 error: None,
                 partial: Vec::new(),
+                missing: Vec::new(),
                 silent: false,
             };
         }
@@ -45,6 +46,7 @@ impl ObjectList {
             in_parts: list.in_parts,
             error,
             partial: list.objects,
+            missing: list.missing,
         }
     }
 
@@ -54,12 +56,14 @@ impl ObjectList {
             Some(objects) => Partial {
                 count: Some(objects.len() as u32),
                 objects: objects.clone(),
+                missing: Vec::new(),
                 in_parts: self.in_parts,
                 silent: false,
             },
             None => Partial {
                 count: self.total.and_then(|total| u32::try_from(total).ok()),
                 objects: self.partial.clone(),
+                missing: self.missing.clone(),
                 in_parts: self.in_parts,
                 silent: false,
             },
@@ -88,7 +92,7 @@ pub fn mstp_bus(device: &Device) -> Option<Bus> {
 }
 
 /// Small requests for a device on MS/TP. At 9600 baud a long answer runs into the timeout before
-/// it could fail, so the list is asked for entry by entry from the start.
+/// it could fail, so a list read in parts is asked for entry by entry.
 pub fn pace_of(device: &Device) -> Pace {
     Pace {
         small: mstp_bus(device).is_some(),
@@ -137,7 +141,7 @@ mod tests {
     }
 
     #[test]
-    fn devices_on_mstp_are_asked_small_from_the_start() {
+    fn devices_on_mstp_are_asked_in_small_parts() {
         let router: Address = "10.0.0.1:47808".parse().unwrap();
         let behind = |mac: Vec<u8>| Some(RemoteStation { network: 36, mac });
         assert!(pace_of(&device(Address::Mstp(18), None)).small);
@@ -172,19 +176,21 @@ mod tests {
     fn a_list_read_part_way_is_kept_for_going_on() {
         let object = |instance| ObjectIdentifier::new(ObjectType::ANALOG_INPUT, instance).unwrap();
         let part = Partial {
-            count: Some(3),
+            count: Some(4),
             objects: vec![object(1)],
+            missing: vec![2],
             in_parts: true,
             silent: false,
         };
         let list = ObjectList::of(part.clone(), Some("timeout".into()));
         assert_eq!(
             (list.read, list.total, list.objects.as_ref()),
-            (1, Some(3), None)
+            (1, Some(4), None)
         );
         assert_eq!(list.known(), part);
         let whole = Partial {
             count: Some(1),
+            missing: Vec::new(),
             ..part
         };
         let list = ObjectList::of(whole.clone(), None);

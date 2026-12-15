@@ -318,6 +318,7 @@ export default {
     refused: "Ces adresses ont répondu mais refusé la question directe ({addresses}) : il y a du BACnet, mais les appareils ne répondent qu’aux questions avec leur ID d’appareil.",
     silent_networks: "Des routeurs atteignent le ou les réseaux {networks}, où aucun appareil n’a répondu. Les appareils derrière un routeur (souvent MS/TP) sont peut-être éteints, mal câblés ou ont une mauvaise adresse MAC ou vitesse de transmission.",
     object_list_entry_by_entry: "L’appareil ne peut pas envoyer sa liste d’objets d’un seul tenant ; elle a été lue par parties.",
+    object_list_gaps: "{missing} entrées de la liste d’objets n’ont pas répondu, même à la seconde demande ; leurs objets n’ont pas été lus.",
     no_read_property_multiple: "L’appareil ne gère pas ReadPropertyMultiple ; les valeurs ont été lues une par une.",
     stopped_answering: "L’appareil a cessé de répondre ; {unread} objets n’ont pas été lus.",
     stopped_by_user: "Lecture arrêtée ; {unread} objets n’ont pas été lus.",

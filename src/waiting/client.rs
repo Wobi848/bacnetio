@@ -6,6 +6,7 @@
 //! knows where the device is (`known.rs`). Each request goes into the activity
 //! (`activity.rs`), the server's once it shares it ([`Client::record_into`]).
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::ops::{Deref, DerefMut};
 use std::sync::{Arc, Mutex};
@@ -44,6 +45,9 @@ pub struct Client {
     /// Where the requests are recorded: the client's own until the server shares its own, which
     /// outlives a connection.
     activity: Mutex<Arc<Activity>>,
+    /// Objects per ReadPropertyMultiple that got an answer from each device after larger requests
+    /// got none, for the next reading of the device not to wait for those timeouts again.
+    objects_per_request: Mutex<HashMap<u32, usize>>,
 }
 
 impl Deref for Client {
@@ -75,7 +79,19 @@ impl Client {
             timings: Mutex::new(timings),
             known: Known::default(),
             activity: Mutex::default(),
+            objects_per_request: Mutex::default(),
         }
+    }
+
+    /// Objects per ReadPropertyMultiple that `device` answered after larger requests failed.
+    pub fn objects_per_request(&self, device: u32) -> Option<usize> {
+        crate::locked(&self.objects_per_request)
+            .get(&device)
+            .copied()
+    }
+
+    pub fn remember_objects_per_request(&self, device: u32, objects: usize) {
+        crate::locked(&self.objects_per_request).insert(device, objects);
     }
 
     /// Records the requests from now on in `activity`.

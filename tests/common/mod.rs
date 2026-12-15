@@ -21,7 +21,7 @@ use bacnet_transport::bip::{BbmdOptions, BipMode, BipTransport};
 use bacnet_types::enums::Segmentation;
 use bacnetio::connection::{self, Connection, Endpoint};
 use bacnetio::server::{self, AppState};
-use bacnetio::waiting::Timings;
+use bacnetio::waiting::{Timing, Timings};
 use serde_json::Value;
 use tower::ServiceExt;
 
@@ -35,7 +35,22 @@ pub async fn simulated_device(
     segmentation: Segmentation,
     objects: Vec<Box<dyn BACnetObject>>,
 ) -> BACnetServer<BipTransport> {
+    const ETHERNET_APDU: u16 = 1476;
+    simulated_device_taking(instance, name, port, segmentation, ETHERNET_APDU, objects).await
+}
+
+/// A device that takes and sends at most `max_apdu` octets in one piece.
+pub async fn simulated_device_taking(
+    instance: u32,
+    name: &str,
+    port: u16,
+    segmentation: Segmentation,
+    max_apdu: u16,
+    objects: Vec<Box<dyn BACnetObject>>,
+) -> BACnetServer<BipTransport> {
     let identity = DeviceIdentity::new(instance, 42)
+        .unwrap()
+        .with_max_apdu(max_apdu)
         .unwrap()
         .with_name(name)
         .with_segmentation(segmentation);
@@ -102,6 +117,26 @@ async fn open(
     connection::open(&endpoint, timings).await
 }
 
+/// A client that gives up on `device` after half a second without asking again, so a broken link
+/// fails fast; it reaches the device at the port `link`.
+pub async fn impatient(port: u16, device: u32, link: u16) -> Connection {
+    let mut timings = Timings::default();
+    timings.devices.insert(
+        device,
+        Timing {
+            timeout_ms: Some(500),
+            retries: Some(0),
+        },
+    );
+    let connection = connect_waiting(port, timings).await;
+    connection
+        .client
+        .add_device(device, &bacnetio::address::Address::Ip(at(link)).mac())
+        .await
+        .unwrap();
+    connection
+}
+
 pub fn at(port: u16) -> SocketAddrV4 {
     SocketAddrV4::new(LOOPBACK, port)
 }
@@ -109,7 +144,7 @@ pub fn at(port: u16) -> SocketAddrV4 {
 /// A slow link in front of the device on `device_port`, such as a busy MS/TP trunk behind a
 /// router: requests to `port` reach the device at once, its answers come back after `delay`.
 pub async fn slow_link(port: u16, device_port: u16, delay: std::time::Duration) {
-    relay(port, device_port, delay, 0, Arc::default()).await;
+    relay(port, device_port, delay, passes(), passes()).await;
 }
 
 /// A link in front of the device on `device_port` that loses the first `lost` requests sent to
@@ -123,8 +158,8 @@ pub async fn lossy_link(
         port,
         device_port,
         std::time::Duration::ZERO,
-        lost,
-        Arc::default(),
+        Box::new(move |number, _| number < lost),
+        passes(),
     )
     .await
 }
@@ -141,8 +176,8 @@ pub async fn breaking_link(
         port,
         device_port,
         std::time::Duration::ZERO,
-        0,
-        Arc::clone(&cut),
+        cutting(&cut),
+        passes(),
     )
     .await;
     (requests, cut)
@@ -156,16 +191,46 @@ pub async fn slow_breaking_link(
     delay: std::time::Duration,
 ) -> (Arc<std::sync::atomic::AtomicUsize>, Arc<AtomicBool>) {
     let cut = Arc::new(AtomicBool::new(false));
-    let requests = relay(port, device_port, delay, 0, Arc::clone(&cut)).await;
+    let requests = relay(port, device_port, delay, cutting(&cut), passes()).await;
     (requests, cut)
+}
+
+/// Whether a link loses a packet: given the number of the request (from 0) and the packet.
+pub type Losing = Box<dyn Fn(usize, &[u8]) -> bool + Send + Sync>;
+
+/// A link in front of the device on `device_port` that loses the requests and the answers the
+/// two tests pick, as a device that never answers some requests; how many requests came.
+pub async fn picky_link(
+    port: u16,
+    device_port: u16,
+    lose_request: Losing,
+    lose_answer: Losing,
+) -> Arc<std::sync::atomic::AtomicUsize> {
+    relay(
+        port,
+        device_port,
+        std::time::Duration::ZERO,
+        lose_request,
+        lose_answer,
+    )
+    .await
+}
+
+fn passes() -> Losing {
+    Box::new(|_, _| false)
+}
+
+fn cutting(cut: &Arc<AtomicBool>) -> Losing {
+    let cut = Arc::clone(cut);
+    Box::new(move |_, _| cut.load(std::sync::atomic::Ordering::SeqCst))
 }
 
 async fn relay(
     port: u16,
     device_port: u16,
     delay: std::time::Duration,
-    lost: usize,
-    cut: Arc<AtomicBool>,
+    lose_request: Losing,
+    lose_answer: Losing,
 ) -> Arc<std::sync::atomic::AtomicUsize> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let socket = Arc::new(tokio::net::UdpSocket::bind(at(port)).await.unwrap());
@@ -182,12 +247,15 @@ async fn relay(
             let packet = buffer[..length].to_vec();
             if from != device {
                 asking = Some(from);
-                if counted.fetch_add(1, Ordering::SeqCst) >= lost && !cut.load(Ordering::SeqCst) {
+                if !lose_request(counted.fetch_add(1, Ordering::SeqCst), &packet) {
                     let _ = socket.send_to(&packet, device).await;
                 }
                 continue;
             }
             let Some(client) = asking else { continue };
+            if lose_answer(0, &packet) {
+                continue;
+            }
             let socket = Arc::clone(&socket);
             tokio::spawn(async move {
                 tokio::time::sleep(delay).await;

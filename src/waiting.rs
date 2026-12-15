@@ -30,6 +30,9 @@ pub const RETRIES: u8 = 1;
 pub const SHORTEST_TIMEOUT_MS: u64 = 500;
 pub const LONGEST_TIMEOUT_MS: u64 = 60_000;
 pub const MOST_RETRIES: u32 = 5;
+/// Requests in a row without any answer before a device counts as gone while it is read: one
+/// unanswered request is a slow bus or a lost frame, not the end of the device.
+pub const SILENT_IN_A_ROW: usize = 3;
 
 /// A timeout and a number of retries as set in the search settings or for a device; each may be
 /// left empty for what applies otherwise.

@@ -2,7 +2,6 @@
 // slow bus, and stopping and going on where it stopped. A device whose list did not come complete
 // answered the search all the same, so it is never called offline for that.
 
-import { ownObjects } from "./format.js";
 import { h } from "./html.js";
 import { errorText, t } from "./i18n.js";
 
@@ -15,7 +14,7 @@ export const MOST_PAUSE_MS = 10000;
  */
 export function listGap(objects) {
   if (!objects?.error) return null;
-  if (objects.read && objects.total) return { kind: "incomplete", read: ownObjects(objects.read), total: ownObjects(objects.total) };
+  if (objects.read && objects.total) return { kind: "incomplete", read: objects.read, total: objects.total };
   return { kind: "notRead" };
 }
 
@@ -72,12 +71,12 @@ export function parsePause(text) {
 
 function statusHtml(scan, objects) {
   if (scan?.state === "running") {
-    const text = scan.total ? t("list.running", { read: ownObjects(scan.read), total: ownObjects(scan.total) }) : t("list.runningStart");
+    const text = scan.total ? t("list.running", { read: scan.read, total: scan.total }) : t("list.runningStart");
     return `<p class="hint list-status" data-state="running"><span class="dot busy"></span> ${text}</p>`;
   }
   // a site opened from memory keeps the number of entries, not the list itself
   if (objects?.remembered && objects.total) {
-    return `<p class="hint list-status" data-state="remembered">${t("list.remembered", { total: ownObjects(objects.total) })}</p>`;
+    return `<p class="hint list-status" data-state="remembered">${t("list.remembered", { total: objects.total })}</p>`;
   }
   const gap = listGap(objects);
   if (gap) {
@@ -89,7 +88,7 @@ function statusHtml(scan, objects) {
   // a complete list read again that stopped or failed: the one read before stays, and it says so
   const unfinished = scan?.state === "stopped" || scan?.state === "failed";
   const kept = unfinished ? ` ${t("list.kept")}${scan.error ? ` ${h(errorText(scan.error))}` : ""}` : "";
-  return `<p class="hint list-status" data-state="done">${t("list.done", { total: ownObjects(objects.total) })}${kept}</p>`;
+  return `<p class="hint list-status" data-state="done">${t("list.done", { total: objects.total })}${kept}</p>`;
 }
 
 /** The device's object list in its details: its state, the pause, and the button for the next step. */

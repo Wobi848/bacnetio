@@ -147,3 +147,76 @@ command sits in the bar above the device list, and the status bar says *Object l
 
 Left for later: *Stop* of a whole run does not yet say *Stopping …* while the requests in flight
 end; the stop of one device's list does.
+
+## 9. Reading order after the field test of 15 December 2026
+
+Status: **built** on branch `guardian/read-strategy`. Field test with bacnetio 0.7.0 and two
+controllers of one vendor: device A with 14 objects, max APDU 480 and segmentation *both*; device B
+with 1246 objects and no ReadPropertyMultiple.
+
+### 9.1 What the field showed
+
+| | Seen | Cause |
+|---|---|---|
+| a | Reading A over BACnet/IP took 17.7 s: ReadPropertyMultiple for 14 and for 8 objects each ran into the timeout (8.1 s), 4 objects then came in 27 to 43 ms | a device that segments got 16 objects per request; its segmented answer never came |
+| b | Over MS/TP the list of A was read entry by entry, and the device was given up at the first timeout (entry 2 of 14); the whole list in one read came in 4.3 s. B's 1246 entries one by one take hours | MS/TP asked small from the start; one unanswered entry ended the list and the reading |
+| c | On B 38 of 200 requests failed for certain: Units of binary value, multi-state value, schedule and file objects, Present_Value of file objects | every object was asked for the same five properties |
+| d | The interface counted 13 and 1245 objects, the command line and another tool 14 and 1246 | the interface left out the device object |
+| e | Requests to B took 1.5 to 20 s | |
+
+### 9.2 What changes
+
+- **Requests that fit in one answer, also on a device that segments** (`limits.rs`). The objects
+  per ReadPropertyMultiple come from the device's max APDU and an estimate of each object's answer
+  from the properties asked of it (texts 40 octets, state texts 160, numbers and flags 6, plus the
+  frame around each result), at most 16. A 480-octet device gets 3 analog objects per request
+  (the field: 4 came, 8 did not); 1476 octets give 10. The same holds for the entries of an object
+  list read in parts: 38 at 480 octets, at most 100.
+- **The size that worked is remembered.** When a request gets no answer it is halved; the size
+  that then gets an answer is kept per device for the connection (`Client::objects_per_request`),
+  and the next reading of the device starts there instead of waiting for the same timeouts.
+- **The whole object list first, also on MS/TP**, where the device segments, or where it does not
+  but the list fits in one answer. Entry by entry only when that fails: refused, aborted
+  (segmentation not supported, buffer overflow) or no answer to the whole list. *Small* on MS/TP
+  now only means: a list read in parts is read entry by entry, without ReadPropertyMultiple.
+- **One unanswered entry does not end the device.** An entry without an answer is noted
+  (`Partial::missing`) and the list goes on; at the end each missing entry is asked once more and
+  put in its place. Only three entries in a row without an answer (`SILENT_IN_A_ROW`, the same
+  rule as for the values) end the list as *stopped answering*; the next reading goes on at the
+  first of them. Entries still missing after the second ask leave a gap: the reading goes on with
+  the objects that came and says *N entries of the object list got no answer, also when asked
+  again; their objects were not read.* The list stays incomplete with the reason, and the next
+  scan or reading asks the missing entries again.
+- **Only properties the type has** (`type_properties.rs`). Present_Value, Units and Status_Flags
+  are asked only of the standard types whose clause 12 definition has them; Object_Name and
+  Description of every object, as before, and a type bacnetio does not know (proprietary) is asked
+  for everything. The table is transcribed by machine from the clause 12 property tables as
+  bacnet-objects 0.15 states them, and a test compares the two for every type. Not compared
+  against the standard's text itself, which is not in the repository.
+- **One count everywhere:** the number of entries of the object list, the device object included,
+  in the device list, the tree, the object list details, the command line, MCP and the exports. It
+  is what other tools show. The point list lists the device's points without the device object,
+  whose data are under *Device data*.
+
+### 9.3 Waiting for answers (e)
+
+Checked, not changed. Without a value set a request waits 2 s over BACnet/IP (3 s on MS/TP) per
+answer part, with one retry: an MS/TP device behind an IP router answering in 1.5 to 4 s gets
+through, one answering in 20 s does not. The client of rusty-bacnet takes one timeout for all
+requests of a connection, so a longer default for routed MS/TP devices alone is not possible
+without making every request on IP wait longer. What changes is that one unanswered request no
+longer ends a device: the list asks the entry again at the end, the values give up only after
+three objects in a row without an answer. A slow routed device gets its own timeout under
+*Waiting for answers* in its details (the manual says so).
+
+### 9.4 Functions and where they live on
+
+| Function | Before | After | Test |
+|---|---|---|---|
+| Points per ReadPropertyMultiple | 16 on a device that segments, else what fits | what fits in one answer, estimated per object and property, at most 16 | `limits.rs`, `read_strategy.rs` (`a_device_that_segments_is_asked_what_fits_in_one_answer`) |
+| Smaller requests after a timeout | halved, per reading | halved, the size that worked kept for the device | `read_strategy.rs` (`the_size_that_worked_is_where_the_next_reading_starts`) |
+| Object list on MS/TP | entry by entry from the start | whole first where it can come; entry by entry when that fails | `read_strategy.rs` (`on_mstp_the_list_of_a_segmenting_device_comes_in_one_piece`), `object_list_scan.rs` |
+| An entry without an answer | ended the list and the reading | asked again at the end; a gap left is noted, the other objects are read | `read_strategy.rs` (`an_entry_without_an_answer_is_asked_again_at_the_end`, `an_entry_that_never_answers_does_not_end_the_device`) |
+| A list that stopped part way goes on | after the last entry | after the last entry asked; missing ones asked again | `object_list_scan.rs` (`a_list_that_stopped_part_way_goes_on_at_its_last_entry`) |
+| Properties asked per object | five for every object | those the type has | `type_properties.rs`, `points.rs` (`only_properties_the_type_has_are_asked`) |
+| Object count | without the device object in the interface | with it, everywhere | `web/list-scan.test.js` |

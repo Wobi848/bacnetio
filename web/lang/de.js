@@ -330,6 +330,7 @@ export default {
     refused: "Diese Adressen haben geantwortet, aber die direkte Frage abgelehnt ({addresses}): Da ist BACnet, aber die Geräte antworten nur auf Fragen mit ihrer Geräte-ID.",
     silent_networks: "Router erreichen Netz(e) {networks}, in denen kein Gerät geantwortet hat. Geräte hinter einem Router (oft MS/TP) sind vielleicht aus, falsch verdrahtet oder haben eine falsche MAC-Adresse oder Baudrate.",
     object_list_entry_by_entry: "Das Gerät kann seine Objektliste nicht am Stück senden; sie wurde in Teilen gelesen.",
+    object_list_gaps: "Auf {missing} Einträge der Objektliste kam auch beim zweiten Fragen keine Antwort; ihre Objekte wurden nicht gelesen.",
     no_read_property_multiple: "Das Gerät kann kein ReadPropertyMultiple; die Werte wurden einzeln gelesen.",
     stopped_answering: "Das Gerät hat aufgehört zu antworten; {unread} Objekte wurden nicht gelesen.",
     stopped_by_user: "Lesen angehalten; {unread} Objekte wurden nicht gelesen.",
