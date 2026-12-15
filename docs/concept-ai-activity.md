@@ -1,6 +1,6 @@
 # Concept: what the AI does, visible in the GUI
 
-Date: 2026-12-15 · Status: **proposal**, waiting for the maintainer (branch `guardian/concept-ai-activity`). No code yet.
+Date: 2026-12-15 · Status: **decided** (maintainer, 15 December 2026: section 7), to be built after release 0.7.1. No code yet.
 
 ## 1. Why
 
@@ -100,7 +100,7 @@ taken in as if the page had read them.**
 3. **Link from call to requests.** `AiAccess::begin` already numbers calls. The number moves into
    the ring: the call becomes an entry of kind `ai_call` (tool, device, result, start, end) beside
    the entries of kind `request`, `who_is` and `cov`; each request of the call carries `call`. One
-   ring (the last 2000) keeps both, so a head and its requests age out together; a call whose
+   ring (the last 5000, section 7 question 6) keeps both, so a head and its requests age out together; a call whose
    requests were pushed out shows *older requests are no longer kept*.
 4. **`calls` of `/api/ai-access` stays as it is** and is filled from the ring, so that nothing
    reading it breaks.
@@ -175,26 +175,25 @@ access change; no second list).
 
 Each step leaves everything working; step 1 alone already answers finding 1.
 
-## 7. Open for the decision
+## 7. Decisions
 
-1. **Three sources, or more?** *AI*, *By hand*, *Program*. Is a request that a person's click
-   causes in the background (a list run after *Read*) *By hand* or *Program*?
-   *Recommendation:* *By hand*, since the person asked for it; *Program* only for what runs
-   without a click.
-2. **The separate list:** short view of five calls (proposed) or removed? *Recommendation:* keep
-   the short view; the settings page is where one decides on the switch.
-3. **Folding:** heads with more than 5 requests folded by default? *Recommendation:* yes; a whole
-   object list is 40 lines of noise. Alternative: always open.
-4. **Taking in what the AI reads (finding 2):** yes for all reads over MCP, or only when the
-   device is open in the page? *Recommendation:* all, so the table is full when the user opens the
-   device. Risk: values change under the user's hands while the AI works. The age of values and the
-   *AI* source in the drawer say why. Should there be a switch? *Recommendation:* no switch.
-5. **Does a value read by the AI count as "read by bacnetio"** in exports (Excel, CSV, EDE)?
-   *Recommendation:* yes, same age; the export says nothing about who read it.
-6. **Ring size:** 2000 entries hold both heads and requests; one object list of 500 objects is 500
-   entries. Keep 2000, or raise to 5000 (about 2.5 MB)? *Recommendation:* keep 2000 and show
-   *older requests are no longer kept*.
-7. **Name of the column:** *Source* (*Quelle*, *Source*, *Origine*, *Origen*), or *Asked by*?
-   *Recommendation:* *Source*, as the tester said.
-8. **MCP `request_log`:** should the AI see the `source` of every entry, including the user's
-   hand requests? It already sees them today. *Recommendation:* yes, read-only.
+Decided by the maintainer on 15 December 2026.
+
+1. **Three sources:** *AI*, *By hand*, *Program*. A request a person's click causes in the
+   background (a list run after *Read*) is *By hand*; *Program* only for what runs without a click
+   (asking known devices again, the update check).
+2. **The separate list** *What the AI did* stays as a short view of the last five calls, with a link
+   *All in the activity*: no function is lost.
+3. **Folding:** heads with more than 5 requests are folded by default; a head with a failed request
+   is always open, so problems show at once.
+4. **What the AI reads goes into the page:** all reads over MCP, no switch. A redraw must keep the
+   focus, typed input and open dialogs (as since #108); the age of the value and the source *AI*
+   say where it comes from.
+5. **Exports:** a value read by the AI counts as read by bacnetio, with the same age; the export
+   says nothing about who read it.
+6. **Ring size:** raised from 2000 to 5000 entries (about 2.5 MB): a device of 1246 objects without
+   ReadPropertyMultiple makes several thousand requests, and 2000 would lose one run. Older entries
+   show *older requests are no longer kept*.
+7. **Name of the column:** *Source* (*Quelle*, *Source*, *Origine*, *Origen*).
+8. **MCP `request_log`:** the AI sees the `source` of every entry, the person's own requests
+   included, read-only.
