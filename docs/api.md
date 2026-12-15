@@ -280,9 +280,10 @@ now.
   `error` says why it stopped; `read` and `total` then tell how far it got, and the entries read
   are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
   search is not offline because its list failed. `silent` is true when no request for the list got
-  any answer; with `found_by` `who_is` the device answered the search, but not requests. On MS/TP (BACnetIO on the trunk, or a device
-  behind a router with a one-octet MAC) the list is asked for small from the start:
-  object-list[0], then entry by entry.
+  any answer; with `found_by` `who_is` the device answered the search, but not requests. The
+  whole list is asked for first where the device segments or the list fits in one answer; on MS/TP
+  (BACnetIO on the trunk, or a device behind a router with a one-octet MAC) a list read in parts is
+  read entry by entry. `total` counts the entries of the object list, the device object included.
 - `notes`: diagnosis, worth showing prominently when no device was found. Each note has a `code`,
   its values (e.g. `direct`, `addresses`) and `text`, the English sentence. A UI in another
   language translates by `code` and falls back to `text`. Codes: `link_local`, `port_in_use`
@@ -346,8 +347,9 @@ simply waits.
 - `status`: set status flags in words (`alarm`, `fault`, `overridden`, `out of service`); empty
   when all is well
 - `error`: what could not be read for this object
-- `notes` as in the scan, codes: `object_list_entry_by_entry`, `no_read_property_multiple`,
-  `stopped_answering` (`unread`)
+- `notes` as in the scan, codes: `object_list_entry_by_entry`, `object_list_gaps` (`missing`:
+  entries of the object list that got no answer, also when asked again; the other objects are
+  read), `no_read_property_multiple`, `stopped_answering` (`unread`)
 
 `POST /api/devices/{instance}/read/stop` stops a reading and answers (`204`) once what was read is
 kept. The values read stay, with the note `stopped_by_user`; entries the reading added to a

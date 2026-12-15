@@ -172,7 +172,16 @@ line each: what happened and what to do.
 - *Stop reading the list*, and *Continue object list* goes on after the last entry read;
 - *Read object list again* keeps the complete list until the new one is complete.
 
-On MS/TP the list is asked for entry by entry from the start.
+The whole list is asked for in one read first where the device can send it (it segments, or the list
+fits in one answer), also on MS/TP. When that fails it is read in parts; on MS/TP entry by entry.
+An entry that gets no answer does not end the list: it is asked again at the end. If it still gets
+none, the device is read with the objects that came, and the points say how many entries are
+missing; the next reading asks them again.
+
+**Object counts** are the entries of the object list, the device object included, everywhere: the
+device list, the tree, the object list in the details, the command line, the AI access and the
+exports, as other BACnet tools count them. A controller with 13 points shows 14 objects. The point
+list shows the points without the device object, whose data are under *Device data*.
 
 A device that answered the search but whose list stopped is never shown offline. The tree and the
 device list show a chip with the entries read, such as *97 / 118*, or *not read*, with the whole
@@ -186,7 +195,13 @@ list read is kept with the site; a site opened from memory asks for the list at 
 ## Slow devices
 
 - The search settings take a **timeout** and **retries**, such as for a busy MS/TP trunk; a device
-  keeps its own under *Waiting for answers* in its details.
+  keeps its own under *Waiting for answers* in its details. Without a value a request waits 2 s
+  over IP (3 s on MS/TP) and is sent once more: an MS/TP device behind a router that takes longer
+  than about 4 s to answer needs a longer timeout of its own.
+- Requests are sized to what the device takes in one answer, also where it says it can send
+  segments, and a size that got no answer is halved; the size that worked is kept for the device
+  until the connection changes. Only the properties an object type has are asked (no units of a
+  binary value, no value of a file). One request without an answer does not end the reading.
 - *Send one ReadProperty* in the details reads one property of one object (by default the device's
   name) and shows the answer or the refusal and how long it took. It tells a device that does not
   answer from one that does not take ReadPropertyMultiple.
