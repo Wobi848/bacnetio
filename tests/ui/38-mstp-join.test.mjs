@@ -35,6 +35,15 @@ export default {
     const { timing } = await api("mstp/trunk");
     assert.ok(timing.token_rotations > 0, JSON.stringify(timing));
     assert.equal(timing.dedicated_thread, true);
+    // the counts follow every 5 s without drawing the page again: the focus and every element stay
+    // first the search ends in the page, which draws it again once more and loads the sites
+    await page.waitForFunction(() => !document.querySelector("button[data-act=stop-running]"), null, { timeout: 30000 });
+    await page.waitForLoadState("networkidle");
+    await page.focus("[data-act=mstp-leave]");
+    await page.evaluate(() => { document.querySelector("[data-act=mstp-leave]").dataset.drawn = "before"; });
+    const counted = await page.textContent("#mstp-timing");
+    await page.waitForFunction((text) => document.querySelector("#mstp-timing").textContent !== text, counted, { timeout: 15000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.drawn), "before");
     // no device by IP on a trunk
     assert.equal(await page.locator("[data-act=locate-menu]").count(), 0);
     // the device's points are read over the trunk as over IP

@@ -75,7 +75,7 @@ export function trunkHtml(state) {
       <button type="button" class="to-plant" data-act="release-all">${releaseLabel(count)}</button>
       <button type="button" class="quiet" data-act="mstp-leave-anyway">${t("mstp.leaveAnyway")}</button></div>`;
   }
-  return `<div class="side-trunk"><div class="side-detail"><span>${t("mstp.onTrunk", { station: trunk.station, baud: trunk.baud })}</span>${tokenTimingHtml(trunk.timing)}</div>
+  return `<div class="side-trunk"><div class="side-detail"><span>${t("mstp.onTrunk", { station: trunk.station, baud: trunk.baud })}</span><div id="mstp-timing">${tokenTimingHtml(trunk.timing)}</div></div>
     <button type="button" class="quiet" data-act="mstp-leave">${t("mstp.leave")}</button></div>`;
 }
 
