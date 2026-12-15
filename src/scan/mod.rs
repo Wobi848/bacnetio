@@ -75,6 +75,8 @@ pub struct ObjectList {
     pub error: Option<String>,
     /// The entries of a list that stopped part way, for going on where it stopped.
     pub partial: Vec<ObjectIdentifier>,
+    /// Indexes of entries that got no answer, to be asked again.
+    pub missing: Vec<u32>,
     /// It failed without any answer to a request for it.
     pub silent: bool,
 }

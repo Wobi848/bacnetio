@@ -1,4 +1,4 @@
-//! Scanning a device's object list on its own: small from the start on slow links, a pause between
+//! Scanning a device's object list on its own: small parts on slow links, a pause between
 //! requests, and going on at the last entry after the device stopped answering part way (field
 //! report 2026-11-26: object lists on an MS/TP trunk at 9600 baud stopped at 97 and 93 of 118).
 
@@ -12,17 +12,22 @@ use axum::http::{Method, StatusCode};
 use bacnet_objects::analog::AnalogInputObject;
 use bacnet_objects::traits::BACnetObject;
 use bacnet_types::enums::{EngineeringUnits, Segmentation};
-use bacnetio::address::Address;
 use bacnetio::limits::Limits;
 use bacnetio::object_list::{self, Pace, Partial};
 use bacnetio::observe::Event;
 use bacnetio::scan;
-use bacnetio::waiting::{Timing, Timings};
-use common::{at, call, on_loopback, search, simulated_device};
+use common::{call, impatient, on_loopback, search, simulated_device, simulated_device_taking};
 use serde_json::Value;
 
 /// Twelve sensors and the device object.
 const ENTRIES: u32 = 13;
+/// The smallest answer a device may take: the list of 13 entries does not fit, so without
+/// segmentation it is read in parts.
+const SMALLEST_APDU: u16 = 50;
+const SMALL: Limits = Limits {
+    max_apdu: SMALLEST_APDU as usize,
+    segments: false,
+};
 /// Entries read before the link breaks.
 const BEFORE_BREAK: usize = 5;
 
@@ -41,29 +46,18 @@ fn sensors() -> Vec<Box<dyn BACnetObject>> {
         .collect()
 }
 
-/// A client that gives up on `device` after half a second, so a broken link fails fast.
-async fn impatient(port: u16, device: u32, link: u16) -> bacnetio::connection::Connection {
-    let mut timings = Timings::default();
-    timings.devices.insert(
-        device,
-        Timing {
-            timeout_ms: Some(500),
-            retries: Some(0),
-        },
-    );
-    let connection = common::connect_waiting(port, timings).await;
-    connection
-        .client
-        .add_device(device, &Address::Ip(at(link)).mac())
-        .await
-        .unwrap();
-    connection
-}
-
 #[tokio::test]
 async fn a_list_that_stopped_part_way_goes_on_at_its_last_entry() {
     const DEVICE: u32 = 2701;
-    let _device = simulated_device(DEVICE, "Room 1", 48_050, Segmentation::NONE, sensors()).await;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Room 1",
+        48_050,
+        Segmentation::NONE,
+        SMALLEST_APDU,
+        sensors(),
+    )
+    .await;
     let (requests, cut) = common::breaking_link(48_051, 48_050).await;
     let connection = impatient(48_052, DEVICE, 48_051).await;
     let small = Pace {
@@ -81,7 +75,7 @@ async fn a_list_that_stopped_part_way_goes_on_at_its_last_entry() {
     let first = object_list::read_on(
         &connection.client,
         DEVICE,
-        Limits::ASSUMED,
+        SMALL,
         small,
         &mut list,
         &observe,
@@ -91,7 +85,7 @@ async fn a_list_that_stopped_part_way_goes_on_at_its_last_entry() {
     assert_eq!(list.count, Some(ENTRIES));
     assert_eq!(list.objects.len(), BEFORE_BREAK);
     assert!(!list.silent, "it answered before the link broke");
-    // small from the start: no request for the whole list, though the limits allow segments
+    // a list that does not fit in one answer of a device without segmentation is not asked whole
     assert!(
         !asked
             .lock()
@@ -112,7 +106,7 @@ async fn a_list_that_stopped_part_way_goes_on_at_its_last_entry() {
     object_list::read_on(
         &connection.client,
         DEVICE,
-        Limits::ASSUMED,
+        SMALL,
         paced,
         &mut list,
         &|event| {
@@ -141,7 +135,15 @@ async fn a_list_that_stopped_part_way_goes_on_at_its_last_entry() {
 #[tokio::test]
 async fn the_search_keeps_a_list_that_stopped_part_way() {
     const DEVICE: u32 = 2702;
-    let _device = simulated_device(DEVICE, "Room 2", 48_060, Segmentation::NONE, sensors()).await;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Room 2",
+        48_060,
+        Segmentation::NONE,
+        SMALLEST_APDU,
+        sensors(),
+    )
+    .await;
     let (_, cut) = common::breaking_link(48_061, 48_060).await;
     let connection = impatient(48_062, DEVICE, 48_061).await;
     let (listed, mut progress) = tokio::sync::mpsc::unbounded_channel();

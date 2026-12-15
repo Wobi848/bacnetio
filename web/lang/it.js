@@ -318,6 +318,7 @@ export default {
     refused: "Questi indirizzi hanno risposto ma rifiutato la domanda diretta ({addresses}): c’è BACnet, ma i dispositivi rispondono solo a domande con il loro ID.",
     silent_networks: "I router raggiungono la rete o le reti {networks}, in cui nessun dispositivo ha risposto. I dispositivi dietro un router (spesso MS/TP) sono forse spenti, cablati male o hanno un indirizzo MAC o una velocità di trasmissione sbagliati.",
     object_list_entry_by_entry: "Il dispositivo non può inviare la sua lista di oggetti in un pezzo solo; è stata letta a parti.",
+    object_list_gaps: "{missing} voci della lista di oggetti non hanno risposto, nemmeno alla seconda richiesta; i loro oggetti non sono stati letti.",
     no_read_property_multiple: "Il dispositivo non gestisce ReadPropertyMultiple; i valori sono stati letti uno per uno.",
     stopped_answering: "Il dispositivo ha smesso di rispondere; {unread} oggetti non sono stati letti.",
     stopped_by_user: "Lettura fermata; {unread} oggetti non sono stati letti.",

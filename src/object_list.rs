@@ -1,6 +1,7 @@
 //! A device's object list: in one piece where the device can send it, else in parts, as many
 //! entries per request as its limits allow (limits.rs). Devices without segmentation cannot send a
-//! long list at once.
+//! long list at once. An entry that gets no answer does not end the list: it is asked again at the
+//! end (docs/concept-search-stages.md section 9).
 
 use std::time::Duration;
 
@@ -14,14 +15,16 @@ use crate::connection::{Client, ReadError, decode_value, decode_values, read_val
 use crate::limits::Limits;
 use crate::observe::{Event, Observer, timed};
 use crate::present::value_kind_text;
-use crate::waiting::is_timeout;
+use crate::waiting::{SILENT_IN_A_ROW, is_timeout};
 
-/// How the list is asked for: small from the start on slow links, and with a pause between
-/// requests for a bus that cannot take them one after another.
+/// How the list is asked for: small parts on slow links, and with a pause between requests for a
+/// bus that cannot take them one after another.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Pace {
-    /// No request for the whole list: object-list[0], then entry by entry, each answer a few bytes.
-    /// For devices on MS/TP, where a long answer runs into the timeout before it fails.
+    /// Where the list has to be read in parts: entry by entry, each answer a few bytes, no
+    /// ReadPropertyMultiple. For devices on MS/TP, where a long answer runs into the timeout before
+    /// it fails. The whole list is still asked for first where the device can send it, as one
+    /// request of a few seconds beats hundreds of requests of a second or more each.
     pub small: bool,
     /// Waited before each request of the list after the first.
     pub pause: Duration,
@@ -37,11 +40,14 @@ impl Pace {
 }
 
 /// What is known of a list so far: its length once told and the entries from index 1 on. A
-/// reading that stops keeps this, and the next one goes on after the last entry.
+/// reading that stops keeps this, and the next one goes on after the last entry asked for.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Partial {
     pub count: Option<u32>,
+    /// The entries that came, in the list's order, without those in `missing`.
     pub objects: Vec<ObjectIdentifier>,
+    /// Indexes (from 1) of entries asked for without an answer, to be asked again.
+    pub missing: Vec<u32>,
     /// It had to be read in parts, which the reading of the points reports.
     pub in_parts: bool,
     /// The last reading asked for the length of the list and got no answer at all.
@@ -50,7 +56,25 @@ pub struct Partial {
 
 impl Partial {
     pub fn is_complete(&self) -> bool {
-        self.count == Some(self.objects.len() as u32)
+        self.missing.is_empty() && self.count == Some(self.objects.len() as u32)
+    }
+
+    /// Entries asked for so far, answered or not: the list goes on after these.
+    pub fn asked(&self) -> u32 {
+        (self.objects.len() + self.missing.len()) as u32
+    }
+
+    /// Every entry was asked for, and only those in `missing` got no answer.
+    pub fn has_gaps(&self) -> bool {
+        !self.missing.is_empty() && self.count == Some(self.asked())
+    }
+
+    /// Entry `index`, which had no answer before, in its place in the list.
+    fn fill(&mut self, index: u32, object: ObjectIdentifier) {
+        let missing_before = self.missing.iter().filter(|&&gap| gap < index).count();
+        self.objects
+            .insert(index as usize - 1 - missing_before, object);
+        self.missing.retain(|&gap| gap != index);
     }
 }
 
@@ -92,7 +116,7 @@ pub async fn read_on(
         return Ok(());
     }
     if list.count.is_none() {
-        let whole_failed = match read_start(client, instance, device, limits, pace, observe).await {
+        let whole_failed = match read_start(client, instance, device, limits, observe).await {
             Ok(whole) => {
                 *list = whole;
                 return Ok(());
@@ -114,14 +138,14 @@ pub async fn read_on(
             .await?,
         );
         list.objects.clear();
+        list.missing.clear();
     }
     let count = list.count.unwrap_or_default();
     observe(Event::Listed {
         read: list.objects.len(),
         total: Some(count as usize),
     });
-    let whole_fits =
-        !pace.small && !limits.segments && list.objects.is_empty() && limits.whole_list_fits(count);
+    let whole_fits = !limits.segments && list.asked() == 0 && limits.whole_list_fits(count);
     if whole_fits {
         pace.wait().await;
     }
@@ -140,22 +164,23 @@ fn whole(objects: Vec<ObjectIdentifier>, in_parts: bool) -> Partial {
     Partial {
         count: Some(objects.len() as u32),
         objects,
+        missing: Vec::new(),
         in_parts,
         silent: false,
     }
 }
 
-/// The whole list from a device that segments, when it comes complete. Else it is read in parts,
-/// with why the whole list failed, if it was asked for.
+/// The whole list from a device that segments, when it comes complete, also on MS/TP. Else it is
+/// read in parts, with why the whole list failed, if it was asked for: refused, aborted
+/// (segmentation not supported, buffer overflow) or no answer.
 async fn read_start(
     client: &Client,
     instance: u32,
     device: ObjectIdentifier,
     limits: Limits,
-    pace: Pace,
     observe: Observer<'_>,
 ) -> Result<Partial, Option<String>> {
-    if pace.small || !limits.segments {
+    if !limits.segments {
         return Err(None);
     }
     match read_whole(client, instance, device, observe).await {
@@ -252,8 +277,10 @@ async fn read_whole(
     decode(&answer.property_value)
 }
 
-/// The entries after those in `list`, as many per request as fit; one by one where the device knows
-/// no ReadPropertyMultiple, or from the start when `pace` says so.
+/// The entries after those asked for in `list`, as many per request as fit; one by one where the
+/// device knows no ReadPropertyMultiple, or from the start when `pace` says so. An entry without an
+/// answer is asked again at the end; the list stops only when [`SILENT_IN_A_ROW`] entries in a row
+/// get none, and then goes on at the first of them next time.
 async fn read_in_parts(
     client: &Client,
     instance: u32,
@@ -264,9 +291,16 @@ async fn read_in_parts(
     observe: Observer<'_>,
 ) -> anyhow::Result<()> {
     let count = list.count.unwrap_or_default();
+    let listed = |list: &Partial| {
+        observe(Event::Listed {
+            read: list.objects.len(),
+            total: Some(count as usize),
+        })
+    };
     let mut batch = limits.list_entries_per_request();
     let mut multiple_usable = !pace.small;
-    let mut next = list.objects.len() as u32 + 1;
+    let mut silent = 0;
+    let mut next = list.asked() + 1;
     while next <= count {
         pace.wait().await;
         if multiple_usable {
@@ -275,10 +309,8 @@ async fn read_in_parts(
                 Ok(Ok(entries)) => {
                     list.objects.extend(entries);
                     next = last + 1;
-                    observe(Event::Listed {
-                        read: list.objects.len(),
-                        total: Some(count as usize),
-                    });
+                    silent = 0;
+                    listed(list);
                     continue;
                 }
                 Ok(Err(reason)) => bail!("cannot read the object list: {reason}"),
@@ -289,15 +321,66 @@ async fn read_in_parts(
                 Err(_) => multiple_usable = false,
             }
         }
-        list.objects
-            .push(read_entry(client, instance, device, next, count, observe).await?);
+        match read_entry(client, instance, device, next, count, observe).await? {
+            Some(object) => {
+                list.objects.push(object);
+                silent = 0;
+            }
+            None => {
+                list.missing.push(next);
+                silent += 1;
+            }
+        }
+        if silent >= SILENT_IN_A_ROW {
+            // the device is gone: the next reading goes on at the first entry without an answer
+            list.missing.truncate(list.missing.len() - silent);
+            bail!(
+                "the device stopped answering at entry {} of {count} of the object list",
+                next + 1 - silent as u32
+            );
+        }
         next += 1;
-        observe(Event::Listed {
-            read: list.objects.len(),
-            total: Some(count as usize),
-        });
+        listed(list);
+    }
+    read_missing(client, instance, device, pace, list, observe).await?;
+    listed(list);
+    if !list.missing.is_empty() {
+        bail!("{}", gaps_text(list));
     }
     Ok(())
+}
+
+/// The entries that had no answer, once more each.
+async fn read_missing(
+    client: &Client,
+    instance: u32,
+    device: ObjectIdentifier,
+    pace: Pace,
+    list: &mut Partial,
+    observe: Observer<'_>,
+) -> anyhow::Result<()> {
+    let count = list.count.unwrap_or_default();
+    for index in list.missing.clone() {
+        pace.wait().await;
+        if let Some(object) = read_entry(client, instance, device, index, count, observe).await? {
+            list.fill(index, object);
+        }
+    }
+    Ok(())
+}
+
+/// Which entries of the list got no answer, in words.
+pub fn gaps_text(list: &Partial) -> String {
+    let entries = list
+        .missing
+        .iter()
+        .map(u32::to_string)
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "entries {entries} of {} of the object list got no answer",
+        list.count.unwrap_or_default()
+    )
 }
 
 /// Entries `first` to `last` in one ReadPropertyMultiple. The outer error is the request
@@ -360,6 +443,7 @@ async fn read_entries(
     Ok(Ok(objects))
 }
 
+/// One entry; `None` when no answer came, as opposed to an answer that refuses.
 async fn read_entry(
     client: &Client,
     instance: u32,
@@ -367,7 +451,7 @@ async fn read_entry(
     index: u32,
     count: u32,
     observe: Observer<'_>,
-) -> anyhow::Result<ObjectIdentifier> {
+) -> anyhow::Result<Option<ObjectIdentifier>> {
     let entry = timed(
         observe,
         || format!("ReadProperty object-list[{index}]"),
@@ -381,7 +465,8 @@ async fn read_entry(
     )
     .await;
     match entry {
-        Ok(PropertyValue::ObjectIdentifier(object)) => Ok(object),
+        Ok(PropertyValue::ObjectIdentifier(object)) => Ok(Some(object)),
+        Err(ReadError::Request(error)) if is_timeout(&error) => Ok(None),
         Ok(other) => bail!(
             "entry {index} of the object list is {}, not an object",
             value_kind_text(&other)
