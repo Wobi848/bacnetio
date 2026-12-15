@@ -13,6 +13,7 @@ use bacnetio::property_text;
 use bacnetio::storage::{self, JOURNAL_FILE};
 use bacnetio::write::{self, Action, Entry};
 
+use crate::console::say;
 use crate::{DeviceArgs, find_device};
 
 pub async fn write_value(
@@ -89,11 +90,11 @@ async fn change(
     let at = priority
         .map(|p| format!(" at priority {p}"))
         .unwrap_or_default();
-    println!(
+    say!(
         "{what}{at} on {} of device {device}.",
         present::object_text(object)
     );
     let detail = object::read_object(client, device, object).await;
-    println!("Present value now: {}", present::value_text(&detail.point));
+    say!("Present value now: {}", present::value_text(&detail.point));
     connection.close().await
 }

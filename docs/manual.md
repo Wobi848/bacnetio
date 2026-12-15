@@ -460,9 +460,12 @@ bacnetio scan --subnet 192.168.10.0/24  ask this subnet, e.g. a plant behind a V
 bacnetio scan --network 36            only the devices on network 36 behind a router (1 to 65534)
 bacnetio scan --network 166,170-175   only the devices on these networks (at most 64)
 bacnetio scan --address 192.168.10.2  ask only this address, a device or a router
+bacnetio scan --mstp COM7             find the devices on an MS/TP trunk
+bacnetio scan --mstp COM7 --baud 76800 --station 127  with the speed and own address given
 bacnetio read 1001                    read all data points of device 1001
 bacnetio read --address 192.168.10.20 read the device at that address
 bacnetio read 1001 --csv points.csv   also save the point list for Excel
+bacnetio read 1001 --mstp /dev/ttyUSB0  read a device on an MS/TP trunk
 bacnetio write 1001 ao:1 42.5 --priority 8   write a present value
 bacnetio release 1001 ao:1 --priority 8      release it again
 bacnetio mcp                          for AI programs: MCP over stdin and stdout (see AI access)
@@ -476,6 +479,20 @@ All commands take:
 | `--port` | the BACnet port (default 47808) |
 | `--wait` | seconds for Who-Is answers |
 | `--bbmd IP[:PORT]` | register as foreign device at a BBMD, to reach devices in other subnets |
+
+**On an MS/TP trunk** (Windows and Linux) `scan`, `read`, `write` and `release` take `--mstp PORT`
+(`COM7`, `/dev/ttyUSB0`) instead of the IP options (`--interface`, `--port`, `--bbmd`, `--address`,
+`--subnet`, `--no-sweep` are refused with it):
+
+| Option | Meaning |
+|--------|---------|
+| `--baud` | the trunk's speed: 9600, 19200, 38400, 76800 or 115200. Left out, bacnetio listens at each speed in turn (2 s each) and takes the one with clean frames |
+| `--station` | bacnetio's own address, 0 to 127. Left out, the free one right above the highest station heard |
+
+Like the program, the command first **listens** and sends nothing. It joins only at the speed it
+heard, and refuses a station that answered (`another device uses it`) or when nothing was heard.
+`--wait` is 5 s on MS/TP unless given. `--network` works on a trunk behind a router; `scan` prints
+no IP notes there.
 
 **Over a VPN** Who-Is does not arrive (VPNs do not pass on broadcasts), and the adapter's own subnet
 is the VPN's, not the plant's. Choose the VPN adapter with `--interface` and give the plant's subnet
@@ -495,6 +512,10 @@ too.
 A list that does not fit in one answer is read in parts (32 entries per ReadPropertyMultiple, one by
 one only without it); a device without ReadPropertyMultiple is read value by value. The output says
 when that happened.
+
+**`--csv`** is written as soon as the data is read, before the table is printed. When the console is
+gone (`bacnetio read 19 --csv points.csv | head`: the reader closed the pipe), the output ends there
+and the command finishes: the file is complete and the exit code is 0.
 
 **`write`** and **`release`** change one present value (objects as `ai ao av bi bo bv msi mso msv`
 and the instance, or a type number). They use the same write log as the program, so the program

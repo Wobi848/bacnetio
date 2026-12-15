@@ -15,6 +15,9 @@ pub const MAX_MASTER: u8 = 127;
 /// How long to listen at one speed: a token ring passes the token many times a second, and a
 /// lone master still polls for others at least every few hundred milliseconds.
 pub const LISTEN_PER_SPEED: Duration = Duration::from_secs(2);
+/// How long Who-Is answers are awaited on a trunk: it answers only as the token comes round, so
+/// longer than on IP.
+pub const WHO_IS_WAIT: Duration = Duration::from_secs(5);
 /// Valid frames needed before a speed counts as the trunk's: one could be chance.
 const FRAMES_FOR_A_SPEED: u64 = 3;
 
@@ -89,6 +92,16 @@ pub fn trunk_speed(trials: &[Trial]) -> Option<u32> {
         .filter(|trial| trial.frames >= FRAMES_FOR_A_SPEED && trial.frames > trial.damaged)
         .max_by_key(|trial| trial.frames)
         .map(|trial| trial.baud)
+}
+
+/// `baud` when it is a speed MS/TP trunks run at, otherwise the reason in words.
+pub fn check_speed(baud: u32) -> Result<u32, String> {
+    if SPEEDS.contains(&baud) {
+        return Ok(baud);
+    }
+    Err(format!(
+        "{baud} baud is no MS/TP speed: 9600, 19200, 38400, 76800 or 115200"
+    ))
 }
 
 /// The first free address right above a station heard, the highest station first, up to
@@ -308,6 +321,12 @@ mod tests {
                 .unwrap_err()
                 .contains("listen to the trunk first")
         );
+    }
+
+    #[test]
+    fn only_the_speeds_of_trunks_are_accepted() {
+        assert_eq!(check_speed(76_800), Ok(76_800));
+        assert!(check_speed(57_600).unwrap_err().contains("no MS/TP speed"));
     }
 
     #[test]
