@@ -2,6 +2,16 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- The commands `scan`, `read`, `write` and `release` work on an MS/TP trunk: `--mstp PORT` (such as `COM7`) with `--baud` and `--station`. As in the program, bacnetio first listens, finds the speed when `--baud` is left out, takes the free address right above the highest station when `--station` is left out, and refuses a station that answered.
+
+### Fixed
+
+- `read` and `scan` with `--csv` save the file before they print, and a console that is gone (a pipe closed by `| head`) ends the output, not the command: the file is written and the exit code is 0. Before, bacnetio stopped with an error and wrote no file.
+
 ## v0.7.0 (14.12.2026)
 
 ### Added

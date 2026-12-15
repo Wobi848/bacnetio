@@ -17,9 +17,6 @@ use crate::connection::Trunk;
 use crate::mstp::{self, Heard, SerialPortChoice};
 use crate::scan::WILDCARD_INSTANCE;
 
-/// An MS/TP trunk answers Who-Is only as the token comes round: longer than on IP.
-const MSTP_WHO_IS_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
-
 /// A port the browser tests' simulator opened (a pseudo-terminal), listed beside the real ones
 /// only with `--test-loopback`: the system lists no pseudo-terminals as serial ports.
 const TEST_PORT_VARIABLE: &str = "BACNETIO_TEST_SERIAL";
@@ -94,12 +91,7 @@ pub async fn listen(
         ));
     }
     let speeds = match request.baud {
-        Some(baud) if mstp::SPEEDS.contains(&baud) => vec![baud],
-        Some(baud) => {
-            return Err(ApiError::bad_request(format!(
-                "{baud} baud is no MS/TP speed: 9600, 19200, 38400, 76800 or 115200"
-            )));
-        }
+        Some(baud) => vec![mstp::check_speed(baud).map_err(ApiError::bad_request)?],
         None => mstp::SPEEDS.to_vec(),
     };
     let port = request.port;
@@ -164,7 +156,7 @@ pub async fn search(
         log_trunk(&state, &trunk, "Joined");
     }
     spawn_scan(state, scope, search.clone(), move |state| async move {
-        search_link(&state, &client, MSTP_WHO_IS_WAIT, search).await
+        search_link(&state, &client, mstp::WHO_IS_WAIT, search).await
     });
     Ok(StatusCode::ACCEPTED)
 }
