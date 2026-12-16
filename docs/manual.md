@@ -96,8 +96,9 @@ server about twice a second; shut, it asks nothing.
 - The head says what waits now, per device (which one holds things up), and how the last minute
   went: requests *ok* and *problems*.
 - A line is one request to a device: time, device, service and what it asked, how long it took
-  (or has waited so far) and what came of it in words: *ok*, *error: …*, *no answer, asked again (2
-  of 3)*, *abort: …*, *reject: …*. Problems stand in red. A search shows its Who-Is with the I-Am it
+  (or has waited so far) and what came of it in words: *ok*, *no answer, asked again (2 of 3)* while
+  it still asks, else how it failed (see [When a request fails](#when-a-request-fails)). Problems
+  stand in red. A search shows its Who-Is with the I-Am it
   brought, and COV notifications come as one line per device and minute. The last 2000 entries
   (requests, searches, COV counts) are kept in memory, whether the drawer is open or not.
 - A click on a line opens its device; the context menu and `Ctrl+C` copy the line for a message to
@@ -203,10 +204,24 @@ list read is kept with the site; a site opened from memory asks for the list at 
   until the connection changes. Only the properties an object type has are asked (no units of a
   binary value, no value of a file). One request without an answer does not end the reading.
 - *Send one ReadProperty* in the details reads one property of one object (by default the device's
-  name) and shows the answer or the refusal and how long it took. It tells a device that does not
+  name) and shows the answer or how it failed and how long it took. It tells a device that does not
   answer from one that does not take ReadPropertyMultiple.
 - A device that answered the search but not requests says so in *Site problems*, with what to try:
   a longer timeout, smaller requests, and behind a router that it may not pass directed requests.
+
+## When a request fails
+
+The interface, the request log, the AI access and the command line name a failure the same way:
+
+- *no answer (after 2 tries, 4.0 s)*: nothing came back. Where only the fact matters, *no answer*.
+- *refused by the device (reject: …)* or *(abort: …)*: the device turned the request down as a
+  whole, for example a service it does not have. An *abort: buffer overflow* reads the same also
+  where BACnetIO's own BACnet library gave up on an answer too large for it.
+- *error from the device: property / unknown-property*: the device answered with an error class and
+  code, for example that the object does not have this property.
+
+The request log of a device keeps the raw code (such as *BACnet abort: reason=10*) in the tooltip
+of *failed*.
 
 ## MS/TP
 

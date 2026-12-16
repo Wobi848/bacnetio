@@ -47,7 +47,7 @@ export default {
     ],
     causes: [
       "BACnetIO asks before writing: a higher priority holds another value, so yours would not act. The priorities in the details show who holds what.",
-      "The device refused: BACnetIO shows its reason, for example no write access or a wrong password, and keeps it in the log.",
+      "Error from the device: BACnetIO shows its reason, for example no write access or a wrong password, and keeps it in the log.",
       "The value goes back: another system, such as the building management, writes it again at the same or a higher priority.",
       "The point is overridden: a hand switch on site acts, and the priorities act again only once it ends.",
     ],
@@ -63,7 +63,7 @@ export default {
     ],
     causes: [
       "Reading takes long: a device without ReadPropertyMultiple, or one on MS/TP, is asked one value at a time.",
-      "A point shows an error: the device refused to give that property. The details name its reason.",
+      "A point shows an error: the device answered that property with an error. The details name its reason.",
       "The groups do not fit the plant: {btn:grouping.open} groups the site's points by a pattern of your own.",
     ],
   },

@@ -3,7 +3,7 @@
 // shows the BACnet names and what the device sent, to compare with the standard or another tool.
 
 import { h } from "./html.js";
-import { eventStateText, objectText, objectTypeName, propertyValueText, t, valueWord } from "./i18n.js";
+import { errorText, eventStateText, objectText, objectTypeName, propertyValueText, t, valueWord } from "./i18n.js";
 
 /** The sections and their properties, in the order shown; the rest goes under *More*. */
 const SECTIONS = [
@@ -119,7 +119,7 @@ function rowHtml(state, item, all, object) {
   }
   const changed = state.changedProperties[item.property] ? ' class="changed"' : "";
   let value;
-  if (item.error) value = chip("warn", item.error);
+  if (item.error) value = chip("warn", errorText(item.error));
   else if (bacnet) value = item.property === "object-identifier" ? h(`type ${object.type}, instance ${object.instance}`) : `<span class="mono">${h(propertyValueText(item.value))}</span>`;
   else value = plainHtml(item, all, object);
   const change = item.writable && state.writeUnlocked && !item.error ? `<button type="button" class="quiet" data-act="property-edit" data-property="${h(item.property)}">${t("change")}</button>` : "";

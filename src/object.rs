@@ -6,6 +6,7 @@ use bacnet_types::error::{Error, RemoteError};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
 use crate::connection::{Client, ReadError, decode_value, decode_values};
+use crate::failure;
 use crate::points::{self, Point};
 
 pub const PRIORITIES: u8 = 16;
@@ -138,7 +139,10 @@ pub async fn read_properties(
                 values: match (element.property_value, element.error) {
                     (Some(bytes), _) => decode_values(&bytes),
                     (None, Some((class, code))) => {
-                        Err(Error::Remote(RemoteError::Error { class, code }).to_string())
+                        Err(failure::words(&Error::Remote(RemoteError::Error {
+                            class,
+                            code,
+                        })))
                     }
                     (None, None) => Err("empty answer".to_string()),
                 },

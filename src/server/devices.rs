@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use super::ApiError;
 use super::json::{NoteView, ObjectView, PointView};
 use super::session::Shared;
+use crate::failure;
 use crate::object;
 use crate::points::ReadNote;
 use crate::watch::{self, Source};
@@ -33,7 +34,7 @@ pub async fn points(
     let client = state.client_reaching(device).await?;
     let reading = points::read_device(&client, device)
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?;
+        .map_err(|error| ApiError::device(failure::chain(&error)))?;
     let read_ms = crate::unix_time::millis(SystemTime::now());
     let view = PointsView {
         points: reading.points.iter().map(PointView::new).collect(),
@@ -87,7 +88,7 @@ pub async fn alarms(
     let client = state.client_reaching(device).await?;
     let found = alarms::read_alarms(&client, device)
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?;
+        .map_err(|error| ApiError::device(failure::chain(&error)))?;
     let readings = crate::locked(&state.readings);
     let name = |object| {
         readings

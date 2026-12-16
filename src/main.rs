@@ -7,6 +7,7 @@ use bacnet_types::primitives::ObjectIdentifier;
 use bacnetio::address::Address;
 use bacnetio::connection::{self, BACNET_PORT, Connection, Endpoint};
 use bacnetio::diagnosis;
+use bacnetio::failure;
 use bacnetio::interfaces::{self, Adapter, Subnet};
 use bacnetio::mcp_bridge;
 use bacnetio::mstp;
@@ -182,7 +183,7 @@ async fn main() -> anyhow::Result<()> {
     let Some(command) = cli.command else {
         let served = server::serve(cli.web_port, open, data_dir, cli.test_loopback).await;
         if let Err(error) = &served {
-            eprintln!("Error: {error:#}");
+            eprintln!("Error: {}", failure::chain(error));
             wait_for_enter();
         }
         return served;
@@ -377,7 +378,10 @@ async fn locate(
     .await
     .map_err(|error| match (address, &network.mstp.mstp) {
         (None, None) => {
-            anyhow!("{error:#}. If `bacnetio scan` found it \"direct\", add --address <IP>.")
+            anyhow!(
+                "{}. If `bacnetio scan` found it \"direct\", add --address <IP>.",
+                failure::chain(&error)
+            )
         }
         _ => error,
     })?;

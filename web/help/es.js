@@ -47,7 +47,7 @@ export default {
     ],
     causes: [
       "BACnetIO pregunta antes de escribir: una prioridad más alta mantiene otro valor, así que el suyo no actuaría. Las prioridades en los detalles muestran quién mantiene qué.",
-      "El dispositivo lo rechazó: BACnetIO muestra el motivo, por ejemplo sin acceso de escritura o una contraseña incorrecta, y lo guarda en el registro.",
+      "Error del equipo: BACnetIO muestra el motivo, por ejemplo sin acceso de escritura o una contraseña incorrecta, y lo guarda en el registro.",
       "El valor vuelve atrás: otro sistema, como la gestión técnica del edificio, lo escribe de nuevo con la misma prioridad o una más alta.",
       "El punto está forzado: actúa un conmutador manual en campo, y las prioridades vuelven a actuar solo cuando se suelta.",
     ],
@@ -63,7 +63,7 @@ export default {
     ],
     causes: [
       "La lectura tarda: a un dispositivo sin ReadPropertyMultiple, o en MS/TP, se le pregunta un valor cada vez.",
-      "Un punto muestra un error: el dispositivo se negó a dar esa propiedad. Los detalles indican el motivo.",
+      "Un punto muestra un error: el equipo respondió con un error para esa propiedad. Los detalles indican el motivo.",
       "Los grupos no encajan con la instalación: {btn:grouping.open} agrupa los puntos de la instalación según un patrón propio.",
     ],
   },

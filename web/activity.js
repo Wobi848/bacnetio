@@ -3,7 +3,7 @@
 // are in activity-actions.js.
 
 import { h } from "./html.js";
-import { t } from "./i18n.js";
+import { errorText, t } from "./i18n.js";
 
 /** The most lines drawn; the ring of the server holds 2000. */
 export const MOST_LINES = 500;
@@ -68,17 +68,16 @@ export function deviceLabel(entry) {
 }
 
 const AGAIN = /, asked again \((\d+) of (\d+)\)$/;
-const WITH_REASON = [["error: ", "act.r.error"], ["abort: ", "act.r.abort"], ["reject: ", "act.r.reject"], ["failed: ", "act.r.failed"]];
-const SIMPLE = { waiting: "act.r.waiting", ok: "act.r.ok", "no answer": "act.r.noAnswer", stopped: "act.r.stopped", searching: "act.r.searching", "search failed": "act.r.searchFailed", "sent, answer not awaited": "act.r.notAwaited" };
+const FAILED = "failed: ";
+const SIMPLE = { waiting: "act.r.waiting", ok: "act.r.ok", stopped: "act.r.stopped", searching: "act.r.searching", "search failed": "act.r.searchFailed", "sent, answer not awaited": "act.r.notAwaited" };
 
-/** What came of a line, in words of the current language; the reason after a colon stays as the server words it. */
+/** What came of a line, in words of the current language; names of the standard stay as the server words them. */
 export function resultText(entry) {
   if (entry.kind === "cov") return t("act.r.cov", { n: entry.count });
   if (entry.kind === "who_is" && entry.count !== null) return t("act.r.iAm", { n: entry.count });
   const again = AGAIN.exec(entry.result);
   const base = again ? entry.result.slice(0, again.index) : entry.result;
-  const reason = WITH_REASON.find(([prefix]) => base.startsWith(prefix));
-  const text = reason ? t(reason[1], { what: base.slice(reason[0].length) }) : SIMPLE[base] ? t(SIMPLE[base]) : base;
+  const text = base.startsWith(FAILED) ? t("act.r.failed", { what: base.slice(FAILED.length) }) : SIMPLE[base] ? t(SIMPLE[base]) : errorText(base);
   return again ? `${text}, ${t("act.r.again", { n: again[1], of: again[2] })}` : text;
 }
 

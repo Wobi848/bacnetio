@@ -58,7 +58,7 @@ pub async fn read_property(
     let (outcome, value, error) = match outcome {
         Outcome::Value(value) => ("value", Some(value), None),
         Outcome::Refused(reason) => ("refused", None, Some(reason)),
-        Outcome::Silent => ("silent", None, None),
+        Outcome::Silent(reason) => ("silent", None, Some(reason)),
         Outcome::Failed(reason) => ("failed", None, Some(reason)),
     };
     Ok(Json(ReadPropertyView {

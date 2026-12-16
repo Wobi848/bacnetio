@@ -3,7 +3,7 @@
 import { DEVICE_TYPE, deviceName } from "./format.js";
 import { exportFilesMenu } from "./menu-html.js";
 import { h } from "./html.js";
-import { currentLocale, objectText, t, valueWord } from "./i18n.js";
+import { currentLocale, errorText, objectText, t, valueWord } from "./i18n.js";
 
 /**
  * Joining and leaving an MS/TP trunk or a BACnet/SC network are logged under no device
@@ -104,7 +104,8 @@ function logRows(state) {
   return [...state.log].reverse().map((entry) => {
     const time = new Date(entry.time * 1000).toLocaleTimeString(currentLocale());
     const refused = entry.error ? `<span class="chip err">${t("log.refusedShort")}</span>` : "";
-    const reason = entry.error ? `<span class="desc reason" title="${h(entry.error)}">${h(entry.error)}</span>` : "<span></span>";
+    const said = entry.error ? errorText(entry.error) : "";
+    const reason = said ? `<span class="desc reason" title="${h(said)}">${h(said)}</span>` : "<span></span>";
     return `<div class="row log${entry.error ? " refused" : ""}"><span class="when">${h(time)}</span><span class="name">${h(pointName(state, entry))}<span class="desc">${h([pointPlace(state, entry), logWhat(state, entry)].filter(Boolean).join(" · "))}</span></span>
       <span class="chips">${refused}</span>${reason}</div>`;
   }).join("");

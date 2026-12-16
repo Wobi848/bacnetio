@@ -54,8 +54,8 @@ browser. On the phone it covers the screen like the details.
 One line per confirmed request, in words before codes:
 - time, device name (or *(search)*), service and what it asked (object, property, how many);
 - how long it took, or how long it has waited so far while still open;
-- the result: *ok*, *error: unknown-property*, *no answer, asked again (2 of 3)*, *abort:
-  segmentation not supported*, *reject*.
+- the result: *ok*, *no answer, asked again (2 of 3)* while it still asks, else how it failed
+  (see [api.md, Failures](api.md#failures)).
 
 Unconfirmed traffic is summed up rather than listed line by line: Who-Is with the I-Am it brought,
 and COV notifications per device each minute. Everything else that the drawer does not list stays

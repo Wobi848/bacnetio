@@ -6,6 +6,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::{Device, ObjectList};
 use crate::address::{Address, Link};
 use crate::connection::Client;
+use crate::failure;
 use crate::limits::{self, Limits};
 use crate::object_list::{self, Pace, Partial};
 use crate::observe::Event;
@@ -119,7 +120,7 @@ pub async fn read_object_list(
     };
     let mut list = Partial::default();
     let read = object_list::read_on(client, instance, limits, pace, &mut list, &observe).await;
-    ObjectList::of(list, read.err().map(|error| format!("{error:#}")))
+    ObjectList::of(list, read.err().map(|error| failure::chain(&error)))
 }
 
 #[cfg(test)]

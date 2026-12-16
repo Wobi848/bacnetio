@@ -212,7 +212,10 @@ async fn a_device_that_does_not_answer_shows_the_retries_and_the_timeout() {
     assert_eq!(ended.what, "Device 4121 object-name");
     assert!(!ended.open);
     assert!(ended.problem);
-    assert_eq!(ended.result, "no answer, asked again (2 of 2)");
+    assert_eq!(
+        ended.result.split(", ").next().unwrap(),
+        "no answer (after 3 tries"
+    );
     assert!(ended.took_ms.unwrap() >= 1800, "three attempts of 600 ms");
     let last_minute = client.activity().since(0, |_| None).last_minute;
     assert_eq!((last_minute.ok, last_minute.problems), (0, 1));

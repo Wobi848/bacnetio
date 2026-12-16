@@ -8,6 +8,7 @@ use super::ApiError;
 use super::devices::object_id;
 use super::exports::attachment;
 use super::session::Shared;
+use crate::failure;
 use crate::file_object;
 use crate::limits::{self, Limits};
 
@@ -23,7 +24,7 @@ pub async fn file(
         .unwrap_or(Limits::ASSUMED);
     let content = file_object::read_file(&client, device, file, limits.file_octets_per_request())
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?;
+        .map_err(|error| ApiError::device(failure::chain(&error)))?;
     let name = crate::locked(&state.readings)
         .get(&device)
         .and_then(|points| points.iter().find(|point| point.object == file))

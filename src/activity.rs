@@ -14,9 +14,10 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
+pub use crate::failure::in_words;
 use bacnet_types::error::Error;
 pub use view::{EntryView, LastMinute, Retry, Traffic, Waiting};
-pub use words::{Asked, in_words};
+pub use words::Asked;
 
 /// Entries kept, the latest ones: a long site visit belongs in the capture.
 pub const KEPT: usize = 2000;
@@ -137,7 +138,7 @@ impl Activity {
     pub fn ended(&self, id: u64, failed: Option<&Error>) {
         let outcome = match failed {
             None => Outcome::Answered,
-            Some(error) if crate::waiting::is_timeout(error) => Outcome::NoAnswer,
+            Some(error) if crate::failure::is_timeout(error) => Outcome::NoAnswer,
             Some(error) => Outcome::Refused(words::refusal(error)),
         };
         self.end(id, outcome);

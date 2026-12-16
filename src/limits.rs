@@ -10,6 +10,7 @@ use bacnet_types::enums::{ObjectType, PropertyIdentifier, Segmentation};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
 use crate::connection::{Client, decode_value};
+use crate::failure;
 
 /// Header of a ReadPropertyMultiple answer and the object around the results, roughly.
 const ANSWER_OVERHEAD: usize = 24;
@@ -149,7 +150,7 @@ pub async fn ask_limits(client: &Client, instance: u32) -> Result<Limits, String
     let ack = client
         .read_property_multiple_from_device(instance, vec![spec])
         .await
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| failure::words(&error))?;
     let mut max_apdu = None;
     let mut segmentation = None;
     for element in ack

@@ -12,6 +12,7 @@ use bacnet_types::error::{Error, RemoteError};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
 use crate::connection::{Client, ReadError, decode_value, decode_values, read_value};
+use crate::failure;
 use crate::limits::Limits;
 use crate::observe::{Event, Observer, timed};
 use crate::present::value_kind_text;
@@ -206,6 +207,7 @@ async fn read_count(
 ) -> anyhow::Result<u32> {
     let count = timed(
         observe,
+        client.tries(instance),
         || "ReadProperty object-list[0]".into(),
         read_value(
             client,
@@ -248,6 +250,7 @@ async fn complete(
 ) -> bool {
     let count = timed(
         observe,
+        client.tries(instance),
         || "ReadProperty object-list[0], to check the whole list".into(),
         read_value(
             client,
@@ -269,11 +272,12 @@ async fn read_whole(
 ) -> Result<Vec<ObjectIdentifier>, String> {
     let answer = timed(
         observe,
+        client.tries(instance),
         || "ReadProperty object-list".into(),
         client.read_property_from_device(instance, device, PropertyIdentifier::OBJECT_LIST, None),
     )
     .await
-    .map_err(|error| error.to_string())?;
+    .map_err(|error| failure::words(&error))?;
     decode(&answer.property_value)
 }
 
@@ -404,6 +408,7 @@ async fn read_entries(
     };
     let ack = timed(
         observe,
+        client.tries(instance),
         || format!("ReadPropertyMultiple, object list {first} to {last}"),
         client.read_property_multiple_from_device(instance, vec![spec]),
     )
@@ -418,7 +423,10 @@ async fn read_entries(
         let value = match (element.property_value, element.error) {
             (Some(bytes), _) => decode_value(&bytes),
             (None, Some((class, code))) => {
-                Err(Error::Remote(RemoteError::Error { class, code }).to_string())
+                Err(failure::words(&Error::Remote(RemoteError::Error {
+                    class,
+                    code,
+                })))
             }
             (None, None) => Err("empty answer".into()),
         };
@@ -454,6 +462,7 @@ async fn read_entry(
 ) -> anyhow::Result<Option<ObjectIdentifier>> {
     let entry = timed(
         observe,
+        client.tries(instance),
         || format!("ReadProperty object-list[{index}]"),
         read_value(
             client,

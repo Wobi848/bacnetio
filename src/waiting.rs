@@ -11,12 +11,12 @@ mod timed;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use bacnet_types::enums::AbortReason;
-use bacnet_types::error::{Error, RemoteError};
 use serde::{Deserialize, Serialize};
 
 use crate::activity::Patience;
 
+pub use crate::failure::is_timeout;
+pub(crate) use crate::failure::no_answer;
 pub use client::Client;
 
 /// The client's wait for an answer over BACnet/IP and BACnet/SC.
@@ -127,26 +127,11 @@ impl Timings {
     }
 }
 
-/// No answer at all, as opposed to an answer that refuses.
-pub fn is_timeout(error: &Error) -> bool {
-    matches!(
-        error,
-        Error::Remote(RemoteError::Abort {
-            reason: AbortReason::TSM_TIMEOUT
-        })
-    )
-}
-
-/// The error of the client's own timeout, so a request ended by bacnetio's timer reads the same.
-pub(crate) fn no_answer() -> Error {
-    Error::Remote(RemoteError::Abort {
-        reason: AbortReason::TSM_TIMEOUT,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bacnet_types::enums::AbortReason;
+    use bacnet_types::error::{Error, RemoteError};
 
     #[test]
     fn only_a_local_tsm_timeout_counts_as_no_answer() {
