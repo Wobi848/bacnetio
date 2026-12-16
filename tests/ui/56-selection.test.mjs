@@ -125,7 +125,14 @@ export default {
     // filled in the accent while the list has the focus, grey while another pane has it
     assert.equal(await fillOf(page, ".rows .row.active >> nth=0"), await accent(page));
     await focusOn(page, "#filter");
-    assert.notEqual(await fillOf(page, ".rows .row.active >> nth=0"), await accent(page));
+    // the fill follows the focus with the next style pass: wait for it rather than read it at once
+    const accentFill = await accent(page);
+    await page.waitForFunction(
+      (fill) => getComputedStyle(document.querySelector(".rows .row.active")).backgroundColor !== fill,
+      accentFill,
+      { timeout: 5000 },
+    );
+    assert.notEqual(await fillOf(page, ".rows .row.active >> nth=0"), accentFill);
     await page.click(rowAt(0), { modifiers: ["Control"] });
     await page.keyboard.press("Escape");
     assert.equal(await chosen(page), 0);
