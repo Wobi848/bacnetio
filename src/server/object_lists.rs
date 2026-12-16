@@ -15,6 +15,7 @@ use tokio::sync::Notify;
 use super::ApiError;
 use super::json::DeviceView;
 use super::session::{AppState, ScanStatus, Shared};
+use crate::failure;
 use crate::limits::{self, Limits};
 use crate::object_list::{self, Pace, Partial};
 use crate::observe::Event;
@@ -202,7 +203,7 @@ pub(super) async fn scan_list(
             object_list::read_on(&client, device, limits, pace, &mut list, &observe).await
         } => match read {
             Ok(()) => Ended::Done,
-            Err(error) => Ended::Failed(format!("{error:#}")),
+            Err(error) => Ended::Failed(failure::chain(&error)),
         },
         () = async {
             stop.notified().await;

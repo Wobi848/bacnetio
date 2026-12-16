@@ -1,6 +1,7 @@
 //! The activity as `GET /api/traffic` answers it: each entry in words, with how long it took or
 //! has waited so far and the retry it is at.
 
+use crate::failure;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -100,7 +101,7 @@ impl Entry {
                 view.took_ms = Some(waited.as_millis() as u64);
                 view.open = outcome.is_none();
                 view.problem = matches!(outcome, Some(Outcome::NoAnswer | Outcome::Refused(_)));
-                view.result = result_text(outcome, retry);
+                view.result = result_text(outcome, retry, patience.retries + 1, waited);
                 view.retry = retry;
             }
             Kind::WhoIs { what, heard } => {
@@ -155,14 +156,20 @@ fn retry(
     (number > 0).then_some(Retry { number, of })
 }
 
-fn result_text(outcome: Option<&Outcome>, retry: Option<Retry>) -> String {
+fn result_text(
+    outcome: Option<&Outcome>,
+    retry: Option<Retry>,
+    tries: u32,
+    waited: Duration,
+) -> String {
     let again = |base: &str| match retry {
         Some(Retry { number, of }) => format!("{base}, asked again ({number} of {of})"),
         None => base.to_string(),
     };
     match outcome {
         None if retry.is_none() => "waiting".to_string(),
-        None | Some(Outcome::NoAnswer) => again("no answer"),
+        None => again("no answer"),
+        Some(Outcome::NoAnswer) => failure::no_answer_after(tries, waited),
         Some(Outcome::Answered) => again("ok"),
         Some(Outcome::Refused(text)) => text.clone(),
         Some(Outcome::Stopped) => "stopped".to_string(),
@@ -184,14 +191,29 @@ mod tests {
         let waited = Duration::from_millis(1500);
         let open = retry(PATIENCE, 0, waited, None);
         assert_eq!(open, Some(Retry { number: 1, of: 2 }));
-        assert_eq!(result_text(None, open), "no answer, asked again (1 of 2)");
-        assert_eq!(result_text(None, None), "waiting");
+        assert_eq!(
+            result_text(None, open, 3, Duration::from_secs(3)),
+            "no answer, asked again (1 of 2)"
+        );
+        assert_eq!(
+            result_text(None, None, 3, Duration::from_secs(3)),
+            "waiting"
+        );
         let none = retry(PATIENCE, 1, waited, Some(&Outcome::NoAnswer));
         assert_eq!(none, Some(Retry { number: 2, of: 2 }));
+        assert_eq!(
+            result_text(Some(&Outcome::NoAnswer), none, 3, Duration::from_secs(3)),
+            "no answer (after 3 tries, 3.0 s)"
+        );
         assert_eq!(retry(PATIENCE, 0, waited, Some(&Outcome::Answered)), None);
         let answered = retry(PATIENCE, 1, waited, Some(&Outcome::Answered));
         assert_eq!(
-            result_text(Some(&Outcome::Answered), answered),
+            result_text(
+                Some(&Outcome::Answered),
+                answered,
+                3,
+                Duration::from_secs(3)
+            ),
             "ok, asked again (1 of 2)"
         );
     }

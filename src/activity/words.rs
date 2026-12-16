@@ -1,11 +1,12 @@
 //! A request and its refusal in words, for the lines of the activity: "ReadProperty", "Analog
-//! value 12 present-value", "abort: segmentation not supported".
+//! value 12 present-value", "failed: …" (the device's refusals: `failure.rs`).
 
 use bacnet_types::constructed::ReadAccessSpecification;
 use bacnet_types::enums::PropertyIdentifier;
-use bacnet_types::error::{Error, RemoteError};
+use bacnet_types::error::Error;
 use bacnet_types::primitives::ObjectIdentifier;
 
+use crate::failure;
 use crate::present::object_text;
 use crate::property_text::property_name;
 
@@ -73,28 +74,10 @@ pub fn in_words(name: Option<&str>, number: impl std::fmt::Display) -> String {
     )
 }
 
-/// An error class or code as the standard writes it: "unknown-property".
-fn hyphenated(name: Option<&str>, number: impl std::fmt::Display) -> String {
-    name.map_or_else(
-        || number.to_string(),
-        |name| name.to_lowercase().replace('_', "-"),
-    )
-}
-
 /// Why a device refused, or why the request failed otherwise.
 pub(super) fn refusal(error: &Error) -> String {
     match error {
-        Error::Remote(RemoteError::Error { class, code }) => format!(
-            "error: {} / {}",
-            hyphenated(class.name(), class.to_raw()),
-            hyphenated(code.name(), code.to_raw())
-        ),
-        Error::Remote(RemoteError::Abort { reason }) => {
-            format!("abort: {}", in_words(reason.name(), reason.to_raw()))
-        }
-        Error::Remote(RemoteError::Reject { reason }) => {
-            format!("reject: {}", in_words(reason.name(), reason.to_raw()))
-        }
+        Error::Remote(_) | Error::Structured { .. } => failure::words(error),
         other => format!("failed: {other}"),
     }
 }
@@ -102,24 +85,7 @@ pub(super) fn refusal(error: &Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bacnet_types::enums::{AbortReason, ErrorClass, ErrorCode, ObjectType, RejectReason};
-
-    #[test]
-    fn a_refusal_reads_in_words() {
-        let error = Error::Remote(RemoteError::Error {
-            class: ErrorClass::PROPERTY,
-            code: ErrorCode::UNKNOWN_PROPERTY,
-        });
-        assert_eq!(refusal(&error), "error: property / unknown-property");
-        let abort = Error::Remote(RemoteError::Abort {
-            reason: AbortReason::SEGMENTATION_NOT_SUPPORTED,
-        });
-        assert_eq!(refusal(&abort), "abort: segmentation not supported");
-        let reject = Error::Remote(RemoteError::Reject {
-            reason: RejectReason::UNRECOGNIZED_SERVICE,
-        });
-        assert_eq!(refusal(&reject), "reject: unrecognized service");
-    }
+    use bacnet_types::enums::ObjectType;
 
     #[test]
     fn a_property_names_object_property_and_element() {

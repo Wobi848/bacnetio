@@ -16,6 +16,7 @@ use super::devices::object_id;
 use super::json::ObjectRef;
 use super::session::Shared;
 use crate::event_log::{self, EventLog};
+use crate::failure;
 use crate::limits::{self, Limits};
 use crate::trend::{self, TrendLog};
 use crate::{alarms, export, present, property_text};
@@ -97,7 +98,7 @@ async fn read_trend(
     let columns = if log.object_type() == ObjectType::TREND_LOG_MULTIPLE {
         let members = trend::read_members(&client, device, log)
             .await
-            .map_err(|error| ApiError::device(format!("{error:#}")))?;
+            .map_err(|error| ApiError::device(failure::chain(&error)))?;
         members
             .iter()
             .map(|member| column(state, device, member))
@@ -110,7 +111,7 @@ async fn read_trend(
         .unwrap_or(Limits::ASSUMED);
     let records = trend::read_trend_log(&client, device, log, limits.records_per_request())
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?;
+        .map_err(|error| ApiError::device(failure::chain(&error)))?;
     Ok((records, columns))
 }
 
@@ -223,5 +224,5 @@ async fn read_events(
         .unwrap_or(Limits::ASSUMED);
     event_log::read_event_log(&client, device, log, limits.records_per_request())
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))
+        .map_err(|error| ApiError::device(failure::chain(&error)))
 }

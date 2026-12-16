@@ -20,7 +20,8 @@ test("the results read in words of the language, the reasons as the server words
   assert.equal(resultText({ ...request(1), kind: "who_is", result: "3 I-Am", count: 3 }), "3 I-Am");
   setLanguage("de");
   assert.equal(resultText(request(1, { result: "no answer, asked again (2 of 3)" })), "keine Antwort, nochmals gefragt (2 von 3)");
-  assert.equal(resultText(request(1, { result: "abort: segmentation not supported" })), "Abbruch: segmentation not supported");
+  assert.equal(resultText(request(1, { result: "refused by the device (abort: segmentation not supported)" })), "vom Gerät abgewiesen (Abort: segmentation not supported)");
+  assert.equal(resultText(request(1, { result: "no answer (after 3 tries, 6.0 s)" })), "keine Antwort (nach 3 Versuchen, 6.0 s)");
   assert.equal(resultText({ ...request(1), kind: "cov", count: 4 }), "4 erhalten");
   setLanguage("en");
 });

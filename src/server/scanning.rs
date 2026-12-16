@@ -15,6 +15,7 @@ use super::session::{AppState, NetworkRequest, ScanStatus, Shared};
 use crate::address::Address;
 use crate::connection::{self, Client};
 use crate::diagnosis::{self, Note};
+use crate::failure;
 use crate::interfaces::{self, Adapter, Subnet};
 use crate::present;
 use crate::scan::{self, Phase, Progress, ScanReport, Search};
@@ -99,7 +100,7 @@ pub async fn start_scan(
     let (client, port_unavailable) = match state.connect(&endpoint, timings).await {
         Ok(opened) => opened,
         Err(error) => {
-            let reason = format!("{error:#}");
+            let reason = failure::chain(&error);
             state.set_scan(ScanStatus::Failed(reason.clone()));
             return Err(ApiError::device(reason));
         }
@@ -158,7 +159,7 @@ where
                 let view = finish(&state, scope, report, notes, earlier).await;
                 state.set_scan(ScanStatus::Done(view));
             }
-            Err(error) => state.set_scan(ScanStatus::Failed(format!("{error:#}"))),
+            Err(error) => state.set_scan(ScanStatus::Failed(failure::chain(&error))),
         }
     });
 }
@@ -216,7 +217,7 @@ pub async fn locate(
     let (client, _) = state
         .connect(&endpoint, state.timings(None, timing))
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?;
+        .map_err(|error| ApiError::device(failure::chain(&error)))?;
     let found = match (
         request.remote_network,
         request.mac.as_deref().map(str::trim),
@@ -230,7 +231,7 @@ pub async fn locate(
         }
         _ => scan::find_one(&client, request.instance, address).await,
     };
-    let device = found.map_err(|error| ApiError::device(format!("{error:#}")))?;
+    let device = found.map_err(|error| ApiError::device(failure::chain(&error)))?;
     let view = DeviceView::new(&device);
     let mut devices = crate::locked(&state.devices);
     devices.retain(|known| known.instance != device.instance);

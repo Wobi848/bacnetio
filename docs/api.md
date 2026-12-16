@@ -32,6 +32,18 @@ BACnet/SC (every release is).
 `{ "current": "0.1.0", "latest": { "version": "0.2.0", "url": "https://github.com/…/releases/tag/v0.2.0" }, "newer": true }`.
 `latest` is `null` while nothing is published. Without an answer from GitHub: 502 with `error`.
 
+## Failures
+
+A request that failed is named the same way in every answer (`error`, `failed`, `result`, the
+journal):
+
+- `no answer (after 2 tries, 4.0 s)`, or `no answer` where the tries are not told
+- `refused by the device (reject: unrecognized service)`, `refused by the device (abort:
+  segmentation not supported)`
+- `error from the device: property / unknown-property` (error class and code)
+
+Other text means the request could not be sent or the answer not be read.
+
 ## Adapters
 
 `GET /api/adapters`
@@ -390,7 +402,9 @@ already runs; `409` while its object list is scanned) and answers like
 - `phase` while running: `limits` (asking the device for its largest answer and segmentation),
   `list` (object list, `listed` of `total`), `values` (`read` of `total`)
 - `requests`: the request log, every request of the reading with its time since the start, its
-  duration (also of a request that got no answer: how long it waited) and why it failed, and the
+  duration (also of a request that got no answer: how long it waited), why it failed (`failed`, see
+  [Failures](#failures)) and the raw BACnet code of the failure (`code`, such as `BACnet abort:
+  reason=10`, else `null`), and the
   requests sent by hand (`read-property`; without a reading the time counts from the first of them);
   the last 500 are kept. Request sizes follow the device's limits.
 
@@ -674,8 +688,8 @@ of the device and the search apply. It answers `200` whatever the device did:
 ```
 
 `outcome` is `value` (`value` in words, lists cut after 20 entries), `refused` (the device answered
-with an Error, Reject or Abort, in `error`), `silent` (no answer, retries included) or `failed` (not
-sent, or the answer not readable, in `error`). `took_ms` counts the whole request with its retries.
+with an Error, Reject or Abort), `silent` (no answer, retries included) or `failed` (not sent, or
+the answer not readable). All but `value` say why in `error`, see [Failures](#failures). `took_ms` counts the whole request with its retries.
 The request goes into the device's request log (`requests` of `GET /api/devices/{instance}/read`);
 the next reading of the device starts the log anew. `400` for a property, type or instance that is
 none, `409` before a search.
@@ -787,8 +801,8 @@ while it still holds what BACnetIO wrote; otherwise `409`, e.g. `priority 8 hold
 what BACnetIO wrote: another system wrote over it, so it was not released`, and the value drops
 out of the held values. Without it the slot is released as it is.
 
-A refused write gives `502` with the device's reason, e.g. `the device refused: write access
-denied`. Every attempt, refused or not, lands in the log.
+A refused write gives `502` with the device's reason, e.g. `error from the device: property /
+write-access-denied`. Every attempt, refused or not, lands in the log.
 
 Both take `"proposal": 7`, the id of a write or release the AI proposed (see
 [The AI proposes a write](#the-ai-proposes-a-write)), when the person confirms it in the page. The
@@ -917,8 +931,7 @@ asks again from the beginning when `run` changes, so a restart is never missed.
 - `entries`, oldest first, each with an `id` it keeps:
   - `kind` `request`: one confirmed request to a device, as the client sent it, with `service`
     and `what` it asked in words. `took_ms` is how long it took, or has waited so far while `open`.
-    `result`: `waiting`, `ok`, `no answer`, `error: property / unknown-property`, `abort:
-    segmentation not supported`, `reject: …`, or `stopped` when BACnetIO gave it up (a reading
+    `result`: `waiting`, `ok`, a failure (see [Failures](#failures)), or `stopped` when BACnetIO gave it up (a reading
     stopped). A retry adds `, asked again (n of m)` and `retry` `{ number, of }`; `of` counts the
     client's own retry too. The client's retry is counted from the time waited while a request is
     open, and in full when no answer came; an answer after it reads `ok`. With a timeout set for

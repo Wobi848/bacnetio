@@ -349,8 +349,7 @@ pub async fn write_day(
             encoded.to_vec(),
             None,
         )
-        .await
-        .map_err(|error| anyhow!("the device refused: {error}"))?;
+        .await?;
     Ok(before)
 }
 

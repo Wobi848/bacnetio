@@ -52,15 +52,14 @@ const ERROR_PATTERNS = [
   [/^add a point to the recording first$/, "recordFirst"],
   [/^this point is not in the recording$/, "notRecorded"],
   // the most frequent refusals in words; the code stays for whoever looks it up
-  [/^the device refused: BACnet error: \S+ \/ write-access-denied$/, "refusedWriteAccess"],
-  [/^the device refused: BACnet error: \S+ \/ password-failure$/, "refusedPassword"],
-  [/^the device refused: BACnet error: \S+ \/ value-out-of-range$/, "refusedRange"],
-  [/^the device refused: BACnet error: \S+ \/ invalid-data-type$/, "refusedDataType"],
-  [/^the device refused: BACnet error: \S+ \/ unknown-property$/, "refusedUnknownProperty"],
-  [/^the device refused: BACnet error: \S+ \/ unknown-object$/, "refusedUnknownObject"],
-  [/^the device refused: BACnet error: \S+ \/ service-request-denied$/, "refusedService"],
+  [/^error from the device: \S+ \/ write-access-denied$/, "refusedWriteAccess"],
+  [/^error from the device: \S+ \/ password-failure$/, "refusedPassword"],
+  [/^error from the device: \S+ \/ value-out-of-range$/, "refusedRange"],
+  [/^error from the device: \S+ \/ invalid-data-type$/, "refusedDataType"],
+  [/^error from the device: \S+ \/ unknown-property$/, "refusedUnknownProperty"],
+  [/^error from the device: \S+ \/ unknown-object$/, "refusedUnknownObject"],
+  [/^error from the device: \S+ \/ service-request-denied$/, "refusedService"],
   [/^the device no longer takes this stop/, "withdrawnStop"],
-  [/^the device refused: (.*)$/, "refused"],
   [/^"(.*)" is not a number$/, "notNumber"],
   [/^"(.*)" is not active or inactive$/, "notBinary"],
   [/^"(.*)" is not a whole number$/, "notWhole"],
@@ -271,13 +270,24 @@ export function noteLine(note) {
   return own ? fillNote(own, note) : null;
 }
 
+/** The server's words for a failed request (src/failure.rs), anywhere in a message. */
+const FAILURES = [
+  [/no answer \(after 1 try, ([\d.]+) s\)/g, (_, s) => t("fail.noAnswerOne", { s })],
+  [/no answer \(after (\d+) tries, ([\d.]+) s\)/g, (_, n, s) => t("fail.noAnswerMany", { n, s })],
+  [/(^|: )no answer(?=$|\))/g, (_, before) => `${before}${t("fail.noAnswer")}`],
+  [/error from the device: (\S+ \/ [\w-]+)/g, (_, what) => t("fail.error", { what })],
+  [/refused by the device \((reject|abort): ([^)]*)\)/g, (_, kind, what) => t(`fail.${kind}`, { what })],
+];
+
+const failureText = (message) => FAILURES.reduce((text, [pattern, words]) => text.replace(pattern, words), message);
+
 /** An error message from the server in the current language; unknown ones stay English. */
 export function errorText(message) {
   for (const [pattern, key] of ERROR_PATTERNS) {
     const own = file().errors[key];
-    if (own && pattern.test(message)) return message.replace(pattern, own);
+    if (own && pattern.test(message)) return failureText(message.replace(pattern, own));
   }
-  return message;
+  return failureText(message);
 }
 
 /** A property's value from the server: only the server's note that a long list was cut is ours. */

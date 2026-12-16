@@ -20,6 +20,7 @@ use super::session::Shared;
 use crate::address::Address;
 use crate::connection;
 use crate::export;
+use crate::failure;
 use crate::object::PRIORITIES;
 use crate::property_text;
 use crate::scan;
@@ -384,7 +385,7 @@ async fn journaled_as(
     if let Some(listed) = listed {
         scan::aim_at(&client, &listed)
             .await
-            .map_err(|error| ApiError::device(format!("{error:#}")))?;
+            .map_err(|error| ApiError::device(failure::chain(&error)))?;
     }
     let address = client
         .known_device(device)
@@ -392,7 +393,7 @@ async fn journaled_as(
         .filter(|found| found.source_network.is_none())
         .and_then(|found| Address::from_mac(crate::connection::link(&client), &found.mac_address));
     let result = write::perform(&client, device, object, priority, &action).await;
-    let error = result.err().map(|error| error.to_string());
+    let error = result.err().map(|error| failure::words(&error));
     if error.is_none() {
         crate::locked(&state.watch).forget_report(device, object);
     }
@@ -417,7 +418,7 @@ async fn journaled_as(
     }
     crate::locked(&state.journal).record(entry);
     match error {
-        Some(reason) => Err(ApiError::device(format!("the device refused: {reason}"))),
+        Some(reason) => Err(ApiError::device(reason)),
         None => Ok(()),
     }
 }

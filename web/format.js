@@ -1,7 +1,7 @@
 // Small pieces of text and HTML shared by the pages.
 
 import { h } from "./html.js";
-import { noteText, t, valueWord } from "./i18n.js";
+import { errorText, noteText, t, valueWord } from "./i18n.js";
 
 // BACnet object type numbers
 export const BINARY = [3, 4, 5];
@@ -88,11 +88,11 @@ export function chips(point, held) {
   if (has(point, "fault")) out.push(`<span class="chip err">${t("chip.fault")}</span>`);
   if (has(point, "overridden")) out.push(`<span class="chip warn">${t("chip.overridden")}</span>`);
   if (has(point, "out of service")) out.push(`<span class="chip warn">${t("chip.outOfService")}</span>`);
-  if (point.error) out.push(`<span class="chip err" title="${h(point.error)}">${t("readError")}</span>`);
+  if (point.error) out.push(`<span class="chip err" title="${h(errorText(point.error))}">${t("readError")}</span>`);
   return out.join("");
 }
 
 /** Notes on what bacnetio already worked around: information, not a call to act, so not orange. */
 export const WORKED_AROUND = ["search_adds", "broadcast_blocked", "broadcast_not_passed", "some_only_direct"];
 export const noteStrip = (note) => `<div class="strip${WORKED_AROUND.includes(note.code) ? " info" : ""}">${h(noteText(note))}</div>`;
-export const errorStrip = (text) => (text ? `<div class="strip err">${h(text)}</div>` : "");
+export const errorStrip = (text) => (text ? `<div class="strip err">${h(errorText(text))}</div>` : "");

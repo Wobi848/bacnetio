@@ -97,7 +97,11 @@ test("device names from the network are escaped", () => {
 test("known server errors are translated, unknown ones stay as they are", () => {
   setLanguage("de");
   assert.equal(errorText("search for devices first"), "Zuerst nach Geräten suchen.");
-  assert.equal(errorText("the device refused: write access denied"), "Das Gerät hat abgelehnt: write access denied");
+  assert.equal(errorText("error from the device: property / unknown-object"), "Fehler vom Gerät: Es hat dieses Objekt nicht (unknown-object).");
+  assert.equal(errorText("units: error from the device: property / other"), "units: Fehler vom Gerät: property / other");
+  assert.equal(errorText("no answer (after 2 tries, 4.0 s)"), "keine Antwort (nach 2 Versuchen, 4.0 s)");
+  assert.equal(errorText("cannot read it: no answer"), "cannot read it: keine Antwort");
+  assert.equal(errorText("refused by the device (abort: buffer overflow)"), "vom Gerät abgewiesen (Abort: buffer overflow)");
   assert.equal(errorText("\"warm\" is not a number"), "„warm“ ist keine Zahl.");
   assert.equal(errorText("something new"), "something new");
   // the library's words, also inside another message

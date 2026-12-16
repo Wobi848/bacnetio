@@ -14,6 +14,7 @@ All notable changes for users of bacnetio.
 - Reading a device asks as many objects per ReadPropertyMultiple as fit in one answer of the device, also where it says it segments, estimated from the properties asked; a size that got no answer is halved, and the size that worked is where the next reading of the device starts. A device with 480 octets and segmentation was read in 17.7 s before, mostly waiting for timeouts.
 - The object list is asked for in one read first also on MS/TP, where the device segments or the list fits in one answer; entry by entry only when that fails.
 - Only the properties an object type has are asked: no Units of binary, multi-state, schedule or file objects, no Present_Value of files. On a device without ReadPropertyMultiple that saves one failing request each.
+- A failed request is named the same way in the interface, the request log, the activity, the AI access and the command line: *no answer (after 2 tries, 4.0 s)*, *refused by the device (reject or abort: …)*, *error from the device: class / code*. Before, one unanswered read was *silent*, *BACnet abort: reason=10* and *no answer*. In the web API and the AI's tools the texts changed (`error`, `failed`, `result`, the write log), `read-property` also gives `error` when the outcome is `silent`, and a request in the log has the raw code as `code`.
 - Object counts include the device object everywhere, as the command line, the AI access, the exports and other BACnet tools count them: a controller with 13 points shows 14 objects. Before, the interface left it out.
 
 ### Fixed

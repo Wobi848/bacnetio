@@ -42,6 +42,7 @@ mod window;
 mod workbooks;
 mod writing;
 
+use crate::failure;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -357,7 +358,7 @@ async fn update() -> Result<Json<serde_json::Value>, ApiError> {
     let current = env!("CARGO_PKG_VERSION");
     let latest = crate::update::latest_release()
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?;
+        .map_err(|error| ApiError::device(failure::chain(&error)))?;
     let newer = latest
         .as_ref()
         .is_some_and(|release| crate::update::is_newer(&release.version, current));

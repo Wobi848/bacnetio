@@ -109,6 +109,12 @@ impl Client {
         crate::locked(&self.objects_per_request).insert(device, objects);
     }
 
+    /// How often a request to `device` is sent before it counts as unanswered.
+    pub fn tries(&self, device: u32) -> u32 {
+        let timing = crate::locked(&self.timings).of(device);
+        timing.patience(self.timeout_ms).retries + 1
+    }
+
     /// Records the requests from now on in `activity`.
     pub fn record_into(&self, activity: Arc<Activity>) {
         *crate::locked(&self.activity) = activity;

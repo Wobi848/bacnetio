@@ -9,6 +9,7 @@ use bacnet_types::error::Error;
 use bacnet_types::primitives::ObjectIdentifier;
 
 use crate::connection::{self, Client, decode_values, is_timeout};
+use crate::failure;
 use crate::observe::{Observer, timed};
 use crate::{present, property_text};
 
@@ -32,10 +33,10 @@ pub fn parse_property(text: &str) -> Result<PropertyIdentifier, String> {
 pub enum Outcome {
     /// The value in words.
     Value(String),
-    /// The device answered with an Error, Reject or Abort.
+    /// The device answered with an Error, Reject or Abort, in words.
     Refused(String),
-    /// No answer within the wait, retries included.
-    Silent,
+    /// No answer within the wait, retries included; how often and how long, in words.
+    Silent(String),
     /// The request could not be sent, or the answer not be read.
     Failed(String),
 }
@@ -58,8 +59,10 @@ pub async fn read(
         )
     };
     let started = Instant::now();
+    let tries = client.tries(device);
     let answer = timed(
         observe,
+        tries,
         what,
         client.read_property_from_device(device, object, property, array_index),
     )
@@ -77,9 +80,9 @@ pub async fn read(
             )),
             Err(reason) => Outcome::Failed(format!("unreadable answer: {reason}")),
         },
-        Err(error) if is_timeout(&error) => Outcome::Silent,
+        Err(error) if is_timeout(&error) => Outcome::Silent(failure::no_answer_after(tries, took)),
         Err(error @ (Error::Remote(_) | Error::Structured { .. })) => {
-            Outcome::Refused(format!("the device refused: {error}"))
+            Outcome::Refused(failure::words(&error))
         }
         Err(error) => Outcome::Failed(error.to_string()),
     };

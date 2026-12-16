@@ -14,6 +14,7 @@ use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use serde::Serialize;
 
 use crate::connection::{Client, decode_value, decode_values, is_timeout};
+use crate::failure;
 use crate::limits::{self, Limits, answer_bytes};
 use crate::object_list::{self, Pace, Partial};
 use crate::observe::{Event, Observer, Request, timed};
@@ -173,6 +174,7 @@ pub async fn read_device_observed(
             .as_ref()
             .err()
             .map(|reason| format!("not told ({reason}); assuming 1476 bytes with segmentation")),
+        code: None,
     }));
     let limits = told.unwrap_or(Limits::ASSUMED);
     let mut notes = Vec::new();
@@ -181,6 +183,7 @@ pub async fn read_device_observed(
             what,
             took: Duration::ZERO,
             failed: None,
+            code: None,
         }));
     }
     if let Err(error) =
@@ -336,6 +339,7 @@ async fn read_multiple(
     let count = points.len();
     let ack = timed(
         observe,
+        client.tries(instance),
         || format!("ReadPropertyMultiple, {count} objects"),
         client.read_property_multiple_from_device(instance, specs),
     )
@@ -370,6 +374,7 @@ pub(crate) async fn read_single(
         let object = point.object;
         let answer = timed(
             observe,
+            client.tries(instance),
             || {
                 let name = property.name().unwrap_or("property").to_lowercase();
                 format!("ReadProperty {name} of {}", present::object_text(object))
@@ -380,7 +385,7 @@ pub(crate) async fn read_single(
         match answer {
             Ok(ack) => point.take(property, &ack.property_value),
             Err(error) if is_timeout(&error) => {
-                point.fail(property, &error.to_string());
+                point.fail(property, &failure::words(&error));
                 // the first property already tells whether the device is there at all
                 if property == PROPERTIES[0] {
                     return false;
@@ -389,7 +394,7 @@ pub(crate) async fn read_single(
             Err(Error::Remote(RemoteError::Error { class, code })) => {
                 point.refused(property, class, code)
             }
-            Err(error) => point.fail(property, &error.to_string()),
+            Err(error) => point.fail(property, &failure::words(&error)),
         }
     }
     true
@@ -494,7 +499,7 @@ impl Point {
     fn refused(&mut self, property: PropertyIdentifier, class: ErrorClass, code: ErrorCode) {
         if code != ErrorCode::UNKNOWN_PROPERTY {
             let error = Error::Remote(RemoteError::Error { class, code });
-            self.fail(property, &error.to_string());
+            self.fail(property, &failure::words(&error));
         }
     }
 
