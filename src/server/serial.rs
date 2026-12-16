@@ -1,6 +1,8 @@
 //! MS/TP over HTTP (docs/concept-mstp.md): the serial ports to choose from, and listening to a
 //! trunk, which sends nothing.
 
+use std::sync::Arc;
+
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -13,9 +15,9 @@ use super::narrowing::NarrowRequest;
 use super::scanning::{begin_scan, search_link, spawn_scan};
 use super::session::{ScanStatus, Shared};
 use super::writing::record_command;
-use crate::connection::Trunk;
+use crate::connection::{Client, Trunk};
 use crate::mstp::{self, Heard, SerialPortChoice, TokenTiming};
-use crate::scan::WILDCARD_INSTANCE;
+use crate::scan::{Search, WILDCARD_INSTANCE};
 
 /// A port the browser tests' simulator opened (a pseudo-terminal), listed beside the real ones
 /// only with `--test-loopback`: the system lists no pseudo-terminals as serial ports.
@@ -139,7 +141,7 @@ pub async fn search(
             .ok_or_else(|| ApiError::conflict("listen to the trunk first"))?;
         mstp::may_join(&heard, trunk.baud, trunk.station).map_err(ApiError::conflict)?;
     }
-    let scope = format!("{} · {}", trunk.port, trunk.baud);
+    let scope = site_name(&trunk);
     begin_scan(&state)?;
     let client = match state
         .join(&trunk, state.timings(Some(&scope), timing))
@@ -155,10 +157,31 @@ pub async fn search(
     if !joined {
         log_trunk(&state, &trunk, "Joined");
     }
+    spawn_search(state, scope, client, search);
+    Ok(StatusCode::ACCEPTED)
+}
+
+/// Searches the trunk bacnetio is on over its open connection.
+pub(super) fn search_joined(
+    state: Shared,
+    trunk: &Trunk,
+    client: Arc<Client>,
+    search: Search,
+) -> Result<(), ApiError> {
+    begin_scan(&state)?;
+    spawn_search(state, site_name(trunk), client, search);
+    Ok(())
+}
+
+/// What the site found on a trunk is named.
+fn site_name(trunk: &Trunk) -> String {
+    format!("{} · {}", trunk.port, trunk.baud)
+}
+
+fn spawn_search(state: Shared, scope: String, client: Arc<Client>, search: Search) {
     spawn_scan(state, scope, search.clone(), move |state| async move {
         search_link(&state, &client, mstp::WHO_IS_WAIT, search).await
     });
-    Ok(StatusCode::ACCEPTED)
 }
 
 /// The trunk bacnetio is on and how it keeps the token ring's timing.

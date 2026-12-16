@@ -1,6 +1,7 @@
 //! BACnet/SC over HTTP (docs/concept-sc.md): the site's certificate files chosen and checked in
 //! words, the connection to its hub with a search, and leaving it.
 
+use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use axum::Json;
@@ -17,11 +18,12 @@ use super::narrowing::NarrowRequest;
 use super::scanning::{begin_scan, search_link, spawn_scan};
 use super::session::{AppState, ScanStatus, Shared};
 use super::writing::record_command;
+use crate::connection::Client;
 use crate::sc_certificates::{Line, View};
 use crate::sc_connection::{HubStatus, Hubs};
 use crate::sc_identity::Identity;
 use crate::sc_store;
-use crate::scan::WILDCARD_INSTANCE;
+use crate::scan::{Search, WILDCARD_INSTANCE};
 
 /// Answers to Who-Is come through the hub, from every device on the network.
 const SC_WHO_IS_WAIT: Duration = Duration::from_secs(3);
@@ -177,10 +179,26 @@ pub async fn search(
         log_hub(&state, &hub, "Connected to");
     }
     keep_files(&state, &hubs, request.remember_key);
+    spawn_search(state, scope, client, search);
+    Ok(StatusCode::ACCEPTED)
+}
+
+/// Searches the SC network bacnetio is on over its open connection.
+pub(super) fn search_joined(
+    state: Shared,
+    hubs: &Hubs,
+    client: Arc<Client>,
+    search: Search,
+) -> Result<(), ApiError> {
+    begin_scan(&state)?;
+    spawn_search(state, hub_host(&hubs.primary).to_string(), client, search);
+    Ok(())
+}
+
+fn spawn_search(state: Shared, scope: String, client: Arc<Client>, search: Search) {
     spawn_scan(state, scope, search.clone(), move |state| async move {
         search_link(&state, &client, SC_WHO_IS_WAIT, search).await
     });
-    Ok(StatusCode::ACCEPTED)
 }
 
 /// A hub's `wss://` URL as typed, checked.

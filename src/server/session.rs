@@ -105,6 +105,18 @@ enum Key {
     Sc(crate::sc_connection::Hubs),
 }
 
+/// The open connection a search can go on.
+pub(super) enum OpenLink {
+    /// BACnet/IP: the adapter, port and BBMD of the connection.
+    Ip(NetworkRequest),
+    /// The MS/TP trunk bacnetio is on.
+    #[cfg(not(target_os = "android"))]
+    Mstp(Trunk, Arc<Client>),
+    /// The BACnet/SC network bacnetio is on.
+    #[cfg(feature = "sc")]
+    Sc(crate::sc_connection::Hubs, Arc<Client>),
+}
+
 #[derive(Default)]
 pub(super) enum ScanStatus {
     #[default]
@@ -366,22 +378,23 @@ impl AppState {
         Ok(Some(found))
     }
 
-    /// Adapter, port and BBMD of the open BACnet/IP connection, so that a search goes on it
-    /// without connecting anew; the defaults when none is open. `None` on an MS/TP trunk or an SC
-    /// network.
-    pub(super) async fn open_network(&self) -> Option<NetworkRequest> {
-        match &*self.connection.lock().await {
-            Some(Open {
-                key: Key::Ip(interface, port, bbmd),
-                ..
-            }) => Some(NetworkRequest {
+    /// The open connection as a search on it needs it; `None` when none is open.
+    pub(super) async fn open_link(&self) -> Option<OpenLink> {
+        let current = self.connection.lock().await;
+        let open = current.as_ref()?;
+        Some(match &open.key {
+            Key::Ip(interface, port, bbmd) => OpenLink::Ip(NetworkRequest {
                 interface: Some(*interface),
                 port: Some(*port),
                 bbmd: bbmd.map(|bbmd| bbmd.to_string()),
             }),
-            Some(_) => None,
-            None => Some(NetworkRequest::default()),
-        }
+            #[cfg(not(target_os = "android"))]
+            Key::Mstp(trunk) => OpenLink::Mstp(trunk.clone(), Arc::clone(&open.connection.client)),
+            #[cfg(target_os = "android")]
+            Key::Mstp(_) => return None,
+            #[cfg(feature = "sc")]
+            Key::Sc(hubs) => OpenLink::Sc(hubs.clone(), Arc::clone(&open.connection.client)),
+        })
     }
 
     /// The kind of link bacnetio is on; BACnet/IP also when no connection is open, as one on the

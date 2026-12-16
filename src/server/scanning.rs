@@ -11,7 +11,7 @@ use super::ApiError;
 use super::finished::finish;
 use super::json::{AdapterView, DeviceView, NoteView, phase_name};
 use super::narrowing::{NarrowRequest, added_to, adds_note};
-use super::session::{AppState, NetworkRequest, ScanStatus, Shared};
+use super::session::{AppState, NetworkRequest, OpenLink, ScanStatus, Shared};
 use crate::address::Address;
 use crate::connection::{self, Client};
 use crate::diagnosis::{self, Note};
@@ -52,9 +52,38 @@ pub struct ScanRequest {
 }
 
 impl ScanRequest {
-    /// The same search on `network` instead of the adapter, port and BBMD the request named.
-    pub(super) fn on(self, network: NetworkRequest) -> Self {
-        ScanRequest { network, ..self }
+    /// The narrowed search for a link without addresses to sweep, MS/TP or BACnet/SC: refused
+    /// when the request names a subnet or address, which mean something on BACnet/IP only.
+    fn without_addresses(&self) -> Result<Search, ApiError> {
+        if self.subnet.is_some() || self.address.is_some() {
+            return Err(ApiError::bad_request(
+                "subnet and address are for BACnet/IP; bacnetio is on an MS/TP trunk or a BACnet/SC network",
+            ));
+        }
+        self.narrow.search(None)
+    }
+}
+
+/// A search on the connection bacnetio has, whatever adapter, port and BBMD the request names:
+/// it never opens or changes a connection the person did not choose.
+pub(super) async fn search_open(state: Shared, request: ScanRequest) -> Result<(), ApiError> {
+    match state.open_link().await {
+        None => Err(ApiError::conflict(
+            "bacnetio has no open connection; search from bacnetio's page first, which opens the one the person chooses",
+        )),
+        Some(OpenLink::Ip(network)) => {
+            let request = ScanRequest { network, ..request };
+            start_scan(State(state), Json(request)).await?;
+            Ok(())
+        }
+        #[cfg(not(target_os = "android"))]
+        Some(OpenLink::Mstp(trunk, client)) => {
+            super::serial::search_joined(state, &trunk, client, request.without_addresses()?)
+        }
+        #[cfg(feature = "sc")]
+        Some(OpenLink::Sc(hubs, client)) => {
+            super::sc::search_joined(state, &hubs, client, request.without_addresses()?)
+        }
     }
 }
 

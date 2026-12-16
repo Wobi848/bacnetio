@@ -230,6 +230,26 @@ async fn the_ai_cannot_choose_the_connection_of_a_search() {
     assert_eq!(tables.foreign.expect("the FDT"), Vec::new());
 }
 
+/// Without an open connection the AI's search opens none: no default adapter the person did not
+/// choose, and the remembered site stays.
+#[tokio::test]
+async fn the_ai_search_opens_no_connection() {
+    let state = on_loopback();
+    switch_on(&state).await;
+    let (content, is_error) = tool(&state, "search", json!({})).await;
+    assert!(is_error, "{content}");
+    assert!(
+        content
+            .as_str()
+            .unwrap()
+            .starts_with("bacnetio has no open connection"),
+        "{content}"
+    );
+    let status = read(&state, "status", json!({})).await;
+    assert_eq!(status["connection"], Value::Null, "{status}");
+    assert_eq!(status["search"], "idle", "{status}");
+}
+
 /// The tools only read: no tool may reach a route that writes, releases, acknowledges, restarts,
 /// sets a clock or changes communication (docs/concept-ai.md, "Writing to plants").
 #[tokio::test]
