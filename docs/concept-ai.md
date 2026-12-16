@@ -71,7 +71,7 @@ The tools that propose a write or a release are in
 | Tool | What it gives | Through |
 |---|---|---|
 | `status` | bacnetio's version, the connection (IP, MS/TP, SC), the open site, what is running | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
-| `search` | starts a search with the given settings (subnet, address, networks, ID range, object lists) on the connection bacnetio has, and returns the devices and notes; no adapter, port or BBMD of its own, so it never registers with a BBMD | `POST /api/scan` |
+| `search` | starts a search with the given settings (subnet, address, networks, ID range, object lists) on the open connection (IP, MS/TP trunk or SC hub), opening none itself, and returns the devices and notes; no adapter, port or BBMD of its own, so it never registers with a BBMD | `POST /api/scan` |
 | `devices` | the devices of the open site with address, vendor, model, object count, state | `/api/scan` |
 | `read_device` | reads one device; returns its points with value, unit, state, flags | `POST` and `GET /api/devices/{d}/read` |
 | `object` | every property of one object, as the details show it | `GET /api/devices/{d}/objects/{t}/{i}/properties` |

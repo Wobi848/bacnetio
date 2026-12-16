@@ -431,6 +431,8 @@ export default {
     fileRouter: "Les fichiers des appareils derrière un routeur ne peuvent pas encore être lus.",
     fileTooLarge: "Le fichier dépasse $1 Mo.",
     searchFirst: "Rechercher d’abord des appareils.",
+    noOpenConnection: "BACnetIO n’a aucune connexion ouverte : lancez d’abord une recherche dans BACnetIO, ce qui ouvre la connexion choisie.",
+    addressOnIpOnly: "Le sous-réseau et l’adresse ne valent que pour BACnet/IP ; BACnetIO est sur un tronçon MS/TP ou un réseau BACnet/SC.",
     searching: "Une recherche est déjà en cours.",
     readFirst: "Lire d’abord les points de données de l’appareil.",
     recordFirst: "Ajouter d’abord un point de données à l’enregistrement.",

@@ -208,7 +208,7 @@ export default {
     causes: [
       "L'IA dit qu'elle ne peut pas proposer d'écritures : appuyez sur {btn:ai.proposeAllow} sous {btn:ai.title}. Une proposition non décidée en 10 minutes expire.",
       "L'IA dit que l'accès IA est désactivé : il l'est tant que vous n'avez pas appuyé sur {btn:ai.allow}, et après chaque nouvelle installation.",
-      "L'IA ne trouve aucun appareil : cherchez d'abord l'installation dans BACnetIO, ou laissez l'IA lancer une recherche.",
+      "L'IA ne trouve aucun appareil : cherchez d'abord l'installation dans BACnetIO ; une fois une connexion ouverte, l'IA peut chercher aussi.",
     ],
   },
   plugins: {

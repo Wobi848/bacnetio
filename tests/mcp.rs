@@ -230,6 +230,75 @@ async fn the_ai_cannot_choose_the_connection_of_a_search() {
     assert_eq!(tables.foreign.expect("the FDT"), Vec::new());
 }
 
+/// Without an open connection the AI's search opens none: no default adapter the person did not
+/// choose, and the remembered site stays.
+#[tokio::test]
+async fn the_ai_search_opens_no_connection() {
+    let _device = simulated_device(1310, "Room", 48_943, Segmentation::NONE, Vec::new()).await;
+    let dir = std::env::temp_dir().join(format!("bacnetio-ai-search-{}", std::process::id()));
+    // left over from an aborted run
+    let _ = std::fs::remove_dir_all(&dir);
+    let on_data_dir = || {
+        let mut state = AppState::with_data_dir(dir.clone()).unwrap();
+        state.loopback = true;
+        Arc::new(state)
+    };
+    let request = r#"{"interface":"127.0.0.1","port":48944,"address":"127.0.0.1:48943"}"#;
+    let found = search(&on_data_dir(), request).await;
+    assert_eq!(found["state"], "done", "{found}");
+
+    // started again: the remembered site is shown and no connection is open
+    let state = on_data_dir();
+    switch_on(&state).await;
+    let before = read(&state, "status", json!({})).await;
+    assert_eq!(before["remembered_site"], true, "{before}");
+    let (content, is_error) = tool(&state, "search", json!({})).await;
+    assert!(is_error, "{content}");
+    assert!(
+        content
+            .as_str()
+            .unwrap()
+            .starts_with("bacnetio has no open connection"),
+        "{content}"
+    );
+    let status = read(&state, "status", json!({})).await;
+    assert_eq!(status["connection"], Value::Null, "{status}");
+    assert_eq!(status["remembered_site"], true, "{status}");
+    assert_eq!(status["site"], before["site"], "{status}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// On BACnet/IP the AI's search goes on the open connection as the person made it: the same
+/// adapter and port, registered with the same BBMD.
+#[tokio::test]
+async fn the_ai_search_keeps_the_open_ip_connection() {
+    let mut bbmd_device = simulated_bbmd(1320, 48_945, true).await;
+    let state = on_loopback();
+    switch_on(&state).await;
+    let request = r#"{"interface":"127.0.0.1","port":48946,"bbmd":"127.0.0.1:48945"}"#;
+    search(&state, request).await;
+    let before = read(&state, "status", json!({})).await;
+
+    let found = read(&state, "search", json!({})).await;
+    assert!(found.to_string().contains("1320"), "{found}");
+
+    let status = read(&state, "status", json!({})).await;
+    assert_eq!(status["site"], before["site"], "{status}");
+    assert!(status["site"].to_string().contains("48945"), "{status}");
+    let looking = connect(48_947).await;
+    let tables = bbmd::read_tables(&looking.client, at(48_945)).await;
+    looking.close().await.unwrap();
+    bbmd_device.stop().await.unwrap();
+    let registered: Vec<String> = tables
+        .foreign
+        .expect("the FDT")
+        .iter()
+        .map(|entry| format!("{entry:?}"))
+        .collect();
+    assert_eq!(registered.len(), 1, "{registered:?}");
+    assert!(registered[0].contains("48946"), "{registered:?}");
+}
+
 /// The tools only read: no tool may reach a route that writes, releases, acknowledges, restarts,
 /// sets a clock or changes communication (docs/concept-ai.md, "Writing to plants").
 #[tokio::test]

@@ -113,7 +113,7 @@ impl Tool {
                 "bacnetio's version, the connection (BACnet/IP, MS/TP, BACnet/SC), the open site and what is running."
             }
             Tool::Search => {
-                "Searches the network for BACnet devices with the given settings and returns the devices and notes. Searches on the connection bacnetio has (adapter, port and BBMD as last used in bacnetio). Sends requests to the plant; refused while a search runs."
+                "Searches the network for BACnet devices with the given settings and returns the devices and notes. Searches on the connection bacnetio has open: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the BACnet/SC hub (subnet and address on BACnet/IP only). Opens and changes no connection; refused while none is open. Sends requests to the plant; refused while a search runs."
             }
             Tool::Devices => {
                 "The devices of the open site: address, name, vendor, model, object count, state of the object list."
@@ -276,14 +276,8 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
         Tool::Search => {
             // on the connection bacnetio has: the AI must not choose a BBMD to register with, as
             // that writes an entry into the BBMD's table
-            let network = shared.open_network().await.ok_or_else(|| {
-                Failure(
-                    "bacnetio is on an MS/TP trunk or a BACnet/SC network; search there from bacnetio's page"
-                        .to_string(),
-                )
-            })?;
-            let request = parsed::<scanning::ScanRequest>(arguments)?.on(network);
-            scanning::start_scan(state(), Json(request)).await?;
+            let request = parsed::<scanning::ScanRequest>(arguments)?;
+            scanning::search_open(Arc::clone(shared), request).await?;
             wait_while(|| matches!(*crate::locked(&shared.scan), ScanStatus::Running(_))).await;
             Ok(mcp_answers::search(&scan(shared).await))
         }

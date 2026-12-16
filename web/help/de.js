@@ -207,7 +207,7 @@ export default {
     causes: [
       "Die KI meldet, sie dürfe nichts vorschlagen: unter {btn:ai.title} {btn:ai.proposeAllow} drücken. Ein Vorschlag, der nicht innerhalb von 10 Minuten entschieden wird, verfällt.",
       "Die KI meldet, der KI-Zugriff sei aus: Er ist aus, bis du {btn:ai.allow} drückst, auch nach jeder neuen Installation.",
-      "Die KI findet keine Geräte: Zuerst die Anlage in BACnetIO suchen oder die KI eine Suche starten lassen.",
+      "Die KI findet keine Geräte: Zuerst die Anlage in BACnetIO suchen; sobald eine Verbindung offen ist, kann auch die KI suchen.",
     ],
   },
   plugins: {

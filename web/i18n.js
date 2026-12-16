@@ -20,6 +20,8 @@ const ERROR_PATTERNS = [
   // bacnetio's own words for it, before it asks the library
   [/^device (\d+) is not known on this connection: search for it first$/, "notInTable"],
   [/^search for devices first$/, "searchFirst"],
+  [/^bacnetio has no open connection; search from bacnetio's page first, which opens the one the person chooses$/, "noOpenConnection"],
+  [/^subnet and address are for BACnet\/IP; bacnetio is on an MS\/TP trunk or a BACnet\/SC network$/, "addressOnIpOnly"],
   [/^a search is already running$/, "searching"],
   [/^the scan of the object list was stopped$/, "listStopped"],
   [/^the reading of the device was stopped$/, "readingStopped"],

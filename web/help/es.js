@@ -208,7 +208,7 @@ export default {
     causes: [
       "La IA dice que no puede proponer escrituras: pulse {btn:ai.proposeAllow} en {btn:ai.title}. Una propuesta no decidida en 10 minutos caduca.",
       "La IA dice que el acceso de IA está desactivado: lo está hasta que pulse {btn:ai.allow}, y tras cada nueva instalación.",
-      "La IA no encuentra dispositivos: busque primero la instalación en BACnetIO, o deje que la IA inicie una búsqueda.",
+      "La IA no encuentra dispositivos: busque primero la instalación en BACnetIO; con una conexión abierta, la IA también puede buscar.",
     ],
   },
   plugins: {

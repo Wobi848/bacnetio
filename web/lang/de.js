@@ -443,6 +443,8 @@ export default {
     fileRouter: "Dateien von Geräten hinter einem Router lassen sich noch nicht lesen.",
     fileTooLarge: "Die Datei ist grösser als $1 MB.",
     searchFirst: "Zuerst nach Geräten suchen.",
+    noOpenConnection: "BACnetIO hat keine offene Verbindung: Zuerst in BACnetIO selbst suchen, das öffnet die gewählte Verbindung.",
+    addressOnIpOnly: "Subnetz und Adresse gelten nur für BACnet/IP; BACnetIO ist auf einem MS/TP-Strang oder einem BACnet/SC-Netz.",
     searching: "Es läuft schon eine Suche.",
     readFirst: "Zuerst die Datenpunkte des Geräts lesen.",
     recordFirst: "Zuerst einen Datenpunkt zur Aufzeichnung hinzufügen.",
