@@ -73,12 +73,12 @@ The tools that propose a write or a release are in
 | `status` | bacnetio's version, the connection (IP, MS/TP, SC), the open site, what is running | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
 | `search` | starts a search with the given settings (subnet, address, networks, ID range, object lists) on the open connection (IP, MS/TP trunk or SC hub), opening none itself, and returns the devices and notes; no adapter, port or BBMD of its own, so it never registers with a BBMD | `POST /api/scan` |
 | `devices` | the devices of the open site with address, vendor, model, object count, state | `/api/scan` |
-| `read_device` | reads one device; returns its points with value, unit, state, flags | `POST` and `GET /api/devices/{d}/read` |
+| `read_device` | reads one device; returns its points with value, unit, state, flags, narrowed by type, name or status and paged by `offset` | `POST` and `GET /api/devices/{d}/read` |
 | `object` | every property of one object, as the details show it | `GET /api/devices/{d}/objects/{t}/{i}/properties` |
 | `priorities` | who holds a commandable value: the set priorities, value and holder | `GET /api/devices/{d}/objects/{t}/{i}` |
 | `problems` | faults, alarms, overrides, out of service, incomplete lists, devices that do not answer | the data of *Site problems*: `GET /api/scan`, `/api/site/points`, `/api/held`, `/api/events` |
 | `alarms` | active alarms of a device | `/api/devices/{d}/alarms` |
-| `request_log` | the device's request log: requests, answers, refusals, times; without a device the newest 200 entries of `GET /api/traffic` | `GET /api/devices/{d}/read` |
+| `request_log` | the device's request log: requests, answers, refusals, times; without a device the entries of `GET /api/traffic`; 200 a call, the newest first paged back by `offset`, or only the problems | `GET /api/devices/{d}/read` |
 | `read_property` | one property of one object, with the answer time or the refusal | `/api/devices/{d}/read-property` |
 | `trend` | a trend log's records | `GET /api/devices/{d}/objects/20/{i}/trend` |
 | `held` | values held by this bacnetio and the write log | `/api/held`, `/api/log` |

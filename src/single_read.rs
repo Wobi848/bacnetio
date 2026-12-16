@@ -2,6 +2,7 @@
 //! from one that only does not take ReadPropertyMultiple
 //! (docs/field/2026-11-26-mstp-net36-devices-18-19.md).
 
+use crate::activity;
 use std::time::{Duration, Instant};
 
 use bacnet_types::enums::PropertyIdentifier;
@@ -52,8 +53,13 @@ pub async fn read(
 ) -> (Outcome, Duration) {
     let what = || {
         let index = array_index.map_or_else(String::new, |index| format!("[{index}]"));
+        let asker = if activity::is_by_ai() {
+            "by the AI"
+        } else {
+            "by hand"
+        };
         format!(
-            "ReadProperty {}{index} of {}, by hand",
+            "ReadProperty {}{index} of {}, {asker}",
             property_text::property_name(property),
             present::object_text(object)
         )

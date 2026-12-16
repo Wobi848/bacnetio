@@ -1,6 +1,7 @@
 //! Reading a device's points in the background: the interface starts it, then follows the object
 //! list and the values as they come in, with every request in the request log.
 
+use crate::activity;
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Instant, SystemTime};
@@ -201,7 +202,7 @@ fn spawn_reading(
     pace: Pace,
     stop: Arc<Notify>,
 ) -> tokio::task::JoinHandle<()> {
-    tokio::spawn(async move {
+    tokio::spawn(activity::carried(async move {
         let observe = |event: Event<'_>| {
             if let Some(job) = crate::locked(&state.reads).get_mut(&device) {
                 job.take(event);
@@ -234,7 +235,7 @@ fn spawn_reading(
             Some(result) => finish(&state, device, result),
             None => finish_stopped(&state, device),
         }
-    })
+    }))
 }
 
 /// Whether the reading with this stop is still the device's reading in this site.

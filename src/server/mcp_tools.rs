@@ -10,11 +10,11 @@ use std::time::Duration;
 use axum::Json;
 use axum::extract::{Path, State};
 use bacnet_types::enums::ObjectType;
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::mcp_answers::{self, Keep, MOST_ITEMS, keep, put_capped};
+use super::mcp_answers::{self, Keep, MOST_ITEMS, PointFilter, keep, put_capped, put_page};
 use super::session::{ScanStatus, Shared};
 use super::{
     ApiError, ai_proposals, devices, list_runs, logs, reading, scanning, single_read, traffic,
@@ -22,6 +22,7 @@ use super::{
 };
 use crate::address::Link;
 use crate::object::PRIORITIES;
+use crate::present::STATUS_WORDS;
 use crate::scan::MAX_INSTANCE;
 
 /// How long a call waits for a search or a reading to end before it answers with how far it got.
@@ -30,7 +31,7 @@ const WAIT_STEP: Duration = Duration::from_millis(200);
 /// Trend records a call answers without `count`, and at most.
 const TREND_RECORDS: u32 = 100;
 const MOST_TREND_RECORDS: u32 = 1000;
-/// Requests of the request log a call answers, the latest.
+/// Requests of the request log one call answers at most, and without `limit`.
 const MOST_REQUESTS: usize = 200;
 /// Entries of the write log a call answers, the latest.
 const MOST_LOG_ENTRIES: usize = 100;
@@ -119,7 +120,7 @@ impl Tool {
                 "The devices of the open site: address, name, vendor, model, object count, state of the object list."
             }
             Tool::ReadDevice => {
-                "Reads one device and returns its points: name, object type and instance, value with unit, status flags. Sends requests to the device."
+                "Reads one device and returns its points: name, object type and instance, value with unit, status flags. At most 500 points a call: narrow them with type, name or status, and page with offset (the answer gives total and next_offset). Sends requests to the device; with an offset above 0 it pages the points of the last reading without reading again."
             }
             Tool::Object => "Every property of one object, read from the device.",
             Tool::Priorities => {
@@ -130,7 +131,7 @@ impl Tool {
             }
             Tool::Alarms => "The active alarms and faults of one device.",
             Tool::RequestLog => {
-                "With a device: its request log, the requests bacnetio sent it, the answer times and refusals. Without: the latest requests to all devices with their results and retries, the requests waiting now, each search's Who-Is with the I-Am it brought and the COV notifications per device and minute."
+                "With a device: its request log, the requests bacnetio sent it, the answer times and refusals. Without: the requests to all devices with their results and retries, the requests waiting now, each search's Who-Is with the I-Am it brought and the COV notifications per device and minute. The latest at most 200 a call; offset pages back to older ones (total and next_offset in the answer), problems keeps only failed ones."
             }
             Tool::ReadProperty => {
                 "Reads one property of one object, with the answer time or the refusal."
@@ -165,11 +166,24 @@ impl Tool {
                 }),
                 &[],
             ),
-            Tool::ReadDevice | Tool::Alarms => {
-                schema(json!({ "device": device_id("The device ID") }), &["device"])
-            }
+            Tool::Alarms => schema(json!({ "device": device_id("The device ID") }), &["device"]),
+            Tool::ReadDevice => schema(
+                json!({
+                    "device": device_id("The device ID"),
+                    "type": object_type("Only points of this object type"),
+                    "name": { "type": "string", "description": "Only points whose name contains this text, whatever the case" },
+                    "status": { "type": "array", "items": { "type": "string", "enum": STATUS_WORDS }, "description": "Only points with at least one of these status flags" },
+                    "offset": offset("Matching points to leave out, the next_offset of the previous answer"),
+                }),
+                &["device"],
+            ),
             Tool::RequestLog => schema(
-                json!({ "device": device_id("The device ID; without it, all devices") }),
+                json!({
+                    "device": device_id("The device ID; without it, all devices"),
+                    "problems": { "type": "boolean", "description": "Only requests without an answer, refused or failed" },
+                    "offset": offset("Latest entries to leave out, the next_offset of the previous answer"),
+                    "limit": { "type": "integer", "minimum": 1, "maximum": MOST_REQUESTS, "description": "Entries at most, 200 without" },
+                }),
                 &[],
             ),
             Tool::Object | Tool::Priorities => schema(object_properties(), &OBJECT),
@@ -221,6 +235,14 @@ fn device_id(description: &str) -> Value {
     json!({ "type": "integer", "minimum": 0, "maximum": MAX_INSTANCE, "description": description })
 }
 
+fn offset(description: &str) -> Value {
+    json!({ "type": "integer", "minimum": 0, "description": description })
+}
+
+fn object_type(description: &str) -> Value {
+    json!({ "type": "integer", "minimum": 0, "maximum": MAX_OBJECT_TYPE, "description": description })
+}
+
 fn instance(description: &str) -> Value {
     json!({ "type": "integer", "minimum": 0, "maximum": MAX_INSTANCE, "description": description })
 }
@@ -235,7 +257,7 @@ fn proposal_properties() -> Value {
 fn object_properties() -> Value {
     json!({
         "device": device_id("The device ID"),
-        "type": { "type": "integer", "minimum": 0, "maximum": MAX_OBJECT_TYPE, "description": "BACnet object type number: 0 analog input, 1 analog output, 2 analog value, 3 binary input, 4 binary output, 5 binary value, 13 multi-state input, 14 multi-state output, 19 multi-state value, 20 trend log" },
+        "type": object_type("BACnet object type number: 0 analog input, 1 analog output, 2 analog value, 3 binary input, 4 binary output, 5 binary value, 13 multi-state input, 14 multi-state output, 19 multi-state value, 20 trend log"),
         "instance": instance("Object instance"),
     })
 }
@@ -284,10 +306,17 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
         Tool::Devices => Ok(mcp_answers::devices(&scan(shared).await)),
         Tool::ReadDevice => {
             let device = device(arguments)?;
-            let _started = reading::start(state(), Path(device)).await?;
+            let filter = point_filter(arguments)?;
+            // a further page is of the reading the first one came from, not of a new one
+            let last = to_json(reading::progress(state(), Path(device)).await.0);
+            let further =
+                filter.offset > 0 && (last["state"] == "done" || last["state"] == "running");
+            if !further {
+                let _started = reading::start(state(), Path(device)).await?;
+            }
             wait_while(|| reading::runs(shared, device)).await;
             let read = to_json(reading::progress(state(), Path(device)).await.0);
-            Ok(mcp_answers::read_device(device, &read))
+            Ok(mcp_answers::read_device(device, &read, &filter))
         }
         Tool::Object => {
             let properties = devices::properties(state(), Path(object(arguments)?)).await?;
@@ -316,21 +345,7 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
             put_capped(&mut answer, "alarms", &alarms, MOST_ITEMS, Keep::First);
             Ok(answer)
         }
-        Tool::RequestLog => {
-            let Some(device) = optional_number(arguments, "device", MAX_INSTANCE)? else {
-                return Ok(all_requests(shared));
-            };
-            let read = to_json(reading::progress(state(), Path(device)).await.0);
-            let mut answer = json!({ "device": device });
-            put_capped(
-                &mut answer,
-                "requests",
-                &read["requests"],
-                MOST_REQUESTS,
-                Keep::Latest,
-            );
-            Ok(answer)
-        }
+        Tool::RequestLog => request_log(shared, arguments).await,
         Tool::ReadProperty => {
             let (device, _, _) = object(arguments)?;
             let request: single_read::ReadPropertyRequest = parsed(arguments)?;
@@ -361,19 +376,74 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
     }
 }
 
-/// The latest entries of the activity, of all devices, and the requests waiting now.
-fn all_requests(state: &Shared) -> Value {
-    let traffic = to_json(traffic::since(state, 0));
-    let mut answer =
-        json!({ "waiting": traffic["waiting"], "last_minute": traffic["last_minute"] });
-    put_capped(
-        &mut answer,
-        "entries",
-        &traffic["entries"],
-        MOST_REQUESTS,
-        Keep::Latest,
-    );
-    answer
+/// A page of one device's request log, or of the activity of all devices with the requests waiting
+/// now.
+async fn request_log(state: &Shared, arguments: &Value) -> Result<Value, Failure> {
+    let page: LogPage = parsed(arguments)?;
+    let offset = optional_number(arguments, "offset", u32::MAX)?.unwrap_or(0) as usize;
+    let limit = optional_number(arguments, "limit", MOST_REQUESTS as u32)?
+        .map_or(MOST_REQUESTS, |limit| limit.max(1) as usize);
+    let (mut answer, key, log) = match optional_number(arguments, "device", MAX_INSTANCE)? {
+        Some(device) => {
+            let mut read = to_json(
+                reading::progress(State(Arc::clone(state)), Path(device))
+                    .await
+                    .0,
+            );
+            (
+                json!({ "device": device }),
+                "requests",
+                read["requests"].take(),
+            )
+        }
+        None => {
+            let mut traffic = to_json(traffic::since(state, 0));
+            let answer =
+                json!({ "waiting": traffic["waiting"], "last_minute": traffic["last_minute"] });
+            (answer, "entries", traffic["entries"].take())
+        }
+    };
+    let mut entries = match log {
+        Value::Array(entries) => entries,
+        _ => Vec::new(),
+    };
+    if page.problems == Some(true) {
+        // a line of the activity says so itself, one of a request log by its failure
+        entries.retain(|entry| entry["problem"] == true || entry["failed"].is_string());
+    }
+    put_page(&mut answer, key, &entries, offset, limit, Keep::Latest);
+    Ok(answer)
+}
+
+#[derive(Deserialize)]
+struct LogPage {
+    problems: Option<bool>,
+}
+
+#[derive(Deserialize)]
+struct PointArguments {
+    name: Option<String>,
+    status: Option<Vec<String>>,
+}
+
+fn point_filter(arguments: &Value) -> Result<PointFilter, Failure> {
+    let given: PointArguments = parsed(arguments)?;
+    let status = given.status.unwrap_or_default();
+    if let Some(unknown) = status
+        .iter()
+        .find(|word| !STATUS_WORDS.contains(&word.as_str()))
+    {
+        return Err(Failure(format!(
+            "status is of {}, not {unknown}",
+            STATUS_WORDS.join(", ")
+        )));
+    }
+    Ok(PointFilter {
+        object_type: optional_number(arguments, "type", MAX_OBJECT_TYPE)?,
+        name: given.name,
+        status,
+        offset: optional_number(arguments, "offset", u32::MAX)?.unwrap_or(0) as usize,
+    })
 }
 
 async fn status(state: &Shared) -> Value {

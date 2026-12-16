@@ -38,6 +38,10 @@ test("a line names its device, or the search, or the address alone", () => {
   assert.match(lineText(request(1)), /AHU-01  ReadProperty Analog value 12 present-value  38 ms  ok$/);
 });
 
+test("a request of the AI says so in its line", () => {
+  assert.match(lineText(request(1, { source: "ai" })), /present-value, by the AI  38 ms  ok$/);
+});
+
 test("a changed entry replaces its line, the newest line comes first", () => {
   const activity = newActivity();
   takeTraffic(activity, answer([request(1, { open: true, result: "waiting" }), request(2)]));

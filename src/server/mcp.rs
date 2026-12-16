@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use super::mcp_tools::{self, Failure};
 use super::session::Shared;
+use crate::activity::by_ai;
 
 /// The protocol versions bacnetio speaks; the first one where the client asks for another.
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -114,10 +115,12 @@ async fn call(state: &Shared, params: &Value) -> Result<Value, RpcError> {
         .ai
         .begin(name, arguments.get("device").and_then(as_u32));
     // arguments that do not fit come back as a result too (MCP 2025-06-18), so the AI corrects them
-    Ok(match mcp_tools::call(state, tool, &arguments).await {
-        Ok(result) => tool_result(result.to_string(), false),
-        Err(Failure(reason)) => tool_result(reason, true),
-    })
+    Ok(
+        match by_ai(mcp_tools::call(state, tool, &arguments)).await {
+            Ok(result) => tool_result(result.to_string(), false),
+            Err(Failure(reason)) => tool_result(reason, true),
+        },
+    )
 }
 
 fn invalid_params(message: impl ToString) -> RpcError {

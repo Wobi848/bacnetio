@@ -7,6 +7,7 @@
 //! notification, the I-Am of a search counted) gets the next change number, so that a reader asking
 //! for what changed after the number it last got sees an entry again when it changed.
 
+mod source;
 mod view;
 mod words;
 
@@ -16,6 +17,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 pub use crate::failure::in_words;
 use bacnet_types::error::Error;
+pub use source::{by_ai, carried, is_by_ai};
 pub use view::{EntryView, LastMinute, Retry, Traffic, Waiting};
 pub use words::Asked;
 
@@ -55,6 +57,8 @@ struct Entry {
     at: SystemTime,
     started: Instant,
     device: Option<u32>,
+    /// Sent for a call of the AI's tools.
+    by_ai: bool,
     kind: Kind,
 }
 
@@ -288,6 +292,7 @@ impl Ring {
             at: SystemTime::now(),
             started: Instant::now(),
             device,
+            by_ai: is_by_ai(),
             kind,
         };
         if self.entries.len() == KEPT {
@@ -386,6 +391,30 @@ mod tests {
         assert_eq!(ended.entries.len(), 1);
         assert!(!ended.entries[0].open);
         assert!(activity.since(ended.next, |_| None).entries.is_empty());
+    }
+
+    #[tokio::test]
+    async fn what_the_ai_asks_is_marked_also_from_a_task_it_started() {
+        let activity = Arc::new(Activity::default());
+        activity.asking(Some(5), asked(), PATIENCE);
+        let shared = Arc::clone(&activity);
+        by_ai(async move {
+            shared.asking(Some(5), asked(), PATIENCE);
+            let inner = Arc::clone(&shared);
+            tokio::spawn(carried(async move {
+                inner.asking(Some(5), asked(), PATIENCE);
+            }))
+            .await
+            .unwrap();
+        })
+        .await;
+        let marked: Vec<_> = activity
+            .since(0, |_| None)
+            .entries
+            .iter()
+            .map(|entry| entry.source)
+            .collect();
+        assert_eq!(marked, [None, Some("ai"), Some("ai")]);
     }
 
     #[test]

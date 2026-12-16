@@ -1,5 +1,6 @@
 //! Finding devices over HTTP: the adapters, a scan with its progress, and one device by address.
 
+use crate::activity;
 use std::sync::Arc;
 
 use axum::Json;
@@ -175,7 +176,7 @@ where
     F: std::future::Future<Output = anyhow::Result<Found>> + Send,
 {
     let earlier = search.adds_to_site().then(|| state.earlier_search(&scope));
-    tokio::spawn(async move {
+    tokio::spawn(activity::carried(async move {
         let found = tokio::select! {
             result = work(Arc::clone(&state)) => result,
             () = state.scan_stop.notified() => Ok(found_so_far(&state)),
@@ -190,7 +191,7 @@ where
             }
             Err(error) => state.set_scan(ScanStatus::Failed(failure::chain(&error))),
         }
-    });
+    }));
 }
 
 /// A stopped search ends like a finished one, with the devices it has found.

@@ -1,6 +1,7 @@
 //! Asking addresses directly for their device ID: gets through a firewall that drops answers to
 //! broadcasts.
 
+use crate::activity;
 use std::net::SocketAddrV4;
 use std::sync::Arc;
 use std::time::Duration;
@@ -40,7 +41,7 @@ pub(super) async fn ask_all(
     for target in targets {
         let client = Arc::clone(&client);
         let permits = Arc::clone(&permits);
-        tasks.spawn(async move {
+        tasks.spawn(activity::carried(async move {
             let _permit = permits
                 .acquire_owned()
                 .await
@@ -51,7 +52,7 @@ pub(super) async fn ask_all(
             )
             .await;
             (target, answer.unwrap_or(None))
-        });
+        }));
     }
     while let Some(joined) = tasks.join_next().await {
         // the scan stops listening only when it fails, and then the answers do not matter
