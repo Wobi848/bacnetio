@@ -64,9 +64,13 @@ impl Capture {
         }
     }
 
-    /// Starts capturing, from the connection open now if there is one.
+    /// Starts capturing, from the connection open now if there is one. A capture already running
+    /// goes on as it is: following the connection a second time would keep every frame twice.
     pub fn start(self: &Arc<Self>, client: Option<&Client>) {
-        self.lock().running = true;
+        let was_running = std::mem::replace(&mut self.lock().running, true);
+        if was_running {
+            return;
+        }
         if let Some(client) = client {
             self.follow(client);
         }
