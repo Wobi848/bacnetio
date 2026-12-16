@@ -208,7 +208,7 @@ export default {
     causes: [
       "The AI says it may not propose writes: press {btn:ai.proposeAllow} under {btn:ai.title}. A proposal not decided within 10 minutes lapses.",
       "The AI says AI access is off: it is off until you press {btn:ai.allow}, and after every new installation.",
-      "The AI finds no devices: search the site in BACnetIO first, or let the AI start a search.",
+      "The AI finds no devices: search the site in BACnetIO first; once a connection is open, the AI can search too.",
     ],
   },
   plugins: {

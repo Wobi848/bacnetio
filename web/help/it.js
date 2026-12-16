@@ -208,7 +208,7 @@ export default {
     causes: [
       "L'IA dice che non può proporre scritture: premete {btn:ai.proposeAllow} sotto {btn:ai.title}. Una proposta non decisa entro 10 minuti scade.",
       "L'IA dice che l'accesso IA è disattivato: lo è finché non premete {btn:ai.allow}, e dopo ogni nuova installazione.",
-      "L'IA non trova dispositivi: cercate prima l'impianto in BACnetIO, oppure lasciate che l'IA avvii una ricerca.",
+      "L'IA non trova dispositivi: cercate prima l'impianto in BACnetIO; quando una connessione è aperta, può cercare anche l'IA.",
     ],
   },
   plugins: {
