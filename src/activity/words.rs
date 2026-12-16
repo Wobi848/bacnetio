@@ -66,14 +66,6 @@ impl Asked {
     }
 }
 
-/// A name of the standard ("SEGMENTATION_NOT_SUPPORTED") in words, or its number.
-pub fn in_words(name: Option<&str>, number: impl std::fmt::Display) -> String {
-    name.map_or_else(
-        || number.to_string(),
-        |name| name.to_lowercase().replace('_', " "),
-    )
-}
-
 /// Why a device refused, or why the request failed otherwise.
 pub(super) fn refusal(error: &Error) -> String {
     match error {

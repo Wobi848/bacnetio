@@ -406,6 +406,7 @@ export default {
     refusedUnknownProperty: "Fehler vom Gerät: Es hat diese Eigenschaft nicht (unknown-property).",
     refusedUnknownObject: "Fehler vom Gerät: Es hat dieses Objekt nicht (unknown-object).",
     refusedService: "Fehler vom Gerät: Es lehnt diese Anfrage ab (service-request-denied).",
+    refused: "Das Gerät hat abgelehnt: $1",
     withdrawnStop: "Das Gerät nimmt diesen Stopp nicht mehr an (seit ASHRAE 135-2020 zurückgezogen): stoppe stattdessen sein Senden.",
     liveMost: "Höchstens $1 Objekte auf einmal.",
     priorityRange: "Priorität $1 liegt nicht zwischen 1 und $2.",

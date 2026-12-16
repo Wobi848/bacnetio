@@ -5,12 +5,35 @@
 
 use std::time::Duration;
 
+use bacnet_types::enums::AbortReason;
 use bacnet_types::error::{Error, RemoteError};
 
-use crate::activity::in_words;
-use crate::waiting::is_timeout;
-
 const NO_ANSWER: &str = "no answer";
+
+/// No answer at all, as opposed to an answer that refuses.
+pub fn is_timeout(error: &Error) -> bool {
+    matches!(
+        error,
+        Error::Remote(RemoteError::Abort {
+            reason: AbortReason::TSM_TIMEOUT
+        })
+    )
+}
+
+/// The error of the client's own timeout, so a request ended by bacnetio's timer reads the same.
+pub(crate) fn no_answer() -> Error {
+    Error::Remote(RemoteError::Abort {
+        reason: AbortReason::TSM_TIMEOUT,
+    })
+}
+
+/// A name of the standard ("SEGMENTATION_NOT_SUPPORTED") in words, or its number.
+pub fn in_words(name: Option<&str>, number: impl std::fmt::Display) -> String {
+    name.map_or_else(
+        || number.to_string(),
+        |name| name.to_lowercase().replace('_', " "),
+    )
+}
 
 /// An error or a class and code in words; an error that did not come from the device as it reads.
 pub fn words(error: &Error) -> String {
@@ -78,7 +101,6 @@ mod tests {
     use bacnet_types::enums::{AbortReason, ErrorClass, ErrorCode, RejectReason};
 
     use super::*;
-    use crate::waiting::no_answer;
 
     #[test]
     fn each_kind_of_failure_has_one_wording() {

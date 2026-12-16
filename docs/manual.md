@@ -215,7 +215,8 @@ The interface, the request log, the AI access and the command line name a failur
 
 - *no answer (after 2 tries, 4.0 s)*: nothing came back. Where only the fact matters, *no answer*.
 - *refused by the device (reject: …)* or *(abort: …)*: the device turned the request down as a
-  whole, for example a service it does not have.
+  whole, for example a service it does not have. An *abort: buffer overflow* reads the same also
+  where BACnetIO's own BACnet library gave up on an answer too large for it.
 - *error from the device: property / unknown-property*: the device answered with an error class and
   code, for example that the object does not have this property.
 

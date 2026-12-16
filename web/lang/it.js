@@ -394,6 +394,7 @@ export default {
     refusedUnknownProperty: "Errore del dispositivo: non ha questa proprietà (unknown-property).",
     refusedUnknownObject: "Errore del dispositivo: non ha questo oggetto (unknown-object).",
     refusedService: "Errore del dispositivo: rifiuta questa richiesta (service-request-denied).",
+    refused: "Il dispositivo ha rifiutato: $1",
     withdrawnStop: "Il dispositivo non accetta più questo arresto (ritirato in ASHRAE 135-2020): fermate invece i suoi invii.",
     liveMost: "Al massimo $1 oggetti alla volta.",
     priorityRange: "La priorità $1 non è tra 1 e $2.",

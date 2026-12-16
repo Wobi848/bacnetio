@@ -47,7 +47,7 @@ export default {
     ],
     causes: [
       "BACnetIO demande avant d'écrire : une priorité plus haute maintient une autre valeur, la vôtre n'agirait donc pas. Les priorités dans les détails montrent qui maintient quoi.",
-      "L'appareil a refusé : BACnetIO affiche sa raison, par exemple pas d'accès en écriture ou un mauvais mot de passe, et la garde dans le journal.",
+      "Erreur de l'appareil : BACnetIO affiche sa raison, par exemple pas d'accès en écriture ou un mauvais mot de passe, et la garde dans le journal.",
       "La valeur revient : un autre système, comme la gestion technique du bâtiment, la réécrit à la même priorité ou à une plus haute.",
       "Le point est forcé : un commutateur manuel sur site agit, et les priorités n'agissent à nouveau qu'une fois qu'il est relâché.",
     ],
@@ -63,7 +63,7 @@ export default {
     ],
     causes: [
       "La lecture est longue : un appareil sans ReadPropertyMultiple, ou sur MS/TP, est interrogé une valeur à la fois.",
-      "Un point affiche une erreur : l'appareil a refusé de donner cette propriété. Les détails indiquent sa raison.",
+      "Un point affiche une erreur : l'appareil a répondu par une erreur pour cette propriété. Les détails indiquent sa raison.",
       "Les groupes ne correspondent pas à l'installation : {btn:grouping.open} groupe les points du site selon un modèle à vous.",
     ],
   },

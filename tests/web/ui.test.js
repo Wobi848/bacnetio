@@ -104,6 +104,9 @@ test("known server errors are translated, unknown ones stay as they are", () => 
   assert.equal(errorText("refused by the device (abort: buffer overflow)"), "vom Gerät abgewiesen (Abort: buffer overflow)");
   assert.equal(errorText("\"warm\" is not a number"), "„warm“ ist keine Zahl.");
   assert.equal(errorText("something new"), "something new");
+  // write-log entries stored by older versions
+  assert.equal(errorText("the device refused: BACnet error: property / unknown-object"), "Fehler vom Gerät: Es hat dieses Objekt nicht (unknown-object).");
+  assert.equal(errorText("the device refused: write access denied"), "Das Gerät hat abgelehnt: write access denied");
   // the library's words, also inside another message
   assert.equal(
     errorText("cannot read the object list (encoding error: device 21 not in device table), nor its length (encoding error: device 21 not in device table)"),

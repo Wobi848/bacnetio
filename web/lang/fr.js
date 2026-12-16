@@ -394,6 +394,7 @@ export default {
     refusedUnknownProperty: "Erreur de l’appareil : il n’a pas cette propriété (unknown-property).",
     refusedUnknownObject: "Erreur de l’appareil : il n’a pas cet objet (unknown-object).",
     refusedService: "Erreur de l’appareil : il refuse cette demande (service-request-denied).",
+    refused: "L’appareil a refusé : $1",
     withdrawnStop: "L’appareil n’accepte plus cet arrêt (retiré dans ASHRAE 135-2020) : arrêtez plutôt ses envois.",
     liveMost: "Au plus $1 objets à la fois.",
     priorityRange: "La priorité $1 n’est pas entre 1 et $2.",
