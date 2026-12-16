@@ -37,6 +37,27 @@ export const isBinary = (point) => BINARY.includes(point.type);
 export const isWord = (point) => isBinary(point) || MULTISTATE.includes(point.type);
 export const pointKey = (point) => `${point.type}:${point.instance}`;
 
+/** How an address reads: an MS/TP station is named as one, an IP address stays as it is. */
+export function linkText(address) {
+  const station = /^MS\/TP (\d+)$/.exec(address);
+  return station ? t("station.mstp", { n: station[1] }) : address;
+}
+
+/**
+ * The station address of a routed device in the form of its network, from the MAC in hex: one
+ * octet is an MS/TP station, six are IP:PORT, anything else stays hex. As src/address.rs does it,
+ * here because a kept site holds only the MAC.
+ */
+export function stationText(mac) {
+  const octets = (mac.match(/../g) ?? []).map((pair) => Number.parseInt(pair, 16));
+  if (octets.length === 1) return t("station.mstp", { n: octets[0] });
+  if (octets.length === 6) return `${octets.slice(0, 4).join(".")}:${octets[4] * 256 + octets[5]}`;
+  return mac;
+}
+
+/** Whether the device sits behind a BACnet router: its `address` is then the router's. */
+export const isRouted = (device) => device.network !== null && device.network !== undefined;
+
 /** The adapter to keep when the list is read again: the same address, else the same adapter with a new address, else the system's choice. */
 export function chooseAdapter(adapters, wanted) {
   return adapters.find((adapter) => adapter.ip === wanted?.ip)

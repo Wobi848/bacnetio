@@ -59,6 +59,13 @@ impl Address {
         }
     }
 
+    /// The address a MAC stands for on a network behind a router. The kind of that network's link
+    /// is unknown, so its length decides: one octet is an MS/TP station, six are IP and port.
+    pub fn behind_router(mac: &[u8]) -> Option<Address> {
+        let link = if mac.len() == 1 { Link::Mstp } else { Link::Ip };
+        Address::from_mac(link, mac)
+    }
+
     /// The kind of link the device answers on.
     pub fn link(self) -> Link {
         match self {
@@ -86,6 +93,16 @@ impl Address {
             Address::Ip(address) => Some(address),
             Address::Mstp(_) | Address::Sc(_) => None,
         }
+    }
+}
+
+/// The station address of a routed device in the form of its network, for people: always IP:PORT,
+/// `MS/TP 5`, else the MAC in hex.
+pub fn station_text(mac: &[u8]) -> String {
+    match Address::behind_router(mac) {
+        Some(Address::Ip(address)) => address.to_string(),
+        Some(station) => station.shown(),
+        None => crate::present::hex(mac),
     }
 }
 
@@ -180,6 +197,16 @@ mod tests {
         assert_eq!(Address::from_mac(Link::Sc, &vmac), Some(Address::Sc(vmac)));
         assert_eq!(Address::Sc(vmac).mac(), vmac);
         assert_eq!(Address::from_mac(Link::Sc, &[5]), None);
+    }
+
+    #[test]
+    fn a_station_behind_a_router_in_the_form_of_its_network() {
+        let ip = [192, 168, 10, 19, 0xBA, 0xC0];
+        assert_eq!(station_text(&ip), "192.168.10.19:47808");
+        assert_eq!(station_text(&[10, 0, 0, 5, 0xBA, 0xC1]), "10.0.0.5:47809");
+        assert_eq!(station_text(&[12]), "MS/TP 12");
+        assert_eq!(station_text(&[0x00, 0x1a]), "001A");
+        assert_eq!(station_text(&[]), "");
     }
 
     #[test]

@@ -139,6 +139,11 @@ of the dialog while the fields scroll.
 
 What the search does:
 
+- A device behind a BACnet router shows its station address as its network writes it (IP:port on
+  BACnet/IP, *MS/TP station 5* on a trunk, else the MAC in hex) and below it the network number and
+  the router that reaches it, such as *behind router MS/TP station 1*. *Device data* has router,
+  network and station address as separate fields; the MAC in hex shows when the pointer rests on
+  the address. The kind of a network behind a router is not asked: six octets are taken for IP:port.
 - It finds the devices, their names, networks and routers, and stops. The column *Objects* says
   *not read* until a device is opened; such a device is not offline.
 - A search of a device ID range, networks, an IP or a router **adds** to the site's devices: those

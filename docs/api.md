@@ -280,7 +280,7 @@ When `done`, the result is added:
   "state": "done", "found": 1, "error": null, "phase": null, "asked": 0, "total": 0,
   "devices": [
     {
-      "instance": 1001, "address": "192.168.10.20", "network": null, "mac": null,
+      "instance": 1001, "address": "192.168.10.20", "network": null, "mac": null, "station": null,
       "name": "AHU-01", "vendor": "Siemens", "model": "PXC4", "found_by": "who_is", "error": null,
       "objects": { "read": 170, "total": 170, "done": true, "error": null, "silent": false }
     }
@@ -328,6 +328,11 @@ now.
 - `refused`: addresses that speak BACnet but would not tell their device ID
 - `routers`: `[{ "address": "192.168.10.5", "networks": [5, 7] }]`, the BACnet routers that answered
   Who-Is-Router-To-Network and the networks they reach
+
+A device behind a BACnet router has the router's `address`, its `network`, its `mac` in hex and
+`station`, the same MAC in the form of its network: `192.168.10.19:47808` for six octets (BACnet/IP),
+`MS/TP 5` for one, else hex. `station` is `null` for a device without a router, and missing in a site
+kept by an earlier version.
 
 `GET /api/devices.csv` downloads the devices of the last finished scan as CSV (ID, name, vendor,
 model, address, network, MAC, found by), for the site documentation.
