@@ -29,7 +29,9 @@ const OUTCOMES = {
 };
 
 function resultHtml(result) {
-  const [kind, label] = OUTCOMES[result.outcome];
+  const [kind, outcomeLabel] = OUTCOMES[result.outcome];
+  // the device's Error answer is named apart from its Reject or Abort
+  const label = result.error?.startsWith("error from the device") ? "one.deviceError" : outcomeLabel;
   const said = result.outcome === "value" ? propertyValueText(result.value) : result.error ? errorText(result.error) : "";
   const took = result.took_ms === undefined ? "" : `<dt>${t("one.took")}</dt><dd class="mono">${result.took_ms} ms</dd>`;
   return `<div class="chips"><span class="chip ${kind}">${t(label)}</span></div>

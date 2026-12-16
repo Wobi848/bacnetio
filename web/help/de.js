@@ -46,7 +46,7 @@ export default {
     ],
     causes: [
       "BACnetIO fragt vor dem Schreiben nach: Eine höhere Priorität hält einen anderen Wert, deiner würde nicht wirken. Die Prioritäten in den Details zeigen, wer was hält.",
-      "Das Gerät hat abgelehnt: BACnetIO zeigt seinen Grund, zum Beispiel kein Schreibrecht oder ein falsches Passwort, und hält ihn im Protokoll fest.",
+      "Fehler vom Gerät: BACnetIO zeigt seinen Grund, zum Beispiel kein Schreibrecht oder ein falsches Passwort, und hält ihn im Protokoll fest.",
       "Der Wert springt zurück: Ein anderes System, etwa das Leitsystem, schreibt ihn mit gleicher oder höherer Priorität wieder.",
       "Der Punkt ist übersteuert: Vor Ort wirkt ein Handschalter. Die Prioritäten wirken erst wieder, wenn er zurückgestellt ist.",
     ],
@@ -62,7 +62,7 @@ export default {
     ],
     causes: [
       "Das Lesen dauert lange: Ein Gerät ohne ReadPropertyMultiple oder eines am MS/TP wird Wert für Wert gefragt.",
-      "Ein Punkt zeigt einen Fehler: Das Gerät hat diese Eigenschaft verweigert. Die Details nennen seinen Grund.",
+      "Ein Punkt zeigt einen Fehler: Das Gerät hat für diese Eigenschaft einen Fehler geantwortet. Die Details nennen seinen Grund.",
       "Die Gruppen passen nicht zur Anlage: {btn:grouping.open} gruppiert die Punkte der Anlage nach einem eigenen Muster.",
     ],
   },

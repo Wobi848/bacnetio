@@ -5,7 +5,7 @@
 import { RECORDABLE, deviceName, has, isRecorded, isWatched, pointKey, valueHtml } from "./format.js";
 import { typeShort } from "./grouping.js";
 import { h } from "./html.js";
-import { objectText, t } from "./i18n.js";
+import { errorText, objectText, t } from "./i18n.js";
 
 /** Points per change at most: as many as the live values of a list read at once. */
 export const MOST_POINTS = 200;
@@ -87,7 +87,8 @@ function resultHtml(result) {
   if (!result) return "";
   if (result.state === "done") return `<span class="chip ok">${t("many.done")}</span>`;
   if (result.state === "writing") return `<span class="dot busy"></span>`;
-  return `<span class="chip err" title="${h(result.reason)}">${t("many.failed")}</span> <span class="sub">${h(result.reason)}</span>`;
+  const reason = errorText(result.reason);
+  return `<span class="chip err" title="${h(reason)}">${t("many.failed")}</span> <span class="sub">${h(reason)}</span>`;
 }
 
 function rowHtml(many, row) {

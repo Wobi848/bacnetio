@@ -13,6 +13,7 @@ use tokio::time::timeout;
 
 use crate::address::Address;
 use crate::connection::{Client, decode_value, is_timeout};
+use crate::failure;
 use crate::present::value_kind_text;
 
 /// Parallel direct questions while sweeping. Asking an address nobody holds leaves its packet
@@ -84,6 +85,6 @@ pub(super) async fn ask_instance(client: &Client, target: Address) -> Option<Res
             Err(error) => Err(error),
         }),
         Err(error) if is_timeout(&error) => None,
-        Err(error) => Some(Err(error.to_string())),
+        Err(error) => Some(Err(failure::words(&error))),
     }
 }

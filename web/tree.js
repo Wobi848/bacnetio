@@ -6,7 +6,7 @@ import { groupPoints, sitePattern, typeShort } from "./grouping.js";
 import { h } from "./html.js";
 import { listGap, listGapChip } from "./list-scan.js";
 import { pluginMarksHtml } from "./plugins.js";
-import { objectTypeName, t } from "./i18n.js";
+import { errorText, objectTypeName, t } from "./i18n.js";
 import { openSiteOf } from "./sites.js";
 import { OUTSIDE, nodePoints, outsidePoints, plantNodes } from "./structure.js";
 
@@ -63,7 +63,7 @@ function plantHtml(state, device, views, objects) {
   const nodes = plantNodes(views);
   const rows = nodes.map((node) => {
     const elsewhere = node.elsewhere ? `<span class="chip" title="${t("tree.elsewhereHint")}">${t("tree.elsewhere", { n: node.elsewhere })}</span>` : "";
-    const failed = node.error ? `<span class="chip err" title="${h(node.error)}">${t("readError")}</span>` : "";
+    const failed = node.error ? `<span class="chip err" title="${h(errorText(node.error))}">${t("readError")}</span>` : "";
     return partHtml(state, device, node.key, 2 + node.depth, node.title, nodePoints(nodes, node.key, objects), `${failed}${elsewhere}`);
   });
   const outside = outsidePoints(nodes, objects);

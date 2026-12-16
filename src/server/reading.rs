@@ -14,6 +14,7 @@ use tokio::sync::Notify;
 use super::ApiError;
 use super::json::{NoteView, PointView};
 use super::session::{AppState, Shared};
+use crate::failure;
 use crate::object_list::{self, Pace, Partial};
 use crate::observe::{Event, Request};
 use crate::points::{self, Point, ReadNote};
@@ -91,6 +92,8 @@ struct RequestView {
     what: String,
     took_ms: u64,
     failed: Option<String>,
+    /// The raw BACnet code of a failure.
+    code: Option<String>,
 }
 
 impl ReadView {
@@ -134,6 +137,7 @@ impl ReadView {
                     what: request.what.clone(),
                     took_ms: request.took.as_millis() as u64,
                     failed: request.failed.clone(),
+                    code: request.code.clone(),
                 })
                 .collect(),
         }
@@ -221,7 +225,7 @@ fn spawn_reading(
         // what was read of the list stays, for the next reading or scan to go on from
         let error = match &result {
             _ if known_list.is_complete() => None,
-            Some(Err(error)) => Some(format!("{error:#}")),
+            Some(Err(error)) => Some(failure::chain(error)),
             Some(Ok(_)) if known_list.has_gaps() => Some(object_list::gaps_text(&known_list)),
             _ => Some(STOPPED.to_string()),
         };
@@ -335,7 +339,7 @@ fn finish(state: &Shared, device: u32, result: anyhow::Result<points::DeviceRead
             });
             state.keep_reading(device, reading.points, read_ms);
         }
-        Err(error) => job.error = Some(format!("{error:#}")),
+        Err(error) => job.error = Some(failure::chain(&error)),
     }
 }
 

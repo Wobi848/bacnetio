@@ -7,6 +7,8 @@ use std::sync::Arc;
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode};
+use bacnet_objects::binary::BinaryValueObject;
+use bacnet_objects::traits::BACnetObject;
 use bacnet_types::enums::Segmentation;
 use bacnetio::server::{self, AppState};
 use common::simulated_device;
@@ -391,7 +393,9 @@ const READ_ONE: &str = "/api/devices/1920/read-property";
 /// and every one of them is in the device's request log.
 #[tokio::test]
 async fn one_read_property_by_hand_says_what_the_device_did() {
-    let mut device = simulated_device(1920, "Boiler", 48700, Segmentation::BOTH, Vec::new()).await;
+    let flag = BinaryValueObject::new(1, "Flag").unwrap();
+    let objects: Vec<Box<dyn BACnetObject>> = vec![Box::new(flag)];
+    let mut device = simulated_device(1920, "Boiler", 48700, Segmentation::BOTH, objects).await;
     let mut state = AppState::default();
     state.loopback = true;
     let state = Arc::new(state);
@@ -414,10 +418,12 @@ async fn one_read_property_by_hand_says_what_the_device_did() {
 
     let name = read(r#"{"type":8,"instance":1920,"property":"object-name"}"#).await;
     let by_number = read(r#"{"type":8,"instance":1920,"property":"77"}"#).await;
-    // entry 0 of an array is its length: the device object alone
+    // entry 0 of an array is its length: the device object and the binary value
     let length =
         read(r#"{"type":8,"instance":1920,"property":"object-list","array_index":0}"#).await;
     let refused = read(r#"{"type":8,"instance":1920,"property":"present-value"}"#).await;
+    // a binary value has no units: the device's Error answer, not "no answer"
+    let units = read(r#"{"type":5,"instance":1,"property":"units"}"#).await;
     device.stop().await.unwrap();
     let silent = read(r#"{"type":8,"instance":1920,"property":"object-name"}"#).await;
 
@@ -425,27 +431,28 @@ async fn one_read_property_by_hand_says_what_the_device_did() {
     assert_eq!(name["value"], "Boiler");
     assert!(name["took_ms"].is_u64());
     assert_eq!(by_number["value"], "Boiler");
-    assert_eq!(length["value"], "1", "{length}");
+    assert_eq!(length["value"], "2", "{length}");
     assert_eq!(refused["outcome"], "refused", "{refused}");
-    assert!(
-        refused["error"]
-            .as_str()
-            .unwrap()
-            .ends_with("unknown-property"),
-        "{refused}"
-    );
+    let unknown_property = "error from the device: property / unknown-property";
+    assert_eq!(refused["error"], unknown_property);
+    assert_eq!(units["outcome"], "refused", "{units}");
+    assert_eq!(units["error"], unknown_property);
     assert_eq!(silent["outcome"], "silent", "{silent}");
+    let said = silent["error"].as_str().unwrap();
+    assert!(said.starts_with("no answer (after 1 try, "), "{said}");
     assert!(silent["took_ms"].as_u64().unwrap() >= 500, "{silent}");
     let (_, progress) = call_on(&state, Method::GET, "/api/devices/1920/read", "").await;
     assert_eq!(progress["state"], "idle", "no reading was started");
     let requests = progress["requests"].as_array().unwrap();
-    assert_eq!(requests.len(), 5, "{progress}");
+    assert_eq!(requests.len(), 6, "{progress}");
     assert_eq!(
         requests[2]["what"],
         "ReadProperty object-list[0] of Device 1920, by hand"
     );
     assert!(requests[0]["failed"].is_null());
-    assert!(!requests[4]["failed"].is_null());
+    assert_eq!(requests[4]["failed"], unknown_property);
+    assert_eq!(requests[5]["failed"], silent["error"]);
+    assert_eq!(requests[5]["code"], "BACnet abort: reason=10");
 }
 
 #[tokio::test]

@@ -11,6 +11,7 @@ use super::devices::object_id;
 use super::session::{EventView, Shared};
 use super::writing::journaled;
 use crate::commands::{self, Restart};
+use crate::failure;
 use crate::present::object_text;
 use crate::write::Action;
 use crate::{alarms, schedule};
@@ -132,7 +133,7 @@ pub async fn acknowledge(
     let client = state.client_reaching(device).await?;
     let alarm = alarms::read_alarms(&client, device)
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?
+        .map_err(|error| ApiError::device(failure::chain(&error)))?
         .into_iter()
         .find(|alarm| alarm.object == object)
         .ok_or_else(|| {
@@ -149,9 +150,9 @@ pub async fn acknowledge(
         device,
         object,
         format!("acknowledged {}", alarms::state_text(alarm.state)),
-        result.as_ref().err().map(ToString::to_string),
+        result.as_ref().err().map(failure::words),
     );
-    result.map_err(|error| ApiError::device(error.to_string()))?;
+    result.map_err(|error| ApiError::device(failure::words(&error)))?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -195,7 +196,7 @@ pub async fn schedule(
     let client = state.client_reaching(device).await?;
     let found = schedule::read_schedule(&client, device, object)
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?;
+        .map_err(|error| ApiError::device(failure::chain(&error)))?;
     Ok(Json(ScheduleView {
         week: found.week.into_iter().map(change_views).collect(),
         exceptions: found
@@ -245,18 +246,18 @@ pub async fn write_day(
             request.day + 1,
             request.changes
         ),
-        result.as_ref().err().map(|error| format!("{error:#}")),
+        result.as_ref().err().map(failure::chain),
     );
     match result {
         Ok(_) => Ok(StatusCode::NO_CONTENT),
         // the device's refusal is the device's; anything else was typed wrong
-        Err(error) if format!("{error:#}").starts_with("the device refused") => {
-            Err(ApiError::device(format!("{error:#}")))
+        Err(error) if error.downcast_ref::<bacnet_types::error::Error>().is_some() => {
+            Err(ApiError::device(failure::chain(&error)))
         }
-        Err(error) if format!("{error:#}").starts_with("cannot tell") => {
-            Err(ApiError::conflict(format!("{error:#}")))
+        Err(error) if failure::chain(&error).starts_with("cannot tell") => {
+            Err(ApiError::conflict(failure::chain(&error)))
         }
-        Err(error) => Err(ApiError::bad_request(format!("{error:#}"))),
+        Err(error) => Err(ApiError::bad_request(failure::chain(&error))),
     }
 }
 
@@ -269,7 +270,7 @@ pub async fn calendar(
     schedule::read_calendar(&client, device, object)
         .await
         .map(Json)
-        .map_err(|error| ApiError::device(format!("{error:#}")))
+        .map_err(|error| ApiError::device(failure::chain(&error)))
 }
 
 #[derive(Deserialize)]
@@ -297,7 +298,7 @@ pub async fn who_has(
     let client = state.client().await?;
     let found = commands::who_has(&client, name)
         .await
-        .map_err(|error| ApiError::device(format!("{error:#}")))?;
+        .map_err(|error| ApiError::device(failure::chain(&error)))?;
     Ok(Json(
         found
             .into_iter()

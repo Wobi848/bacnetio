@@ -16,6 +16,7 @@ use super::scanning::ScanView;
 use crate::address::{Address, Link};
 use crate::alarms;
 use crate::connection::{self, BACNET_PORT, Client, Connection, Endpoint, Trunk};
+use crate::failure;
 use crate::interfaces::{self, Adapter};
 use crate::points::Point;
 use crate::record::Recording;
@@ -231,7 +232,7 @@ impl AppState {
         if client.known_device(device).await.is_none() {
             scan::locate(&client, Some(device), address, scan::DEFAULT_WHO_IS_WAIT)
                 .await
-                .map_err(|error| ApiError::device(format!("{error:#}")))?;
+                .map_err(|error| ApiError::device(failure::chain(&error)))?;
         }
         Ok(client)
     }
@@ -251,7 +252,7 @@ impl AppState {
             client
                 .add_device(device, &address.mac())
                 .await
-                .map_err(|error| ApiError::device(format!("{error:#}")))?;
+                .map_err(|error| ApiError::device(failure::words(&error)))?;
         }
         Ok(client)
     }
@@ -276,7 +277,7 @@ impl AppState {
                 Ok(self
                     .connect(&endpoint, timings)
                     .await
-                    .map_err(|error| ApiError::device(format!("{error:#}")))?
+                    .map_err(|error| ApiError::device(failure::chain(&error)))?
                     .0)
             }
         }

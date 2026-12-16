@@ -176,7 +176,7 @@ function alarmHtml(state, alarm) {
 function requestsHtml(requests) {
   if (!requests.length) return `<p class="hint">${t("req.empty")}</p>`;
   const rows = requests.map((request) => `<dt class="mono">${(request.at_ms / 1000).toFixed(1)} s</dt>
-    <dd>${h(request.what)} · <span class="mono">${request.took_ms} ms</span>${request.failed ? ` <span class="chip err" title="${h(request.failed)}">${t("req.failed")}</span>` : ""}</dd>`).join("");
+    <dd>${h(request.what)} · <span class="mono">${request.took_ms} ms</span>${request.failed ? ` <span class="chip err" title="${h([errorText(request.failed), request.code].filter(Boolean).join(" · "))}">${t("req.failed")}</span>` : ""}</dd>`).join("");
   return `<h3>${t("req.title")}</h3><dl class="facts requests">${rows}</dl>`;
 }
 

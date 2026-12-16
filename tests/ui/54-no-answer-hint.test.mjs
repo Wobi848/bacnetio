@@ -16,7 +16,7 @@ export default {
         controller.found_by = "who_is";
         controller.network = 36;
         controller.mac = "12";
-        controller.objects = { read: 0, total: null, done: false, error: "cannot read the length of the object list: BACnet abort: reason=10", silent: true, types: {} };
+        controller.objects = { read: 0, total: null, done: false, error: "cannot read the length of the object list: no answer", silent: true, types: {} };
       }
       await route.fulfill({ response, json: scan });
     });

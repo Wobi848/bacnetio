@@ -15,6 +15,7 @@ use bacnet_types::error::Error;
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
 use crate::address::Link;
+use crate::failure;
 pub use crate::waiting::{Client, is_timeout};
 use crate::waiting::{IP_TIMEOUT_MS, MSTP_TIMEOUT_MS, RETRIES, Timings};
 
@@ -301,7 +302,7 @@ pub enum ReadError {
 impl std::fmt::Display for ReadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ReadError::Request(error) => write!(f, "{error}"),
+            ReadError::Request(error) => write!(f, "{}", failure::words(error)),
             ReadError::Decode(reason) => write!(f, "unreadable answer: {reason}"),
         }
     }

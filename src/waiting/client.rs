@@ -28,7 +28,8 @@ use bacnet_types::primitives::{Date, ObjectIdentifier, Time};
 use super::known::{self, Known};
 use super::timed::ask_timed;
 use super::{Timing, Timings};
-use crate::activity::{Activity, Asked, in_words};
+use crate::activity::{Activity, Asked};
+use crate::failure::in_words;
 use crate::present::object_text;
 use crate::windows_timer::TimerResolution;
 
@@ -107,6 +108,12 @@ impl Client {
 
     pub fn remember_objects_per_request(&self, device: u32, objects: usize) {
         crate::locked(&self.objects_per_request).insert(device, objects);
+    }
+
+    /// How often a request to `device` is sent before it counts as unanswered.
+    pub fn tries(&self, device: u32) -> u32 {
+        let timing = crate::locked(&self.timings).of(device);
+        timing.patience(self.timeout_ms).retries + 1
     }
 
     /// Records the requests from now on in `activity`.

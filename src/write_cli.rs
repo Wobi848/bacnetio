@@ -15,6 +15,7 @@ use bacnetio::write::{self, Action, Entry};
 
 use crate::console::say;
 use crate::{DeviceArgs, find_device};
+use bacnetio::failure;
 
 pub async fn write_value(
     target: &DeviceArgs,
@@ -64,7 +65,7 @@ async fn change(
         object,
         priority,
         action: action.clone(),
-        error: result.as_ref().err().map(|error| error.to_string()),
+        error: result.as_ref().err().map(failure::words),
         proposed_by_ai: false,
     };
     if let Some(dir) = data_dir {
@@ -72,7 +73,7 @@ async fn change(
         storage::append(&path, &entry)
             .with_context(|| format!("cannot save the write log to {}", path.display()))?;
     }
-    result.context("the device refused")?;
+    result.map_err(|error| anyhow::anyhow!(failure::words(&error)))?;
     let what = match &action {
         Action::Write(value) => format!(
             "Wrote {}",

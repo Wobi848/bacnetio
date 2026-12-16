@@ -6,7 +6,7 @@ import { figures } from "./analysis.js";
 import { chartHtml, numberText } from "./chart.js";
 import { MULTISTATE, EVENT_LOG_TYPE, FILE_TYPE, RECORDABLE, TREND_TYPES, chips, errorStrip, has, isBinary, split, stateWord, valueHtml } from "./format.js";
 import { h } from "./html.js";
-import { currentLocale, eventStateText, objectText, statusText, t, valueWord } from "./i18n.js";
+import { currentLocale, errorText, eventStateText, objectText, statusText, t, valueWord } from "./i18n.js";
 import { priorityLabel } from "./plugins.js";
 import { propertiesBarHtml, propertySectionsHtml } from "./properties.js";
 
@@ -321,7 +321,7 @@ export function detailHtml(state) {
   const record = RECORDABLE.includes(object.type) ? toggle(recorded ? "rec-remove-here" : "rec-add", recorded, t("act.record"), t(recorded ? "rec.removeHere" : "rec.add")) : "";
   const facts = [[t("col.type"), objectText(object)], [t("description"), object.description || "–"], [t("status"), statusText(object.status)]];
   if (object.units) facts.push([t("unit"), object.units]);
-  if (object.error) facts.push([t("readProblem"), object.error]);
+  if (object.error) facts.push([t("readProblem"), errorText(object.error)]);
   const value = isLog ? "" : `<div class="big">${valueHtml(object, stateTexts)}</div>`;
   const who = writable && object.commandable ? stackHtml(state, object, stateTexts) : "";
   // the next step first, then the two switches and Copy name; the form it opens stands under the row
