@@ -129,7 +129,7 @@ pub async fn acknowledge(
     let object = object_id(request.object_type, request.instance)?;
     let (date, time) = crate::typed::parse_clock(&request.date, &request.time, request.weekday)
         .map_err(ApiError::bad_request)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let alarm = alarms::read_alarms(&client, device)
         .await
         .map_err(|error| ApiError::device(format!("{error:#}")))?
@@ -192,7 +192,7 @@ pub async fn schedule(
     Path((device, object_type, instance)): Path<(u32, u32, u32)>,
 ) -> Result<Json<ScheduleView>, ApiError> {
     let object = object_id(object_type, instance)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let found = schedule::read_schedule(&client, device, object)
         .await
         .map_err(|error| ApiError::device(format!("{error:#}")))?;
@@ -228,7 +228,7 @@ pub async fn write_day(
         return Err(ApiError::bad_request("a week has the days 0 to 6"));
     }
     let object = object_id(object_type, instance)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let result = schedule::write_day(&client, device, object, request.day, &request.changes).await;
     // the day as it was, so the log tells how to put it back
     let before = match &result {
@@ -265,7 +265,7 @@ pub async fn calendar(
     Path((device, object_type, instance)): Path<(u32, u32, u32)>,
 ) -> Result<Json<Vec<String>>, ApiError> {
     let object = object_id(object_type, instance)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     schedule::read_calendar(&client, device, object)
         .await
         .map(Json)

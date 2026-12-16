@@ -202,7 +202,7 @@ pub(super) async fn priority_rows(
         .get(&device)
         .cloned()
         .ok_or_else(|| ApiError::conflict("read the device's points first"))?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let mut rows = Vec::with_capacity(points.len());
     for point in points {
         let priorities = if object::commandable_kind(point.object.object_type()) {

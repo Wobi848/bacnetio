@@ -16,7 +16,8 @@ from `web/`, this JSON API under `/api/` and, for AI programs, the MCP endpoint 
 - Errors come as `{"error": "text in plain words"}` with status
   - `400`: the request is wrong (bad value, priority out of range, unknown adapter)
   - `403`: the request did not come from a page of this server
-  - `409`: not possible now (no scan yet, a scan is already running)
+  - `409`: not possible now (no scan yet, a scan is already running, a device neither the search
+    nor the open connection knows: `device N is not known on this connection: search for it first`)
   - `502`: the network or a device did not do what was asked
 - Texts (`value`, `status`, `object`, notes, errors) are English and ready to show. Notes also
   carry a `code` to translate by.

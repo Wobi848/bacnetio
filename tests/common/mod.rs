@@ -283,6 +283,7 @@ pub struct SimulatedRouter {
     task: tokio::task::JoinHandle<()>,
     behind: std::sync::Arc<std::sync::Mutex<Vec<Behind>>>,
     asked: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+    silent_to_who_is: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl SimulatedRouter {
@@ -294,6 +295,13 @@ impl SimulatedRouter {
     /// Other devices behind it from now on, as when a station was readdressed.
     pub fn set_behind(&self, behind: Vec<Behind>) {
         *self.behind.lock().unwrap() = behind;
+    }
+
+    /// Passes no Who-Is on from now on, as the router of the field test of 15 December: the
+    /// devices behind it still answer requests.
+    pub fn stop_passing_who_is(&self) {
+        self.silent_to_who_is
+            .store(true, std::sync::atomic::Ordering::Relaxed);
     }
 }
 
@@ -313,9 +321,11 @@ pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter
     let socket = tokio::net::UdpSocket::bind(at(port)).await.unwrap();
     let behind = std::sync::Arc::new(std::sync::Mutex::new(behind));
     let asked: std::sync::Arc<std::sync::Mutex<Vec<u8>>> = std::sync::Arc::default();
-    let (shared, logged) = (
+    let silent_to_who_is: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::default();
+    let (shared, logged, silent) = (
         std::sync::Arc::clone(&behind),
         std::sync::Arc::clone(&asked),
+        std::sync::Arc::clone(&silent_to_who_is),
     );
     let task = tokio::spawn(async move {
         let mut packet = [0u8; 1500];
@@ -326,7 +336,8 @@ pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter
             if let Some(station) = confirmed_to(&packet[..length]) {
                 logged.lock().unwrap().push(station);
             }
-            let answers = router_answers(&packet[..length], &shared.lock().unwrap());
+            let who_is = !silent.load(std::sync::atomic::Ordering::Relaxed);
+            let answers = router_answers(&packet[..length], &shared.lock().unwrap(), who_is);
             for answer in answers {
                 // a lost answer is what the test then finds missing
                 let _ = socket.send_to(&answer, from).await;
@@ -337,6 +348,7 @@ pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter
         task,
         behind,
         asked,
+        silent_to_who_is,
     }
 }
 
@@ -378,8 +390,8 @@ fn confirmed_to(packet: &[u8]) -> Option<u8> {
     confirmed.then(|| station.first().copied()).flatten()
 }
 
-/// What the router sends back to one packet.
-fn router_answers(packet: &[u8], behind: &[Behind]) -> Vec<Vec<u8>> {
+/// What the router sends back to one packet; nothing to a Who-Is unless it passes them on.
+fn router_answers(packet: &[u8], behind: &[Behind], passes_who_is: bool) -> Vec<Vec<u8>> {
     let Some((function, npdu)) = bvlc_npdu(packet) else {
         return Vec::new();
     };
@@ -402,6 +414,7 @@ fn router_answers(packet: &[u8], behind: &[Behind]) -> Vec<Vec<u8>> {
     }
     match apdu {
         // Who-Is, for one network behind the router or every network
+        [0x10, 0x08, ..] if !passes_who_is => Vec::new(),
         [0x10, 0x08, ..] => behind
             .iter()
             .filter(|device| {

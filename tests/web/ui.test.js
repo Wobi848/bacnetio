@@ -105,6 +105,10 @@ test("known server errors are translated, unknown ones stay as they are", () => 
     errorText("cannot read the object list (encoding error: device 21 not in device table), nor its length (encoding error: device 21 not in device table)"),
     "BACnetIO weiss nicht, wo Gerät 21 in diesem Netz ist. Erneut nach dem Gerät suchen.",
   );
+  assert.equal(
+    errorText("device 20 is not known on this connection: search for it first"),
+    "BACnetIO weiss nicht, wo Gerät 20 in diesem Netz ist. Erneut nach dem Gerät suchen.",
+  );
   // an SC address has colons of its own
   assert.equal(
     errorText("device 5001 is on a BACnet/SC network as SC 20:00:00:00:00:01: connect to its hub first"),

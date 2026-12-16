@@ -93,7 +93,7 @@ async fn read_trend(
     instance: u32,
 ) -> Result<(TrendLog, Vec<ColumnView>), ApiError> {
     let log = object_id(object_type, instance)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let columns = if log.object_type() == ObjectType::TREND_LOG_MULTIPLE {
         let members = trend::read_members(&client, device, log)
             .await
@@ -217,7 +217,7 @@ async fn read_events(
     instance: u32,
 ) -> Result<EventLog, ApiError> {
     let log = object_id(object_type, instance)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let limits = limits::read_limits(&client, device)
         .await
         .unwrap_or(Limits::ASSUMED);

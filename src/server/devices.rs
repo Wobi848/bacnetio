@@ -30,7 +30,7 @@ pub async fn points(
     State(state): State<Shared>,
     Path(device): Path<u32>,
 ) -> Result<Json<PointsView>, ApiError> {
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let reading = points::read_device(&client, device)
         .await
         .map_err(|error| ApiError::device(format!("{error:#}")))?;
@@ -84,7 +84,7 @@ pub async fn alarms(
     State(state): State<Shared>,
     Path(device): Path<u32>,
 ) -> Result<Json<Vec<AlarmView>>, ApiError> {
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let found = alarms::read_alarms(&client, device)
         .await
         .map_err(|error| ApiError::device(format!("{error:#}")))?;
@@ -229,7 +229,7 @@ pub async fn structure(
         return Ok(Json(StructureView { views: Vec::new() }));
     }
     // a remembered site has no connection yet: the tree groups by names until the next search
-    let Ok(client) = state.client().await else {
+    let Ok(client) = state.client_reaching(device).await else {
         return Ok(Json(StructureView { views: Vec::new() }));
     };
     let read = structure::read_views(&client, device, &views).await;
@@ -290,7 +290,7 @@ pub async fn value(
 ) -> Result<Json<ValueView>, ApiError> {
     let _first = state.precedence.first();
     let object = object_id(object_type, instance)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let found = if query.mode.as_deref() == Some("read") {
         watch::read_now(&client, device, object).await
     } else {
@@ -358,7 +358,7 @@ pub async fn properties(
 ) -> Result<Json<Vec<PropertyView>>, ApiError> {
     let _first = state.precedence.first();
     let object = object_id(object_type, instance)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let readings = object::read_properties(&client, device, object).await;
     let units = readings
         .iter()
@@ -451,7 +451,7 @@ pub async fn priorities(
         .map(|point| point.object)
         .filter(|object| object::commandable_kind(object.object_type()))
         .collect();
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let mut winners = Vec::new();
     for object in objects {
         let Ok(Some(slots)) = object::read_priorities(&client, device, object).await else {
@@ -499,7 +499,7 @@ pub async fn live_values(
         .iter()
         .map(|item| object_id(item.object_type, item.instance))
         .collect::<Result<Vec<_>, _>>()?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let fresh = points::read_again(&client, device, objects).await;
     if let Some(known) = crate::locked(&state.readings).get_mut(&device) {
         for point in fresh.iter().filter(|point| point.error.is_none()) {
@@ -520,7 +520,7 @@ pub(super) async fn object_view(
     device: u32,
     object: ObjectIdentifier,
 ) -> Result<ObjectView, ApiError> {
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let detail = object::read_object(&client, device, object).await;
     // what was just read is newer than the last reading of the device, which the problems, the
     // search and the exports use
