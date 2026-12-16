@@ -75,6 +75,11 @@ export async function open(page, base, { language = "en", area = "overview", the
 /** Searches through the API, as the UI would, and waits until it is done. */
 export async function searchByApi(api) {
   await api("scan", "POST", { interface: "127.0.0.1", port: SIM_PORT, subnet: SEARCH.subnet, sweep: true });
+  return waitForSearch(api);
+}
+
+/** Waits until no search runs; the list shows devices before the search has ended. */
+export async function waitForSearch(api) {
   for (let attempt = 0; attempt < 200; attempt++) {
     const scan = await api("scan");
     if (scan.state !== "running") return scan;
@@ -115,4 +120,15 @@ export async function openDevice(page, name) {
   await page.waitForSelector(".row[data-point], .row.group", { timeout: 30000 });
   // the points fill in while the device is read; wait until it is done
   await page.waitForFunction(() => !document.querySelector(".status .dot.busy"), null, { timeout: 30000 });
+}
+
+/** One MCP tool call as an AI program sends it: no Origin, JSON-RPC over POST /mcp. */
+export async function tool(base, name, args) {
+  const response = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+  });
+  const answer = await response.json();
+  return answer.result;
 }

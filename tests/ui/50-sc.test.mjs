@@ -1,5 +1,5 @@
 import path from "node:path";
-import { assert, load, open, openDevice } from "./helpers.mjs";
+import { assert, load, open, openDevice, tool, waitForSearch } from "./helpers.mjs";
 
 // BACnet/SC, step 2 (docs/concept-sc.md): the site's files chosen and checked in words, a key with
 // its password, the connection to the hub with a search, a value held on an SC device, leaving the
@@ -53,6 +53,15 @@ export default {
     assert.match(await page.textContent(".status"), /BACnet\/SC localhost:\d+ · connected/);
     // no device by IP on an SC network
     assert.equal(await page.locator("[data-act=locate-menu]").count(), 0);
+
+    // a search of the AI goes on the hub bacnetio is on
+    await waitForSearch(api);
+    await api("ai-access", "POST", { on: true });
+    const found = await tool(base, "search", {});
+    assert.equal(found.isError, false, JSON.stringify(found));
+    assert.match(found.content[0].text, /5001/);
+    assert.equal(JSON.parse((await tool(base, "status", {})).content[0].text).connection, "BACnet/SC");
+    await api("ai-access", "POST", { on: false });
 
     // points read and a value written through the hub, as on IP
     await openDevice(page, "SC-AHU");

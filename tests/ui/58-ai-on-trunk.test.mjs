@@ -1,8 +1,7 @@
-import { assert, open } from "./helpers.mjs";
+import { assert, open, tool, waitForSearch } from "./helpers.mjs";
 
-// AI access on an MS/TP trunk (docs/concept-ai.md): the AI may not search there, as its search
-// would leave the trunk for BACnet/IP; it is told so in words, and the trunk stays. Linux only,
-// like 37-mstp.
+// AI access on an MS/TP trunk (docs/concept-ai.md): the AI's search goes on the trunk bacnetio
+// is on; the connection and the site stay. Linux only, like 37-mstp.
 
 /** Listens to the simulator's trunk and joins it at the address proposed. */
 async function joinTrunk(page) {
@@ -15,34 +14,27 @@ async function joinTrunk(page) {
   await page.waitForSelector(".side-trunk", { timeout: 30000 });
 }
 
-/** One MCP tool call as an AI program sends it: no Origin, JSON-RPC over POST /mcp. */
-async function tool(base, name, args) {
-  const response = await fetch(`${base}/mcp`, {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
-  });
-  const answer = await response.json();
-  return answer.result;
-}
-
 export default {
-  name: "AI access: no search on an MS/TP trunk, the trunk stays",
+  name: "AI access: a search on an MS/TP trunk stays on the trunk",
   async run({ page, base, api }) {
     const ports = await api("serial-ports");
     if (!ports.some((port) => port.description === "Simulator")) return;
     await open(page, base);
     await joinTrunk(page);
     await page.waitForSelector(".row[data-device='2005']", { timeout: 30000 });
+    await waitForSearch(api);
     await api("ai-access", "POST", { on: true });
 
-    const refused = await tool(base, "search", {});
+    const site = (await tool(base, "status", {})).content[0].text;
+    const found = await tool(base, "search", {});
+    assert.equal(found.isError, false, JSON.stringify(found));
+    assert.match(found.content[0].text, /2005/);
+    const status = JSON.parse((await tool(base, "status", {})).content[0].text);
+    assert.equal(status.connection, "MS/TP");
+    assert.deepEqual(status.site, JSON.parse(site).site);
+    const refused = await tool(base, "search", { address: "127.0.0.1" });
     assert.equal(refused.isError, true, JSON.stringify(refused));
-    assert.match(refused.content[0].text, /MS\/TP|BACnet\/SC/);
-    // reading still works on the trunk
-    const devices = await tool(base, "devices", {});
-    assert.equal(devices.isError, false, JSON.stringify(devices));
-    assert.match(devices.content[0].text, /2005/);
+    assert.match(refused.content[0].text, /BACnet\/IP/);
 
     const trunk = await api("mstp/trunk");
     assert.ok(trunk, "still on the trunk");

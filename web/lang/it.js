@@ -431,6 +431,8 @@ export default {
     fileRouter: "I file dei dispositivi dietro un router non si possono ancora leggere.",
     fileTooLarge: "Il file supera $1 MB.",
     searchFirst: "Prima cercare i dispositivi.",
+    noOpenConnection: "BACnetIO non ha connessioni aperte: cercare prima da BACnetIO, che apre la connessione scelta.",
+    addressOnIpOnly: "Sottorete e indirizzo valgono solo per BACnet/IP; BACnetIO è su una linea MS/TP o una rete BACnet/SC.",
     searching: "È già in corso una ricerca.",
     readFirst: "Prima leggere i punti dati del dispositivo.",
     recordFirst: "Prima aggiungere un punto dati alla registrazione.",

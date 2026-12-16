@@ -384,9 +384,10 @@ An AI program on this computer (Claude Desktop, Claude Code and others that spea
 Protocol, MCP) can read what BACnetIO reads: devices, points, values, alarms, logs. It asks BACnetIO
 through `http://127.0.0.1:<port>/mcp` and can start a search or read a device as the buttons do.
 The port is 8081 unless another program has it; *Connect an AI program* shows the real address. A
-search of the AI goes on the connection BACnetIO has, with the adapter, port and BBMD you last
-searched with; the AI cannot choose them, and on an MS/TP trunk or a BACnet/SC network it cannot
-search at all (it can read). It can never write to the plant: no tool writes, releases,
+search of the AI goes on the connection BACnetIO has open: on BACnet/IP with the adapter, port and
+BBMD you last searched with, on an MS/TP trunk or a BACnet/SC network on that trunk or hub. The AI
+cannot choose or change the connection; while none is open (such as right after a start, with only
+the remembered site shown) it is told to have you search first. It can never write to the plant: no tool writes, releases,
 acknowledges, restarts, sets a clock or changes communication. Where you allow it, it can propose a
 write that only you carry out (see below).
 
