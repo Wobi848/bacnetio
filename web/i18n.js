@@ -38,6 +38,8 @@ const ERROR_PATTERNS = [
   [/^(\d+) baud is no MS\/TP speed: .*$/, "noMstpSpeed"],
   [/^listen to the trunk first$/, "mstpListenFirst"],
   [/^station (\d+) answered while listening: another device uses it$/, "mstpStationUsed"],
+  [/^station (\d+) is above Max_Master (\d+)$/, "mstpAboveMaxMaster"],
+  [/^Max_Master is 1 to 127, not (\d+)$/, "mstpMaxMasterRange"],
   [/^the trunk was heard at (\d+) baud, not (\d+): listen again at \d+ first$/, "mstpWrongSpeed"],
   [/^no master took bacnetio into the token ring as station (\d+) within (\d+) s: .*$/, "mstpNotInRing"],
   [/^bacnetio is on this trunk: leave it before listening again$/, "mstpOnTrunk"],

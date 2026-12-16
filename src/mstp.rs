@@ -7,7 +7,9 @@ use std::time::Duration;
 use anyhow::Context;
 use bacnet_transport::any::AnyTransport;
 use bacnet_transport::mstp::MstpDiagnosticsSnapshot;
-use bacnet_transport::mstp::monitor::{MonitorConfig, MonitorRead, MonitorStats, MstpMonitor};
+use bacnet_transport::mstp::monitor::{
+    MaxMaster, MonitorConfig, MonitorRead, MonitorStats, MstpMonitor,
+};
 use bacnet_transport::mstp_serial::{ReceiveOnlyPort, SerialConfig};
 use serde::Serialize;
 
@@ -81,6 +83,9 @@ pub struct Heard {
     pub stations: Vec<u8>,
     /// The highest master address the stations poll for, as far as their polls show.
     pub max_master: Option<u8>,
+    /// The Max_Master proposed for bacnetio: what the stations poll up to where their polls
+    /// show it for sure, else [`MAX_MASTER`].
+    pub proposed_max_master: u8,
     /// Silences long enough to mean the token was lost.
     pub lost_tokens: u64,
     /// The address proposed for bacnetio: the highest free one up to Max_Master.
@@ -122,6 +127,39 @@ pub fn proposed_station(stations: &[u8], max_master: Option<u8>) -> Option<u8> {
         .filter_map(|station| station.checked_add(1))
         .find(free)
         .or_else(|| (0..=highest).rev().find(free))
+}
+
+/// The Max_Master to poll for, from what the stations' polls showed. Only a wrap to 0 shows a
+/// station's Max_Master; the highest address polled so far is a lower bound, and polling up to
+/// that alone would leave masters above it out. So the highest wrap, unless a station or a poll
+/// was seen above it, else [`MAX_MASTER`].
+fn proposed_max_master(stations: &[u8], polls: &[MaxMaster]) -> u8 {
+    let shown = polls.iter().filter_map(|poll| match poll {
+        MaxMaster::Exact(address) => Some(*address),
+        MaxMaster::AtLeast(_) => None,
+    });
+    let seen = polls
+        .iter()
+        .map(|poll| poll.value())
+        .chain(stations.iter().copied());
+    match (shown.max(), seen.max()) {
+        (Some(wrap), Some(highest)) if wrap >= highest => wrap,
+        _ => MAX_MASTER,
+    }
+}
+
+/// Whether bacnetio as `station` may poll up to `max_master` (Clause 9.5.2: a master's own
+/// address is at most its Max_Master). The reason in words when not.
+pub fn check_max_master(station: u8, max_master: u8) -> Result<(), String> {
+    if !(1..=MAX_MASTER).contains(&max_master) {
+        return Err(format!("Max_Master is 1 to {MAX_MASTER}, not {max_master}"));
+    }
+    if station > max_master {
+        return Err(format!(
+            "station {station} is above Max_Master {max_master}"
+        ));
+    }
+    Ok(())
 }
 
 /// Whether bacnetio may join the trunk it heard at `baud` as `station`: only at the speed it
@@ -200,20 +238,23 @@ fn heard(trials: Vec<Trial>, found: Option<&MonitorStats>) -> Heard {
             trials,
             stations: Vec::new(),
             max_master: None,
+            proposed_max_master: MAX_MASTER,
             lost_tokens: 0,
             proposed_station: None,
         };
     };
     let stations: Vec<u8> = stats.present_stations().collect();
-    let max_master = stats
+    let polls: Vec<MaxMaster> = stats
         .stations
         .values()
         .filter_map(|station| station.max_master)
-        .map(|max_master| max_master.value())
-        .max();
+        .collect();
+    let max_master = polls.iter().map(|poll| poll.value()).max();
+    let proposed_max_master = proposed_max_master(&stations, &polls);
     Heard {
         baud: trials.last().map(|trial| trial.baud),
-        proposed_station: proposed_station(&stations, max_master),
+        proposed_station: proposed_station(&stations, Some(proposed_max_master)),
+        proposed_max_master,
         trials,
         stations,
         max_master,
@@ -379,6 +420,7 @@ mod tests {
             trials: Vec::new(),
             stations: vec![5, 6],
             max_master: Some(127),
+            proposed_max_master: 127,
             lost_tokens: 0,
             proposed_station: Some(7),
         };
@@ -406,6 +448,31 @@ mod tests {
             may_join(&silent, 38_400, 7)
                 .unwrap_err()
                 .contains("listen to the trunk first")
+        );
+    }
+
+    #[test]
+    fn max_master_is_taken_from_a_wrap_and_never_from_a_lower_bound() {
+        use MaxMaster::{AtLeast, Exact};
+        assert_eq!(proposed_max_master(&[5, 9], &[Exact(63)]), 63);
+        assert_eq!(proposed_max_master(&[5, 9], &[AtLeast(8), Exact(63)]), 63);
+        // only a lower bound, nothing polled, or something above the wrap: all of them
+        assert_eq!(proposed_max_master(&[5, 9], &[AtLeast(40)]), 127);
+        assert_eq!(proposed_max_master(&[5], &[]), 127);
+        assert_eq!(proposed_max_master(&[70], &[Exact(63)]), 127);
+        assert_eq!(proposed_max_master(&[5], &[Exact(31), AtLeast(40)]), 127);
+    }
+
+    #[test]
+    fn max_master_is_1_to_127_and_at_least_the_own_address() {
+        assert_eq!(check_max_master(6, 6), Ok(()));
+        assert_eq!(check_max_master(0, 127), Ok(()));
+        assert!(check_max_master(0, 0).unwrap_err().contains("1 to 127"));
+        assert!(check_max_master(6, 128).unwrap_err().contains("1 to 127"));
+        assert!(
+            check_max_master(10, 9)
+                .unwrap_err()
+                .contains("above Max_Master 9")
         );
     }
 

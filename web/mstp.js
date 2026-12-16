@@ -41,7 +41,9 @@ export function mstpFieldsHtml(state) {
   const field = (id, label, input) => `<dt><label for="${id}">${label}</label></dt><dd>${input}</dd>`;
   const station = canJoin(mstp)
     ? `${field("mstp-station", t("mstp.ownAddress"), `<input id="mstp-station" class="mono" inputmode="numeric" value="${h(mstp.station)}">`)}
-    ${hintHtml(state, t("mstp.joinHint", { baud: mstp.heard.baud }))}`
+    ${hintHtml(state, t("mstp.joinHint", { baud: mstp.heard.baud }))}
+    ${field("mstp-max-master", "Max_Master", `<input id="mstp-max-master" class="mono" inputmode="numeric" value="${h(mstp.maxMaster)}">`)}
+    ${hintHtml(state, t("mstp.maxMasterHint"))}`
     : "";
   return `${field("mstp-port", t("mstp.port"), portField(mstp))}
     ${field("mstp-baud", t("mstp.speed"), speedField(mstp))}
@@ -104,6 +106,18 @@ export function tokenTimingHtml(timing) {
     <dl class="facts mstp-timing">${facts}</dl>`;
 }
 
+/** The addresses up to `highest` that nobody answered from, as ranges: `0, 2–4, 6–127`. */
+export function freeAddresses(stations, highest) {
+  const ranges = [];
+  for (let address = 0; address <= highest; address += 1) {
+    if (stations.includes(address)) continue;
+    const last = ranges.at(-1);
+    if (last && last[1] === address - 1) last[1] = address;
+    else ranges.push([address, address]);
+  }
+  return ranges.map(([from, to]) => (from === to ? `${from}` : `${from}–${to}`)).join(", ");
+}
+
 /** What listening heard, in words: the speed, the stations, a free address; or why nothing came. */
 export function heardHtml(state) {
   const { heard, error, listening } = state.mstp;
@@ -121,6 +135,7 @@ export function heardHtml(state) {
     <dt>${t("mstp.port")}</dt><dd class="mono">${h(state.mstp.heardOn)}</dd>
     <dt>${t("mstp.speed")}</dt><dd class="mono">${heard.baud}</dd>
     <dt>${t("mstp.stations")}</dt><dd class="mono">${stations}</dd>
+    <dt>${t("mstp.freeAddresses")}</dt><dd class="mono">${freeAddresses(heard.stations, heard.proposed_max_master) || "–"}</dd>
     <dt>${t("mstp.ownAddress")}</dt><dd>${free}</dd>
   </dl></div>`;
 }
