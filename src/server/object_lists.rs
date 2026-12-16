@@ -81,7 +81,7 @@ pub async fn start(
     Json(request): Json<ScanRequest>,
 ) -> Result<Json<ListScanView>, ApiError> {
     let pace = pace_for(&state, device, request.pause_ms)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     {
         // the search lock first, as a starting search takes it: neither starts while the other runs
         let scan = crate::locked(&state.scan);

@@ -17,6 +17,8 @@ const STORAGE_KEY = "bacnetio.language";
 const ERROR_PATTERNS = [
   // the library's words for a device bacnetio never reached on this connection, wherever they stand
   [/^.*\bdevice (\d+) not in device table.*$/, "notInTable"],
+  // bacnetio's own words for it, before it asks the library
+  [/^device (\d+) is not known on this connection: search for it first$/, "notInTable"],
   [/^search for devices first$/, "searchFirst"],
   [/^a search is already running$/, "searching"],
   [/^the scan of the object list was stopped$/, "listStopped"],

@@ -38,7 +38,7 @@ pub async fn read_property(
 ) -> Result<Json<ReadPropertyView>, ApiError> {
     let object = object_id(request.object_type, request.instance)?;
     let property = single_read::parse_property(&request.property).map_err(ApiError::bad_request)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     // someone waits for it: it goes before the readings in the background
     let _first = state.precedence.first();
     let observe = |event: Event<'_>| {

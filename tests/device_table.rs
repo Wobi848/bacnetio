@@ -12,7 +12,7 @@ use bacnet_types::enums::{ObjectType, PropertyIdentifier, Segmentation};
 use bacnet_types::primitives::ObjectIdentifier;
 use bacnetio::limits::Limits;
 use bacnetio::{object_list, scan};
-use common::{at, call, connect, on_loopback, search, simulated_device};
+use common::{Behind, at, call, connect, on_loopback, search, simulated_device, simulated_router};
 
 /// The library's table emptied, as its purge does with a device that sent no I-Am for ten
 /// minutes: the object list and a single value are read all the same.
@@ -86,4 +86,81 @@ async fn a_device_found_before_the_connection_was_opened_again_is_read() {
     assert_eq!(status, StatusCode::OK, "{read}");
     assert_eq!(read["outcome"], "value", "{read}");
     assert_eq!(read["value"], "Boiler");
+}
+
+/// Field test 15 December: a device found through a router whose I-Am the client's table no longer
+/// holds, a router that passes no Who-Is on. The read goes to the router for the device's network
+/// and station at once, as the search found it, instead of waiting for a Who-Is nobody answers.
+#[tokio::test]
+async fn a_device_behind_a_router_is_read_where_the_search_found_it() {
+    let router = simulated_router(
+        48815,
+        vec![Behind {
+            network: 40,
+            station: 20,
+            instance: 4020,
+        }],
+    )
+    .await;
+    let mut other = simulated_device(1923, "Pump", 48817, Segmentation::BOTH, Vec::new()).await;
+    let state: Arc<_> = on_loopback();
+    let found = search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48816,"bbmd":"127.0.0.1:48815","sweep":false}"#,
+    )
+    .await;
+    assert_eq!(found["devices"][0]["instance"], 4020, "{found}");
+    router.stop_passing_who_is();
+    // a connection on another port starts with an empty table and knows nothing of the first one
+    let (status, located) = call(
+        &state,
+        Method::POST,
+        "/api/devices/locate",
+        r#"{"interface":"127.0.0.1","port":48818,"address":"127.0.0.1:48817"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{located}");
+    let asked_before = router.asked().len();
+
+    let (status, read) = call(
+        &state,
+        Method::POST,
+        "/api/devices/4020/read-property",
+        r#"{"type":8,"instance":4020,"property":"object-name"}"#,
+    )
+    .await;
+
+    other.stop().await.unwrap();
+    assert_eq!(status, StatusCode::OK, "{read}");
+    // the simulated router's devices refuse every request: the answer came from behind it
+    assert_eq!(read["outcome"], "refused", "{read}");
+    assert_eq!(router.asked()[asked_before..], [20]);
+}
+
+/// A device neither the search nor the connection knows is refused in words, not with the
+/// library's "encoding error: device N not in device table".
+#[tokio::test]
+async fn a_device_nobody_found_is_refused_in_words() {
+    let mut device = simulated_device(1924, "Fan", 48819, Segmentation::BOTH, Vec::new()).await;
+    let state: Arc<_> = on_loopback();
+    search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48820,"address":"127.0.0.1:48819","sweep":false}"#,
+    )
+    .await;
+
+    let (status, read) = call(
+        &state,
+        Method::POST,
+        "/api/devices/4999/read-property",
+        r#"{"type":8,"instance":4999,"property":"object-name"}"#,
+    )
+    .await;
+
+    device.stop().await.unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{read}");
+    assert_eq!(
+        read["error"],
+        "device 4999 is not known on this connection: search for it first"
+    );
 }

@@ -17,7 +17,7 @@ pub async fn file(
     Path((device, object_type, instance)): Path<(u32, u32, u32)>,
 ) -> Result<impl IntoResponse, ApiError> {
     let file = object_id(object_type, instance)?;
-    let client = state.client().await?;
+    let client = state.client_reaching(device).await?;
     let limits = limits::read_limits(&client, device)
         .await
         .unwrap_or(Limits::ASSUMED);
