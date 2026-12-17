@@ -1,5 +1,6 @@
 // A device that answered the search but not a request: the hint in its details and in the problems.
 
+import { isRouted } from "./format.js";
 import { h } from "./html.js";
 import { t } from "./i18n.js";
 
@@ -14,7 +15,7 @@ export const answersNoRequests = (device) => device.found_by === "who_is" && Boo
 export function noAnswerHint(device) {
   if (!answersNoRequests(device)) return "";
   const controls = { waiting: t("wait.title"), timeout: t("wait.timeout"), scan: t("list.read"), list: t("list.title") };
-  const router = device.network !== null && device.network !== undefined ? ` ${t("noanswer.router")}` : "";
+  const router = isRouted(device) ? ` ${t("noanswer.router")}` : "";
   return `${t("noanswer.hint", controls)}${router}`;
 }
 

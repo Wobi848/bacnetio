@@ -229,13 +229,13 @@ pub fn bacnet_address_text(address: &BACnetAddress, link: Link) -> String {
     if address.mac_address.is_empty() {
         return format!("{network}broadcast");
     }
-    // behind a router the kind of that network's link is unknown: six octets are taken for IP
-    let link = match address.mac_address.len() {
-        6 if address.network_number == 0 => link,
-        1 => Link::Mstp,
-        _ => Link::Ip,
+    let mac = &address.mac_address;
+    let found = if address.network_number == 0 && mac.len() == 6 {
+        Address::from_mac(link, mac)
+    } else {
+        Address::behind_router(mac)
     };
-    match Address::from_mac(link, &address.mac_address) {
+    match found {
         Some(found) => format!("{network}{}", found.shown()),
         None => format!("{network}MAC {}", hex(&address.mac_address)),
     }

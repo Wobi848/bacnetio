@@ -65,6 +65,8 @@ pub struct DeviceView {
     /// Network number and MAC (hex) for a device behind a BACnet router.
     pub network: Option<u16>,
     pub mac: Option<String>,
+    /// The same MAC in the form of its network: `10.0.0.20:47808`, `MS/TP 5`, else hex.
+    pub station: Option<String>,
     pub name: Option<String>,
     pub vendor: Option<String>,
     pub model: Option<String>,
@@ -99,6 +101,10 @@ impl DeviceView {
                 .remote
                 .as_ref()
                 .map(|remote| present::hex(&remote.mac)),
+            station: device
+                .remote
+                .as_ref()
+                .map(|remote| crate::address::station_text(&remote.mac)),
             name: device.details.name.clone(),
             vendor: device.details.vendor.clone(),
             model: device.details.model.clone(),

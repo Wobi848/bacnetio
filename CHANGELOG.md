@@ -14,6 +14,7 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- A device behind a BACnet router shows its station address in the form of its network (IP:port, MS/TP station, else hex) instead of the MAC in hex, with network number and router apart in the device list and the device details; the MAC stays in the tooltip. A router on a trunk reads *MS/TP station 1*, and the tree heads its devices *Network 40 behind router …*. `GET /api/scan` has the station address as `station`.
 - Reading a device asks as many objects per ReadPropertyMultiple as fit in one answer of the device, also where it says it segments, estimated from the properties asked; a size that got no answer is halved, and the size that worked is where the next reading of the device starts. A device with 480 octets and segmentation was read in 17.7 s before, mostly waiting for timeouts.
 - The object list is asked for in one read first also on MS/TP, where the device segments or the list fits in one answer; entry by entry only when that fails.
 - Only the properties an object type has are asked: no Units of binary, multi-state, schedule or file objects, no Present_Value of files. On a device without ReadPropertyMultiple that saves one failing request each.

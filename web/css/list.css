@@ -90,6 +90,8 @@
 .row.devices > :nth-child(4) { color: var(--muted); }
 .row.devices .objects { text-align: right; white-space: nowrap; }
 .row.devices .objects .label { display: none; }
+.row.devices .routed { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.row.devices .via { display: flex; flex-wrap: wrap; column-gap: 8px; font-size: 12.5px; color: var(--muted); }
 /* no column sized by its content: each row would split the width anew, and heads and rows drift apart */
 .row.points { grid-template-columns: minmax(180px, 3fr) minmax(0, 2fr) 56px 44px 100px minmax(120px, 1fr); min-height: 30px; }
 /* a quiet list: normal weight for names and values, bold only for a point in fault, overridden or out of service */
