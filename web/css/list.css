@@ -65,7 +65,7 @@
 .row.head .num { justify-self: end; }
 .row.head .objects { justify-self: end; }
 /* every second point row a shade apart, so the eye keeps the line across a wide list */
-.rows .row.points:where(:not(.head):nth-child(even)) { background: var(--zebra); }
+.rows .row.points:where(:nth-child(even of .row.points:not(.head))) { background: var(--zebra); }
 .rows .row:not(.head):hover { background: var(--hover); }
 /* the group says which plant part the rows below belong to, also when scrolled far down */
 .rows .row.group[data-group] { position: sticky; top: 30px; z-index: 1; }

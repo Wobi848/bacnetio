@@ -45,9 +45,9 @@ export default {
     assert.equal(await page.textContent(".row.points.head [data-key=id]"), "Instance ↕");
     assert.equal((await page.textContent(".row[data-point]:has-text('command') .value")).trim(), "None (1)");
     // every second row stands apart: neighbouring point rows have different grounds
-    const neighbours = await page.$$eval(".row.points:not(.head)", (rows) => rows
-      .filter((row) => row.previousElementSibling?.matches(".row.points:not(.head)"))
-      .map((row) => getComputedStyle(row).backgroundColor !== getComputedStyle(row.previousElementSibling).backgroundColor));
+    // counted over the point rows alone, so a group head in between does not repeat a shade
+    const neighbours = await page.$$eval(".row.points:not(.head)", (rows) => rows.slice(1)
+      .map((row, index) => getComputedStyle(row).backgroundColor !== getComputedStyle(rows[index]).backgroundColor));
     assert.ok(neighbours.length > 10 && neighbours.every(Boolean), "rows alternate");
     const groups = await page.$$eval(".row.group .name", (cells) => cells.map((cell) => cell.textContent));
     assert.ok(groups.includes("SY_Datsi.01"), groups.join(", "));
