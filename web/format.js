@@ -85,9 +85,25 @@ export function stateWord(text, stateTexts) {
  * outside the texts, the number and the missing text.
  */
 export function multiStateWord(point, stateTexts) {
-  if (point.state === null || point.state === undefined) return valueWord(point.value);
-  const own = stateTexts?.[point.state - 1];
-  return own ? `${own} (${point.state})` : t("state.noText", { n: point.state });
+  const state = stateNumber(point, stateTexts ?? []);
+  if (!state) return valueWord(point.value);
+  const own = stateTexts?.[state - 1];
+  return own ? `${own} (${state})` : t("state.noText", { n: state });
+}
+
+/**
+ * The number of state behind `value`, which is what every live update brings: "state 2" or the
+ * device's text. `state` only decides between equal texts, it may be older than the value.
+ */
+function stateNumber({ value, state }, stateTexts) {
+  if (state && stateTexts[state - 1] === value) return state;
+  const spelled = /^state (\d+)$/.exec(value ?? "");
+  return spelled ? Number(spelled[1]) : stateTexts.indexOf(value) + 1;
+}
+
+/** Takes what was read again of a point into the one the list holds. */
+export function takeReading(known, { value, state, status, error }) {
+  Object.assign(known, { value, state, status, error });
 }
 
 /** The words of a binary or multi-state value as the list shows them. */
