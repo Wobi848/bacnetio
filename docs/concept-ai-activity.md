@@ -1,6 +1,8 @@
 # Concept: what the AI does, visible in the GUI
 
-Date: 2026-12-15 · Status: **decided** (maintainer, 15 December 2026: section 7), to be built after release 0.7.1. No code yet.
+Date: 2026-12-15 · Status: **decided** (maintainer, 15 December 2026: section 7), to be built after release 0.7.1.
+Built so far: the source *AI* of an entry (`source: "ai"` in `GET /api/traffic`, `by_ai` in
+`src/activity/source.rs`), said in the line of the drawer; no column, heads or other sources yet.
 
 ## 1. Why
 

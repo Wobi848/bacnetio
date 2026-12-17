@@ -264,6 +264,9 @@ async fn two_bridges_at_once_end_with_one_server() {
     drop((first.stdin, second.stdin));
 }
 
+const NON_ASCII_ANSWER: &str =
+    r#"{"jsonrpc":"2.0","id":1,"result":{"text":"… · 21 °C Zürich 😀 \"q\" \\"}}"#;
+
 /// A web server that answers `GET /api/info` like bacnetio and every `POST /mcp` with the status
 /// and no body that the method of the message names: `m404`, `m500`, `notify` (202), else 200.
 async fn fake_bacnetio() -> u16 {
@@ -301,6 +304,8 @@ async fn fake_bacnetio() -> u16 {
                     ("404 Not Found", "")
                 } else if text.contains("\"m500\"") {
                     ("500 Internal Server Error", "")
+                } else if text.contains("\"text\"") {
+                    ("200 OK", NON_ASCII_ANSWER)
                 } else if text.contains("\"notify\"") {
                     ("202 Accepted", "")
                 } else {
@@ -366,4 +371,19 @@ async fn every_request_gets_exactly_one_line_whatever_bacnetio_answers() {
     assert_eq!(lines[3]["error"]["code"], -32700);
     assert_eq!(lines[4]["error"]["code"], -32700);
     assert_eq!(lines[5]["result"], json!({}));
+}
+
+/// A client on Windows reads stdout with the console's code page: only ASCII stays what it is.
+#[tokio::test]
+async fn what_the_bridge_writes_is_ascii_and_reads_as_the_same_text() {
+    let port = fake_bacnetio().await;
+    let input = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"text\"}\n";
+    let mut output = Vec::new();
+    bacnetio::mcp_bridge::run(port, None, &input[..], &mut output)
+        .await
+        .unwrap();
+    assert!(output.is_ascii(), "{}", String::from_utf8_lossy(&output));
+    let answer: Value = serde_json::from_slice(&output).unwrap();
+    let sent: Value = serde_json::from_str(NON_ASCII_ANSWER).unwrap();
+    assert_eq!(answer, sent);
 }

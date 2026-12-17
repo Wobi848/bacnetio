@@ -96,7 +96,11 @@ export function timeText(milliseconds) {
 }
 
 /** What a line asked, in words: the service and what it was about. */
-const askedText = (entry) => (entry.kind === "cov" ? t("act.cov") : `${entry.service} ${entry.what}`);
+const askedText = (entry) => {
+  if (entry.kind === "cov") return t("act.cov");
+  const asked = `${entry.service} ${entry.what}`;
+  return entry.source === "ai" ? `${asked}, ${t("act.byAi")}` : asked;
+};
 
 /** A line as text for a message to a colleague. */
 export const lineText = (entry) => [timeText(entry.at), deviceLabel(entry), askedText(entry), tookText(entry), resultText(entry)].join("  ");

@@ -54,15 +54,47 @@ pub enum Keep {
 /// `truncated`: `{ key: { "shown", "total" } }`.
 pub fn put_capped(answer: &mut Value, key: &str, list: &Value, most: usize, end: Keep) {
     let items = list.as_array().map(Vec::as_slice).unwrap_or_default();
+    put_window(answer, key, items, 0, most, end);
+}
+
+/// As [`put_capped`], one page of the list: `offset` items counted from the end kept are left out.
+/// Says how many there are under `total` and, when more follow, the offset of the next page under
+/// `next_offset`.
+pub fn put_page(
+    answer: &mut Value,
+    key: &str,
+    items: &[Value],
+    offset: usize,
+    most: usize,
+    end: Keep,
+) {
+    let shown = put_window(answer, key, items, offset, most, end);
+    answer["total"] = items.len().into();
+    if offset + shown < items.len() {
+        answer["next_offset"] = (offset + shown).into();
+    }
+}
+
+/// The items of a page, in the list's order; how many they are.
+fn put_window(
+    answer: &mut Value,
+    key: &str,
+    items: &[Value],
+    offset: usize,
+    most: usize,
+    end: Keep,
+) -> usize {
     let total = items.len();
+    let skipped = offset.min(total);
     let shown = match end {
-        Keep::First => &items[..total.min(most)],
-        Keep::Latest => last(items, most),
+        Keep::First => &items[skipped..total.min(skipped + most)],
+        Keep::Latest => last(&items[..total - skipped], most),
     };
     answer[key] = Value::Array(shown.to_vec());
-    if total > most {
-        answer["truncated"][key] = json!({ "shown": most, "total": total });
+    if shown.len() < total {
+        answer["truncated"][key] = json!({ "shown": shown.len(), "total": total });
     }
+    shown.len()
 }
 
 fn last(items: &[Value], most: usize) -> &[Value] {
@@ -164,23 +196,68 @@ fn texts(notes: &Value) -> Value {
     Value::Array(texts)
 }
 
-/// A device's reading as it ended (or still runs), its points capped at [`MOST_ITEMS`].
-pub fn read_device(device: u32, read: &Value) -> Value {
+/// Which points of a reading `read_device` answers; without a filter all of them.
+#[derive(Default)]
+pub struct PointFilter {
+    pub object_type: Option<u32>,
+    /// Part of the name, whatever the case.
+    pub name: Option<String>,
+    /// Status words of which a point has at least one; any point when empty.
+    pub status: Vec<String>,
+    /// Matching points left out before the first one answered.
+    pub offset: usize,
+}
+
+impl PointFilter {
+    fn matches(&self, point: &Value) -> bool {
+        let text = |field: &str| point[field].as_str().unwrap_or_default();
+        self.object_type
+            .is_none_or(|object_type| point["type"] == object_type)
+            && self
+                .name
+                .as_ref()
+                .is_none_or(|part| text("name").to_lowercase().contains(&part.to_lowercase()))
+            && (self.status.is_empty()
+                || text("status")
+                    .split(", ")
+                    .any(|flag| self.status.iter().any(|wanted| wanted == flag)))
+    }
+}
+
+/// A device's reading as it ended (or still runs): the points `filter` lets through, a page of at
+/// most [`MOST_ITEMS`].
+pub fn read_device(device: u32, read: &Value, filter: &PointFilter) -> Value {
     let mut answer = json!({
         "device": device,
         "state": read["state"],
         "notes": texts(&read["notes"]),
     });
-    let points = keep(&read["points"], &POINT_FIELDS);
-    put_capped(&mut answer, "points", &points, MOST_ITEMS, Keep::First);
+    let points: Vec<Value> = read["points"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|point| filter.matches(point))
+        .map(|point| keep(point, &POINT_FIELDS))
+        .collect();
+    put_page(
+        &mut answer,
+        "points",
+        &points,
+        filter.offset,
+        MOST_ITEMS,
+        Keep::First,
+    );
     if read["error"].is_string() {
         answer["error"] = read["error"].clone();
     }
     if read["state"] == "running" {
         answer["note"] = "the reading still runs; call read_device again for the rest".into();
     }
-    if answer["truncated"].is_object() {
-        answer["note"] = "ask the points not shown with object or read_property".into();
+    if let Some(next) = answer["next_offset"].as_u64() {
+        answer["note"] = format!(
+            "call read_device with offset {next} for the next points, or narrow them with type, name or status"
+        )
+        .into();
     }
     answer
 }
@@ -340,6 +417,55 @@ mod tests {
         let mut whole = json!({});
         put_capped(&mut whole, "items", &list, 5, Keep::First);
         assert_eq!(whole, json!({ "items": [1, 2, 3, 4, 5] }));
+    }
+
+    #[test]
+    fn a_page_counts_from_the_end_kept_and_names_the_next() {
+        let list = [1, 2, 3, 4, 5].map(Value::from);
+        let page = |offset, end| {
+            let mut answer = json!({});
+            put_page(&mut answer, "items", &list, offset, 2, end);
+            (answer["items"].clone(), answer["next_offset"].clone())
+        };
+        assert_eq!(page(0, Keep::First), (json!([1, 2]), json!(2)));
+        assert_eq!(page(4, Keep::First), (json!([5]), Value::Null));
+        assert_eq!(page(0, Keep::Latest), (json!([4, 5]), json!(2)));
+        assert_eq!(page(4, Keep::Latest), (json!([1]), Value::Null));
+        assert_eq!(page(9, Keep::First), (json!([]), Value::Null));
+    }
+
+    #[test]
+    fn read_device_pages_the_points_its_filters_let_through() {
+        let points: Vec<Value> = (0..1200)
+            .map(|instance| {
+                let status = if instance % 2 == 0 { "fault, overridden" } else { "" };
+                json!({ "type": instance % 3, "instance": instance, "name": format!("Room {instance}"), "status": status })
+            })
+            .collect();
+        let read = json!({ "state": "done", "notes": [], "points": points });
+        let all = read_device(1, &read, &PointFilter::default());
+        assert_eq!(all["points"].as_array().unwrap().len(), MOST_ITEMS);
+        assert_eq!(
+            (&all["total"], &all["next_offset"]),
+            (&json!(1200), &json!(500))
+        );
+        let filter = PointFilter {
+            object_type: Some(0),
+            name: Some("ROOM 11".to_string()),
+            status: vec!["overridden".to_string()],
+            offset: 1,
+        };
+        let some = read_device(1, &read, &filter);
+        let instances: Vec<u64> = some["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|point| point["instance"].as_u64().unwrap())
+            .collect();
+        // of type 0, with "Room 11…" in the name and even: 114, 1104, 1110, …; the first is skipped
+        assert_eq!(instances[0], 1104);
+        assert_eq!(some["total"], instances.len() + 1);
+        assert!(some["next_offset"].is_null());
     }
 
     #[test]

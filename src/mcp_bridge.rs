@@ -69,11 +69,28 @@ pub async fn run(
             )),
         };
         if let Some(answer) = answer {
-            output.write_all(answer.as_bytes()).await?;
+            output.write_all(ascii_json(&answer).as_bytes()).await?;
             output.write_all(b"\n").await?;
             output.flush().await?;
         }
     }
+}
+
+/// `json` with every character beyond ASCII written as `\uXXXX`: the same message, which a client
+/// that reads stdout with a console code page (Windows) cannot garble. Such characters stand only
+/// inside strings of valid JSON, where the escape means the character itself.
+fn ascii_json(json: &str) -> String {
+    let mut escaped = String::with_capacity(json.len());
+    for character in json.chars() {
+        if character.is_ascii() {
+            escaped.push(character);
+            continue;
+        }
+        for unit in character.encode_utf16(&mut [0; 2]) {
+            escaped.push_str(&format!("\\u{unit:04x}"));
+        }
+    }
+    escaped
 }
 
 /// The bacnetio the messages go to.

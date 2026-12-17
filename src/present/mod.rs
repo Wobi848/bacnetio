@@ -198,18 +198,22 @@ fn is_number(object_type: ObjectType, value: &PropertyValue) -> bool {
     }
 }
 
+/// The words of the four status flags, in their order.
+pub const STATUS_WORDS: [&str; 4] = ["alarm", "fault", "overridden", "out of service"];
+
 /// The status flags that are set, in words; empty when all is well.
 pub fn status_text(status: Option<StatusFlags>) -> String {
     let Some(status) = status else {
         return String::new();
     };
     let words: Vec<&str> = [
-        (status.in_alarm, "alarm"),
-        (status.fault, "fault"),
-        (status.overridden, "overridden"),
-        (status.out_of_service, "out of service"),
+        status.in_alarm,
+        status.fault,
+        status.overridden,
+        status.out_of_service,
     ]
     .into_iter()
+    .zip(STATUS_WORDS)
     .filter_map(|(set, word)| set.then_some(word))
     .collect();
     words.join(", ")

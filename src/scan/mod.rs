@@ -1,6 +1,7 @@
 //! Finding devices: a Who-Is broadcast first, then each address of the subnet asked directly.
 //! Direct questions get through a firewall that drops broadcast answers (concept section 7.4).
 
+use crate::activity;
 use std::collections::BTreeMap;
 use std::net::SocketAddrV4;
 use std::sync::Arc;
@@ -251,7 +252,11 @@ async fn listen(
     progress: &(dyn Fn(Progress) + Sync),
 ) -> anyhow::Result<Vec<DiscoveredRouter>> {
     let (answers_sender, mut answers) = mpsc::unbounded_channel();
-    tokio::spawn(sweep::ask_all(Arc::clone(client), sweep, answers_sender));
+    tokio::spawn(activity::carried(sweep::ask_all(
+        Arc::clone(client),
+        sweep,
+        answers_sender,
+    )));
     tokio::pin!(routers);
     let permits = Arc::new(Semaphore::new(DETAILS_PARALLEL));
     let mut details: JoinSet<(u32, Details)> = JoinSet::new();
@@ -285,13 +290,13 @@ async fn listen(
                         let (client, permits, listed) =
                             (Arc::clone(client), Arc::clone(&list_permits), listed_sender.clone());
                         let pace = live.pace(instance);
-                        lists.spawn(async move {
+                        lists.spawn(activity::carried(async move {
                             let _permit = permits
                                 .acquire_owned()
                                 .await
                                 .expect("semaphore is never closed");
                             (instance, read_object_list(&client, instance, pace, &listed).await)
-                        });
+                        }));
                     }
                 }
             }
@@ -370,13 +375,13 @@ async fn spawn_details(
     let instance = device.instance;
     let client = Arc::clone(client);
     let permits = Arc::clone(permits);
-    details.spawn(async move {
+    details.spawn(activity::carried(async move {
         let _permit = permits
             .acquire_owned()
             .await
             .expect("semaphore is never closed");
         (instance, details::device_details(&client, instance).await)
-    });
+    }));
     Ok(add)
 }
 

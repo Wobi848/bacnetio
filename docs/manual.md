@@ -98,8 +98,8 @@ server about twice a second; shut, it asks nothing.
 - A line is one request to a device: time, device, service and what it asked, how long it took
   (or has waited so far) and what came of it in words: *ok*, *no answer, asked again (2 of 3)* while
   it still asks, else how it failed (see [When a request fails](#when-a-request-fails)). Problems
-  stand in red. A search shows its Who-Is with the I-Am it
-  brought, and COV notifications come as one line per device and minute. The last 2000 entries
+  stand in red. What the AI asked over [AI access](#ai-access) ends with *by the AI*. A search shows
+  its Who-Is with the I-Am it brought, and COV notifications come as one line per device and minute. The last 2000 entries
   (requests, searches, COV counts) are kept in memory, whether the drawer is open or not.
 - A click on a line opens its device; the context menu and `Ctrl+C` copy the line for a message to
   a colleague.
@@ -424,6 +424,14 @@ bacnetio --
 the address `http://127.0.0.1:<port>/mcp`, each with a *Copy* button. The commands name this
 BACnetIO with its full path, its port and, if it is not the usual one, its data folder, so they
 work as copied.
+
+### Large devices and long logs
+
+One answer holds at most 500 points and 200 log entries. The AI gets the rest by itself: it narrows
+the points of a device to an object type, a part of the name or the ones in alarm, fault,
+overridden or out of service, and it pages through the points and through the request log or the
+activity, also only its problems. In the activity and in the request log of a device, what the AI
+asked says *by the AI*.
 
 ### The AI proposes a write
 
