@@ -62,7 +62,15 @@ The layout:
   device's points *Read again*, *Live values*, *Compare ▾*, *Export ▾* and *Device data*; on *Held by
   you* and *Recording* *Export ▾*. Controls that act on the list stand above the list.
 - **Table**: the device list or a device's points, with the details beside it once a row is
-  chosen.
+  chosen. From 1200 px the details of a point have the button *Close* at their top; `Esc` closes
+  them too (it first clears the choice of rows). The list then takes the whole width. A closed column
+  stays closed, also after a reload, while you move through the points with the arrow keys; a click
+  on a point, Enter on a chosen point or *Open* in the context menu brings it back. Drag the edge
+  between list and details to set the column's width (280 to 640 px; the list keeps at least
+  360 px), or focus the edge with Tab and use the left and right arrow keys; a double click
+  returns to the automatic width. The width is kept in this browser. Texts in the details wrap
+  instead of being cut, and no field runs out of the column. On a phone the details cover the list
+  as before, with *← Back*.
   On the device list a chosen device shows *Open data points* below its name in its column (Enter or a
   double click do the same). Where the column does not stand beside the list (window narrower than 1200 px)
   a click only chooses; with one device chosen the title bar has *Device data* (its column with facts, alarms and commands) and *Open data points* left of *Search again*, which stays where it is.
@@ -315,7 +323,7 @@ Rows are chosen as in a file manager:
 | Ctrl+click | add or take away one |
 | Shift+click, Shift+arrow | choose a range |
 | Ctrl+A | all rows shown |
-| Esc | clear the choice |
+| Esc | clear the choice (and so close the details beside the list) |
 | Double click, Enter | open a device or a point |
 | Right-click, Shift+F10 | the menu of what can be done there |
 | F5 | read the open device again |

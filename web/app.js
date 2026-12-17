@@ -6,13 +6,13 @@ import { api } from "./api.js";
 import { pollScan } from "./device-actions.js";
 import { loadSitePoints, loadSites, renameSite } from "./site-actions.js";
 import { resumeRun } from "./list-scan-actions.js";
-import { loadExplanations, loadMemory, loadSettingsFolds, loadPriorityGrid, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
+import { loadExplanations, loadMemory, loadSettingsFolds, loadPriorityGrid, loadDetailShut, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
 import { installColumns } from "./columns.js";
 import { installPanels } from "./panels.js";
 import { installRedraw } from "./redraw.js";
 import { installSettingsNav } from "./settings-layout.js";
 import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-actions.js";
-import { selectPoint } from "./object-actions.js";
+import { selectPoint, showDetails } from "./object-actions.js";
 import { clickDevice, clickPoint } from "./selection-actions.js";
 import { installPluginBridge, loadPlugins, pluginsMayAsk } from "./plugin-actions.js";
 import { pollRecording } from "./recording-actions.js";
@@ -60,7 +60,7 @@ function secondClickRow(event) {
 function openRow(row) {
   const [kind, key] = row.split(/:(.*)/s);
   if (kind === "device") showDevice(Number(key));
-  else { state.detailOpen = true; render(); }
+  else { showDetails(); render(); }
 }
 
 /** A screen that cannot hover has no double click and no Ctrl key: a tap on a device opens it. */
@@ -169,6 +169,7 @@ async function start() {
   state.groupBy = loadGroupBy();
   state.propertyNames = loadPropertyNames();
   state.priorityGrid = loadPriorityGrid();
+  state.detailShut = loadDetailShut();
   state.explanations = loadExplanations();
   state.settingsFolds = loadSettingsFolds();
   installSettingsNav(state);

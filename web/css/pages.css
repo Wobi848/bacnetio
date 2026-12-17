@@ -30,7 +30,7 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 
 /* ---------------------------------------------------------------- Who sets the value: 16 priorities */
 
-.slots { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 0 8px; padding: 0; }
+.slots { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; margin: 0 0 8px; padding: 0; }
 .slot-rows { list-style: none; display: grid; gap: 4px; margin: 0 0 10px; padding: 0; }
 .slot-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
 .slot-row.win { background: var(--accent-soft); border-color: var(--accent); }

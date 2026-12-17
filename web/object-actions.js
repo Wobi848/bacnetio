@@ -6,6 +6,7 @@ import { EVENT_LOG_TYPE, TREND_TYPES } from "./format.js";
 import { t, valueWord } from "./i18n.js";
 import { localClock } from "./device-actions.js";
 import { loadSitePoints } from "./site-actions.js";
+import { saveDetailShut } from "./memory.js";
 import { refreshHeld, render, state, toast } from "./store.js";
 
 const OBJECT_POLL_MS = 20000;
@@ -17,11 +18,34 @@ const CALENDAR_TYPE = 6;
 
 const showing = (type, instance) => state.area === "workspace" && state.object?.type === type && state.object?.instance === instance;
 // a redraw would throw away what the user is choosing in a list field
+/** Lets the column beside the list show again after the user closed it. */
+export function unshutDetails() {
+  state.detailShut = false;
+  saveDetailShut(false);
+}
+
+/** Opens the details: the phone's drawer, and the column the user had closed. */
+export function showDetails() {
+  state.detailOpen = true;
+  unshutDetails();
+}
+
+/** Closes the column beside the list; the choice stays, so the arrow keys go on without the column coming back. */
+export function shutDetails() {
+  state.detailOpen = false;
+  state.deviceData = false;
+  state.detailShut = true;
+  saveDetailShut(true);
+  render();
+  document.getElementById("points-list")?.focus();
+}
+
 const choosing = () => document.activeElement?.matches?.("select");
 
 export async function selectPoint(key, fresh = false) {
   state.selected = [key];
   state.deviceData = false;
+  if (fresh) unshutDetails();
   state.anchor = key;
   state.cursor = key;
   // `fresh`: a jump from elsewhere must not show the value read when the point was last open

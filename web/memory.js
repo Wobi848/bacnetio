@@ -16,6 +16,7 @@ const WATCH_KEY = "bacnetio.watch";
 const GROUP_BY_KEY = "bacnetio.groupBy";
 const PROPERTY_NAMES_KEY = "bacnetio.propertyNames";
 const PRIORITY_GRID_KEY = "bacnetio.priorityGrid";
+const DETAIL_SHUT_KEY = "bacnetio.detailShut";
 const EXPLANATIONS_KEY = "bacnetio.explanations";
 const SETTINGS_FOLDS_KEY = "bacnetio.settingsFolds";
 
@@ -48,6 +49,10 @@ export const savePropertyNames = (names) => saveChoice(PROPERTY_NAMES_KEY, names
 /** Whether the details show all 16 priorities; folded unless the user opened them. */
 export const loadPriorityGrid = () => loadChoice(PRIORITY_GRID_KEY, ["hidden", "shown"]) === "shown";
 export const savePriorityGrid = (shown) => saveChoice(PRIORITY_GRID_KEY, shown ? "shown" : "hidden");
+
+/** Whether the point's details beside the list were closed; they stay so until a point is opened by a click. */
+export const loadDetailShut = () => loadChoice(DETAIL_SHUT_KEY, ["open", "shut"]) === "shut";
+export const saveDetailShut = (shut) => saveChoice(DETAIL_SHUT_KEY, shut ? "shut" : "open");
 
 /** Whether the search settings show their explanations: off until chosen (docs/concept-search-settings.md). */
 export const loadExplanations = () => loadChoice(EXPLANATIONS_KEY, ["hidden", "shown"]) === "shown";
