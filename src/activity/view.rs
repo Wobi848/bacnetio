@@ -56,6 +56,8 @@ pub struct EntryView {
     pub retry: Option<Retry>,
     /// The I-Am a Who-Is brought, or the COV notifications of the minute.
     pub count: Option<u64>,
+    /// "ai" for what was sent for a call of the AI's tools, else none.
+    pub source: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -84,6 +86,7 @@ impl Entry {
             problem: false,
             retry: None,
             count: None,
+            source: self.by_ai.then_some("ai"),
         };
         match &self.kind {
             Kind::Request {

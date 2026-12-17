@@ -922,13 +922,14 @@ asks again from the beginning when `run` changes, so a restart is never missed.
   "entries": [{ "id": 405, "at": 1765000000123, "kind": "request", "device": 1001, "name": "AHU-01",
                 "service": "ReadProperty", "what": "Analog value 12 present-value", "took_ms": 2104,
                 "open": true, "result": "no answer, asked again (1 of 1)", "problem": false,
-                "retry": { "number": 1, "of": 1 }, "count": null }] }
+                "retry": { "number": 1, "of": 1 }, "count": null, "source": null }] }
 ```
 
 - `waiting`: the requests sent and not answered yet, per device (`device` `null` for a request to
   an address the client knows no device at).
 - `last_minute`: the requests that ended in the last minute, answered (`ok`) or not (`problems`).
-- `entries`, oldest first, each with an `id` it keeps:
+- `entries`, oldest first, each with an `id` it keeps, and `source`: `"ai"` for what was sent for
+  a call of the [AI's tools](#ai-access-mcp) (also by a reading or search it started), else `null`.
   - `kind` `request`: one confirmed request to a device, as the client sent it, with `service`
     and `what` it asked in words. `took_ms` is how long it took, or has waited so far while `open`.
     `result`: `waiting`, `ok`, a failure (see [Failures](#failures)), or `stopped` when BACnetIO gave it up (a reading
@@ -1010,6 +1011,9 @@ JSON-RPC errors: `-32700` the body is no JSON; `-32600` no single JSON-RPC 2.0 m
 array, an `id` that is not a string, number or `null`, an `id` without a `method`); `-32601` no such
 method; `-32602` no such tool, or `arguments` that is not an object.
 
+`bacnetio mcp` writes its lines in ASCII only: every other character stands as `\uXXXX`, so that no
+console code page on the way garbles `°C` or `…`.
+
 A list longer than an answer holds is cut, and the answer says so under `truncated`, by the list's
 key: `"truncated": { "devices": { "shown": 500, "total": 1234 } }`. Lists hold at most 500 items
 unless the table names another number; a property value of `object` at most 2000 characters, with
@@ -1024,12 +1028,12 @@ route named, so the same checks, limits and queue apply.
 | `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
 | `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the open connection only, which it never opens, changes or leaves: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the SC network (there `subnet` and `address` are refused). Refused while no connection is open. The AI cannot choose them, so it never registers BACnetIO with a BBMD. It takes no `timeout_ms` or `retries`: on BACnet/IP it asks with the defaults and the devices' own values, on MS/TP and SC with those the open connection has. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan`, `/api/mstp/search`, `/api/sc/search` |
 | `devices` | none | `{ "search", "devices": [{ instance, address, network, mac, name, vendor, model, objects, object_list, no_answer, error }] }`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request | `GET /api/scan` |
-| `read_device` | `device` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes }`, with a `note` when it still runs or points were cut | `POST` and `GET /api/devices/{d}/read` |
+| `read_device` | `device`; filters `type` (object type number), `name` (part of the name, any case), `status` (array of `alarm`, `fault`, `overridden`, `out of service`; a point with any of them); `offset` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes, total, next_offset }`: at most 500 of the `total` points the filters let through, from `offset` on; `next_offset` while more follow, with a `note`. A call with `offset` above 0 pages the last reading and sends nothing; without one, or after a failed one, it reads | `POST` and `GET /api/devices/{d}/read` |
 | `object` | `device`, `type` (0 to 1023), `instance` | every property: `{ properties: [{ property, value, error }] }` | `GET .../objects/{t}/{i}/properties` |
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
 | `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
 | `alarms` | `device` | `{ device, alarms: [{ object, type, instance, name, state, unacknowledged }] }` | `GET /api/devices/{d}/alarms` |
-| `request_log` | `device` (optional) | with `device`: `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, the last 200; without: the activity of all devices, `{ waiting, last_minute, entries }` as `GET /api/traffic`, the last 200 entries | `GET /api/devices/{d}/read`, `GET /api/traffic` |
+| `request_log` | `device`, `problems` (only unanswered, refused or failed), `offset`, `limit` (1 to 200, 200 without), all optional | with `device`: `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, its request log (500 kept); without: the activity of all devices, `{ waiting, last_minute, entries }` as `GET /api/traffic` (2000 kept). The latest `limit`, oldest first, `offset` leaving out that many of the latest; with `total` and, while older ones follow, `next_offset` | `GET /api/devices/{d}/read`, `GET /api/traffic` |
 | `read_property` | `device`, `type`, `instance`, `property`, `array_index` | as `POST /api/devices/{d}/read-property` | `POST /api/devices/{d}/read-property` |
 | `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ columns, records, records_read, gaps, truncated }`, the latest `count` records; `truncated` here is the trend route's own: more than 20 000 records, the rest not read | `GET .../objects/20/{i}/trend` |
 | `held` | none | `{ held, log }`: the values held as `/api/held`, the last 100 entries of `/api/log` | `/api/held`, `/api/log` |

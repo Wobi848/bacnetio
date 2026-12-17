@@ -472,6 +472,32 @@ async fn the_ai_reads_the_simulated_plant() {
     assert_eq!(supply["units"], "°C");
     assert!(supply["value"].as_str().unwrap().starts_with("21.4"));
 
+    // the filters, and a further page of the reading already done
+    let out = read(
+        &state,
+        "read_device",
+        json!({ "device": 1001, "type": 0, "name": "air", "status": ["out of service"] }),
+    )
+    .await;
+    assert_eq!(out["total"], 1, "{out}");
+    assert_eq!(out["points"][0]["name"], "Outdoor air temp");
+    let all = points["total"].as_u64().unwrap();
+    let rest = read(
+        &state,
+        "read_device",
+        json!({ "device": 1001, "offset": 1 }),
+    )
+    .await;
+    assert_eq!(rest["total"], all, "{rest}");
+    assert_eq!(rest["points"].as_array().unwrap().len() as u64, all - 1);
+    let (refused, is_error) = tool(
+        &state,
+        "read_device",
+        json!({ "device": 1001, "status": ["broken"] }),
+    )
+    .await;
+    assert!(is_error, "{refused}");
+
     let analog_input = json!({ "device": 1001, "type": 0, "instance": 1 });
     let properties = read(&state, "object", analog_input.clone()).await;
     assert!(
@@ -518,6 +544,64 @@ async fn the_ai_reads_the_simulated_plant() {
         "{all}"
     );
     assert!(all["waiting"].is_array() && all["last_minute"]["ok"].is_u64());
+    // first the search that opened the connection, by the person; all after it was the AI's, what
+    // its search and reading ran in tasks of their own too
+    let person = entries
+        .iter()
+        .take_while(|entry| entry["source"].is_null())
+        .count();
+    assert!(person > 0 && person < entries.len(), "{all}");
+    assert_eq!(entries[person]["service"], "Who-Is", "{all}");
+    assert!(
+        entries[person..]
+            .iter()
+            .all(|entry| entry["source"] == "ai"),
+        "{all}"
+    );
+    let total = all["total"].as_u64().unwrap();
+    let latest = read(&state, "request_log", json!({ "limit": 2 })).await;
+    assert_eq!(latest["entries"].as_array().unwrap().len(), 2, "{latest}");
+    assert_eq!(latest["next_offset"], 2);
+    let oldest = read(&state, "request_log", json!({ "offset": total - 1 })).await;
+    assert_eq!(oldest["entries"], json!([entries[0]]), "{oldest}");
+    assert!(oldest["next_offset"].is_null());
+    let problems = read(
+        &state,
+        "request_log",
+        json!({ "device": 1001, "problems": true }),
+    )
+    .await;
+    assert!(
+        problems["requests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|request| request["failed"].is_string()),
+        "{problems}"
+    );
+    let one = read(
+        &state,
+        "read_property",
+        json!({ "device": 1001, "type": 0, "instance": 1, "property": "object-name" }),
+    )
+    .await;
+    assert_eq!(one["outcome"], "value", "{one}");
+    let log = read(&state, "request_log", json!({ "device": 1001, "limit": 1 })).await;
+    assert_eq!(
+        log["requests"][0]["what"],
+        "ReadProperty object-name of Analog input 1, by the AI"
+    );
+    // what the person asks is not marked
+    let (status, _) = call(
+        &state,
+        Method::POST,
+        "/api/devices/1001/read-property",
+        r#"{"type":0,"instance":1,"property":"units"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let latest = read(&state, "request_log", json!({ "limit": 1 })).await;
+    assert_eq!(latest["entries"][0]["source"], Value::Null, "{latest}");
     let alarms = read(&state, "alarms", json!({ "device": 1001 })).await;
     assert_eq!(alarms["device"], 1001);
     assert!(alarms["alarms"].is_array(), "{alarms}");
