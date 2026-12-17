@@ -90,6 +90,14 @@ examples such as `192.168.10.20` and names with `Device A`, and black them out i
 capture holds addresses and names inside its packets: attach one only from a test bench, else just
 say that you have it. Security problems go as described in [SECURITY.md](SECURITY.md).
 
+## Status and roadmap
+
+BACnetIO is not BTL certified. What it supports is in the [manual](docs/manual.md); what it was tried
+with is in [Tested with](docs/tested-with.md). BACnet/SC was built after the standard but has only
+been tried against the simulator. Planned work is in the
+[open issues](https://github.com/Wobi848/bacnetio/issues). Releases have no dates: a release ships
+when its planned work is done.
+
 ## When nothing is found
 
 | Situation | What to do |

@@ -24,7 +24,7 @@ Not yet tried on real equipment, or not reported:
 | What | Connection | System | Date or version | Real or simulator |
 |------|------------|--------|-----------------|-------------------|
 | Hub and device (`simulated_sc`) | BACnet/SC | Linux | current development | simulator |
-| Android app | as on a phone | Android | current development | simulator |
+| Android app | as on a phone | Android | current development | not tried on a real device yet |
 | The other simulated devices in [`examples/`](../examples) | BACnet/IP, MS/TP | Linux | current development | simulator |
 
 ## Add your result
