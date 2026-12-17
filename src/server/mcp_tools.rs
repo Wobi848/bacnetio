@@ -111,13 +111,13 @@ impl Tool {
     fn description(self) -> &'static str {
         match self {
             Tool::Status => {
-                "bacnetio's version, the connection (BACnet/IP, MS/TP, BACnet/SC), the open site and what is running."
+                "bacnetio's version, the connection (BACnet/IP, MS/TP, BACnet/SC), the open site, whether its devices are connected and what is running."
             }
             Tool::Search => {
                 "Searches the network for BACnet devices with the given settings and returns the devices and notes. Searches on the connection bacnetio has open: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the BACnet/SC hub (subnet and address on BACnet/IP only). Opens and changes no connection; refused while none is open. Sends requests to the plant; refused while a search runs."
             }
             Tool::Devices => {
-                "The devices of the open site: address, name, vendor, model, object count, state of the object list."
+                "The devices of the open site: address, name, vendor, model, object count, state of the object list. With connected false they are remembered or were found earlier and cannot be read until the person searches again."
             }
             Tool::ReadDevice => {
                 "Reads one device and returns its points: name, object type and instance, value with unit, status flags. At most 500 points a call: narrow them with type, name or status, and page with offset (the answer gives total and next_offset). Sends requests to the device; with an offset above 0 it pages the points of the last reading without reading again."
@@ -472,6 +472,7 @@ async fn status(state: &Shared) -> Value {
         "mstp": info["mstp"],
         "sc": info["sc"],
         "connection": connection,
+        "connected": scan["connected"],
         "site": site,
         "search": scan["state"],
         "remembered_site": scan.get("remembered_ms").is_some(),

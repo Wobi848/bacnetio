@@ -27,24 +27,29 @@ export async function loadSitePoints() {
 async function showSite(change) {
   try {
     await change();
-    state.scan = await api.scan();
-    state.searchRefused = null;
-    state.notesHidden = false;
-    state.noteDetails = [];
-    state.device = null;
-    state.points = null;
-    state.readAt = {};
-    state.selectedDevice = null;
-    state.chosenDevices = [];
-    state.selectedPoint = null;
-    state.node = null;
-    saveMemory(state);
-    await Promise.all([loadSitePoints(), loadSites()]);
+    await takeSite();
     takeSiteHubs(openSiteOf(state));
     go("workspace");
   } catch (error) {
     toast(error.message, true);
   }
+}
+
+/** Puts what the server shows now on the page, after another site is shown or the shown one went. */
+async function takeSite() {
+  state.scan = await api.scan();
+  state.searchRefused = null;
+  state.notesHidden = false;
+  state.noteDetails = [];
+  state.device = null;
+  state.points = null;
+  state.readAt = {};
+  state.selectedDevice = null;
+  state.chosenDevices = [];
+  state.selectedPoint = null;
+  state.node = null;
+  saveMemory(state);
+  await Promise.all([loadSitePoints(), loadSites()]);
 }
 
 export const openSite = (name) => showSite(() => api.openSite(name));
@@ -65,8 +70,10 @@ export async function importSite(file) {
 
 /** Forgets a kept site for good, which the sites page asks about first. */
 export async function deleteSite(name) {
+  const shown = openSiteOf(state)?.name === name;
   try {
     await api.deleteSite(name);
+    if (shown) await takeSite();
     toast(t("sites.deleted", { name }));
   } catch (error) {
     toast(error.message, true);

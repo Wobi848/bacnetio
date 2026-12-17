@@ -263,9 +263,13 @@ pub async fn locate(
     };
     let device = found.map_err(|error| ApiError::device(failure::chain(&error)))?;
     let view = DeviceView::new(&device);
-    let mut devices = crate::locked(&state.devices);
-    devices.retain(|known| known.instance != device.instance);
-    devices.push(device);
+    {
+        let mut devices = crate::locked(&state.devices);
+        devices.retain(|known| known.instance != device.instance);
+        devices.push(device);
+    }
+    // the list is the one of the connection that found the device
+    state.list_on_open_connection().await;
     Ok(Json(view))
 }
 
@@ -416,13 +420,17 @@ pub struct ScanState {
 }
 
 /// The scan as the interface follows it; before the first search the remembered site, marked
-/// with `remembered_ms`.
+/// with `remembered_ms`. `connected` says whether its devices can be asked now.
 pub async fn scan_state(State(state): State<Shared>) -> Json<serde_json::Value> {
-    if let Some(scan) = remembered_scan(&state) {
-        return Json(scan);
-    }
-    let status = crate::locked(&state.scan);
-    Json(serde_json::to_value(scan_view(&status)).expect("scan state is JSON"))
+    // a running search holds the connection while it opens it: asking for it would stall the poll
+    let running = matches!(*crate::locked(&state.scan), ScanStatus::Running(_));
+    let connected = running || state.site_connected().await;
+    let mut scan = remembered_scan(&state).unwrap_or_else(|| {
+        let status = crate::locked(&state.scan);
+        serde_json::to_value(scan_view(&status)).expect("scan state is JSON")
+    });
+    scan["connected"] = connected.into();
+    Json(scan)
 }
 
 /// The remembered site's search, while no search has run, with the object lists as they are now.

@@ -262,6 +262,19 @@ export function deviceDetailHtml(state) {
   </aside>`;
 }
 
+/** Says that the devices listed are not the plant's answer of now: remembered, or not connected. */
+function memoryStripHtml(scan) {
+  const offline = scan.connected === false;
+  let text = "";
+  if (scan.remembered_ms) {
+    const when = h(new Date(scan.remembered_ms).toLocaleString(currentLocale()));
+    text = t(offline ? "site.rememberedOffline" : "site.remembered", { when });
+  } else if (offline && scan.state === "done" && scan.devices?.length) {
+    text = t("site.notConnected");
+  }
+  return text && `<div class="strip info">${text}</div>`;
+}
+
 export function viewDevices(state, also = null) {
   const scan = state.scan;
   const all = scan.devices ?? [];
@@ -269,9 +282,7 @@ export function viewDevices(state, also = null) {
   const failed = scan.state === "failed" ? errorStrip(errorText(scan.error)) : "";
   const refused = state.searchRefused ? errorStrip(t("search.refused", { reason: errorText(state.searchRefused) })) : "";
   const notes = searchRouteStripHtml(state) + noteStripsHtml(state, scan);
-  const remembered = scan.remembered_ms
-    ? `<div class="strip info">${t("site.remembered", { when: h(new Date(scan.remembered_ms).toLocaleString(currentLocale())) })}</div>`
-    : "";
+  const remembered = memoryStripHtml(scan);
   const strips = refused || failed || notes || remembered ? `<div class="strips">${remembered}${refused}${failed}${notes}</div>` : "";
   const sort = state.deviceSort;
   const head = `<div class="row devices head" role="row">${sortHead(t("col.device"), "devices", "name", sort)}${sortHead(t("col.id"), "devices", "id", sort)}${sortHead(t("col.address"), "devices", "address", sort)}${sortHead(t("col.vendor"), "devices", "vendor", sort)}${sortHead(t("col.objects"), "devices", "objects", sort, "objects")}</div>`;
