@@ -17,7 +17,7 @@ use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use crate::address::Link;
 use crate::failure;
 pub use crate::waiting::{Client, is_timeout};
-use crate::waiting::{IP_TIMEOUT_MS, MSTP_TIMEOUT_MS, RETRIES, Timings};
+use crate::waiting::{IP_WAIT, MSTP_WAIT, Timings};
 
 pub const BACNET_PORT: u16 = 47808;
 /// Lifetime of the registration at a BBMD; renewed automatically at half of it.
@@ -54,14 +54,14 @@ pub struct Connection {
 /// Opens the client on the requested port, or on a port the system picks if that one is taken,
 /// waiting for answers as `timings` say.
 pub async fn open(endpoint: &Endpoint, timings: Timings) -> anyhow::Result<Connection> {
-    let timeout_ms = timings.client_timeout_ms(IP_TIMEOUT_MS);
+    let timeout_ms = timings.client_timeout_ms(IP_WAIT.timeout_ms);
     if endpoint.port != 0
         && let Some(reason) = taken_on_interface(endpoint.interface, endpoint.port)
     {
         let client = start(endpoint, 0, timeout_ms)
             .await
             .context("cannot open a UDP socket")?;
-        let client = Client::new(client, IP_TIMEOUT_MS, timings);
+        let client = Client::new(client, IP_WAIT, timings);
         return finish(endpoint, client, 0, Some(reason)).await;
     }
     let (client, local_port, port_unavailable) =
@@ -75,7 +75,7 @@ pub async fn open(endpoint: &Endpoint, timings: Timings) -> anyhow::Result<Conne
             }
             Err(error) => return Err(error).context("cannot open a UDP socket"),
         };
-    let client = Client::new(client, IP_TIMEOUT_MS, timings);
+    let client = Client::new(client, IP_WAIT, timings);
     finish(endpoint, client, local_port, port_unavailable).await
 }
 
@@ -142,13 +142,13 @@ pub async fn open_mstp_on<S: bacnet_transport::mstp::SerialPort>(
         .into();
     let client = BACnetClient::generic_builder()
         .transport(transport)
-        .apdu_timeout_ms(timings.client_timeout_ms(MSTP_TIMEOUT_MS))
-        .apdu_retries(RETRIES)
+        .apdu_timeout_ms(timings.client_timeout_ms(MSTP_WAIT.timeout_ms))
+        .apdu_retries(MSTP_WAIT.retries)
         .max_apdu_length(MSTP_MAX_APDU)
         .build()
         .await
         .with_context(|| format!("cannot join the MS/TP trunk on {}", trunk.port))?;
-    let client = Client::new(client, MSTP_TIMEOUT_MS, timings).holding(timer_resolution);
+    let client = Client::new(client, MSTP_WAIT, timings).holding(timer_resolution);
     // a Who-Is sent before bacnetio holds the token would wait in its queue, and the search
     // would end before the answers come
     if let Err(error) = wait_in_ring(&client, trunk).await {
@@ -246,7 +246,7 @@ async fn start(
         .port(port)
         .broadcast_address(endpoint.broadcast)
         .apdu_timeout_ms(timeout_ms)
-        .apdu_retries(RETRIES);
+        .apdu_retries(IP_WAIT.retries);
     let builder = match endpoint.bbmd {
         Some(bbmd) => builder.mode(BipMode::Foreign(ForeignDeviceConfig {
             bbmd_ip: *bbmd.ip(),

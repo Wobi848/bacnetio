@@ -33,6 +33,7 @@ pub mod present;
 pub mod property_text;
 pub mod record;
 pub mod reference;
+mod request_size;
 #[cfg(feature = "sc")]
 pub mod sc_certificates;
 #[cfg(feature = "sc")]

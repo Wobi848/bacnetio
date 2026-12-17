@@ -65,7 +65,7 @@ pub struct Details {
 /// A device's object list as far as the search has read it: identifiers only, no names or values.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ObjectList {
-    /// Entries known so far, and all of them once the device told.
+    /// Objects read so far, and the entries of the list once the device told.
     pub read: usize,
     pub total: Option<usize>,
     /// The whole list when it is read.

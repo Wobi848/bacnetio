@@ -259,7 +259,7 @@ export default {
     "read.limits": "Se pregunta al dispositivo por sus límites", "read.list": "Lista de objetos {read} de {total}", "read.values": "Valores {read} de {total}", "req.show": "Mostrar las peticiones", "req.hide": "Ocultar las peticiones", "req.title": "Peticiones de la última lectura", "req.empty": "Aún no hay peticiones: aparecen mientras se lee el dispositivo.", "req.failed": "fallida",
     // espera de respuestas: timeout y reintentos (docs/concept-mstp.md)
     "wait.title": "Espera de respuestas", "wait.timeout": "Timeout (s)", "wait.retries": "Reintentos",
-    "wait.hint": "Vacío: como antes, {seconds} s y 1 reintento para cada parte de una respuesta. Un timeout puesto aquí vale para la respuesta entera, también cuando llega en varios segmentos. Solo reintentos mantienen esa espera por parte y repiten la petición entera.",
+    "wait.hint": "Vacío: como antes, {seconds} s y reintentos: {retries}, para cada parte de una respuesta. Un timeout puesto aquí vale para la respuesta entera, también cuando llega en varios segmentos. Solo reintentos mantienen esa espera por parte y repiten la petición entera.",
     "wait.deviceHint": "Para cada petición a este dispositivo, guardado con la instalación. Un timeout vale para la respuesta entera, también cuando llega en varios segmentos; solo reintentos mantienen la espera por parte y repiten la petición entera. Vacío: como en los ajustes de búsqueda.",
     "wait.fromSearch": "como en los ajustes de búsqueda", "wait.seconds": "{seconds} s",
     "wait.edit": "Poner timeout y reintentos", "wait.save": "Guardar para este dispositivo", "wait.clear": "Usar los ajustes de búsqueda",
@@ -281,7 +281,7 @@ export default {
     "list.again": "Volver a leer la lista de objetos", "list.stop": "Detener la lectura de la lista", "list.pause": "Pausa entre peticiones (ms)",
     "list.pauseHint": "Para un bus lento, como MS/TP a 9600 baudios. 0 pregunta sin pausa.", "list.pauseInvalid": "La pausa va de 0 a 10000 ms.", "list.running": "Leyendo la lista de objetos: {read} de {total} entradas",
     "list.runningStart": "Leyendo la lista de objetos: preguntando su longitud", "list.done": "Leída por completo: {total} entradas", "list.notRead": "Lista no leída",
-    "list.incomplete": "Lista incompleta: {read} de {total}", "list.goesOn": "Sigue tras la entrada {read} en vez de empezar de nuevo.", "list.filter": "Lista de objetos incompleta",
+    "list.incomplete": "Lista incompleta: {read} de {total}", "list.goesOn": "Sigue tras la entrada {asked} en vez de empezar de nuevo.", "list.askAgain": "Vuelve a pedir las entradas sin respuesta en vez de empezar de nuevo.", "list.filter": "Lista de objetos incompleta",
     "list.kept": "La nueva lectura no terminó; se mantiene la lista completa leída antes.",
     "list.remembered": "Guardada con la instalación: {total} entradas. BACnetIO guarda su número, no la lista en sí; leer el dispositivo o «Leer la lista de objetos» la pide al dispositivo.",
     // a device that answers the search but not requests

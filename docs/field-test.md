@@ -21,7 +21,7 @@ release what you wrote before you leave.
 Counts are the entries of the object list, the device object included, so a device of 170 objects plus its device object shows 171 everywhere (since the field test of 15 December 2026; before, the interface left the device object out). If a count ever differs, keep the request log of *Read again* and a Wireshark capture.
 
 **Adaptive timeouts are not built.** rusty-bacnet has one timeout per client, not per device or
-request. Without a value of its own every request waits 2 s (3 s on MS/TP); *Search settings* and
+request. Without a value of its own every request waits 2 s with one retry (5 s with two on MS/TP); *Search settings* and
 *Waiting for answers* in a device's data set a longer timeout and retries. If the request log shows that a VPN needs more, or that requests
 routinely take longer than that, this has to be solved in the library first. A request that fails is
 made smaller at once, which is built.

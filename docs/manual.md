@@ -202,11 +202,14 @@ list read is kept with the site; a site opened from memory asks for the list at 
 
 - The search settings take a **timeout** and **retries**, such as for a busy MS/TP trunk; a device
   keeps its own under *Waiting for answers* in its details. Without a value a request waits 2 s
-  over IP (3 s on MS/TP) and is sent once more: an MS/TP device behind a router that takes longer
+  over IP and BACnet/SC and is sent once more; on an MS/TP trunk it waits 5 s and is sent twice
+  more (three tries). Behind an IP router an MS/TP device waits as IP does: one that takes longer
   than about 4 s to answer needs a longer timeout of its own.
 - Requests are sized to what the device takes in one answer, also where it says it can send
   segments, and a size that got no answer is halved; the size that worked is kept for the device
-  until the connection changes. Only the properties an object type has are asked (no units of a
+  until the connection changes. After four answered requests of that size the next larger one is
+  tried again, so that one lost packet does not slow the whole session; a size that got no answer
+  twice is left alone. Only the properties an object type has are asked (no units of a
   binary value, no value of a file). One request without an answer does not end the reading.
 - *Send one ReadProperty* in the details reads one property of one object (by default the device's
   name) and shows the answer or how it failed and how long it took. It tells a device that does not

@@ -271,7 +271,7 @@ export default {
     "read.limits": "Das Gerät wird nach seinen Grenzen gefragt", "read.list": "Objektliste {read} von {total}", "read.values": "Werte {read} von {total}", "req.show": "Anfragen zeigen", "req.hide": "Anfragen ausblenden", "req.title": "Anfragen der letzten Lesung", "req.empty": "Noch keine Anfragen: Sie erscheinen, während das Gerät gelesen wird.", "req.failed": "fehlgeschlagen",
     // Warten auf Antworten: Timeout und Wiederholungen (docs/concept-mstp.md)
     "wait.title": "Warten auf Antworten", "wait.timeout": "Timeout (s)", "wait.retries": "Wiederholungen",
-    "wait.hint": "Leer: wie bisher, {seconds} s und 1 Wiederholung für jeden Teil einer Antwort. Ein Timeout hier gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt. Nur Wiederholungen behalten diese Wartezeit pro Teil und stellen die ganze Anfrage erneut.",
+    "wait.hint": "Leer: wie bisher, {seconds} s und Wiederholungen: {retries}, für jeden Teil einer Antwort. Ein Timeout hier gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt. Nur Wiederholungen behalten diese Wartezeit pro Teil und stellen die ganze Anfrage erneut.",
     "wait.deviceHint": "Für jede Anfrage an dieses Gerät, mit der Anlage gespeichert. Ein Timeout gilt für die ganze Antwort, auch wenn sie in mehreren Segmenten kommt; nur Wiederholungen behalten die Wartezeit pro Teil und stellen die ganze Anfrage erneut. Leer: wie in den Sucheinstellungen.",
     "wait.fromSearch": "wie bei der Suche", "wait.seconds": "{seconds} s",
     "wait.edit": "Timeout und Wiederholungen setzen", "wait.save": "Für dieses Gerät behalten", "wait.clear": "Sucheinstellungen verwenden",
@@ -293,7 +293,7 @@ export default {
     "list.again": "Objektliste neu lesen", "list.stop": "Lesen der Liste abbrechen", "list.pause": "Pause zwischen Anfragen (ms)",
     "list.pauseHint": "Für einen langsamen Bus wie MS/TP mit 9600 Baud. 0 fragt ohne Pause.", "list.pauseInvalid": "Die Pause geht von 0 bis 10000 ms.", "list.running": "Objektliste wird gelesen: {read} von {total} Einträgen",
     "list.runningStart": "Objektliste wird gelesen: ihre Länge wird abgefragt", "list.done": "Vollständig gelesen: {total} Einträge", "list.notRead": "Liste nicht gelesen",
-    "list.incomplete": "Liste unvollständig: {read} von {total}", "list.goesOn": "Geht nach Eintrag {read} weiter, statt neu zu beginnen.", "list.filter": "Objektliste unvollständig",
+    "list.incomplete": "Liste unvollständig: {read} von {total}", "list.goesOn": "Geht nach Eintrag {asked} weiter, statt neu zu beginnen.", "list.askAgain": "Fragt die Einträge ohne Antwort erneut ab, statt neu zu beginnen.", "list.filter": "Objektliste unvollständig",
     "list.kept": "Das erneute Lesen wurde nicht fertig; die zuvor vollständig gelesene Liste bleibt.",
     "list.remembered": "Mit der Anlage gespeichert: {total} Einträge. BACnetIO speichert ihre Anzahl, nicht die Liste selbst; das Lesen des Geräts oder «Objektliste lesen» fragt das Gerät danach.",
     // a device that answers the search but not requests

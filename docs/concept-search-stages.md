@@ -200,14 +200,15 @@ with 1246 objects and no ReadPropertyMultiple.
 
 ### 9.3 Waiting for answers (e)
 
-Checked, not changed. Without a value set a request waits 2 s over BACnet/IP (3 s on MS/TP) per
-answer part, with one retry: an MS/TP device behind an IP router answering in 1.5 to 4 s gets
-through, one answering in 20 s does not. The client of rusty-bacnet takes one timeout for all
-requests of a connection, so a longer default for routed MS/TP devices alone is not possible
-without making every request on IP wait longer. What changes is that one unanswered request no
-longer ends a device: the list asks the entry again at the end, the values give up only after
-three objects in a row without an answer. A slow routed device gets its own timeout under
-*Waiting for answers* in its details (the manual says so).
+Without a value set a request waits 2 s over BACnet/IP and BACnet/SC with one retry, and 5 s on
+MS/TP with two (three tries), per answer part (first checked and left at 3 s and one retry; changed
+after the field test, where devices behind a router on an MS/TP trunk answered slowly and often
+only on the second or third try). The default goes by the connection: an MS/TP device behind an IP
+router waits as IP does, since the client of rusty-bacnet takes one timeout for all requests of a
+connection and a longer one for routed MS/TP devices alone would make every request on IP wait
+longer. One unanswered request no longer ends a device: the list asks the entry again at the end,
+the values give up only after three objects in a row without an answer. A slow routed device gets
+its own timeout under *Waiting for answers* in its details (the manual says so).
 
 ### 9.4 Functions and where they live on
 
