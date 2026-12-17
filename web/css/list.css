@@ -380,6 +380,8 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
   /* the column over the list has no title bar beside it to the next step */
   .detail.open .open-points { display: block; }
 }
-.detail .actions > button { max-width: 100%; height: auto; min-height: 32px; padding-block: 5px; white-space: normal; text-align: left; }
+/* every button and label in the details wraps, so none is cut or runs out of the column at any width */
+.detail button, .detail label, .detail .chip { max-width: 100%; height: auto; min-height: 32px; padding-block: 5px; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.detail input, .detail select, .detail textarea { max-width: 100%; min-width: 0; }
 /* the AI's own words in a proposal: quoted, set apart from what BACnetIO says */
 .ai-reason { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line-strong); background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; }

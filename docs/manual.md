@@ -64,8 +64,8 @@ The layout:
 - **Table**: the device list or a device's points, with the details beside it once a row is
   chosen. From 1200 px the details of a point have the button *Close* at their top; `Esc` closes
   them too (it first clears the choice of rows). The list then takes the whole width. A closed column
-  stays closed, also after a reload, while you move through the points with the arrow keys; a click
-  on a point, Enter on a chosen point or *Open* in the context menu brings it back. Drag the edge
+  stays closed while you move through the points with the arrow keys; a click
+  on a point, Enter on a chosen point or *Open* in the context menu brings it back. A reload of the page opens the details again with the next point you click. Drag the edge
   between list and details to set the column's width (280 to 640 px; the list keeps at least
   360 px), or focus the edge with Tab and use the left and right arrow keys; a double click
   returns to the automatic width. The width is kept in this browser. Texts in the details wrap

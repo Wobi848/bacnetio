@@ -6,7 +6,7 @@ All notable changes for users of bacnetio.
 
 ### Added
 
-- The details of a point beside the list have a *Close* button (from 1200 px); the list takes the width back, and the column stays closed, also after a reload, until a point is opened by a click. `Esc` works as before. The column's width can be set by dragging its edge or with the arrow keys (as before); this is now described in the manual.
+- The details of a point beside the list have a *Close* button (from 1200 px); the list takes the width back, and the column stays closed until a point is opened by a click. `Esc` works as before. The column's width can be set by dragging its edge or with the arrow keys (as before); this is now described in the manual.
 - The commands `scan`, `read`, `write` and `release` work on an MS/TP trunk: `--mstp PORT` (such as `COM7`) with `--baud` and `--station`. As in the program, bacnetio first listens, finds the speed when `--baud` is left out, takes the free address right above the highest station when `--station` is left out, and refuses a station that answered.
 - On an MS/TP trunk the navigation pane says whether BACnetIO answers the token in time, with the counts since joining: tokens passed on, answers too late to send, answers sent late, sends that waited for a quiet line, token passes repeated, token made anew, and the longest timer delay. `GET /api/mstp/trunk` has them as `timing`.
 

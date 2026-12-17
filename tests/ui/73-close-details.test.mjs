@@ -1,7 +1,7 @@
 import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // The point's details beside the list can be closed with a button: the list takes the width back, the
-// arrow keys do not bring the column back, a click does, and a closed column stays closed after a reload.
+// arrow keys do not bring the column back, a click does, and a click does.
 // Esc still clears the choice and closes the column. The width of the column can be set with the keys.
 
 const POINT = ".row[data-point]:has-text('Zuluft_Temperatur')";
@@ -22,7 +22,10 @@ export default {
     await focusOn(page, ".resize[data-panel=detail]");
     for (let step = 0; step < 40; step += 1) await page.keyboard.press("ArrowRight");
     assert.equal(await width(page, ".detail"), 280, "the keys narrow the column down to its limit");
-    assert.ok(await page.evaluate(() => { const detail = document.querySelector(".detail"); return detail.scrollWidth <= detail.clientWidth; }), "no sideways scrolling in the details");
+    const overflowing = await page.evaluate(() => [...document.querySelectorAll(".detail, .detail *")]
+      .filter((element) => element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== "inline")
+      .map((element) => `${element.tagName}.${element.className}`));
+    assert.deepEqual(overflowing, [], "nothing in the details is cut or runs out at the narrowest column");
     await page.keyboard.press("ArrowLeft");
     assert.equal(await width(page, ".detail"), 296, "the keys widen the column");
     await page.evaluate(() => localStorage.removeItem("bacnetio.panels"));
@@ -45,17 +48,26 @@ export default {
     await page.waitForSelector(".row[data-point][aria-selected=true]");
     assert.equal(await shown(page), false, "arrow keys leave it closed");
 
-    // closed stays closed after a reload; a click on a point opens it
-    await page.reload();
-    await page.waitForSelector(".tree");
-    assert.equal(await page.evaluate(() => localStorage.getItem("bacnetio.detailShut")), "shut");
     await page.click(POINT);
     await page.waitForSelector(".detail .big");
-    assert.equal(await shown(page), true, "a click opens the details again");
-    assert.equal(await page.evaluate(() => localStorage.getItem("bacnetio.detailShut")), "open");
+    await close.click();
+    await page.click(POINT);
+    await page.waitForSelector(".detail .big");
+    assert.equal(await shown(page), true, "a click on a point opens the details again");
 
     // Esc, as before: the choice goes and so does the column
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".detail").count(), 0, "Esc clears the choice and the column");
+
+    // F2 on a writable point needs the form: it brings the closed column back with the question visible
+    await open(page, base, { area: "workspace" });
+    await openDevice(page, "AHU-01");
+    await page.click(".row[data-point]:has-text('Heating valve')");
+    await page.waitForSelector(".detail .big");
+    await page.click(".detail button[data-act=shut-detail]");
+    assert.equal(await shown(page), false);
+    await focusOn(page, "#points-list");
+    await page.keyboard.press("F2");
+    assert.equal(await page.locator(".detail .ask").isVisible(), true, "F2 shows the closed column with the question to unlock");
   },
 };

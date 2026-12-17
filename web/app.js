@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { pollScan } from "./device-actions.js";
 import { loadSitePoints, loadSites, renameSite } from "./site-actions.js";
 import { resumeRun } from "./list-scan-actions.js";
-import { loadExplanations, loadMemory, loadSettingsFolds, loadPriorityGrid, loadDetailShut, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
+import { loadExplanations, loadMemory, loadSettingsFolds, loadPriorityGrid, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
 import { installColumns } from "./columns.js";
 import { installPanels } from "./panels.js";
 import { installRedraw } from "./redraw.js";
@@ -169,7 +169,6 @@ async function start() {
   state.groupBy = loadGroupBy();
   state.propertyNames = loadPropertyNames();
   state.priorityGrid = loadPriorityGrid();
-  state.detailShut = loadDetailShut();
   state.explanations = loadExplanations();
   state.settingsFolds = loadSettingsFolds();
   installSettingsNav(state);
