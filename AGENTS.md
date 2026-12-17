@@ -42,7 +42,8 @@ commands, paths or rules they name change.
 - Bigger changes: concept in `docs/` first, then code.
 - User-facing changes go in `CHANGELOG.md` under "Unreleased".
 - Docs change in the same pull request as the code: what a user sees in `docs/manual.md` (and in
-  the short `README.md` when the overview changes), the web API in `docs/api.md`, the plugin API in
+  the short `README.md` and the website in `site/` when the overview changes, what was tried on real
+  equipment in `docs/tested-with.md`), the web API in `docs/api.md`, the plugin API in
   `docs/plugins.md`, a concept's state in its `docs/concept-*.md`. `tests/docs.rs` fails when a route of the API or a simulator in `examples/`
   is not described.
 

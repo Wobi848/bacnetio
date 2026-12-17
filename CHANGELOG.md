@@ -6,6 +6,7 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- A website, https://wobi848.github.io/bacnetio/, with screenshots and downloads; a list of what BACnetIO was tried with ([docs/tested-with.md](docs/tested-with.md)) and a *Field report* issue form for your own results.
 - AI access: `read_device` narrows the points to an object type, a part of the name or the ones in alarm, fault, overridden or out of service, and pages through them with `offset`; before, the points after the first 500 could not be listed. `request_log` pages through the whole log with `offset` and `limit`, also only its problems.
 - AI access: `request_log` refuses a `limit` below 1 with an error instead of taking it as 1, and `devices` carries `station` of a device behind a router, as `GET /api/scan` does.
 - The activity and a device's request log say which requests the AI made (*by the AI*; `source` in `GET /api/traffic`). Before, a single read by the AI was logged as *by hand*.
