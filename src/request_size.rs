@@ -55,17 +55,13 @@ impl RequestSize {
         }
     }
 
-    /// The requests of the sizes `failed`, in this order, got no answer, and a smaller one then
-    /// did: the last one halved is the size from now on. Failures without a smaller answer after
-    /// them are a silent device, not a size, and are not told here.
-    pub fn halved(&mut self, failed: &[usize]) {
-        for &size in failed {
-            *self.failures.entry(size).or_default() += 1;
-        }
-        if let Some(&size) = failed.last() {
-            self.most = (size / 2).max(1);
-            self.answered = 0;
-        }
+    /// A request of `size` objects got no answer, and smaller ones then got all of its objects:
+    /// half of it is the size from now on. A silent device or a single object without an answer
+    /// says nothing about a size and is not told here.
+    pub fn halved(&mut self, size: usize) {
+        *self.failures.entry(size).or_default() += 1;
+        self.most = (size / 2).max(1);
+        self.answered = 0;
     }
 }
 
@@ -82,7 +78,7 @@ mod tests {
     #[test]
     fn a_size_that_failed_once_is_tried_again_after_four_answers() {
         let mut size = RequestSize::default();
-        size.halved(&[10]);
+        size.halved(10);
         assert_eq!(size.most(), 5);
         answered(&mut size, 3);
         assert_eq!(size.most(), 5);
@@ -93,9 +89,9 @@ mod tests {
     #[test]
     fn a_size_that_failed_twice_is_not_tried_again() {
         let mut size = RequestSize::default();
-        size.halved(&[10]);
+        size.halved(10);
         answered(&mut size, 4);
-        size.halved(&[10]);
+        size.halved(10);
         answered(&mut size, 20);
         assert_eq!(size.most(), 5);
     }
@@ -103,7 +99,7 @@ mod tests {
     #[test]
     fn the_remainder_of_a_list_is_neither_remembered_nor_counted() {
         let mut size = RequestSize::default();
-        size.halved(&[10]);
+        size.halved(10);
         for _ in 0..20 {
             size.answered(2);
         }
@@ -111,9 +107,9 @@ mod tests {
     }
 
     #[test]
-    fn several_halvings_grow_back_step_by_step_up_to_the_most() {
+    fn a_small_size_grows_back_step_by_step_up_to_the_most() {
         let mut size = RequestSize::default();
-        size.halved(&[16, 8, 4]);
+        size.halved(4);
         assert_eq!(size.most(), 2);
         for expected in [4, 8, 16, 16] {
             answered(&mut size, 4);

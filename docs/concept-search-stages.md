@@ -172,9 +172,13 @@ with 1246 objects and no ReadPropertyMultiple.
   frame around each result), at most 16. A 480-octet device gets 3 analog objects per request
   (the field: 4 came, 8 did not); 1476 octets give 10. The same holds for the entries of an object
   list read in parts: 38 at 480 octets, at most 100.
-- **The size that worked is remembered.** When a request gets no answer it is halved; the size
-  that then gets an answer is kept per device for the connection (`Client::objects_per_request`),
-  and the next reading of the device starts there instead of waiting for the same timeouts.
+- **The size that worked is remembered.** When a request gets no answer it is halved. Once
+  smaller requests got every object of the failed one, half its size is kept per device for the
+  connection (`Client::request_size` and `remember_request_size`, rules in `request_size.rs`), and
+  the next reading starts there instead of waiting for the same timeouts. An object that gets no
+  answer even alone was the cause, so no size is booked for it. The size grows again: after four
+  answered requests of the remembered size in a row the next larger one is tried (not counting the
+  remainder at the end of a list), but never a size that failed twice, or one above it.
 - **The whole object list first, also on MS/TP**, where the device segments, or where it does not
   but the list fits in one answer. Entry by entry only when that fails: refused, aborted
   (segmentation not supported, buffer overflow) or no answer to the whole list. *Small* on MS/TP

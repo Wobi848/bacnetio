@@ -248,7 +248,9 @@ pub async fn read_again(
 
 /// The properties of `points`, as many objects per ReadPropertyMultiple as fit in one answer of the
 /// device. Where a request gets no answer it is halved; what that says of the device is kept for
-/// its next requests in this session (request_size.rs).
+/// its next requests in this session (request_size.rs). A size counts as too large only once
+/// smaller requests got every object of the failed one: an object that gets no answer even alone
+/// was the cause, not the size.
 async fn read_properties(
     client: &Client,
     instance: u32,
@@ -259,8 +261,10 @@ async fn read_properties(
     precedence: &Precedence,
 ) {
     let mut request_size = client.request_size(instance);
-    // sizes that got no answer since the last request that did
-    let mut failed = Vec::new();
+    // the smallest request that got no answer, as its size and where it ended
+    let mut unanswered: Option<(usize, usize)> = None;
+    // an object got no answer even alone: ask singly until a request is answered again
+    let mut one_by_one = false;
     let mut multiple_usable = true;
     let mut multiple_refusals = 0;
     let mut silent_objects = 0;
@@ -278,31 +282,41 @@ async fn read_properties(
             return;
         }
         if multiple_usable {
+            let most = match unanswered {
+                _ if one_by_one => 1,
+                Some((failed, _)) => failed / 2,
+                None => request_size.most(),
+            };
             let size = limits.objects_per_request(
                 points[next..]
                     .iter()
                     .map(|point| answer_bytes(&point.properties())),
-                failed
-                    .last()
-                    .map_or(request_size.most(), |size: &usize| size / 2),
+                most,
             );
             let end = next + size;
             match read_multiple(client, instance, &mut points[next..end], observe).await {
                 Ok(()) => {
-                    request_size.halved(&failed);
-                    failed.clear();
+                    next = end;
+                    one_by_one = false;
+                    if let Some((failed, failed_end)) = unanswered
+                        && next >= failed_end
+                    {
+                        request_size.halved(failed);
+                        unanswered = None;
+                    }
                     request_size.answered(size);
                     client.remember_request_size(instance, request_size.clone());
-                    next = end;
                     silent_objects = 0;
                     observe(Event::Values { read: next, points });
                     continue;
                 }
                 Err(_) if size > 1 => {
-                    failed.push(size);
+                    unanswered = Some((size, end));
                     continue;
                 }
                 Err(_) => {
+                    unanswered = None;
+                    one_by_one = true;
                     multiple_refusals += 1;
                     if multiple_refusals >= MULTIPLE_REFUSALS_ALLOWED {
                         multiple_usable = false;
