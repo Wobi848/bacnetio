@@ -82,6 +82,9 @@ pub struct DeviceView {
 pub struct ObjectsView {
     pub read: usize,
     pub total: Option<usize>,
+    /// Entries asked for, those without an answer included: where a stopped list goes on.
+    #[serde(default)]
+    pub asked: usize,
     pub done: bool,
     pub error: Option<String>,
     /// No request for the list got any answer: the device stayed silent.
@@ -118,6 +121,7 @@ impl DeviceView {
             objects: ObjectsView {
                 read: device.objects.read,
                 total: device.objects.total,
+                asked: device.objects.asked(),
                 done: device.objects.objects.is_some(),
                 error: device.objects.error.clone(),
                 silent: device.objects.silent,

@@ -11,7 +11,7 @@ const { treeHtml } = await import("../../web/tree.js");
 const { setLanguage } = await import("../../web/i18n.js");
 
 const device = (objects) => ({ instance: 18, name: "Room 18", address: "10.0.0.5", network: 36, mac: "12", found_by: "who_is", objects });
-const stopped = { read: 98, total: 119, done: false, error: "the scan of the object list was stopped", types: {} };
+const stopped = { read: 98, total: 119, asked: 98, done: false, error: "the scan of the object list was stopped", types: {} };
 const failed = { read: 0, total: null, done: false, error: "timeout", types: {} };
 
 test("a list that stopped part way says how far it got, one never read says so", () => {
@@ -49,6 +49,18 @@ test("the details offer to go on where the list stopped", () => {
   // a stop waits for the request in flight, and says so meanwhile
   const stopping = listScanHtml({ listScan: { device: 18, stopping: true, view: { state: "running", read: 11, total: 119 } }, listPause: "500" }, device(stopped));
   assert.match(stopping, /data-act="list-stop" disabled>Stopping after the request in flight …</);
+});
+
+test("with gaps in the list, the objects read and the entry to go on after are told apart", () => {
+  setLanguage("en");
+  const state = { listScan: null, listPause: "0" };
+  const gaps = listScanHtml(state, device({ ...stopped, asked: 100 }));
+  assert.match(gaps, /List incomplete: 98 of 119/);
+  assert.match(gaps, /Goes on after entry 100 /);
+  const allAsked = listScanHtml(state, device({ ...stopped, read: 117, asked: 119 }));
+  assert.match(allAsked, /List incomplete: 117 of 119/);
+  assert.match(allAsked, /Asks again for the entries without an answer/);
+  assert.doesNotMatch(allAsked, /Goes on after entry/);
 });
 
 test("the menu over many lists sets the same pause as the details, and the run tells what it skipped", () => {

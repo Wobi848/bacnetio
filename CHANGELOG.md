@@ -17,6 +17,8 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- On an MS/TP trunk a request waits 5 s (before: 3 s) and is sent up to three times (before: twice) when nothing is set; BACnet/IP and BACnet/SC stay at 2 s and one retry. Timeout and retries set under *Waiting for answers* still apply.
+- The number of objects per ReadPropertyMultiple that got no answer is no longer cut for the whole session: after four answered requests the next larger size is tried again, a size that failed twice is left alone, and the short rest at the end of a list is not remembered as the size.
 - A device behind a BACnet router shows its station address in the form of its network (IP:port, MS/TP station, else hex) instead of the MAC in hex, with network number and router apart in the device list and the device details; the MAC stays in the tooltip. A router on a trunk reads *MS/TP station 1*, and the tree heads its devices *Network 40 behind router …*. `GET /api/scan` has the station address as `station`.
 - The routers found stand in one line above the device list (*6 routers: network 42 (5), network 132 (1)*) instead of one line each; *Details* lists every router with its networks, and *Hide* puts the line into the status bar with the notes.
 - Reading a device asks as many objects per ReadPropertyMultiple as fit in one answer of the device, also where it says it segments, estimated from the properties asked; a size that got no answer is halved, and the size that worked is where the next reading of the device starts. A device with 480 octets and segmentation was read in 17.7 s before, mostly waiting for timeouts.
@@ -27,6 +29,7 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- An object list with entries without an answer says where it goes on: *Goes on after entry …* counts the entries asked for, not only the objects read, and says that the missing ones are asked again when all were asked. The web API has the count as `objects.asked`.
 - `bacnetio mcp` writes ASCII only (other characters as `\uXXXX`), so that an AI program on Windows no longer shows `°C`, `…` or `·` garbled.
 - Starting a capture that already runs (such as from a second tab) no longer writes every frame twice into the Wireshark file.
 - Text in a point's details wraps instead of being cut: the path of the name is shown whole, and the 16 priorities fill as many columns as fit, so words such as the names of priorities no longer end in an ellipsis in a narrow column.

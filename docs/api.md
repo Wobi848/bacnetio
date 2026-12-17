@@ -251,7 +251,7 @@ are added the same way; the notes are those of the narrowed search, led by `sear
 without any of these replaces the list and removes devices that are gone.
 - `timeout_ms`, `retries`: how long to wait for an answer (500 to 60000 ms) and how often to ask
   again (0 to 5), for every device without values of its own; missing is the client's own wait as
-  before (2000 ms over IP and SC, 3000 ms on MS/TP, 1 retry, per answer part). A timeout set counts
+  before (2000 ms and 1 retry over IP and SC, 5000 ms and 2 retries on MS/TP, per answer part). A timeout set counts
   for the whole answer, not per segment; retries alone keep the wait per answer part and ask the
   whole request again (`docs/concept-mstp.md`, "Waiting for answers"). `400` out
   of these limits. The same two fields go with `POST /api/mstp/search`, `POST /api/sc/search` and
@@ -290,7 +290,7 @@ When `done`, the result is added:
     {
       "instance": 1001, "address": "192.168.10.20", "network": null, "mac": null, "station": null,
       "name": "AHU-01", "vendor": "Siemens", "model": "PXC4", "found_by": "who_is", "error": null,
-      "objects": { "read": 170, "total": 170, "done": true, "error": null, "silent": false }
+      "objects": { "read": 170, "total": 170, "asked": 170, "done": true, "error": null, "silent": false }
     }
   ],
   "notes": [{ "code": "broadcast_blocked", "direct": 1, "text": "No device answered the Who-Is broadcast, but 1 answered ..." }],
@@ -311,8 +311,9 @@ now.
 - `found_by`: `who_is` or `direct` (only found by asking its address)
 - `error`: some details (name, vendor, model) could not be read
 - `objects`: how far its object list is read: `read` of `total` entries, `done` when complete.
-  `error` says why it stopped; `read` and `total` then tell how far it got, and the entries read
-  are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
+  `error` says why it stopped; `read` and `total` then tell how many objects it got, `asked` how
+  many entries were asked for, those without an answer included (where it goes on), and the
+  entries read are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
   search is not offline because its list failed. `silent` is true when no request for the list got
   any answer; with `found_by` `who_is` the device answered the search, but not requests. The
   whole list is asked for first where the device segments or the list fits in one answer; on MS/TP
@@ -626,7 +627,7 @@ when the run has not reached the device yet; the run then skips that device. Ans
 ```json
 {
   "state": "stopped", "read": 97, "total": 118, "pause_ms": 500, "error": null,
-  "device": { … as in the scan, with "objects": { "read": 97, "total": 118, "done": false, "error": "the scan of the object list was stopped" } … }
+  "device": { … as in the scan, with "objects": { "read": 97, "total": 118, "asked": 97, "done": false, "error": "the scan of the object list was stopped" } … }
 }
 ```
 

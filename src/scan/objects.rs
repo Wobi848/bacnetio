@@ -51,6 +51,14 @@ impl ObjectList {
         }
     }
 
+    /// Entries asked for so far, answered or not: where a list that stopped goes on.
+    pub fn asked(&self) -> usize {
+        match &self.objects {
+            Some(objects) => objects.len(),
+            None => self.partial.len() + self.missing.len(),
+        }
+    }
+
     /// What is read of the list, for going on after its last entry.
     pub fn known(&self) -> Partial {
         match &self.objects {
@@ -188,6 +196,8 @@ mod tests {
             (list.read, list.total, list.objects.as_ref()),
             (1, Some(4), None)
         );
+        // the entry without an answer was asked for all the same
+        assert_eq!(list.asked(), 2);
         assert_eq!(list.known(), part);
         let whole = Partial {
             count: Some(1),

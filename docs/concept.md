@@ -599,7 +599,7 @@ Open:
 4. **Slow devices: better search, object list scan, timeouts (in progress, the maintainer,
    2026-11-26).**
    Found in the field: devices answer the search, but reading their object list times out. Most
-   likely a slow bus whose answer comes after the fixed timeout (then 2 s; 3 s for MS/TP;
+   likely a slow bus whose answer comes after the fixed timeout (then 2 s, and 3 s for MS/TP, whose default is now 5 s with 2 retries;
    rusty-bacnet has one timeout per client). The screenshot
    (`docs/field/2026-11-26-mstp-9600-object-lists.png`): bacnetio as station 0 directly on an MS/TP
    trunk at 9600 baud (COM6), 20 WRF06/07 room controllers found; 3 read completely (118 objects),

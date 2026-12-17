@@ -192,7 +192,8 @@ Built on 28 November 2026 after the field report of 26 November (`docs/field/`):
 9600 baud 20 devices answered Who-Is; 3 were read completely, 2 stopped part way, and 15 were
 "not read" and marked offline although they answered the search. The client waited as before:
 2 s over IP and SC, 3 s on MS/TP, and one retry, each for every part of an answer
-(`src/waiting.rs`).
+(`src/waiting.rs`). Since December 2026 MS/TP waits 5 s and retries twice (concept-search-stages.md
+section 9.3).
 
 The *search settings* now take a timeout and a number of retries, sent with every search (IP,
 MS/TP, SC and *Device by IP address*); empty is the wait of the connection as before. A device keeps its

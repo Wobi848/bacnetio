@@ -92,6 +92,15 @@ fn entry_request(index: u8) -> impl Fn(&[u8]) -> bool {
     move |packet: &[u8]| packet.ends_with(&[0x19, 0x4C, 0x29, index])
 }
 
+/// A ReadPropertyMultiple (service 14) that names analog-input `instance`: object identifier
+/// (context tag 0).
+fn asks_multiple_of_sensor(packet: &[u8], instance: u8) -> bool {
+    packet.get(9) == Some(&14)
+        && packet
+            .windows(5)
+            .any(|bytes| bytes == [0x0C, 0, 0, 0, instance])
+}
+
 fn passes() -> Losing {
     Box::new(|_, _| false)
 }
@@ -184,6 +193,56 @@ async fn the_size_that_worked_is_where_the_next_reading_starts() {
         assert_eq!(reading.points.len(), ENTRIES);
         assert!(reading.points.iter().all(|point| point.name.is_some()));
     }
+}
+
+/// One object that gets no answer in a ReadPropertyMultiple, not even alone, is read by itself and
+/// says nothing about the size of requests: the next readings ask as many objects as the first.
+#[tokio::test]
+async fn one_unreadable_object_does_not_shrink_the_requests() {
+    const DEVICE: u32 = 2806;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 6",
+        45_150,
+        Segmentation::NONE,
+        ETHERNET_APDU,
+        sensors(),
+    )
+    .await;
+    picky_link(
+        45_151,
+        45_150,
+        Box::new(|_, packet| asks_multiple_of_sensor(packet, 5)),
+        passes(),
+    )
+    .await;
+    let connection = impatient(45_152, DEVICE, 45_151).await;
+
+    let mut first_sizes = Vec::new();
+    // twice would rule a size out for good
+    for _ in 0..3 {
+        let (reading, requests) =
+            read(&connection.client, DEVICE, &mut Partial::default(), false).await;
+        let reading = reading.unwrap();
+        assert!(reading.points.iter().all(|point| point.name.is_some()));
+        assert_eq!(reading.notes, []);
+        first_sizes.push(
+            requests
+                .iter()
+                .map(|request| request.what.clone())
+                .find(|what| {
+                    what.starts_with("ReadPropertyMultiple, ") && what.ends_with(" objects")
+                })
+                .unwrap(),
+        );
+    }
+
+    connection.close().await.unwrap();
+    assert_ne!(first_sizes[0], "ReadPropertyMultiple, 1 objects");
+    assert!(
+        first_sizes.iter().all(|size| *size == first_sizes[0]),
+        "{first_sizes:?}"
+    );
 }
 
 /// Device 20 over MS/TP: the whole object list in one read, in segments, instead of entry by entry.
