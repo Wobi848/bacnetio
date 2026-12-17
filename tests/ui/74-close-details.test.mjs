@@ -1,7 +1,7 @@
 import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // The point's details beside the list can be closed with a button: the list takes the width back, the
-// arrow keys do not bring the column back, a click does, and a click does.
+// arrow keys do not bring the column back, a click does.
 // Esc still clears the choice and closes the column. The width of the column can be set with the keys.
 
 const POINT = ".row[data-point]:has-text('Zuluft_Temperatur')";

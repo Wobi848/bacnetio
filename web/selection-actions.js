@@ -8,7 +8,7 @@ import { deviceRowsText } from "./devices.js";
 import { DEVICE_TYPE, RECORDABLE, isRecorded, isWatched, pointKey } from "./format.js";
 import { objectIdText } from "./grouping.js";
 import { t } from "./i18n.js";
-import { selectPoint, unshutDetails } from "./object-actions.js";
+import { selectPoint, showDetails, unshutDetails } from "./object-actions.js";
 import { groupPointKeys, rowsText, visiblePoints } from "./points.js";
 import { recordingRequest } from "./recording-actions.js";
 import { choose, modifiersOf, moveFrom } from "./selection.js";
@@ -151,7 +151,7 @@ export function showDeviceData() {
   state.selected = [];
   state.selectedPoint = null;
   state.object = null;
-  state.detailOpen = true;
+  showDetails();
   state.deviceData = true;
   render();
 }

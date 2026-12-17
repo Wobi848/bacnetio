@@ -431,7 +431,7 @@ The port is 8081 unless another program has it; *Connect an AI program* shows th
 search of the AI goes on the connection BACnetIO has open: on BACnet/IP with the adapter, port and
 BBMD you last searched with, on an MS/TP trunk or a BACnet/SC network on that trunk or hub. The AI
 cannot choose or change the connection; while none is open (such as right after a start, with only
-the remembered site shown) it is told to have you search first. It can never write to the plant: no tool writes, releases,
+the remembered site shown) it is told to connect the site first (search again; on an MS/TP trunk listen and join first). It can never write to the plant: no tool writes, releases,
 acknowledges, restarts, sets a clock or changes communication. Where you allow it, it can propose a
 write that only you carry out (see below).
 
