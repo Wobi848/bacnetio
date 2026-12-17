@@ -16,12 +16,33 @@ const SCHEDULE_TYPE = 17;
 const CALENDAR_TYPE = 6;
 
 const showing = (type, instance) => state.area === "workspace" && state.object?.type === type && state.object?.instance === instance;
+/** Lets the column beside the list show again after the user closed it. */
+export function unshutDetails() {
+  state.detailShut = false;
+}
+
+/** Opens the details: the phone's drawer, and the column the user had closed. */
+export function showDetails() {
+  state.detailOpen = true;
+  unshutDetails();
+}
+
+/** Closes the column beside the list; the choice stays, so the arrow keys go on without the column coming back. */
+export function shutDetails() {
+  state.detailOpen = false;
+  state.deviceData = false;
+  state.detailShut = true;
+  render();
+  document.getElementById("points-list")?.focus();
+}
+
 // a redraw would throw away what the user is choosing in a list field
 const choosing = () => document.activeElement?.matches?.("select");
 
 export async function selectPoint(key, fresh = false) {
   state.selected = [key];
   state.deviceData = false;
+  if (fresh) unshutDetails();
   state.anchor = key;
   state.cursor = key;
   // `fresh`: a jump from elsewhere must not show the value read when the point was last open

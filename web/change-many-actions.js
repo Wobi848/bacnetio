@@ -4,6 +4,7 @@
 import { api } from "./api.js";
 import { CHANGES, MOST_POINTS, plan, toWrite } from "./change-many.js";
 import { pointKey } from "./format.js";
+import { showDetails } from "./object-actions.js";
 import { isWritable } from "./point-detail.js";
 import { t } from "./i18n.js";
 import { devicePoints } from "./selection-actions.js";
@@ -17,7 +18,7 @@ export function changeChosen() {
   }
   if (!state.object || !isWritable(state.object)) return;
   state.asking = true;
-  state.detailOpen = true;
+  showDetails();
   render();
   document.getElementById("new-value")?.focus();
 }
