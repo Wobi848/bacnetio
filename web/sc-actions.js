@@ -15,6 +15,7 @@ export async function loadSc() {
     toast(error.message, true);
     return;
   }
+  await refreshConnected();
   const { hub, failover_hub: failoverHub, last_hub: lastHub, last_failover_hub: lastFailoverHub } = state.sc.view;
   if (hub) {
     state.link = "sc";

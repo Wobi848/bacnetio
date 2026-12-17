@@ -172,6 +172,7 @@ pub(super) fn restore(state: &AppState) {
         return;
     };
     *crate::locked(&state.devices) = site.scan.as_ref().map(devices_of).unwrap_or_default();
+    state.list_from_memory();
     let mut readings = crate::locked(&state.readings);
     let mut read_times = crate::locked(&state.read_times);
     for (instance, remembered) in &site.points {

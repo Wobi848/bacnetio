@@ -116,7 +116,7 @@ export async function runSearch(start) {
   return true;
 }
 
-/** Asks again whether the listed devices are still connected, after a connection was left. */
+/** Asks again whether the listed devices are connected, after a connection was opened or left. */
 export async function refreshConnected() {
   try {
     state.scan.connected = (await api.scan()).connected;
@@ -151,6 +151,7 @@ export async function locate() {
     const device = await api.locate(request);
     const devices = (state.scan.devices ?? []).filter((known) => known.instance !== device.instance);
     state.scan = { state: "done", notes: [], routers: [], refused: [], ...state.scan, connected: true, devices: [...devices, device] };
+    await refreshConnected();
     state.menu = null;
     openDevice(device.instance);
   } catch (error) {

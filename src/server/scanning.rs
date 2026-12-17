@@ -262,9 +262,13 @@ pub async fn locate(
     };
     let device = found.map_err(|error| ApiError::device(failure::chain(&error)))?;
     let view = DeviceView::new(&device);
-    let mut devices = crate::locked(&state.devices);
-    devices.retain(|known| known.instance != device.instance);
-    devices.push(device);
+    {
+        let mut devices = crate::locked(&state.devices);
+        devices.retain(|known| known.instance != device.instance);
+        devices.push(device);
+    }
+    // the list is the one of the connection that found the device
+    state.list_on_open_connection().await;
     Ok(Json(view))
 }
 

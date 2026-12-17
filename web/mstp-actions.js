@@ -105,6 +105,7 @@ export async function loadTrunk() {
     return state.mstp.trunk;
   });
   state.mstp.trunk = trunk;
+  await refreshConnected();
   if (trunk) {
     pollTrunk();
     state.link = "mstp";

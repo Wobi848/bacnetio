@@ -39,6 +39,12 @@ export default {
     // first the search ends in the page, which draws it again once more and loads the sites
     await page.waitForFunction(() => !document.querySelector("button[data-act=stop-running]"), null, { timeout: 30000 });
     await page.waitForLoadState("networkidle");
+    // right after the search the trunk is the site, as a search over IP makes it, and connected
+    assert.match(await page.textContent(".side .site-group .site-now"), /· 38400$/);
+    assert.match(await page.textContent(".side .site-group .side-detail"), /1 device found/);
+    const sites = await api("sites");
+    assert.ok(sites.some((site) => site.open && /· 38400$/.test(site.name) && site.devices === 1), JSON.stringify(sites));
+    assert.equal((await api("scan")).connected, true);
     await page.focus("[data-act=mstp-leave]");
     await page.evaluate(() => { document.querySelector("[data-act=mstp-leave]").dataset.drawn = "before"; });
     const counted = await page.textContent("#mstp-timing");

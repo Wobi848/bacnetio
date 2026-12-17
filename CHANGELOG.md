@@ -19,7 +19,7 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
-- The device list, the site and the connection agree. Devices remembered after a restart, or found over an MS/TP trunk or BACnet/SC network since left, are marked *not connected* in the navigation pane and above the list. The AI's `devices` and `status` answer `connected`, and its read tools say *connect to the site first* with what to do instead of *search for devices first*. `GET /api/scan` has `connected`.
+- The device list, the site and the connection agree. Devices remembered after a restart, or found over a connection since left or replaced (another MS/TP trunk, BACnet/SC network, adapter, port or BBMD), are marked *not connected* in the navigation pane and above the list. The AI's `devices` and `status` answer `connected`, and its read tools say *connect to the site first* with what to do instead of *search for devices first*. `GET /api/scan` has `connected`.
 - The site shown is always listed and named, also when its file could not be written; before, the pane could say *No site yet* beside its devices.
 - Deleting the site shown takes its devices off the screen. Before, they stayed without a site and the site came back at the next start.
 - `read` and `scan` with `--csv` save the file before they print, and a console that is gone (a pipe closed by `| head`) ends the output, not the command: the file is written and the exit code is 0. Before, bacnetio stopped with an error and wrote no file.
