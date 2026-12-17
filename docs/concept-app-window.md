@@ -286,7 +286,7 @@ Windows only (`[target.'cfg(windows)'.dependencies]`), as `windows-sys` and `win
   icon again.
 - **Size and licence:** `tray-icon` and its helper `muda` are MIT or Apache-2.0, as bacnetio. They
   add a handful of small crates (a channel, a PNG reader for the icon, an error crate); on
-  Windows no GTK, since that is only for Linux. *Not measured yet:* step 1 of 9.10 starts by
+  Windows no GTK, since that is only for Linux. *Not measured yet:* step 1 of 9.12 starts by
   running `cargo tree` and comparing the size of the `.exe` before and after, and the numbers go
   into the pull request. Expected: a few hundred kilobytes at most. A second `windows-sys`
   version may come along; to be looked at in the same step.

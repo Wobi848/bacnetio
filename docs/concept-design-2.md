@@ -122,8 +122,8 @@ each device repeated in the tree. A desktop program has one navigation, one list
   them, the plant parts of a device under it, problem counts beside it); the areas *Site
   problems*, *Watch list*, *Recording*, *Held by you* after the devices; *Settings* and *Help* at its foot.
   The separate tree column goes; the list gains about 210 px.
-- **The list is quiet:** normal weight for names and values; bold only for a point in fault,
-  overridden or out of service. Groups are a line of muted text with their count, not grey bars.
+- **The list is quiet:** normal weight for names and values; a point in fault, overridden or out
+  of service is told by its chips, not by bold type. Groups are a line of muted text with their count, not grey bars.
   Row lines hair-thin. The description has a column of its own while there is room.
 - **The title bar holds two buttons:** *Read again* and *More …*. *Live values* and *Device data*
   are in *More …* and in the context menu; *Device data* also opens with a click on the device in

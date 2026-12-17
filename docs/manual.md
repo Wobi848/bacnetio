@@ -418,7 +418,7 @@ takes its devices off the screen too.
 ## Capture, help, extensions
 
 - **Capture for Wireshark** (*Settings → Tools*): BACnetIO's own BACnet traffic as a pcapng file, without
-  installing anything; on MS/TP every frame on the trunk.
+  installing anything (not on BACnet/SC, which is encrypted); on MS/TP every frame on the trunk.
 - **Help** (*Help* in the navigation pane or the key `?`): guides for the usual tasks. Each names
   the buttons as the program shows them and leads to the first step.
 - **Extensions** (*Settings → Extensions*): plugins installed from one file each, a package

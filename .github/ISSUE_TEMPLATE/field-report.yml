@@ -45,4 +45,4 @@ body:
     id: log
     attributes:
       label: Request log or capture
-      description: If possible. Device data → Show request log, or Settings → Capture for Wireshark. Remove addresses, names and passwords first.
+      description: If possible. Device data → Show request log, or Settings → Tools → Capture for Wireshark. Remove addresses, names and passwords first.
