@@ -6,11 +6,13 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- A network number that several routers name is warned about, above the device list and in the search notes of the web API, the AI access and the command line (`network_shared`): *Network 42 is behind 5 routers: the network number is probably used twice*.
 - The commands `scan`, `read`, `write` and `release` work on an MS/TP trunk: `--mstp PORT` (such as `COM7`) with `--baud` and `--station`. As in the program, bacnetio first listens, finds the speed when `--baud` is left out, takes the free address right above the highest station when `--station` is left out, and refuses a station that answered.
 - On an MS/TP trunk the navigation pane says whether BACnetIO answers the token in time, with the counts since joining: tokens passed on, answers too late to send, answers sent late, sends that waited for a quiet line, token passes repeated, token made anew, and the longest timer delay. `GET /api/mstp/trunk` has them as `timing`.
 
 ### Changed
 
+- The routers found stand in one line above the device list (*6 routers: network 42 (5), network 132 (1)*) instead of one line each; *Details* lists every router with its networks, and *Hide* puts the line into the status bar with the notes.
 - Reading a device asks as many objects per ReadPropertyMultiple as fit in one answer of the device, also where it says it segments, estimated from the properties asked; a size that got no answer is halved, and the size that worked is where the next reading of the device starts. A device with 480 octets and segmentation was read in 17.7 s before, mostly waiting for timeouts.
 - The object list is asked for in one read first also on MS/TP, where the device segments or the list fits in one answer; entry by entry only when that fails.
 - Only the properties an object type has are asked: no Units of binary, multi-state, schedule or file objects, no Present_Value of files. On a device without ReadPropertyMultiple that saves one failing request each.

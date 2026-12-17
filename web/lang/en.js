@@ -240,6 +240,7 @@ export default {
     readAgain: "Read again",
     filter: "Search data points", "filter.none": "No data point matches.", "table.allDevices": "All devices", "table.none": "Nothing matches the filters.",
     "router.networks": "Router {address} → network {networks}",
+    "router.one": "{n} router: {networks}", "router.many": "{n} routers: {networks}", "router.network": "network {network} ({n})",
     "priority.1": "Manual life safety", "priority.2": "Automatic life safety", "priority.5": "Critical equipment",
     "priority.6": "Minimum on/off", "priority.8": "Manual operator", "priority.16": "Lowest",
     active: "active", inactive: "inactive", state: "state {n}",
@@ -310,6 +311,7 @@ export default {
     duplicate_id: "Two devices share ID {instance}, so values may come from the wrong one. Give one of them another ID.",
     refused: "Devices at {addresses} speak BACnet but would not tell their ID. Look them up by their device ID.",
     silent_networks: "No device answered on network {networks} behind a router. Check that the devices there are on and wired right.",
+    network_shared: "Network {network} is behind {count} routers: the network number is probably used twice.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {

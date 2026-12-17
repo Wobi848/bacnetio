@@ -56,6 +56,7 @@ happens over the VPN; *Device by IP* still finds it.
 | Check | Expected | Result |
 | --- | --- | --- |
 | Search | Routers and their networks are listed; devices show with network number and MAC | |
+| Several routers naming the same network number (field test 17 December 2026: one number behind five routers) | A warning names the network and, in its details, the routers; every device opens and reads behind the router it answered through; a search of that network finds the devices behind all of them | Proven against two simulated routers (`tests/shared_network.rs`): search of everything and of the network, reads, writes and object lists through the own router, also two devices with the same MAC. Open on the plant. Known limit of the BACnet library: two devices with the same network and MAC share its note of the largest APDU and segmentation, so a long request to one may be sized for the other |
 | Object lists during the search (*Read the object lists during the search* on) | Several slow devices do not stall the list; the count fills in device by device | |
 | Time for a search with many MS/TP devices | Note the time; a device that stays silent shows *not read* and does not stop the search | |
 | *Read object lists …* of all devices after the search, with a pause | The status bar counts up (*Object lists 7 of 20*), one device at a time on each MS/TP trunk; *Stop* ends it after the requests in flight, and a new run goes on where each list stopped | |
