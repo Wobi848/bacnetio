@@ -96,7 +96,7 @@ export default {
       "No port found: plug in the adapter and press {btn:mstp.lookAgain}. On Linux your user must be in the group dialout once.",
       "Nothing heard: check the wiring (A and B), the termination and that the adapter sits on the trunk.",
       "Only damaged frames: A and B are possibly swapped, the termination is missing, or the trunk runs at a speed BACnetIO does not try.",
-      "No master takes BACnetIO into the token ring: listen again and join with the address offered.",
+      "No master takes BACnetIO into the token ring: Max_Master may be set too low (1 to 127, at least BACnetIO's own station), so that the masters never poll its address. Listen again and join with the address and the Max_Master offered.",
     ],
   },
   sc: {

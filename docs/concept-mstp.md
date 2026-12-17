@@ -298,7 +298,8 @@ polled every address from 0 to 127.
   server. It is filled in with the highest address at which the stations' polls wrapped to 0.
   `bacnet-transport`'s monitor otherwise only knows a lower bound (the highest address polled while
   listening), and polling up to that alone could leave masters above it out; then 127 is proposed.
-  Two seconds of listening rarely see a wrap, so 127 is the usual value.
+  Listening takes 2 s per speed (`LISTEN_PER_SPEED` in `src/mstp.rs`), up to 10 s with automatic speed;
+  that rarely sees a wrap, so 127 is the usual value.
 - Listening lists the free addresses up to the proposed Max_Master, as ranges.
 - The command line (`--mstp`) still polls up to 127.
 

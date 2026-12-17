@@ -156,7 +156,7 @@ fn device(device: &Value) -> Value {
     let mut answer = keep(
         device,
         &[
-            "instance", "address", "network", "mac", "name", "vendor", "model", "error",
+            "instance", "address", "network", "mac", "station", "name", "vendor", "model", "error",
         ],
     );
     let objects = &device["objects"];
