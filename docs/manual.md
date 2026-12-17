@@ -62,7 +62,15 @@ The layout:
   device's points *Read again*, *Live values*, *Compare ▾*, *Export ▾* and *Device data*; on *Held by
   you* and *Recording* *Export ▾*. Controls that act on the list stand above the list.
 - **Table**: the device list or a device's points, with the details beside it once a row is
-  chosen.
+  chosen. From 1200 px the details of a point have the button *Close* at their top; `Esc` closes
+  them too (it first clears the choice of rows). The list then takes the whole width. A closed column
+  stays closed while you move through the points with the arrow keys; a click
+  on a point, Enter on a chosen point or *Open* in the context menu brings it back. A reload of the page opens the details again with the next point you click. Drag the edge
+  between list and details to set the column's width (280 to 640 px; the list keeps at least
+  360 px), or focus the edge with Tab and use the left and right arrow keys; a double click
+  returns to the automatic width. The width is kept in this browser. Texts in the details wrap
+  instead of being cut, and no field runs out of the column. On a phone the details cover the list
+  as before, with *← Back*.
   On the device list a chosen device shows *Open data points* below its name in its column (Enter or a
   double click do the same). Where the column does not stand beside the list (window narrower than 1200 px)
   a click only chooses; with one device chosen the title bar has *Device data* (its column with facts, alarms and commands) and *Open data points* left of *Search again*, which stays where it is.
@@ -113,6 +121,11 @@ With the site chosen, the table is the device list. A search sends a Who-Is and 
 address of the subnet directly (up to /22): direct answers get through the Windows firewall even
 when broadcast answers are dropped.
 
+After a start, the devices of the last site show as remembered, and BACnetIO connects nothing by
+itself: the navigation pane says *not connected* until you search again. It says the same after you
+leave an MS/TP trunk or a BACnet/SC network. A search that finds devices keeps them as a site, on
+BACnet/IP, MS/TP and BACnet/SC alike.
+
 Under *Search settings* in the navigation pane:
 
 - **Plant subnet** for a plant behind a VPN, **BBMD**, **port**. When the computer reaches the BBMD,
@@ -154,6 +167,13 @@ What the search does:
 
 Notes above the list (port taken, firewall, self-assigned address, duplicate device ID …) are one
 line each: what happened and what to do.
+
+All BACnet routers that answered share one line, each network with the number of routers that
+reach it (*6 routers: network 42 (5), network 132 (1)*); *Details* lists every router with its
+networks. When several routers name the same network, a warning of its own says so (*Network 42 is
+behind 5 routers: the network number is probably used twice*), with the router addresses in its
+*Details*. Each device is still asked through the router it answered through, so two devices with
+the same MAC behind two routers are two devices.
 
 - *Details* shows the technical text.
 - *Hide* moves them into the status bar until the next search.
@@ -323,7 +343,7 @@ Rows are chosen as in a file manager:
 | Ctrl+click | add or take away one |
 | Shift+click, Shift+arrow | choose a range |
 | Ctrl+A | all rows shown |
-| Esc | clear the choice |
+| Esc | clear the choice (and so close the details beside the list) |
 | Double click, Enter | open a device or a point |
 | Right-click, Shift+F10 | the menu of what can be done there |
 | F5 | read the open device again |
@@ -381,7 +401,8 @@ value, is not orange.
 - A device's points as a page to print or save as PDF, with the list's filter.
 
 **Sites**: each site searched is kept, named by you, opened again, saved to and read from a file;
-its points grouped by the paths in their names or by your own pattern.
+its points grouped by the paths in their names or by your own pattern. Deleting the site shown
+takes its devices off the screen too.
 
 ## Capture, help, extensions
 
@@ -410,7 +431,7 @@ The port is 8081 unless another program has it; *Connect an AI program* shows th
 search of the AI goes on the connection BACnetIO has open: on BACnet/IP with the adapter, port and
 BBMD you last searched with, on an MS/TP trunk or a BACnet/SC network on that trunk or hub. The AI
 cannot choose or change the connection; while none is open (such as right after a start, with only
-the remembered site shown) it is told to have you search first. It can never write to the plant: no tool writes, releases,
+the remembered site shown) it is told to connect the site first (search again; on an MS/TP trunk listen and join first). It can never write to the plant: no tool writes, releases,
 acknowledges, restarts, sets a clock or changes communication. Where you allow it, it can propose a
 write that only you carry out (see below).
 

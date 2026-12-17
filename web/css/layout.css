@@ -165,14 +165,15 @@
 /* from 1200 px the details stand beside the list instead of covering it */
 @media (min-width: 1200px) {
   .workspace { grid-template-columns: minmax(0, 1fr) var(--detail-width, clamp(300px, 24vw, 420px)); }
-  /* no column until something is chosen: the list takes the width, and the border has nothing to move */
-  .workspace:not(:has(> .detail)) { grid-template-columns: minmax(0, 1fr); }
-  .workspace:not(:has(> .detail)) .resize[data-panel=detail] { display: none; }
+  /* no column until something is chosen, or after the user closed it: the list takes the width, and the border has nothing to move */
+  .detail.shut { display: none; }
+  .workspace:not(:has(> .detail:not(.shut))) { grid-template-columns: minmax(0, 1fr); }
+  .workspace:not(:has(> .detail:not(.shut))) .resize[data-panel=detail] { display: none; }
   .detail .close-data { display: inline-flex; margin-bottom: 8px; }
   /* its own ground (list.css) and a clear border, so the list and the details read as two areas */
   .workspace > .listwrap { border-right: 0; }
   .detail { border-left: 2px solid var(--line-strong); padding: 20px 24px; }
   /* the border to drag gets a strip of its own at the list's right edge, so the list's scroll bar
      sits left of it and the two are never grabbed for one another */
-  .workspace:has(> .detail) > .listwrap { padding-right: 7px; }
+  .workspace:has(> .detail:not(.shut)) > .listwrap { padding-right: 7px; }
 }

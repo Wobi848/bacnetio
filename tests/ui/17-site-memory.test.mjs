@@ -25,11 +25,13 @@ export default {
     assert.ok(await page.$eval("#toast", (toast) => toast.hidden), "no error on opening a remembered device");
     await showSite(page);
     await page.waitForSelector(".strip.info");
-    assert.match(await page.textContent(".strips"), /Remembered from/);
+    assert.match(await page.textContent(".strips"), /Remembered from .*not connected/);
+    assert.match(await page.textContent(".side .site-group .side-detail"), /2 devices, not connected/);
     assert.equal(await page.textContent("#next"), "Search again");
     await page.click("#next");
     // the note of the memory goes; a note bacnetio worked around (blue as well) may come with the search
     await page.waitForFunction(() => !/Remembered from/.test(document.querySelector(".strips")?.textContent ?? "") && !document.querySelector(".progress"), null, { timeout: 30000 });
     assert.equal(await page.$$eval(".row[data-device]", (rows) => rows.length), 2);
+    await page.waitForFunction(() => /2 devices found/.test(document.querySelector(".side .site-group .side-detail")?.textContent ?? ""));
   },
 };

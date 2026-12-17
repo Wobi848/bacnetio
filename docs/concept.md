@@ -172,6 +172,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Compare two devices by point name: differences, only left, only right; read both again | title bar of a device, *Compare ▾ → Choose device …* | `ui/41-compare`, `tests/web/compare.test.js` |
 | Capture bacnetio's own traffic and save it as pcapng for Wireshark, MS/TP with every frame on the line | *Settings → Tools*, row *Capture for Wireshark*; status bar while it runs | `tests/capture.rs`, `tests/mstp.rs` (`a_capture_on_a_trunk_holds_whole_frames`), `pcap.rs`, `ui/42-capture` |
 | What BACnetIO is doing right now | status bar; the drawer *Activity* (a click on the status bar, its button *Activity* or the key `T`) for details | `ui/26-stop`, `ui/63-activity` |
+| A point's details beside the list (from 1200 px): *Close* at their top and Esc close them, the list takes the width back; closed stays closed (kept in this browser) while the arrow keys move, until a click, Enter or *Open* shows them; the width by dragging the edge or by the arrow keys on it, kept in this browser, double click for the automatic width; texts wrap, none is cut | right column | `web/detail-column.test.js`, `ui/74-close-details`, `ui/29-panels` |
 | Live traffic of all devices: each request with its time, device, service, duration and result in words, waiting now per device, the last minute's ok and problems, problems in the state colours; a search's Who-Is with its I-Am and COV notifications per minute as summaries; polled about twice a second while the drawer is open, from the bottom (a third of the window, resizable, height and open state kept in this browser), the whole screen on a phone | drawer *Activity* | `traffic.rs`, `web/activity.test.js`, `ui/63-activity` |
 | Filter the activity by device (preset to the open device) or *Only problems*; *Pause* freezes the list while the counts go on; *Clear*; a line opens its device (click) or copies itself (context menu, Ctrl+C); a restart of the server is noticed by `run` | drawer *Activity* | `traffic.rs` (`run_identifies_this_start_of_the_server`), `web/activity.test.js`, `ui/63-activity`, `ui/66-activity-lines` |
 | What the AI asked says *by the AI*, in the activity and in a device's request log | drawer *Activity*, device data | `activity.rs`, `tests/mcp.rs`, `web/activity.test.js` |
@@ -293,6 +294,11 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
   what the AI reads taken into the page ([concept-ai-activity.md](concept-ai-activity.md)): proposal
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
   ([concept-plugin-package.md](concept-plugin-package.md)): built
+
+### Proposed (17 December 2026)
+
+- Filtering the device list, the result of the last search, a column *Network*
+  ([concept-device-list.md](concept-device-list.md)): proposal; section 3.3 changes when it is built
 
 ## 5. Stack (open)
 
@@ -512,7 +518,7 @@ Shown where the problem happens (principle 5), not in a separate area.
 | no answer, but other BACnet traffic seen | "There is BACnet here, but nobody answers Who-Is: check range, port or BBMD." |
 | no BACnet traffic at all | "No BACnet traffic on this network. Check cable, VLAN, port." |
 | same device instance from two addresses | "Device ID 1001 appears twice: 192.168.1.20 and network 5 / MAC 12." |
-| same network number from two routers | "Network 5 is reported by two routers: configuration error in the site." |
+| same network number from two routers | "Network 5 is behind 2 routers: the network number is probably used twice." |
 | router reports network unreachable | "Network 7 behind router 192.168.1.5 unreachable (MS/TP trunk?)." |
 | error / reject / abort | class and code in words with a hint, not as a number |
 

@@ -75,6 +75,9 @@ pub struct AppState {
     pub(super) sc: Mutex<crate::sc_certificates::Certificates>,
     /// bacnetio's own traffic, while a capture runs (docs/concept-toolbox.md part 3).
     pub(super) capture: Arc<crate::capture::Capture>,
+    /// The connection the listed devices were found over; none for devices remembered by a site,
+    /// which only the kind of link says where to reach.
+    listed_on: Mutex<Option<Key>>,
     /// The timeout and retries of the last search, for a connection opened without one.
     search_timing: Mutex<Timing>,
     /// The secret in the address of every plugin file, new at each start (plugins.rs).
@@ -97,7 +100,7 @@ struct Open {
 }
 
 /// What a connection was opened with: interface, port and BBMD, or an MS/TP trunk.
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 enum Key {
     Ip(Ipv4Addr, u16, Option<SocketAddrV4>),
     Mstp(Trunk),
@@ -191,10 +194,51 @@ impl AppState {
     pub async fn client(&self) -> Result<Arc<Client>, ApiError> {
         let client = match &*self.connection.lock().await {
             Some(open) => Arc::clone(&open.connection.client),
+            // with devices listed, from memory or a connection since closed, there is no search to
+            // start from nothing: the site needs its connection
+            None if !crate::locked(&self.devices).is_empty() => {
+                return Err(ApiError::conflict(NOT_CONNECTED));
+            }
             None => return Err(ApiError::conflict("search for devices first")),
         };
         self.tell_listed(&client);
         Ok(client)
+    }
+
+    /// Whether the open connection is the one the listed devices were found over; for devices a
+    /// site remembered, one of their kind of link. Without devices, whether one is open.
+    pub(super) async fn site_connected(&self) -> bool {
+        let current = self.connection.lock().await;
+        let Some(open) = current.as_ref() else {
+            return false;
+        };
+        let devices = crate::locked(&self.devices);
+        if devices.is_empty() {
+            return true;
+        }
+        match &*crate::locked(&self.listed_on) {
+            Some(key) => *key == open.key,
+            None => {
+                let link = connection::link(&open.connection.client);
+                devices.iter().any(|device| device.address.link() == link)
+            }
+        }
+    }
+
+    /// Notes that the devices now listed were found over the open connection.
+    pub(super) async fn list_on_open_connection(&self) {
+        let key = self
+            .connection
+            .lock()
+            .await
+            .as_ref()
+            .map(|open| open.key.clone());
+        *crate::locked(&self.listed_on) = key;
+    }
+
+    /// Notes that the devices now listed are a site's memory, found over no connection of now.
+    pub(super) fn list_from_memory(&self) {
+        *crate::locked(&self.listed_on) = None;
     }
 
     /// The client, for a request to `device`: refuses a device neither the client nor the list
@@ -547,6 +591,10 @@ impl AppState {
     }
 }
 
+/// Why nothing can be read from the devices listed while no connection is open, and what to do.
+pub(super) const NOT_CONNECTED: &str = "connect to the site first: bacnetio is not connected; \
+    search again from bacnetio's page (on an MS/TP trunk, listen to it and join it there)";
+
 /// How long closing a connection waits for the requests under way; new ones wait for the lock.
 const REQUESTS_END_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -843,5 +891,35 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(again.timeout_ms(), 5000);
+    }
+
+    /// Devices found over one connection are not reachable over another of the same kind: another
+    /// adapter, port or BBMD. A site's memory only needs a connection of its kind of link.
+    #[tokio::test]
+    async fn listed_devices_are_connected_only_over_the_connection_that_found_them() {
+        let state = Arc::new(AppState::default());
+        crate::locked(&state.devices).push(crate::scan::Device {
+            instance: 18,
+            address: Address::Ip("127.0.0.1:47808".parse().unwrap()),
+            remote: None,
+            answered_who_is: true,
+            details: Default::default(),
+            objects: Default::default(),
+        });
+        assert!(!state.site_connected().await, "no connection is open");
+        state
+            .connect(&endpoint(47_894), Timings::default())
+            .await
+            .unwrap();
+        assert!(state.site_connected().await, "remembered, its kind of link");
+        state.list_on_open_connection().await;
+        assert!(state.site_connected().await);
+        state
+            .connect(&endpoint(47_895), Timings::default())
+            .await
+            .unwrap();
+        assert!(!state.site_connected().await, "found over the other one");
+        state.list_from_memory();
+        assert!(state.site_connected().await);
     }
 }
