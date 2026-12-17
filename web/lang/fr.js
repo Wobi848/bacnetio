@@ -229,6 +229,7 @@ export default {
     readAgain: "Relire",
     filter: "Rechercher des points de données", "filter.none": "Aucun point de données ne correspond.", "table.allDevices": "Tous les appareils", "table.none": "Rien ne correspond aux filtres.",
     "router.networks": "Routeur {address} → réseau {networks}",
+    "router.one": "{n} routeur : {networks}", "router.many": "{n} routeurs : {networks}", "router.network": "réseau {network} ({n})",
     "priority.1": "Sécurité des personnes manuelle", "priority.2": "Sécurité des personnes automatique", "priority.5": "Équipement critique",
     "priority.6": "Durée min. marche/arrêt", "priority.8": "Opérateur manuel", "priority.16": "La plus basse",
     active: "actif", inactive: "inactif", state: "état {n}",
@@ -298,6 +299,7 @@ export default {
     duplicate_id: "Deux appareils partagent l'ID {instance} ; des valeurs peuvent venir du mauvais. Donnez un autre ID à l'un d'eux.",
     refused: "Les appareils à {addresses} parlent BACnet mais n'ont pas donné leur ID. Cherchez-les par leur ID d'appareil.",
     silent_networks: "Aucun appareil n'a répondu sur le réseau {networks} derrière un routeur. Vérifiez qu'ils sont allumés et bien câblés.",
+    network_shared: "Le réseau {network} est derrière {count} routeurs : le numéro de réseau est sans doute utilisé deux fois.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -318,6 +320,7 @@ export default {
     duplicate_id: "L’ID d’appareil {instance} répond depuis {addresses} : deux appareils partagent un ID. Tant que ce n’est pas corrigé, des valeurs peuvent venir du mauvais appareil.",
     refused: "Ces adresses ont répondu mais refusé la question directe ({addresses}) : il y a du BACnet, mais les appareils ne répondent qu’aux questions avec leur ID d’appareil.",
     silent_networks: "Des routeurs atteignent le ou les réseaux {networks}, où aucun appareil n’a répondu. Les appareils derrière un routeur (souvent MS/TP) sont peut-être éteints, mal câblés ou ont une mauvaise adresse MAC ou vitesse de transmission.",
+    network_shared: "Le réseau {network} est derrière {count} routeurs ({routers}) : le numéro de réseau est sans doute utilisé deux fois. Chaque appareil est interrogé par le routeur qui a transmis sa réponse ; donnez à chaque réseau son propre numéro.",
     object_list_entry_by_entry: "L’appareil ne peut pas envoyer sa liste d’objets d’un seul tenant ; elle a été lue par parties.",
     object_list_gaps: "{missing} entrées de la liste d’objets n’ont pas répondu, même à la seconde demande ; leurs objets n’ont pas été lus.",
     no_read_property_multiple: "L’appareil ne gère pas ReadPropertyMultiple ; les valeurs ont été lues une par une.",

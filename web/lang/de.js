@@ -240,6 +240,7 @@ export default {
     readAgain: "Neu lesen",
     filter: "Datenpunkte suchen", "filter.none": "Kein Datenpunkt passt.", "table.allDevices": "Alle Geräte", "table.none": "Nichts passt zu den Filtern.",
     "router.networks": "Router {address} → Netz {networks}",
+    "router.one": "{n} Router: {networks}", "router.many": "{n} Router: {networks}", "router.network": "Netz {network} ({n})",
     "priority.1": "Manuell Lebensschutz", "priority.2": "Automatisch Lebensschutz", "priority.5": "Kritische Anlage",
     "priority.6": "Mindestlaufzeit", "priority.8": "Manueller Bediener", "priority.16": "Niedrigste",
     active: "aktiv", inactive: "inaktiv", state: "Zustand {n}",
@@ -310,6 +311,7 @@ export default {
     duplicate_id: "Zwei Geräte teilen sich die ID {instance}, Werte können vom falschen kommen. Einem der beiden eine andere ID geben.",
     refused: "Die Geräte bei {addresses} sprechen BACnet, nannten aber ihre ID nicht. Sie über ihre Geräte-ID suchen.",
     silent_networks: "Im Netz {networks} hinter einem Router hat kein Gerät geantwortet. Prüfen, ob die Geräte dort eingeschaltet und richtig verdrahtet sind.",
+    network_shared: "Netz {network} liegt hinter {count} Routern: Die Netznummer ist vermutlich doppelt vergeben.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -330,6 +332,7 @@ export default {
     duplicate_id: "Die Geräte-ID {instance} antwortet von {addresses}: Zwei Geräte teilen sich eine ID. Bis das behoben ist, können Werte vom falschen Gerät kommen.",
     refused: "Diese Adressen haben geantwortet, aber die direkte Frage abgelehnt ({addresses}): Da ist BACnet, aber die Geräte antworten nur auf Fragen mit ihrer Geräte-ID.",
     silent_networks: "Router erreichen Netz(e) {networks}, in denen kein Gerät geantwortet hat. Geräte hinter einem Router (oft MS/TP) sind vielleicht aus, falsch verdrahtet oder haben eine falsche MAC-Adresse oder Baudrate.",
+    network_shared: "Netz {network} liegt hinter {count} Routern ({routers}): Die Netznummer ist vermutlich doppelt vergeben. Jedes Gerät wird über den Router gefragt, über den es geantwortet hat; jedem Netz eine eigene Nummer geben.",
     object_list_entry_by_entry: "Das Gerät kann seine Objektliste nicht am Stück senden; sie wurde in Teilen gelesen.",
     object_list_gaps: "Auf {missing} Einträge der Objektliste kam auch beim zweiten Fragen keine Antwort; ihre Objekte wurden nicht gelesen.",
     no_read_property_multiple: "Das Gerät kann kein ReadPropertyMultiple; die Werte wurden einzeln gelesen.",

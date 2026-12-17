@@ -298,8 +298,8 @@ async fn scan_with(
     Ok((report, notes))
 }
 
-/// A search on a link that has no addresses to sweep, MS/TP or BACnet/SC: Who-Is alone, which needs
-/// no notes.
+/// A search on a link that has no addresses to sweep, MS/TP or BACnet/SC: Who-Is alone, with no
+/// notes but the warning on its routers.
 pub(super) async fn search_link(
     state: &AppState,
     client: &Arc<Client>,
@@ -310,7 +310,13 @@ pub(super) async fn search_link(
         state.set_scan(ScanStatus::Running(progress))
     })
     .await?;
-    Ok((report, Vec::new()))
+    let notes = diagnosis::shared_networks(
+        report
+            .routers
+            .iter()
+            .map(|router| (router.address.shown(), router.networks.as_slice())),
+    );
+    Ok((report, notes))
 }
 
 #[derive(Serialize, Clone)]
@@ -346,6 +352,15 @@ impl ScanView {
         self.devices.sort_by_key(|device| device.instance);
         self.routers = added_to(routers, self.routers, |router| router.address.clone());
         self.refused = added_to(refused, self.refused, |refusal| refusal.address.clone());
+        // a warning on the routers is one on the whole site, also those this search did not ask
+        self.notes
+            .retain(|note| !matches!(note.note, Note::NetworkShared { .. }));
+        let shared = diagnosis::shared_networks(
+            self.routers
+                .iter()
+                .map(|router| (router.address.clone(), router.networks.as_slice())),
+        );
+        self.notes.extend(shared.into_iter().map(NoteView::new));
         self
     }
 

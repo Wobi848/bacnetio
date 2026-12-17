@@ -155,6 +155,13 @@ What the search does:
 Notes above the list (port taken, firewall, self-assigned address, duplicate device ID …) are one
 line each: what happened and what to do.
 
+All BACnet routers that answered share one line, each network with the number of routers that
+reach it (*6 routers: network 42 (5), network 132 (1)*); *Details* lists every router with its
+networks. When several routers name the same network, a warning of its own says so (*Network 42 is
+behind 5 routers: the network number is probably used twice*), with the router addresses in its
+*Details*. Each device is still asked through the router it answered through, so two devices with
+the same MAC behind two routers are two devices.
+
 - *Details* shows the technical text.
 - *Hide* moves them into the status bar until the next search.
 - A refused search keeps the list and says why above it.

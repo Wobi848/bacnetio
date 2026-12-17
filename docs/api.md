@@ -328,7 +328,8 @@ now.
   `broadcast_not_passed` or `some_only_direct`), `none_identified`, `broadcast_blocked`
   (`direct`), `broadcast_not_passed` (`direct`; the same on a VPN or other virtual adapter),
   `some_only_direct` (`direct`, `total`), `duplicate_id` (`instance`, `addresses`),
-  `refused` (`addresses`), `silent_networks` (`networks`: a router reaches them, but no device
+  `refused` (`addresses`), `network_shared` (`network`, `count`, `routers`: several routers name the same network, its number
+  is probably used twice), `silent_networks` (`networks`: a router reaches them, but no device
   there answered)
 - `refused`: addresses that speak BACnet but would not tell their device ID
 - `routers`: `[{ "address": "192.168.10.5", "networks": [5, 7] }]`, the BACnet routers that answered

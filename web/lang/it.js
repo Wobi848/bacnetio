@@ -229,6 +229,7 @@ export default {
     readAgain: "Rileggere",
     filter: "Cercare punti dati", "filter.none": "Nessun punto dati corrisponde.", "table.allDevices": "Tutti i dispositivi", "table.none": "Nessuna voce corrisponde ai filtri.",
     "router.networks": "Router {address} → rete {networks}",
+    "router.one": "{n} router: {networks}", "router.many": "{n} router: {networks}", "router.network": "rete {network} ({n})",
     "priority.1": "Sicurezza delle persone manuale", "priority.2": "Sicurezza delle persone automatica", "priority.5": "Impianto critico",
     "priority.6": "Tempo minimo on/off", "priority.8": "Operatore manuale", "priority.16": "La più bassa",
     active: "attivo", inactive: "inattivo", state: "stato {n}",
@@ -298,6 +299,7 @@ export default {
     duplicate_id: "Due dispositivi condividono l'ID {instance}, i valori possono venire da quello sbagliato. Date un altro ID a uno dei due.",
     refused: "I dispositivi a {addresses} parlano BACnet ma non hanno detto il loro ID. Cercateli con l'ID del dispositivo.",
     silent_networks: "Nessun dispositivo ha risposto sulla rete {networks} dietro un router. Controllate che siano accesi e cablati bene.",
+    network_shared: "La rete {network} è dietro {count} router: il numero di rete è probabilmente usato due volte.",
   },
   /** Notes from the server by code; English comes as text from the server. */
   notes: {
@@ -318,6 +320,7 @@ export default {
     duplicate_id: "L’ID dispositivo {instance} risponde da {addresses}: due dispositivi condividono un ID. Finché non è corretto, i valori possono venire dal dispositivo sbagliato.",
     refused: "Questi indirizzi hanno risposto ma rifiutato la domanda diretta ({addresses}): c’è BACnet, ma i dispositivi rispondono solo a domande con il loro ID.",
     silent_networks: "I router raggiungono la rete o le reti {networks}, in cui nessun dispositivo ha risposto. I dispositivi dietro un router (spesso MS/TP) sono forse spenti, cablati male o hanno un indirizzo MAC o una velocità di trasmissione sbagliati.",
+    network_shared: "La rete {network} è dietro {count} router ({routers}): il numero di rete è probabilmente usato due volte. Ogni dispositivo è interrogato tramite il router da cui ha risposto; assegnate a ogni rete un numero proprio.",
     object_list_entry_by_entry: "Il dispositivo non può inviare la sua lista di oggetti in un pezzo solo; è stata letta a parti.",
     object_list_gaps: "{missing} voci della lista di oggetti non hanno risposto, nemmeno alla seconda richiesta; i loro oggetti non sono stati letti.",
     no_read_property_multiple: "Il dispositivo non gestisce ReadPropertyMultiple; i valori sono stati letti uno per uno.",

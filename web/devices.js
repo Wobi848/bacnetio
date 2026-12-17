@@ -268,13 +268,11 @@ export function viewDevices(state, also = null) {
   const devices = filterDevices(all, state.deviceFilter);
   const failed = scan.state === "failed" ? errorStrip(errorText(scan.error)) : "";
   const refused = state.searchRefused ? errorStrip(t("search.refused", { reason: errorText(state.searchRefused) })) : "";
-  const notes = searchRouteStripHtml(state) + noteStripsHtml(state, scan.notes ?? []);
-  const routers = (scan.routers ?? []).map((router) =>
-    `<div class="strip info">${t("router.networks", { address: h(linkText(router.address)), networks: router.networks.join(", ") })}</div>`).join("");
+  const notes = searchRouteStripHtml(state) + noteStripsHtml(state, scan);
   const remembered = scan.remembered_ms
     ? `<div class="strip info">${t("site.remembered", { when: h(new Date(scan.remembered_ms).toLocaleString(currentLocale())) })}</div>`
     : "";
-  const strips = refused || failed || notes || routers || remembered ? `<div class="strips">${remembered}${refused}${failed}${notes}${routers}</div>` : "";
+  const strips = refused || failed || notes || remembered ? `<div class="strips">${remembered}${refused}${failed}${notes}</div>` : "";
   const sort = state.deviceSort;
   const head = `<div class="row devices head" role="row">${sortHead(t("col.device"), "devices", "name", sort)}${sortHead(t("col.id"), "devices", "id", sort)}${sortHead(t("col.address"), "devices", "address", sort)}${sortHead(t("col.vendor"), "devices", "vendor", sort)}${sortHead(t("col.objects"), "devices", "objects", sort, "objects")}</div>`;
   const rows = devices.length ? head + sortRows(devices, sort, DEVICE_COLUMNS).map((device) => rowHtml(state, device)).join("") : all.length ? `<div class="empty"><p>${t("filter.none")}</p></div>` : emptyHtml(state);
