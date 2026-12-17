@@ -476,7 +476,7 @@ The first release.
 - The kept sites have a page of their own, reached from the top of the sidebar, instead of a card in the settings. Each site can be given a name (*Sample School*) with its network below; the sidebar shows the open one. Each kept site saves to a file on its own; opening, removing and loading from a file work as before.
 - The object list: a device opens with values showing instead of closed groups; wider name column, the object ID stays when space is short; numbers line up whatever their unit; group names stay in view while scrolling; rows under a group are indented under its name.
 - The details show *Watch*, *Record* and *Properties* as one row of toggles that show whether they are on, instead of three buttons below each other.
-- Plant parts hold several points: where every point has a path of its own, as with K&P (`001/00/00/P.01/CAI/b`), the group is taken a level higher (`001/00/00`) and the rest of the path stays in the row's name.
+- Plant parts hold several points: where every point has a path of its own (such as `001/00/00/P.01/CAI/b`), the group is taken a level higher (`001/00/00`) and the rest of the path stays in the row's name.
 - The counts above the list count what the list shows for the chosen plant part.
 - Object counts leave out the device object, so the tree, the device list and the table agree.
 
