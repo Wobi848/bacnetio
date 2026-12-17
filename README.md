@@ -2,13 +2,34 @@
 
 # BACnetIO
 
-A BACnet browser for the work on a plant. It finds the devices reliably, also without
-administrator rights, and says in plain words why when it cannot.
+A free BACnet browser for the work on a plant: it finds the devices, shows their points in plain
+words and writes only when you allow it.
+
+[**Download**](https://github.com/Wobi848/bacnetio/releases/latest) for Windows, Linux or Android
+· [Website](https://wobi848.github.io/bacnetio/) · [Manual](docs/manual.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/points-dark.png">
-  <img src="docs/screenshots/points-light.png" alt="A device's data points grouped by plant part, the chosen point's value and who sets it beside the list">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/walkthrough-dark.gif">
+  <img src="docs/screenshots/walkthrough-light.gif" alt="BACnetIO searching a network, listing the devices found, opening one and showing the value of a point">
 </picture>
+
+## What it does
+
+- **Finds devices without administrator rights**, and says in plain words why when it cannot.
+- **BACnet/IP, BACnet/SC and MS/TP** (over a USB RS-485 adapter, on Windows and Linux), also
+  devices behind BACnet routers.
+- **Reads large devices that cannot segment**, in parts.
+- **Writes with priorities** only behind an unlock, after a confirmation, with a log of every write.
+- **Shows what is going on**: faults, alarms, overrides, trend logs and schedules; records values as
+  charts.
+- **Exports** CSV, Excel and EDE files and a page to print; keeps your sites.
+- **Captures its own traffic for Wireshark**, without installing anything (not on BACnet/SC, which
+  is encrypted).
+- **Plugins** that can only read ([docs/plugins.md](docs/plugins.md)).
+- **AI access over MCP**, off by default: an AI program reads; a write it can only propose, and only
+  you confirm it in BACnetIO.
+- **Nothing to install** on Windows and Linux. In English, German, French, Italian and Spanish,
+  light and dark.
 
 ## Download
 
@@ -20,7 +41,7 @@ Get the latest [release](https://github.com/Wobi848/bacnetio/releases/latest):
 | Linux   | `bacnetio-linux-x86_64`       |
 | Android | `bacnetio-android.apk`        |
 
-Nothing to install. Start the program and its window opens. On Android, allow installing from this
+Start the program and its window opens. On Android, install the APK and allow installing from this
 source once.
 
 ## First steps
@@ -35,27 +56,39 @@ source once.
 
 Press `?` in the program for guides to the usual tasks.
 
-## What it does
-
-- **Search** BACnet/IP, MS/TP (USB RS-485 adapter) and BACnet/SC (hub over TLS).
-- **Read** devices and points with live values, priorities, alarms and trend logs.
-- **Write and release** values, behind an unlock, with a confirmation and a log.
-- **Find problems** across the site: faults, alarms, overrides, devices that do not answer.
-- **Watch and record** points across devices, as charts and CSV.
-- **Export** CSV, Excel, EDE files and a page to print.
-- **Keep sites** with their devices, named by you, also as a file.
-- **AI access**: an AI program on this computer can read what BACnetIO reads, never write; off by default. Where you allow it, it can propose a write that only you confirm in BACnetIO.
-- **Capture** BACnetIO's traffic for Wireshark, without installing anything.
-- **Extend** with plugins that read only ([docs/plugins.md](docs/plugins.md)).
-
-In English, German, French, Italian and Spanish, light and dark.
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/devices-dark.png">
-  <img src="docs/screenshots/devices-light.png" alt="The device list of a site with the chosen device's facts beside it">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/priorities-dark.png">
+  <img src="docs/screenshots/priorities-light.png" alt="A device's points and, beside them, who sets the chosen value: the priorities in use and which one wins">
 </picture>
 
 Every function in detail: **[docs/manual.md](docs/manual.md)**.
+
+## Tested with
+
+What was tried on real equipment, and what only against the simulators:
+**[docs/tested-with.md](docs/tested-with.md)**.
+
+## Help test it
+
+BACnetIO needs people with real plants. Most wanted:
+
+- **BACnet/SC on a real hub**: so far only tried against the simulator.
+- **MS/TP** with other USB RS-485 adapters, on Windows and Linux.
+- **Devices behind several routers**, and slow MS/TP trunks behind a router.
+- **Large devices without segmentation.**
+- **Devices of other vendors**: values, units, alarms, trend logs, schedules.
+- **Writing and releasing**, only on a point you may change, and release it before you leave.
+- **EDE files** in your tools, **Android** on a phone, and the **French, Italian and Spanish** words.
+
+Reading is safe. Tell us how it went with a
+[field report](https://github.com/Wobi848/bacnetio/issues/new?template=field-report.yml): the
+version, the system, the connection, what you expected and what happened, and if possible the
+request log (*Device data → Show request log*) or a capture.
+
+**Never post real site addresses, names or passwords.** In a text or log, replace addresses with
+examples such as `192.168.10.20` and names with `Device A`, and black them out in screenshots. A
+capture holds addresses and names inside its packets: attach one only from a test bench, else just
+say that you have it. Security problems go as described in [SECURITY.md](SECURITY.md).
 
 ## When nothing is found
 
