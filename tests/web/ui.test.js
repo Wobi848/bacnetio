@@ -725,3 +725,10 @@ test("the sidebar says whether bacnetio answers the token in time, with the coun
   assert.ok(!answersInTime({ ...timing, late_replies: 1 }));
   assert.equal(tokenTimingHtml(null), "");
 });
+
+test("MS/TP: the addresses nobody answered from are shown as ranges", async () => {
+  const { freeAddresses } = await import("../../web/mstp.js");
+  assert.equal(freeAddresses([1, 2], 127), "0, 3–127");
+  assert.equal(freeAddresses([5], 7), "0–4, 6–7");
+  assert.equal(freeAddresses([0, 1], 1), "");
+});

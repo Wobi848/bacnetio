@@ -60,6 +60,8 @@ async fn listening_finds_the_speed_the_stations_and_a_free_address() {
     assert_eq!(heard.trials[0].frames, 0);
     assert_eq!(heard.stations, [5, 9]);
     assert_eq!(heard.max_master, Some(63));
+    // its polls wrapped to 0, so bacnetio is proposed the same
+    assert_eq!(heard.proposed_max_master, 63);
     // right above the highest station: polled first, so taken into the ring at once
     assert_eq!(heard.proposed_station, Some(10));
 }

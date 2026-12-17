@@ -110,6 +110,9 @@ pub struct SearchRequest {
     port: String,
     baud: u32,
     station: u8,
+    /// The highest master address bacnetio polls for; left out, the one of the trunk bacnetio is
+    /// on, else the one listening proposed.
+    max_master: Option<u8>,
     #[serde(flatten)]
     narrow: NarrowRequest,
     #[serde(flatten)]
@@ -125,21 +128,31 @@ pub async fn search(
     check_port(&state, &request.port)?;
     let search = request.narrow.search(None)?;
     let timing = request.timing.checked().map_err(ApiError::bad_request)?;
+    let current = state.trunk().await;
+    let heard = crate::locked(&state.heard)
+        .clone()
+        .filter(|(port, _)| *port == request.port)
+        .map(|(_, heard)| heard);
+    let max_master = request
+        .max_master
+        .or_else(|| {
+            let trunk = current.as_ref().filter(|trunk| trunk.port == request.port);
+            trunk.map(|trunk| trunk.max_master)
+        })
+        .or_else(|| heard.as_ref().map(|heard| heard.proposed_max_master))
+        .unwrap_or(mstp::MAX_MASTER);
     let trunk = Trunk {
         port: request.port,
         baud: request.baud,
         station: request.station,
-        max_master: mstp::MAX_MASTER,
+        max_master,
     };
     // searching again on the trunk bacnetio is on takes nothing new from it
-    let joined = state.trunk().await.as_ref() == Some(&trunk);
+    let joined = current.as_ref() == Some(&trunk);
     if !joined {
-        let heard = crate::locked(&state.heard)
-            .clone()
-            .filter(|(port, _)| *port == trunk.port)
-            .map(|(_, heard)| heard)
-            .ok_or_else(|| ApiError::conflict("listen to the trunk first"))?;
+        let heard = heard.ok_or_else(|| ApiError::conflict("listen to the trunk first"))?;
         mstp::may_join(&heard, trunk.baud, trunk.station).map_err(ApiError::conflict)?;
+        mstp::check_max_master(trunk.station, trunk.max_master).map_err(ApiError::bad_request)?;
     }
     let scope = site_name(&trunk);
     begin_scan(&state)?;

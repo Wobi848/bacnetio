@@ -95,20 +95,25 @@ speed (38400, 76800, 19200, 9600, 115200) until one gives clean frames. The answ
   "trials": [{ "baud": 38400, "frames": 212, "damaged": 0 }],
   "stations": [5, 6, 7, 8],
   "max_master": 127,
+  "proposed_max_master": 127,
   "lost_tokens": 0,
-  "proposed_station": 127
+  "proposed_station": 9
 }
 ```
 
 `baud` is `null` when no speed gave clean frames; `trials` then says what each speed heard
 (`damaged`: broken CRC, cut-off frames, octets that make no frame). `stations` sent a frame,
-`max_master` is the highest address their polls reach, `proposed_station` the highest free
-address: the first free one right above a station heard, up to Max_Master. `400` for a port the
+`max_master` is the highest address their polls reach. `proposed_max_master` is the Max_Master
+proposed for BACnetIO: what the stations poll up to where their polls wrapped to 0 and so showed
+it, else 127. `proposed_station` is the address proposed: the first free one right above a station
+heard, up to `proposed_max_master`, else the highest free one. `400` for a port the
 system does not list or a speed MS/TP does not use, `409` when the port cannot be opened (in use, no
 permission: the text says what to do) or BACnetIO is on that trunk already.
 
-`POST /api/mstp/search` `{ "port": "/dev/ttyACM0", "baud": 38400, "station": 9 }`: joins the trunk
-as that station and searches it like `POST /api/scan` (Who-Is; no sweep, no BBMD); the progress
+`POST /api/mstp/search` `{ "port": "/dev/ttyACM0", "baud": 38400, "station": 9, "max_master": 127 }`:
+joins the trunk as that station, polling for masters up to `max_master` (1 to 127, at least
+`station`, else `400`; left out, the one of the trunk BACnetIO is on, else `proposed_max_master`),
+and searches it like `POST /api/scan` (Who-Is; no sweep, no BBMD); the progress
 and the result come from `GET /api/scan`. It takes `id_from`, `id_to`, `network`, `networks` and
 `object_lists` as `POST /api/scan` does, checked the same way; without `"object_lists": true` the
 search ends after the names. BACnetIO first waits until a master has taken it into the

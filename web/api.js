@@ -79,7 +79,7 @@ export const api = {
   adapterRoute: (to) => call("GET", `/api/adapters/route?to=${encodeURIComponent(to)}`),
   serialPorts: () => call("GET", "/api/serial-ports"),
   mstpListen: (port, baud) => call("POST", "/api/mstp/listen", baud ? { port, baud } : { port }),
-  mstpSearch: (port, baud, station, search) => call("POST", "/api/mstp/search", { port, baud, station, ...search }),
+  mstpSearch: (port, baud, station, maxMaster, search) => call("POST", "/api/mstp/search", { port, baud, station, max_master: maxMaster, ...search }),
   mstpLeave: () => call("POST", "/api/mstp/leave"),
   mstpTrunk: () => call("GET", "/api/mstp/trunk"),
   sc: () => call("GET", "/api/sc"),

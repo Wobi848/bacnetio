@@ -288,3 +288,34 @@ on an in-memory trunk (`tests/mstp.rs`), the counts in the sidebar (`web/ui.test
 5. **The maintainer's adapter:** a QinHeng CH343 (USB `1a86:55d3`), on Linux `/dev/ttyACM0`
    (driver `cdc_acm`). No MS/TP devices at hand: the adapter checks opening and naming the port,
    a real trunk waits for the field test.
+
+## Max_Master and free addresses
+
+Built on 16 December 2026 after a field test with one router (MAC 1) and bacnetio (MAC 2): bacnetio
+polled every address from 0 to 127.
+
+- Max_Master is a field where bacnetio joins, 1 to 127 and at least its own address, checked at the
+  server. It is filled in with the highest address at which the stations' polls wrapped to 0.
+  `bacnet-transport`'s monitor otherwise only knows a lower bound (the highest address polled while
+  listening), and polling up to that alone could leave masters above it out; then 127 is proposed.
+  Two seconds of listening rarely see a wrap, so 127 is the usual value.
+- Listening lists the free addresses up to the proposed Max_Master, as ranges.
+- The command line (`--mstp`) still polls up to 127.
+
+## Doubled frames in the capture
+
+Field test of 15 December 2026: in the Wireshark file a token from MAC 1 to MAC 2 often appeared
+twice with the same time.
+
+- One subscription gets each frame once. The library's tap reports a received frame from the octets
+  its core is fed and a sent frame as it was written; an adapter's echo of bacnetio's own frames is
+  not fed twice. bacnetio's capture only takes what the tap hands over.
+- bacnetio did double frames in one case: *Start capture* while a capture already ran (a second tab,
+  a page that had not seen the first start) subscribed a second time. Fixed; then **every** frame of
+  the connection is there twice, bacnetio's own included (`tests/capture.rs`).
+- Where only the router's tokens to bacnetio are doubled, that is on the line: a master that hears
+  nothing after passing the token passes it once more (Clause 9.5.6, one retry), and 0.7.0 on
+  Windows often answered too late (*Answering the token in time*). The time in the file is when
+  bacnetio read the frame, not when it was on the line, so two frames read together can show the
+  same time. This is the likely reading, not proven without the file: check in the next field test
+  whether bacnetio's own tokens are doubled too.

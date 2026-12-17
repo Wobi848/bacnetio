@@ -89,6 +89,7 @@ mod tests {
             trials: Vec::new(),
             stations,
             max_master: Some(127),
+            proposed_max_master: 127,
             lost_tokens: 0,
             proposed_station,
         }
