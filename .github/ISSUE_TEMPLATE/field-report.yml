@@ -1,0 +1,48 @@
+name: Field report
+description: How BACnetIO worked on real equipment, good or bad
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post real site addresses, names or passwords.** In a text or log, replace addresses
+        with examples such as `192.168.10.20` and names with `Device A`, and black them out in
+        screenshots. A capture holds addresses and names inside its packets: attach one only from a
+        test bench, else just say that you have it.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown under Settings → Program.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Windows, Linux or Android, with its version.
+    validations:
+      required: true
+  - type: textarea
+    id: connection
+    attributes:
+      label: Connection
+      description: BACnet/IP, MS/TP (which USB adapter) or BACnet/SC; routers, BBMD or VPN; device vendor and model if you may say them.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Request log or capture
+      description: If possible. Device data → Show request log, or Settings → Capture for Wireshark. Remove addresses, names and passwords first.
