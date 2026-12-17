@@ -194,8 +194,7 @@ function pointRow(state, item, inGroup, chosen) {
   const wins = state.winners[pointKey(point)];
   const winner = wins ? `<span class="chip accent">${t("chip.priority", { n: wins })}</span>` : "";
   const { words } = parseQuery(state.filter);
-  const notice = isFault(point) || isOverridden(point, heldHere(state, point)) || has(point, "out of service") ? " notice" : "";
-  return `<div class="row points${active}${notice}" data-point="${pointKey(point)}" role="option" aria-selected="${Boolean(active)}" title="${h(point.name ?? "")}">
+  return `<div class="row points${active}" data-point="${pointKey(point)}" role="option" aria-selected="${Boolean(active)}" title="${h(point.name ?? "")}">
     <span class="name${inGroup ? " indent" : ""}">${pickBox(state, point)}${marked(name || objectText(point), words)}${pluginMarksHtml(state, state.device.instance, point.type, point.instance)}</span><span class="desc cut" title="${h(point.description ?? "")}">${marked(point.description ?? "", words)}</span>
     <span class="id mono sub">${point.instance}</span><span class="type mono sub">${typeShort(point.type)}</span>
     <span class="value mono">${valueHtml(point, point.state_texts)}</span><span class="chips">${winner}${chips(point, heldHere(state, point))}${was}${marksOf(state, point)}</span></div>`;
@@ -262,7 +261,7 @@ function listHtml(state, shown, points) {
   const openAll = narrowed || chosen.length === 1;
   let openRows = OPEN_ROWS;
   const sort = state.pointSort;
-  const head = `<div class="row points head" role="row">${sortHead(t("col.name"), "points", "name", sort)}${sortHead(t("description"), "points", "description", sort, "desc")}${sortHead(t("col.id"), "points", "id", sort, "id")}${sortHead(t("col.type"), "points", "type", sort)}${sortHead(t("col.value"), "points", "value", sort, "num")}${sortHead(t("col.state"), "points", "state", sort)}</div>`;
+  const head = `<div class="row points head" role="row">${sortHead(t("col.name"), "points", "name", sort)}${sortHead(t("description"), "points", "description", sort, "desc")}${sortHead(t("col.instance"), "points", "id", sort, "id")}${sortHead(t("col.type"), "points", "type", sort)}${sortHead(t("col.value"), "points", "value", sort, "num")}${sortHead(t("col.state"), "points", "state", sort)}</div>`;
   // in a plant view the device's own order counts, so the rows follow the view, not the groups
   const shortNames = new Map(groups.flatMap((group) => group.items.map((item) => [item.point, item.name])));
   const items = isViewNode(state.node)

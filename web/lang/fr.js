@@ -7,6 +7,7 @@ export default {
   texts: {
     areas: "Zones", "tab.devices": "Appareils", 
     "tab.recording": "Enregistrement", "tab.log": "Maintenues par vous", "tab.settings": "Réglages",
+    "col.instance": "Instance", "state.noText": "{n} (sans texte d’état)",
     "col.device": "Appareil", "col.id": "ID", "col.address": "Adresse", "col.vendor": "Fabricant",
     "col.name": "Nom", "col.type": "Type", "col.value": "Valeur", "col.state": "État",
     "note.details": "Détails", "note.hide": "Masquer", "notes.one": "1 remarque", "notes.many": "{n} remarques", "search.refused": "La recherche n'a pas démarré : {reason}. Les appareils listés restent tels quels.",

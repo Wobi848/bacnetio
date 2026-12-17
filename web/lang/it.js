@@ -7,6 +7,7 @@ export default {
   texts: {
     areas: "Aree", "tab.devices": "Dispositivi", 
     "tab.recording": "Registrazione", "tab.log": "Mantenuti da voi", "tab.settings": "Impostazioni",
+    "col.instance": "Istanza", "state.noText": "{n} (senza testo di stato)",
     "col.device": "Dispositivo", "col.id": "ID", "col.address": "Indirizzo", "col.vendor": "Produttore",
     "col.name": "Nome", "col.type": "Tipo", "col.value": "Valore", "col.state": "Stato",
     "note.details": "Dettagli", "note.hide": "Nascondere", "notes.one": "1 avviso", "notes.many": "{n} avvisi", "search.refused": "La ricerca non è partita: {reason}. I dispositivi in elenco restano come sono.",

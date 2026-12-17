@@ -7,6 +7,7 @@ export default {
   texts: {
     areas: "Areas", "tab.devices": "Devices", 
     "tab.recording": "Recording", "tab.log": "Held by you", "tab.settings": "Settings",
+    "col.instance": "Instance", "state.noText": "{n} (no state text)",
     "col.device": "Device", "col.id": "ID", "col.address": "Address", "col.vendor": "Vendor",
     "col.name": "Name", "col.type": "Type", "col.value": "Value", "col.state": "State",
     "note.details": "Details", "note.hide": "Hide", "notes.one": "1 note", "notes.many": "{n} notes", "search.refused": "The search was not started: {reason}. The devices listed stay as they are.",

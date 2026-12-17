@@ -2,7 +2,7 @@
 // Only those: a list of thousands must not keep a device busy.
 
 import { api } from "./api.js";
-import { pointKey } from "./format.js";
+import { pointKey, takeReading } from "./format.js";
 import { render, state, toast } from "./store.js";
 
 const LIVE_POLL_MS = 5000;
@@ -37,7 +37,7 @@ export async function toggleLiveList() {
           const byKey = new Map(state.points.map((point) => [pointKey(point), point]));
           for (const point of fresh) {
             const known = byKey.get(pointKey(point));
-            if (known) Object.assign(known, { value: point.value, status: point.status, error: point.error });
+            if (known) takeReading(known, point);
           }
           if (!document.activeElement?.matches?.("select") && !state.onChart) render();
         }

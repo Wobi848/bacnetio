@@ -7,6 +7,7 @@ export default {
   texts: {
     areas: "Bereiche", "tab.devices": "Geräte", 
     "tab.recording": "Aufzeichnung", "tab.log": "Von dir gehalten", "tab.settings": "Einstellungen",
+    "col.instance": "Instanz", "state.noText": "{n} (kein Zustandstext)",
     "col.device": "Gerät", "col.id": "ID", "col.address": "Adresse", "col.vendor": "Hersteller",
     "col.name": "Name", "col.type": "Typ", "col.value": "Wert", "col.state": "Zustand",
     "note.details": "Details", "note.hide": "Ausblenden", "notes.one": "1 Hinweis", "notes.many": "{n} Hinweise", "search.refused": "Die Suche wurde nicht gestartet: {reason}. Die Geräte in der Liste bleiben, wie sie sind.",

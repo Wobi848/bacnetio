@@ -174,12 +174,16 @@ pub struct PointView {
     /// With unit: "21.4 °C".
     pub value: String,
     pub units: Option<String>,
+    /// The unit spelled out ("degrees angular") where `units` is a symbol; `null` without unit.
+    pub units_name: Option<String>,
     /// Status flags that are set, in words; empty when all is well.
     pub status: String,
     /// Texts of a multi-state object's states, from state 1 on; `value` already uses them.
     pub state_texts: Vec<String>,
     /// A binary object's inactive and active text, in this order; empty when it has none.
     pub binary_texts: Vec<String>,
+    /// A multi-state object's present value as its number, from 1; `null` for other objects.
+    pub state: Option<u32>,
     /// The notification class of an object that reports alarms by itself.
     pub notification_class: Option<u32>,
     pub error: Option<String>,
@@ -193,9 +197,11 @@ impl PointView {
             description: point.description.clone(),
             value: present::shown_value(point),
             units: point.units.map(present::unit_text),
+            units_name: point.units.map(present::unit_words),
             status: present::status_text(point.status),
             state_texts: point.state_texts.clone(),
             binary_texts: point.binary_texts.clone(),
+            state: present::state_number(point),
             notification_class: point.notification_class,
             error: point.error.clone(),
         }

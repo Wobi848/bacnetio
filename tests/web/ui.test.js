@@ -9,7 +9,7 @@ const chartModule = await import("../../web/chart.js");
 const { axisTexts, linePath, scale } = chartModule;
 const { viewRecording } = await import("../../web/recording.js");
 const { deviceDetailHtml, viewDevices } = await import("../../web/devices.js");
-const { chooseAdapter, deviceMaker, stateWord } = await import("../../web/format.js");
+const { chooseAdapter, deviceMaker, multiStateWord, stateWord, takeReading } = await import("../../web/format.js");
 const { groupByObjectType, groupPoints } = await import("../../web/grouping.js");
 const { shownGroups, viewPoints } = await import("../../web/points.js");
 const { nextSort, sortRows } = await import("../../web/sorting.js");
@@ -254,6 +254,27 @@ test("multi-state values use the device's state texts", () => {
   assert.equal(stateWord("state 2", ["Aus", "Betrieb"]), "Betrieb");
   assert.equal(stateWord("state 3", ["Aus", "Betrieb"]), "Zustand 3");
   setLanguage("en");
+});
+
+test("a multi-state value shows its text with its number, or says there is no text", () => {
+  const point = (state, value) => ({ type: 14, state, value });
+  assert.equal(multiStateWord(point(1, "None"), ["None", "Save"]), "None (1)");
+  assert.equal(multiStateWord(point(3, "state 3"), ["None", "Save"]), "3 (no state text)");
+  assert.equal(multiStateWord(point(2, "state 2"), []), "2 (no state text)");
+  assert.equal(multiStateWord(point(null, "?"), []), "?");
+});
+
+test("a multi-state value keeps its number right after live updates", () => {
+  const texts = ["None", "Save", "Save"];
+  const point = { type: 19, value: "None", state: 1 };
+  // the value of the open object arrives spelled out and without a number
+  point.value = "state 2";
+  assert.equal(multiStateWord(point, texts), "Save (2)");
+  // the list's live values bring both, which tells equal texts apart
+  takeReading(point, { value: "Save", state: 3, status: "", error: null });
+  assert.equal(multiStateWord(point, texts), "Save (3)");
+  // a point kept without a number, as in an older site file
+  assert.equal(multiStateWord({ type: 19, value: "Save" }, texts), "Save (2)");
 });
 
 test("the point list filters faults and shows only matching groups", () => {

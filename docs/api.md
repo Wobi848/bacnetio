@@ -380,6 +380,9 @@ simply waits.
 
 - `state_texts`: texts of a multi-state object's states, from state 1 on; `value` already shows
   the text. Values from other calls still say `"state 2"`, so the UI looks the text up here.
+- `units_name`: the unit spelled out ("degrees angular"), where `units` is a symbol ("°")
+- `state`: a multi-state object's present value as its number of state, from 1, so that a text such
+  as "None" can be told from the number behind it; `null` for other objects
 - `binary_texts`: a binary object's inactive and active text, in this order; empty when it has none
 - `notification_class`: the notification class of an object that reports alarms by itself (analog,
   binary, multi-state and loop objects are asked), or `null`
