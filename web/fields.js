@@ -29,6 +29,7 @@ export const FIELDS = {
   "narrow-network": (value) => { state.settings.network = value; },
   "narrow-address": (value) => { state.settings.address = value; },
   "mstp-station": (value) => { state.mstp.station = value; },
+  "mstp-max-master": (value) => { state.mstp.maxMaster = value; },
   "locate-address": (value) => { state.settings.locate = value; },
   "locate-network": (value) => { state.settings.locateNetwork = value; },
   "locate-mac": (value) => { state.settings.locateMac = value; },

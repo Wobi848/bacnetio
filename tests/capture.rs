@@ -43,6 +43,10 @@ async fn the_traffic_of_a_reading_is_captured_both_ways_and_nothing_after_the_st
     assert_eq!(capture.state().frames, 0);
 
     capture.start(Some(&connection.client));
+    // a second start, as from another tab, must not keep every frame twice
+    capture.start(Some(&connection.client));
+    let once = Arc::new(Capture::default());
+    once.start(Some(&connection.client));
     let instance = scan::locate(&connection.client, None, Some(at(DEVICE_PORT).into()), WAIT)
         .await
         .unwrap();
@@ -53,6 +57,8 @@ async fn the_traffic_of_a_reading_is_captured_both_ways_and_nothing_after_the_st
     tokio::time::sleep(Duration::from_millis(200)).await;
     capture.stop();
     let captured = capture.state().frames;
+    assert_eq!(captured, once.state().frames, "each frame once");
+    once.stop();
     points::read_device(&connection.client, instance)
         .await
         .unwrap();

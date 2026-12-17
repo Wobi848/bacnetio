@@ -23,13 +23,23 @@ export default {
     await page.fill("#mstp-station", "5");
     await page.click("[data-act=mstp-search]");
     await page.waitForFunction(() => /another device uses it/.test(document.body.textContent));
-    // the proposed one is taken
+    // one device's answers show no wrap of its polls, so all addresses are proposed
+    await page.click("#search-settings");
+    assert.equal(await page.inputValue("#mstp-max-master"), "127");
+    // the own address is at most Max_Master
+    await page.fill("#mstp-station", "6");
+    await page.fill("#mstp-max-master", "5");
+    await page.click("[data-act=mstp-search]");
+    await page.waitForFunction(() => /station 6 is above Max_Master 5/.test(document.body.textContent));
+    // the proposed address is taken, with a smaller Max_Master
     await page.click("#search-settings");
     await page.fill("#mstp-station", "6");
+    await page.fill("#mstp-max-master", "31");
     await page.click("[data-act=mstp-search]");
     await page.waitForSelector(".row[data-device='2005']", { timeout: 30000 });
     assert.match(await page.textContent(".row[data-device='2005']"), /MSTP-05/);
     assert.match(await page.textContent(".side-trunk"), /station 6, 38400 baud/);
+    assert.equal((await api("mstp/trunk")).max_master, 31);
     // whether bacnetio answers the token in time, counted since it joined, on a thread of its own
     assert.match(await page.textContent(".side-trunk"), /Tokens passed on/);
     const { timing } = await api("mstp/trunk");

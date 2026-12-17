@@ -8,11 +8,13 @@ All notable changes for users of bacnetio.
 
 - AI access: `read_device` narrows the points to an object type, a part of the name or the ones in alarm, fault, overridden or out of service, and pages through them with `offset`; before, the points after the first 500 could not be listed. `request_log` pages through the whole log with `offset` and `limit`, also only its problems.
 - The activity and a device's request log say which requests the AI made (*by the AI*; `source` in `GET /api/traffic`). Before, a single read by the AI was logged as *by hand*.
+- MS/TP: **Max_Master** can be set where BACnetIO joins a trunk (1 to 127, at least its own address), filled in with what the stations poll up to where listening showed it. Listening also lists the free addresses. In the web API: `proposed_max_master` of `POST /api/mstp/listen` and `max_master` of `POST /api/mstp/search`.
 - The commands `scan`, `read`, `write` and `release` work on an MS/TP trunk: `--mstp PORT` (such as `COM7`) with `--baud` and `--station`. As in the program, bacnetio first listens, finds the speed when `--baud` is left out, takes the free address right above the highest station when `--station` is left out, and refuses a station that answered.
 - On an MS/TP trunk the navigation pane says whether BACnetIO answers the token in time, with the counts since joining: tokens passed on, answers too late to send, answers sent late, sends that waited for a quiet line, token passes repeated, token made anew, and the longest timer delay. `GET /api/mstp/trunk` has them as `timing`.
 
 ### Changed
 
+- A device behind a BACnet router shows its station address in the form of its network (IP:port, MS/TP station, else hex) instead of the MAC in hex, with network number and router apart in the device list and the device details; the MAC stays in the tooltip. A router on a trunk reads *MS/TP station 1*, and the tree heads its devices *Network 40 behind router …*. `GET /api/scan` has the station address as `station`.
 - Reading a device asks as many objects per ReadPropertyMultiple as fit in one answer of the device, also where it says it segments, estimated from the properties asked; a size that got no answer is halved, and the size that worked is where the next reading of the device starts. A device with 480 octets and segmentation was read in 17.7 s before, mostly waiting for timeouts.
 - The object list is asked for in one read first also on MS/TP, where the device segments or the list fits in one answer; entry by entry only when that fails.
 - Only the properties an object type has are asked: no Units of binary, multi-state, schedule or file objects, no Present_Value of files. On a device without ReadPropertyMultiple that saves one failing request each.
@@ -22,6 +24,7 @@ All notable changes for users of bacnetio.
 ### Fixed
 
 - `bacnetio mcp` writes ASCII only (other characters as `\uXXXX`), so that an AI program on Windows no longer shows `°C`, `…` or `·` garbled.
+- Starting a capture that already runs (such as from a second tab) no longer writes every frame twice into the Wireshark file.
 - `read` and `scan` with `--csv` save the file before they print, and a console that is gone (a pipe closed by `| head`) ends the output, not the command: the file is written and the exit code is 0. Before, bacnetio stopped with an error and wrote no file.
 - One entry of the object list without an answer no longer ends the reading of the whole device: it is asked again at the end, and if it still does not answer, the other objects are read and the points say how many entries are missing. Only three entries in a row without an answer end the list.
 - On Windows, BACnetIO answers the MS/TP token in time: while it is on a trunk it holds the system timer at 1 ms (also with its window minimised) and runs the trunk on a thread of its own. Before, Windows woke it only every 15.6 ms, too late for a master asking at 115200 baud, so the ring left it out again and again and reads timed out.

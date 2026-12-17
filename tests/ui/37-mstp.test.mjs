@@ -30,6 +30,8 @@ export default {
     assert.match(heard, /38400/);
     assert.match(heard, /Stations heard\s*5\b/);
     assert.match(heard, /\d+ is free/);
+    // every other address up to Max_Master is free: only the simulator's 5 answered
+    assert.match(heard, /Free addresses\s*0–4, 6–127/);
     // what was heard belongs to its port: another port shows nothing heard and offers no joining
     const others = await page.$$eval("#mstp-port option", (options) => options.map((option) => option.value).slice(1));
     if (others.length) {

@@ -54,7 +54,7 @@ export const state = {
   /** Whether this bacnetio can use MS/TP at all (not on Android), from /api/info. */
   mstpAvailable: false,
   /** MS/TP: the serial ports (null until asked), the chosen one and speed ("" = find out), and what listening heard. */
-  mstp: { ports: null, port: "", baud: "", listening: false, heard: null, heardOn: "", error: null, station: "", trunk: null, leaving: false },
+  mstp: { ports: null, port: "", baud: "", listening: false, heard: null, heardOn: "", error: null, station: "", maxMaster: "", trunk: null, leaving: false },
   /** Whether this bacnetio has BACnet/SC at all, from /api/info. */
   scAvailable: false,
   /** BACnet/SC: the hub typed, the certificate lines as the server checked them, passwords typed for a waiting file. */
