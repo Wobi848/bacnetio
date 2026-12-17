@@ -320,7 +320,7 @@ export function detailHtml(state) {
   const watch = RECORDABLE.includes(object.type) ? toggle(watched ? "watch-remove-here" : "watch-add", watched, t("act.watch"), t(watched ? "watch.remove" : "watch.add")) : "";
   const record = RECORDABLE.includes(object.type) ? toggle(recorded ? "rec-remove-here" : "rec-add", recorded, t("act.record"), t(recorded ? "rec.removeHere" : "rec.add")) : "";
   const facts = [[t("col.type"), objectText(object)], [t("description"), object.description || "–"], [t("status"), statusText(object.status)]];
-  if (object.units) facts.push([t("unit"), object.units]);
+  if (object.units) facts.push([t("unit"), object.units_name && object.units_name !== object.units ? `${object.units} (${object.units_name})` : object.units]);
   if (object.error) facts.push([t("readProblem"), errorText(object.error)]);
   const value = isLog ? "" : `<div class="big">${valueHtml(object, stateTexts)}</div>`;
   const who = writable && object.commandable ? stackHtml(state, object, stateTexts) : "";

@@ -17,7 +17,7 @@ use super::session::AppState;
 use crate::address::Address;
 use crate::connection::BACNET_PORT;
 use crate::points::{Point, StatusFlags};
-use crate::present::unit_text;
+use crate::present::{unit_text, unit_words};
 use crate::scan::{Details, Device, ObjectList, RemoteStation};
 
 #[derive(Deserialize)]
@@ -68,12 +68,13 @@ struct RememberedDevice {
     found_by: String,
 }
 
-/// Every unit by the text it is shown with, which is how the site file holds it.
+/// Every unit by the text it is shown with, which is how the site file holds it, and spelled out:
+/// files of earlier versions hold the words where there is a symbol now.
 static UNITS: LazyLock<HashMap<String, EngineeringUnits>> = LazyLock::new(|| {
     (0..=u32::from(u16::MAX))
         .map(EngineeringUnits::from_raw)
         .filter(|units| units.name().is_some())
-        .map(|units| (unit_text(units), units))
+        .flat_map(|units| [(unit_words(units), units), (unit_text(units), units)])
         .collect()
 });
 
@@ -235,6 +236,16 @@ mod tests {
             "{csv}"
         );
         assert!(csv.contains("Auto"), "{csv}");
+    }
+
+    #[test]
+    fn a_unit_saved_in_words_by_an_earlier_version_still_loads() {
+        let points = points_of(&json!({ "points": [
+            { "type": 0, "instance": 1, "value": "44.9 degrees angular", "units": "degrees angular" },
+        ]}))
+        .unwrap();
+        assert_eq!(points[0].units, Some(EngineeringUnits::DEGREES_ANGULAR));
+        assert_eq!(shown_value(&points[0]), "44.9 °");
     }
 
     #[test]

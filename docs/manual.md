@@ -300,6 +300,14 @@ The point list:
   *Choose several* and *Read priorities*;
 - one property changed at many points at once, behind the unlock.
 
+The list has a head row that stays at the top (name, description, *Instance*, type, value, state);
+a click on a head sorts by it, as in the device list. Every second row is shaded. Units are shown
+as symbols where there is one (°, m³/h, Pa, %, kW …), their full name is the tooltip and in the
+details. A multi-state value reads as its state text with the number, *None (1)*, or *3 (no
+state text)* where the device gave none. A state is shown only as a chip: *Alarm*, *Fault*,
+*Overridden*, *Out of service*. A cut description shows in
+full in its tooltip, and in the chosen row while the list is worked by key.
+
 The chosen point beside the list: its value live (COV where offered), state texts, who holds it
 (priority array), write and release after unlocking, every property, trend logs as chart and CSV.
 

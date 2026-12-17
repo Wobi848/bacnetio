@@ -37,15 +37,30 @@ export default {
     await page.click(".toolbar button[data-act=view-menu]");
     for (const act of ["group-by", "grouping-edit", "groups-all", "select-toggle", "read-winners"]) assert.ok(await page.isVisible(`.menu [data-act=${act}]`), act);
     await page.click(".toolbar button[data-act=view-menu]");
-    // a quiet list: normal weight for a point at rest, bold for one out of service
+    // a quiet list: every row in normal weight, a point's state is told by its chips only
     const weight = (selector) => page.$eval(selector, (element) => Number(getComputedStyle(element).fontWeight));
     assert.equal(await weight(".row[data-point]:has-text('state') .name"), 400);
-    assert.ok(await weight(".row.points.notice .name") >= 600);
+    assert.equal(await weight(".row.points:has(.chip) .name"), 400);
+    // the heads name the number as the instance; the state text comes with its number, also when it is "None"
+    assert.equal(await page.textContent(".row.points.head [data-key=id]"), "Instance ↕");
+    assert.equal((await page.textContent(".row[data-point]:has-text('command') .value")).trim(), "None (1)");
+    // every second row stands apart: neighbouring point rows have different grounds
+    const neighbours = await page.$$eval(".row.points:not(.head)", (rows) => rows
+      .filter((row) => row.previousElementSibling?.matches(".row.points:not(.head)"))
+      .map((row) => getComputedStyle(row).backgroundColor !== getComputedStyle(row.previousElementSibling).backgroundColor));
+    assert.ok(neighbours.length > 10 && neighbours.every(Boolean), "rows alternate");
     const groups = await page.$$eval(".row.group .name", (cells) => cells.map((cell) => cell.textContent));
     assert.ok(groups.includes("SY_Datsi.01"), groups.join(", "));
     await page.click(".row[data-point]:has-text('state')");
     await page.waitForSelector(".detail .big");
-    assert.equal((await page.textContent(".detail .big")).trim(), "Running");
+    assert.equal((await page.textContent(".detail .big")).trim(), "Running (2)");
+    // by key there is no hover: the chosen row's description is shown whole
+    await page.focus("#points-list");
+    await page.keyboard.press("ArrowDown");
+    await page.waitForFunction(() => {
+      const desc = document.querySelector("#points-list:focus-visible .row.active .desc");
+      return desc && getComputedStyle(desc).whiteSpace === "normal";
+    });
     await page.fill("#filter", "Zone.07 temp");
     await page.waitForFunction(() => document.querySelectorAll(".row[data-point]").length === 1);
     assert.match(await page.textContent(".row[data-point]"), /Out of service/);
