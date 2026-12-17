@@ -3,6 +3,8 @@
 
 use serde_json::{Value, json};
 
+use super::session::NOT_CONNECTED;
+
 /// Items of one list an answer holds at most: points, devices, problems, alarms, held values. An
 /// AI reads every word, and a plant has thousands; the others are named by count, to be asked one
 /// by one.
@@ -109,7 +111,10 @@ pub fn devices(scan: &Value) -> Value {
         .as_array()
         .map(|devices| devices.iter().map(device).collect())
         .unwrap_or_default();
-    let mut answer = json!({ "search": scan["state"] });
+    let mut answer = json!({ "search": scan["state"], "connected": scan["connected"] });
+    if scan["connected"] == false && !devices.is_empty() {
+        answer["hint"] = NOT_CONNECTED.into();
+    }
     put_capped(
         &mut answer,
         "devices",

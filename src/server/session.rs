@@ -191,10 +191,26 @@ impl AppState {
     pub async fn client(&self) -> Result<Arc<Client>, ApiError> {
         let client = match &*self.connection.lock().await {
             Some(open) => Arc::clone(&open.connection.client),
+            // with devices listed, from memory or a connection since closed, there is no search to
+            // start from nothing: the site needs its connection
+            None if !crate::locked(&self.devices).is_empty() => {
+                return Err(ApiError::conflict(NOT_CONNECTED));
+            }
             None => return Err(ApiError::conflict("search for devices first")),
         };
         self.tell_listed(&client);
         Ok(client)
+    }
+
+    /// Whether the open connection is one the listed devices are reached over; without devices,
+    /// whether one is open.
+    pub(super) async fn site_connected(&self) -> bool {
+        let Some(client) = self.open_client().await else {
+            return false;
+        };
+        let link = connection::link(&client);
+        let devices = crate::locked(&self.devices);
+        devices.is_empty() || devices.iter().any(|device| device.address.link() == link)
     }
 
     /// The client, for a request to `device`: refuses a device neither the client nor the list
@@ -546,6 +562,10 @@ impl AppState {
         *crate::locked(&self.scan) = status;
     }
 }
+
+/// Why nothing can be read from the devices listed while no connection is open, and what to do.
+pub(super) const NOT_CONNECTED: &str = "connect to the site first: bacnetio is not connected; \
+    search again from bacnetio's page (on an MS/TP trunk, listen to it and join it there)";
 
 /// How long closing a connection waits for the requests under way; new ones wait for the lock.
 const REQUESTS_END_WAIT: std::time::Duration = std::time::Duration::from_secs(5);

@@ -2,7 +2,7 @@
 // ports, and listening to a trunk, which sends nothing.
 
 import { api } from "./api.js";
-import { narrowing, runSearch, searchTimingToSend } from "./device-actions.js";
+import { narrowing, refreshConnected, runSearch, searchTimingToSend } from "./device-actions.js";
 import { saveMemory } from "./memory.js";
 import { tokenTimingHtml } from "./mstp.js";
 import { putOff } from "./redraw.js";
@@ -91,6 +91,7 @@ export async function leaveTrunk() {
     state.mstp.trunk = null;
     state.mstp.leaving = false;
     state.log = await api.log();
+    await refreshConnected();
   } catch (error) {
     toast(error.message, true);
   }

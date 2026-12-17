@@ -2,7 +2,7 @@
 // one with its password, connecting to the hub and leaving its network.
 
 import { api } from "./api.js";
-import { narrowing, runSearch, searchTimingToSend } from "./device-actions.js";
+import { narrowing, refreshConnected, runSearch, searchTimingToSend } from "./device-actions.js";
 import { t } from "./i18n.js";
 import { saveMemory } from "./memory.js";
 import { render, state, toast } from "./store.js";
@@ -114,6 +114,7 @@ export async function leaveSc() {
     await api.scLeave();
     state.sc.leaving = false;
     state.log = await api.log();
+    await refreshConnected();
   } catch (error) {
     toast(error.message, true);
   }

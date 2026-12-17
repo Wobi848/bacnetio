@@ -113,6 +113,11 @@ With the site chosen, the table is the device list. A search sends a Who-Is and 
 address of the subnet directly (up to /22): direct answers get through the Windows firewall even
 when broadcast answers are dropped.
 
+After a start, the devices of the last site show as remembered, and BACnetIO connects nothing by
+itself: the navigation pane says *not connected* until you search again. It says the same after you
+leave an MS/TP trunk or a BACnet/SC network. A search that finds devices keeps them as a site, on
+BACnet/IP, MS/TP and BACnet/SC alike.
+
 Under *Search settings* in the navigation pane:
 
 - **Plant subnet** for a plant behind a VPN, **BBMD**, **port**. When the computer reaches the BBMD,
@@ -373,7 +378,8 @@ value, is not orange.
 - A device's points as a page to print or save as PDF, with the list's filter.
 
 **Sites**: each site searched is kept, named by you, opened again, saved to and read from a file;
-its points grouped by the paths in their names or by your own pattern.
+its points grouped by the paths in their names or by your own pattern. Deleting the site shown
+takes its devices off the screen too.
 
 ## Capture, help, extensions
 

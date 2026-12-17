@@ -262,6 +262,9 @@ interface, port or BBMD change, or when the timeouts set need the client to wait
 ```
 
 - `state`: `idle`, `running`, `done`, `failed`
+- `connected`: whether the open connection is one the listed devices are reached over (without
+  devices, whether one is open); `true` while a search runs. `false` for a remembered site after a
+  start, and after leaving its MS/TP trunk or SC network.
 - `phase` while running: `who_is` (about 3 s), `sweep` (with `asked` of `total`), `details`
   (reading names of the devices found), `objects` (only object lists are still being read). Devices
   come with their name and object list as soon as they are read, in any phase.
@@ -543,7 +546,7 @@ characters; empty goes back to the network); a new search of the same network ke
 JavaScript regular expression the page applies to the point names (at most 200 characters, spaces
 count; empty or `null` groups by itself again); a new search of the same network keeps it, and
 `GET /api/sites` lists it as `grouping`.
-`POST /api/sites/delete` `{ "name": "…" }` forgets one. `GET /api/site.json` downloads the remembered
+`POST /api/sites/delete` `{ "name": "…" }` forgets one; the site shown goes with its devices. `GET /api/site.json` downloads the remembered
 site as a file, `GET /api/site.json?name=…` a kept one, `POST /api/site.json` takes such a file
 back, keeps it and shows it; anything else gets `400`. Where another site of the same network is
 kept already, the file is kept beside it as `10.0.0.0/24 (2)` and never replaces it; the same file
@@ -1021,9 +1024,9 @@ route named, so the same checks, limits and queue apply.
 
 | Tool | Arguments | Answer | Through |
 |---|---|---|---|
-| `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
+| `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `connected` (as in `GET /api/scan`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
 | `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the open connection only, which it never opens, changes or leaves: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the SC network (there `subnet` and `address` are refused). Refused while no connection is open. The AI cannot choose them, so it never registers BACnetIO with a BBMD. It takes no `timeout_ms` or `retries`: on BACnet/IP it asks with the defaults and the devices' own values, on MS/TP and SC with those the open connection has. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan`, `/api/mstp/search`, `/api/sc/search` |
-| `devices` | none | `{ "search", "devices": [{ instance, address, network, mac, name, vendor, model, objects, object_list, no_answer, error }] }`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request | `GET /api/scan` |
+| `devices` | none | `{ "search", "connected", "devices": [{ instance, address, network, mac, name, vendor, model, objects, object_list, no_answer, error }] }`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request. With `connected` false, `hint` says to connect first, as the read tools then do | `GET /api/scan` |
 | `read_device` | `device` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes }`, with a `note` when it still runs or points were cut | `POST` and `GET /api/devices/{d}/read` |
 | `object` | `device`, `type` (0 to 1023), `instance` | every property: `{ properties: [{ property, value, error }] }` | `GET .../objects/{t}/{i}/properties` |
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |

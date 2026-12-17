@@ -65,6 +65,9 @@ export default {
     // leaving closes the port; joining and leaving stand in the log
     await page.click("[data-act=mstp-leave]");
     await page.waitForFunction(() => !document.querySelector(".side-trunk"));
+    // the trunk's site and device stay, marked as not connected
+    assert.match(await page.textContent(".side .site-group .site-now"), /· 38400$/);
+    await page.waitForFunction(() => /1 device, not connected/.test(document.querySelector(".side .site-group .side-detail")?.textContent ?? ""));
     await load(page, `${base}/#/log`);
     await page.waitForFunction(() => /Left on/.test(document.body.textContent));
     const log = await page.textContent("main");
