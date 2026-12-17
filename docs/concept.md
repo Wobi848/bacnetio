@@ -292,6 +292,11 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
   ([concept-plugin-package.md](concept-plugin-package.md)): built
 
+### Proposed (17 December 2026)
+
+- Filtering the device list, the result of the last search, a column *Network*
+  ([concept-device-list.md](concept-device-list.md)): proposal; section 3.3 changes when it is built
+
 ## 5. Stack (open)
 
 ### 5.1 Requirements that drive the choice
