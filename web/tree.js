@@ -1,7 +1,7 @@
 // The devices in the navigation pane: devices (behind their router), and for a device its plant
 // parts. Faults and overrides show on a closed device too.
 
-import { DEVICE_TYPE, deviceName, isFault, isHeldEntry, isOverridden } from "./format.js";
+import { DEVICE_TYPE, deviceName, isFault, isHeldEntry, isOverridden, isRouted, linkText } from "./format.js";
 import { groupPoints, sitePattern, typeShort } from "./grouping.js";
 import { h } from "./html.js";
 import { listGap, listGapChip } from "./list-scan.js";
@@ -132,13 +132,13 @@ function withTabStop(rows, current) {
 
 export function treeHtml(state) {
   const devices = state.scan.devices ?? [];
-  const direct = devices.filter((device) => device.network === null || device.network === undefined);
+  const direct = devices.filter((device) => !isRouted(device));
   const routed = new Map();
   for (const device of devices.filter((found) => !direct.includes(found))) {
     const key = `${device.address} → ${device.network}`;
     routed.set(key, [...(routed.get(key) ?? []), device]);
   }
-  const behind = [...routed].map(([, list]) => `<div class="node level-1 heading" role="presentation"><span class="label">${t("tree.router", { address: h(list[0].address), network: list[0].network })}</span></div>${list.map((device) => deviceHtml(state, device)).join("")}`).join("");
+  const behind = [...routed].map(([, list]) => `<div class="node level-1 heading" role="presentation"><span class="label">${t("tree.router", { address: h(linkText(list[0].address)), network: list[0].network })}</span></div>${list.map((device) => deviceHtml(state, device)).join("")}`).join("");
   const rows = `${direct.map((device) => deviceHtml(state, device)).join("")}${behind}`;
   // tabindex on the tree: a browser may otherwise stop on it because it scrolls
   return `<div class="tree" data-keep="tree" role="tree" tabindex="-1" aria-label="${t("tree.label")}">${withTabStop(rows, state.treeCurrent)}</div>`;

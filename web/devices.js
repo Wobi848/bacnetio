@@ -4,7 +4,7 @@
 import { STOP_COMMANDS } from "./device-commands.js";
 import { excelLink } from "./excel.js";
 import { bbmdHtml } from "./bbmd.js";
-import { deviceCount, deviceMaker, deviceName, errorStrip } from "./format.js";
+import { deviceCount, deviceMaker, deviceName, errorStrip, isRouted, linkText, stationText } from "./format.js";
 import { noteStripsHtml } from "./notes.js";
 import { searchRouteStripHtml } from "./adapter-route.js";
 import { h } from "./html.js";
@@ -32,7 +32,7 @@ const DEVICE_COLUMNS = {
 export function filterDevices(devices, filter) {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   return devices.filter((device) => {
-    const text = [device.name, device.vendor, device.model, device.instance, device.address].join(" ").toLowerCase();
+    const text = [device.name, device.vendor, device.model, device.instance, device.address, isRouted(device) ? stationText(device.mac) : ""].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }
@@ -94,10 +94,15 @@ function objectsCell(device, searching) {
   return searching ? "…" : `<span title="${t("dev.objectsOnOpenHint")}">${t("dev.objectsOnOpen")}</span>`;
 }
 
+/** Behind a router: the station address, and below it the network and the router that reaches it. */
+function routedCell(device) {
+  const router = t("behindRouter", { address: h(linkText(device.address)) });
+  return `<span class="routed" title="MAC ${h(device.mac)}"><span class="mono">${h(stationText(device.mac))}</span>
+    <span class="via"><span>${t("net")} ${device.network}</span> <span>${router}</span></span></span>`;
+}
+
 function rowHtml(state, device) {
-  // behind a router, network and MAC tell the devices apart; the router stays in the tooltip
-  const station = device.network !== null ? `${t("net")} ${device.network} · MAC ${h(device.mac)}` : "";
-  const where = station ? `<span class="mono cut" title="${t("behindRouter", { address: h(device.address) })} · ${station}">${station}</span>` : `<span class="mono cut">${h(device.address)}</span>`;
+  const where = isRouted(device) ? routedCell(device) : `<span class="mono cut">${h(device.address)}</span>`;
   const active = state.chosenDevices.includes(device.instance) ? " active" : "";
   return `<div class="row devices${active}" data-device="${device.instance}" role="option" aria-selected="${Boolean(active)}">
     <span class="name">${h(deviceName(device))}${pluginMarksHtml(state, device.instance)}</span><span class="mono">#${device.instance}</span>
@@ -231,7 +236,9 @@ export function deviceDetailHtml(state) {
   const device = state.scan.devices?.find((found) => found.instance === state.selectedDevice);
   if (!device) return "";
   const facts = (state.deviceFacts ?? []).map(([label, value]) => `<dt>${h(label)}</dt><dd>${h(value)}</dd>`).join("");
-  const route = device.network !== null ? `<dt>${t("net")}</dt><dd class="mono">${device.network} · MAC ${h(device.mac)}</dd>` : "";
+  const reached = isRouted(device)
+    ? `<dt>${t("dev.router")}</dt><dd class="mono">${h(linkText(device.address))}</dd><dt>${t("dev.network")}</dt><dd class="mono">${device.network}</dd><dt>${t("dev.station")}</dt><dd class="mono" title="MAC ${h(device.mac)}">${h(stationText(device.mac))}</dd>`
+    : `<dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>`;
   // rarely needed and changing the plant: open when asked for, or while one of them is under way
   const commandsOpen = state.commandsOpen || (typeof state.asking === "string" && !state.asking.startsWith("ack:") && state.asking !== "properties");
   return `<aside class="detail${state.detailOpen ? " open" : ""}" data-keep="device-detail">
@@ -240,7 +247,7 @@ export function deviceDetailHtml(state) {
     ${chosenDevicesHtml(state)}
     <div class="dhead"><b>${h(deviceName(device))}</b><span class="sub">${h(deviceMaker(device))}</span></div>
     ${state.device ? "" : `<button type="button" class="open-points" data-act="open-device" data-id="${device.instance}">${t("dev.openPoints")}</button>`}
-        <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd><dt>${t("dev.address")}</dt><dd class="mono">${h(device.address)}</dd>${route}${facts}</dl>
+        <dl class="facts"><dt>${t("dev.id")}</dt><dd class="mono">${device.instance}</dd>${reached}${facts}</dl>
     ${state.deviceFacts === null ? `<p class="hint">${t("properties.reading")}</p>` : ""}
     ${alarmsHtml(state)}
     ${listScanHtml(state, device)}
@@ -263,7 +270,7 @@ export function viewDevices(state, also = null) {
   const refused = state.searchRefused ? errorStrip(t("search.refused", { reason: errorText(state.searchRefused) })) : "";
   const notes = searchRouteStripHtml(state) + noteStripsHtml(state, scan.notes ?? []);
   const routers = (scan.routers ?? []).map((router) =>
-    `<div class="strip info">${t("router.networks", { address: h(router.address), networks: router.networks.join(", ") })}</div>`).join("");
+    `<div class="strip info">${t("router.networks", { address: h(linkText(router.address)), networks: router.networks.join(", ") })}</div>`).join("");
   const remembered = scan.remembered_ms
     ? `<div class="strip info">${t("site.remembered", { when: h(new Date(scan.remembered_ms).toLocaleString(currentLocale())) })}</div>`
     : "";

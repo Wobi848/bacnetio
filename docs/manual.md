@@ -139,6 +139,11 @@ of the dialog while the fields scroll.
 
 What the search does:
 
+- A device behind a BACnet router shows its station address as its network writes it (IP:port on
+  BACnet/IP, *MS/TP station 5* on a trunk, else the MAC in hex) and below it the network number and
+  the router that reaches it, such as *behind router MS/TP station 1*. *Device data* has router,
+  network and station address as separate fields; the MAC in hex shows when the pointer rests on
+  the address. The kind of a network behind a router is not asked: six octets are taken for IP:port.
 - It finds the devices, their names, networks and routers, and stops. The column *Objects* says
   *not read* until a device is opened; such a device is not offline.
 - A search of a device ID range, networks, an IP or a router **adds** to the site's devices: those
@@ -227,9 +232,12 @@ of *failed*.
 
 Windows and Linux, with a USB RS-485 adapter on an MS/TP trunk, chosen under *Search settings*.
 
-1. BACnetIO first **listens**, sending nothing: the trunk's speed, the stations on it, a free
-   address.
-2. Then it **joins** the trunk and searches it. Its devices are read, written and recorded as on IP.
+1. BACnetIO first **listens**, sending nothing: the trunk's speed, the stations on it, the free
+   addresses and one proposed for BACnetIO.
+2. Then it **joins** the trunk and searches it. **Max_Master** is the highest address BACnetIO
+   polls for, to let other masters into the token ring: 1 to 127, at least BACnetIO's own address.
+   It is filled in with what the stations poll up to where listening showed that, else 127. Set it
+   too low and masters above it may be left out. Its devices are read, written and recorded as on IP.
 3. *Leave the trunk* in the navigation pane frees the port.
 
 While BACnetIO is on a trunk, the navigation pane says whether it **answered the token in time**

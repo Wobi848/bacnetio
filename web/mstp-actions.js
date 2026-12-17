@@ -45,6 +45,7 @@ export async function listenToTrunk() {
     mstp.heard = await api.mstpListen(mstp.port, mstp.baud ? Number(mstp.baud) : undefined);
     mstp.heardOn = mstp.port;
     mstp.station = mstp.heard.proposed_station === null ? "" : String(mstp.heard.proposed_station);
+    mstp.maxMaster = String(mstp.heard.proposed_max_master);
   } catch (error) {
     mstp.error = error.message;
   }
@@ -52,18 +53,25 @@ export async function listenToTrunk() {
   render();
 }
 
+/** The number typed in a field, or `null` when it holds none. */
+function wholeNumber(text) {
+  const value = Number(text);
+  return text.trim() !== "" && Number.isInteger(value) ? value : null;
+}
+
 /** Joins the trunk heard as the station in the field and searches it; the server checks again. */
 export async function searchOnTrunk() {
   const mstp = state.mstp;
-  const station = Number(mstp.station);
-  if (!mstp.heard?.baud || mstp.station.trim() === "" || !Number.isInteger(station)) return;
+  const station = wholeNumber(mstp.station);
+  const maxMaster = wholeNumber(mstp.maxMaster);
+  if (!mstp.heard?.baud || station === null || maxMaster === null) return;
   const narrow = narrowing(false);
   if (!narrow) return;
   const timing = searchTimingToSend();
   if (!timing) return;
   state.menu = null;
   saveMemory(state);
-  const joined = await runSearch(() => api.mstpSearch(mstp.port, mstp.heard.baud, station, { ...narrow, ...timing }));
+  const joined = await runSearch(() => api.mstpSearch(mstp.port, mstp.heard.baud, station, maxMaster, { ...narrow, ...timing }));
   if (joined) await loadTrunk();
 }
 
@@ -81,7 +89,7 @@ export async function searchTrunkAgain() {
   if (!narrow) return;
   const timing = searchTimingToSend();
   if (!timing) return;
-  await runSearch(() => api.mstpSearch(trunk.port, trunk.baud, trunk.station, { ...narrow, ...timing }));
+  await runSearch(() => api.mstpSearch(trunk.port, trunk.baud, trunk.station, trunk.max_master, { ...narrow, ...timing }));
 }
 
 /** Leaves the trunk; its port is free again for listening. */
