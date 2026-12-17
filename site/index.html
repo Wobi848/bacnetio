@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BACnetIO: a free BACnet browser for work on the plant</title>
+  <meta name="description" content="Finds BACnet devices without administrator rights: BACnet/IP, MS/TP and BACnet/SC. Read, write with priorities, record and export. Windows, Linux, Android.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32">BACnetIO</a>
+    <nav>
+      <a href="https://github.com/Wobi848/bacnetio/blob/main/docs/manual.md">Manual</a>
+      <a href="https://github.com/Wobi848/bacnetio">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>See what is on the BACnet network, and why when you cannot</h1>
+      <p class="lead">BACnetIO is a free BACnet browser for work on the plant. It finds the devices without administrator rights, shows their points in plain words and writes only when you allow it.</p>
+      <p class="downloads">
+        <a class="button" href="https://github.com/Wobi848/bacnetio/releases/latest">Download for Windows</a>
+        <a class="button plain" href="https://github.com/Wobi848/bacnetio/releases/latest">Download for Linux</a>
+        <a class="button plain" href="https://github.com/Wobi848/bacnetio/releases/latest">Download for Android</a>
+      </p>
+      <p class="note">Nothing to install on Windows and Linux. On Android, allow installing the APK from this source once.</p>
+      <a class="shot" href="screenshots/points-light.png">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="screenshots/points-dark.png">
+          <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/points-light.png">
+          <source media="(prefers-color-scheme: dark)" srcset="screenshots/walkthrough-dark.gif">
+          <img src="screenshots/walkthrough-light.gif" width="960" height="570" alt="BACnetIO searching a network, listing the devices found, opening one and showing the value of a point">
+        </picture>
+      </a>
+      <p class="note">Recorded with the simulated devices that come with the source.</p>
+    </section>
+
+    <section>
+      <h2>What sets it apart</h2>
+      <dl>
+        <div><dt>Finds devices without administrator rights</dt><dd>It also asks every address directly. When something is in the way, it says what and what to do.</dd></div>
+        <div><dt>BACnet/IP, MS/TP and BACnet/SC</dt><dd>MS/TP over a USB RS-485 adapter on Windows and Linux. Devices behind BACnet routers included.</dd></div>
+        <div><dt>Large devices without segmentation</dt><dd>Object lists and values are read in parts.</dd></div>
+        <div><dt>Writes stay deliberate</dt><dd>With priorities, only after you allow changes, each one confirmed and logged.</dd></div>
+        <div><dt>Faults, alarms, trends, schedules</dt><dd>Site problems at a glance, the devices' trend logs, and your own recordings as charts.</dd></div>
+        <div><dt>Exports</dt><dd>CSV, Excel, EDE files and a page to print. Your sites are kept.</dd></div>
+        <div><dt>Wireshark capture</dt><dd>Its own traffic, without installing anything. Not on BACnet/SC, which is encrypted.</dd></div>
+        <div><dt>Plugins and AI access</dt><dd>Plugins only read. An AI program can read over MCP and can only propose a write, which you confirm. Off by default.</dd></div>
+        <div><dt>Your language</dt><dd>English, German, French, Italian and Spanish, light and dark.</dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Who sets this value</h2>
+      <p>Choose a point to see the priorities in use and which one wins.</p>
+      <a class="shot" href="screenshots/priorities-light.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="screenshots/priorities-dark.png">
+          <img src="screenshots/priorities-light.png" width="1280" height="760" loading="lazy" alt="A device's points and, beside them, the priorities of the chosen value">
+        </picture>
+      </a>
+      <p>The devices of a site, with the chosen device's facts beside the list:</p>
+      <a class="shot" href="screenshots/devices-light.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="screenshots/devices-dark.png">
+          <img src="screenshots/devices-light.png" width="1280" height="760" loading="lazy" alt="The device list of a site">
+        </picture>
+      </a>
+    </section>
+
+    <section>
+      <h2>First steps</h2>
+      <ol>
+        <li>Start BACnetIO. Its window opens, or a browser tab.</li>
+        <li>Click <em>Find devices</em>. Behind a VPN, enter the plant's subnet under <em>Search settings</em> first.</li>
+        <li>Double-click a device to see its points.</li>
+        <li>Click a point for its value, who holds it and its properties.</li>
+        <li>To change a value, choose <em>Allow changes for this session</em>.</li>
+      </ol>
+      <p>Every function in detail is in the <a href="https://github.com/Wobi848/bacnetio/blob/main/docs/manual.md">manual</a>.</p>
+    </section>
+
+    <section>
+      <h2>Help test it</h2>
+      <p>BACnetIO needs people with real plants. What was tried so far, on real equipment and on simulators, is listed under <a href="https://github.com/Wobi848/bacnetio/blob/main/docs/tested-with.md">Tested with</a>. Most wanted:</p>
+      <ul>
+        <li>BACnet/SC on a real hub, so far only tried against the simulator</li>
+        <li>MS/TP with other USB RS-485 adapters, on Windows and Linux</li>
+        <li>Devices behind several routers, and slow MS/TP trunks behind a router</li>
+        <li>Large devices without segmentation</li>
+        <li>Devices of other vendors: values, units, alarms, trend logs, schedules</li>
+        <li>Writing and releasing, only on a point you may change, released before you leave</li>
+        <li>EDE files in your tools, Android on a phone, and the French, Italian and Spanish words</li>
+      </ul>
+      <p>Reading is safe. Send a <a href="https://github.com/Wobi848/bacnetio/issues/new?template=field-report.yml">field report</a> with the version, the system, the connection, what you expected and what happened, and if possible the request log or a capture.</p>
+      <p class="warning">Never post real site addresses, names or passwords. Replace addresses with examples such as <code>192.168.10.20</code> and names with <code>Device A</code>, and black them out in screenshots. A capture holds addresses and names inside its packets: attach one only from a test bench.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p><a href="https://github.com/Wobi848/bacnetio">Source and issues</a> · <a href="https://github.com/Wobi848/bacnetio/blob/main/docs/manual.md">Manual</a> · <a href="https://github.com/Wobi848/bacnetio/releases/latest">Latest release</a></p>
+  </footer>
+</body>
+</html>

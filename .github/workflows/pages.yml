@@ -1,0 +1,39 @@
+# The website (site/) on GitHub Pages. Pages has to be enabled once in the repository's settings
+# (Source: GitHub Actions). Never runs for pull requests.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/screenshots/**", "web/icon.svg", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # the screenshots and the icon stay where they are in the repo and are copied beside the page
+      - name: Assemble
+        run: |
+          cp -r site _site
+          cp -r docs/screenshots _site/screenshots
+          cp web/icon.svg _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5
