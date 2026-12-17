@@ -12,7 +12,7 @@ import { installPanels } from "./panels.js";
 import { installRedraw } from "./redraw.js";
 import { installSettingsNav } from "./settings-layout.js";
 import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-actions.js";
-import { selectPoint } from "./object-actions.js";
+import { selectPoint, showDetails } from "./object-actions.js";
 import { clickDevice, clickPoint } from "./selection-actions.js";
 import { installPluginBridge, loadPlugins, pluginsMayAsk } from "./plugin-actions.js";
 import { pollRecording } from "./recording-actions.js";
@@ -60,7 +60,7 @@ function secondClickRow(event) {
 function openRow(row) {
   const [kind, key] = row.split(/:(.*)/s);
   if (kind === "device") showDevice(Number(key));
-  else { state.detailOpen = true; render(); }
+  else { showDetails(); render(); }
 }
 
 /** A screen that cannot hover has no double click and no Ctrl key: a tap on a device opens it. */

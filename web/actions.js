@@ -13,7 +13,7 @@ import { toggleLiveList } from "./live-list.js";
 import { deviceDataShown } from "./points-bar.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
-import { editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
+import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
 import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
@@ -306,6 +306,7 @@ export const actions = {
     leaveSite();
   },
   "open-device": (element) => showDevice(Number(element.dataset.id)),
+  "shut-detail": shutDetails,
   "close-detail": () => { state.detailOpen = false; state.deviceData = false; render(); },
   "close-device-data": () => { state.detailOpen = false; state.deviceData = false; render(); },
   reload: () => showDevice(state.device.instance, true),

@@ -1,5 +1,6 @@
 //! What a scan result means, in plain words (concept section 8).
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::net::SocketAddrV4;
 
@@ -150,6 +151,12 @@ pub enum Note {
     SilentNetworks {
         networks: Vec<u16>,
     },
+    /// Several routers name the same network: its number is probably used twice.
+    NetworkShared {
+        network: u16,
+        count: usize,
+        routers: Vec<String>,
+    },
 }
 
 impl fmt::Display for Note {
@@ -269,6 +276,17 @@ impl fmt::Display for Note {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
+            Note::NetworkShared {
+                network,
+                count,
+                routers,
+            } => write!(
+                f,
+                "Network {network} is behind {count} routers ({}): the network number is probably \
+                 used twice. Each device is asked through the router it answered through; give \
+                 every network its own number.",
+                routers.join(", ")
+            ),
         }
     }
 }
@@ -324,7 +342,32 @@ pub fn notes(report: &ScanReport, context: &Context) -> Vec<Note> {
     if !silent.is_empty() {
         notes.push(Note::SilentNetworks { networks: silent });
     }
+    notes.extend(shared_networks(
+        report
+            .routers
+            .iter()
+            .map(|router| (router.address.shown(), router.networks.as_slice())),
+    ));
     notes
+}
+
+/// A warning for each network that more than one of `routers` (address, networks) reaches.
+pub fn shared_networks<'a>(routers: impl IntoIterator<Item = (String, &'a [u16])>) -> Vec<Note> {
+    let mut reached: BTreeMap<u16, BTreeSet<String>> = BTreeMap::new();
+    for (address, networks) in routers {
+        for network in networks {
+            reached.entry(*network).or_default().insert(address.clone());
+        }
+    }
+    reached
+        .into_iter()
+        .filter(|(_, routers)| routers.len() > 1)
+        .map(|(network, routers)| Note::NetworkShared {
+            network,
+            count: routers.len(),
+            routers: routers.into_iter().collect(),
+        })
+        .collect()
 }
 
 /// Networks a router reaches but no device was found on.

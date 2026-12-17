@@ -9,6 +9,7 @@ import { find, locate } from "./device-actions.js";
 import { chooseAllRows, clearChoice, copyRows, moveChoice } from "./selection-actions.js";
 import { WRITES_OR_DELETES } from "./focus.js";
 import { AREAS, render, state } from "./store.js";
+import { showDetails } from "./object-actions.js";
 import { closeMenu, closeTopmost, enter, openPrint, showDevice, showSite } from "./navigation.js";
 import { FIELDS } from "./fields.js";
 import { inWidget, widgetKey } from "./widget-keys.js";
@@ -150,7 +151,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && state.area === "workspace" && !state.device && state.selectedDevice !== null) showDevice(state.selectedDevice);
   // on a phone the details lie over the list: Enter brings them up
   else if (event.key === "Enter" && state.area === "workspace" && state.device && state.selectedPoint && inList()) {
-    state.detailOpen = true;
+    showDetails();
     render();
   }
 });

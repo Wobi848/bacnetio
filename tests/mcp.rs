@@ -252,6 +252,32 @@ async fn the_ai_search_opens_no_connection() {
     switch_on(&state).await;
     let before = read(&state, "status", json!({})).await;
     assert_eq!(before["remembered_site"], true, "{before}");
+    assert_eq!(before["connected"], false, "{before}");
+    let devices = read(&state, "devices", json!({})).await;
+    assert_eq!(devices["connected"], false, "{devices}");
+    assert!(
+        devices["hint"]
+            .as_str()
+            .unwrap()
+            .starts_with("connect to the site first"),
+        "{devices}"
+    );
+    let property =
+        json!({ "device": 1310, "type": 8, "instance": 1310, "property": "object-name" });
+    for (name, arguments) in [
+        ("read_device", json!({ "device": 1310 })),
+        ("read_property", property),
+    ] {
+        let (content, is_error) = tool(&state, name, arguments).await;
+        assert!(is_error, "{name}: {content}");
+        assert!(
+            content
+                .as_str()
+                .unwrap()
+                .starts_with("connect to the site first"),
+            "{name}: {content}"
+        );
+    }
     let (content, is_error) = tool(&state, "search", json!({})).await;
     assert!(is_error, "{content}");
     assert!(

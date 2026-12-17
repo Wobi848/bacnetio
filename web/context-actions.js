@@ -11,6 +11,7 @@ import { DEVICE_TYPE, RECORDABLE, isRecorded, isWatched } from "./format.js";
 import { objectIdText } from "./grouping.js";
 import { t } from "./i18n.js";
 import { showDevice } from "./navigation.js";
+import { showDetails } from "./object-actions.js";
 import { isWritable } from "./point-detail.js";
 import { chooseGroup, chosenPoints, clickDevice, clickPoint, copyObjectIds, copyRows, recordChosen, showDeviceData, watchChosen } from "./selection-actions.js";
 import { render, state } from "./store.js";
@@ -60,7 +61,7 @@ function pointItems() {
   const allOn = (isOn) => () => recordable().length > 0 && recordable().every((point) => isOn(state, state.device.instance, point));
   const canChange = () => (many ? state.selected.length <= MOST_POINTS : Boolean(state.object && isWritable(state.object)));
   return [
-    ...(many ? [] : [{ label: t("ctx.open"), hint: "Enter", run: () => { state.detailOpen = true; } }]),
+    ...(many ? [] : [{ label: t("ctx.open"), hint: "Enter", run: showDetails }]),
     { label: t(many ? "many.open" : "ctx.changeValue"), hint: "F2", disabled: () => !canChange(), run: changeChosen },
     SEPARATOR,
     { label: t("act.watch"), checked: allOn(isWatched), disabled: () => !recordable().length, run: watchChosen },

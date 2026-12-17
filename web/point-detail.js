@@ -91,16 +91,12 @@ function splitName(name) {
   return { path: cut > 0 ? name.slice(0, cut) : "", last: name.slice(cut + 1) };
 }
 
-/** The path cut in the middle where it does not fit on one line (the whole stays as the tooltip). */
-const PATH_ENDS = 22;
-const middleCut = (path) => (path.length > 2 * PATH_ENDS + 1 ? `${path.slice(0, PATH_ENDS)}…${path.slice(-PATH_ENDS)}` : path);
-
 /** The point's head: the last segment large, broken after underscores; the path small, copied with a click. */
 function headHtml(object) {
   const name = object.name || objectText(object);
   const { path, last } = splitName(name);
   const large = h(last).replaceAll("_", "_<wbr>");
-  const shortPath = path ? `<span class="path" title="${h(name)}">${h(middleCut(path))}</span>` : "";
+  const shortPath = path ? `<span class="path" title="${h(name)}">${h(path)}</span>` : "";
   return `<div class="dhead"><b>${large}</b>${shortPath}<span class="sub">${h(objectText(object))}</span></div>`;
 }
 
@@ -299,8 +295,10 @@ function propertiesUnlockHtml(state) {
 
 export function detailHtml(state) {
   const object = state.object;
-  const open = state.detailOpen ? " open" : "";
-  const back = `<button type="button" class="quiet back" data-act="close-detail">← ${t("back")}</button>`;
+  // `open` is the phone's drawer; `shut` is the column the user closed beside the list (from 1200 px)
+  const open = `${state.detailOpen ? " open" : ""}${state.detailShut ? " shut" : ""}`;
+  const back = `<button type="button" class="quiet back" data-act="close-detail">← ${t("back")}</button>
+    <button type="button" class="quiet close-data" data-act="shut-detail">${t("close")}</button>`;
   if (!object) return `<aside class="detail${open}">${back}${errorStrip(state.objectError) || `<p class="hint">${t("pts.reading")}</p>`}</aside>`;
   const point = listed(state, object);
   const stateTexts = point?.state_texts;

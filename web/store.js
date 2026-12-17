@@ -200,6 +200,8 @@ export const state = {
   deviceData: false,
   /** The details are shown over the list (phone). */
   detailOpen: false,
+  /** The user closed the point's details beside the list (from 1200 px); a click on a point opens them again. Remembered in the browser. */
+  detailShut: false,
   writeUnlocked: false,
   // the device being read now, and whether someone asked to stop
   readingDevice: null,

@@ -223,13 +223,20 @@ pub struct SiteView {
 /// The sites kept, to go back to one without searching.
 pub async fn list(State(state): State<Shared>) -> Json<Vec<SiteView>> {
     let shown = crate::locked(&state.site)
-        .as_ref()
-        .map(|site| site.name.clone());
-    let sites = state
+        .clone()
+        .filter(|site| !site.name.is_empty());
+    let mut sites = state
         .data_dir
         .as_deref()
         .map(saved_sites)
         .unwrap_or_default();
+    let shown_name = shown.as_ref().map(|site| site.name.clone());
+    // the site shown is listed as it is now, also when its file could not be written
+    if let Some(shown) = shown {
+        sites.retain(|site| site.name != shown.name);
+        sites.push(shown);
+        sites.sort_by_key(|site| std::cmp::Reverse(site.saved_ms));
+    }
     Json(
         sites
             .into_iter()
@@ -240,7 +247,7 @@ pub async fn list(State(state): State<Shared>) -> Json<Vec<SiteView>> {
                     .and_then(|scan| scan["devices"].as_array())
                     .map_or(0, Vec::len),
                 read: site.points.len(),
-                open: shown.as_ref() == Some(&site.name),
+                open: shown_name.as_ref() == Some(&site.name),
                 title: site.title,
                 grouping: site.grouping,
                 sc_hub: site.sc_hub,
@@ -256,13 +263,18 @@ pub async fn list(State(state): State<Shared>) -> Json<Vec<SiteView>> {
 /// Shows a site as remembered, instead of what was on the screen.
 pub(super) fn show(state: &AppState, site: Site) {
     *crate::locked(&state.site) = Some(site);
+    clear_devices(state);
+    super::remembered::restore(state);
+}
+
+/// Takes the devices of the site shown before off the screen, with everything read from them.
+fn clear_devices(state: &AppState) {
     state.set_scan(ScanStatus::Idle);
     state.forget_readings();
     super::reading::forget(state);
     super::list_runs::forget(state);
     super::object_lists::forget(state);
     crate::locked(&state.devices).clear();
-    super::remembered::restore(state);
 }
 
 #[derive(Deserialize)]
@@ -287,7 +299,8 @@ pub async fn open(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Forgets a kept site. Only sites the list knows can go, whatever the request says.
+/// Forgets a kept site, and when it is the one shown its devices too. Only sites the list knows
+/// can go, whatever the request says.
 pub async fn delete(
     State(state): State<Shared>,
     Json(request): Json<OpenRequest>,
@@ -296,18 +309,39 @@ pub async fn delete(
         .data_dir
         .as_deref()
         .ok_or_else(|| ApiError::conflict("bacnetio has no data folder to save to"))?;
-    if !saved_sites(dir)
-        .iter()
-        .any(|site| site.name == request.name)
+    let shown = crate::locked(&state.site)
+        .as_ref()
+        .is_some_and(|site| !site.name.is_empty() && site.name == request.name);
+    if !shown
+        && !saved_sites(dir)
+            .iter()
+            .any(|site| site.name == request.name)
     {
         return Err(ApiError::bad_request(format!(
             "no site named {}",
             request.name
         )));
     }
-    fs::remove_file(kept_path(dir, &request.name))
-        .map_err(|error| ApiError::internal(error.to_string()))?;
+    remove(&kept_path(dir, &request.name))?;
+    if shown {
+        remove(&dir.join(FILE))?;
+        *crate::locked(&state.site) = None;
+        // a running search replaces the devices itself, and remembers what it finds
+        if !matches!(*crate::locked(&state.scan), ScanStatus::Running(_)) {
+            clear_devices(&state);
+        }
+    }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Removes a file of a site; one that was never written is gone already.
+fn remove(path: &Path) -> Result<(), ApiError> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => {
+            Err(ApiError::internal(error.to_string()))
+        }
+        _ => Ok(()),
+    }
 }
 
 #[derive(Deserialize)]
@@ -528,6 +562,38 @@ mod tests {
             shown.title, None,
             "keeping a site leaves the one shown as it is"
         );
+    }
+
+    /// The site shown is listed whatever its file says, and forgetting it takes its devices with
+    /// it: the list, the devices and the site card never tell different stories.
+    #[tokio::test]
+    async fn the_site_shown_and_the_list_of_sites_agree() {
+        let dir = std::env::temp_dir().join(format!("bacnetio-shown-{}", std::process::id()));
+        let mut state = AppState::default();
+        state.data_dir = Some(dir.clone());
+        let state = Arc::new(state);
+        let name = "COM3 · 38400";
+        state.remember(|site| {
+            site.name = name.into();
+            site.scan = Some(serde_json::json!({ "state": "done", "devices": [
+                { "instance": 5, "address": "mstp:5", "found_by": "who_is" },
+            ] }));
+        });
+        super::super::remembered::restore(&state);
+        // as when the file could not be written
+        fs::remove_file(kept_path(&dir, name)).unwrap();
+        let Json(sites) = list(State(Arc::clone(&state))).await;
+        assert!(sites.len() == 1 && sites[0].open && sites[0].devices == 1);
+
+        let request = OpenRequest { name: name.into() };
+        let deleted = delete(State(Arc::clone(&state)), Json(request)).await;
+        let Json(sites) = list(State(Arc::clone(&state))).await;
+        let reloaded = load(&dir).unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(deleted.is_ok());
+        assert!(sites.is_empty());
+        assert!(crate::locked(&state.devices).is_empty());
+        assert!(reloaded.is_none(), "it does not come back after a restart");
     }
 
     /// The grouping pattern belongs to the site: set on the one shown or a kept one, kept when the

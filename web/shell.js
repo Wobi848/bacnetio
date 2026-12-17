@@ -69,7 +69,10 @@ function connection(state) {
   if (scan.state === "failed") return `<span class="state"><span class="dot err"></span>${t("conn.failed")}</span>`;
   if (scan.state === "done") {
     const n = scan.devices?.length ?? 0;
-    return `<span class="state"><span class="dot on"></span>${n === 1 ? t("side.foundOne") : t("side.found", { n })}</span>`;
+    // devices remembered, or found over a connection since closed, are no answer of the plant now
+    const offline = scan.connected === false;
+    const key = offline ? "side.offline" : "side.found";
+    return `<span class="state"><span class="dot${offline ? "" : " on"}"></span>${n === 1 ? t(`${key}One`) : t(key, { n })}</span>`;
   }
   return `<span class="state"><span class="dot"></span>${t("conn.ready")}</span>`;
 }

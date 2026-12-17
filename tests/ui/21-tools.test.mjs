@@ -1,4 +1,4 @@
-import { assert, load, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, load, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // Properties with their types, changing one; the priority that wins per point; sites kept and
 // brought back; a device behind a router asks for what it needs.
@@ -114,6 +114,9 @@ export default {
     await page.click("button[data-act=site-delete]");
     await page.waitForFunction(() => !/Plant B/.test(document.querySelector(".sites")?.textContent ?? ""));
     assert.ok(!(await api("sites")).some((kept) => kept.name === "Plant B"));
+    // it was the site shown: its devices went with it
+    await page.waitForFunction(() => document.querySelector(".site-group .site-now")?.textContent === "No site yet"
+      && !document.querySelector(".node[data-act=tree-device]"));
     // a file that is no JSON says so in a sentence, not with the engine's parser message
     await page.setInputFiles("#site-file", { name: "broken.json", mimeType: "application/json", buffer: Buffer.from("<html>no site file</html>") });
     await page.waitForFunction(() => /no BACnetIO site file/.test(document.getElementById("toast")?.textContent ?? ""));
@@ -124,6 +127,5 @@ export default {
     const locate = (data) => page.request.post(`${base}/api/devices/locate`, { data: { interface: "127.0.0.1", port: 47809, address: "127.0.0.2:47809", network: 2, ...data } });
     assert.equal((await locate({ mac: "12" })).status(), 400);
     assert.equal((await locate({ mac: "nonsense", instance: 5 })).status(), 400);
-    await showSite(page);
   },
 };

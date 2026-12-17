@@ -274,6 +274,15 @@ pub struct Behind {
     pub instance: u32,
 }
 
+/// What the devices behind a router do with a confirmed request: refuse it, or answer it.
+#[derive(Clone, Copy, PartialEq)]
+enum Answering {
+    Refuses,
+    /// ReadProperty gives a text naming the router and the station, the object list the device
+    /// object alone, WriteProperty is acknowledged; everything else is refused.
+    Answers,
+}
+
 /// A BACnet router on loopback, made by hand, that is a BBMD too: a client registered at it as a
 /// foreign device has its broadcasts reach it, as they would reach a router on its subnet. The
 /// devices behind it answer Who-Is for their network, or for every network, through it, and refuse
@@ -314,10 +323,35 @@ impl Drop for SimulatedRouter {
 const BVLC_RESULT: u8 = 0x00;
 const BVLC_FORWARDED: u8 = 0x04;
 const BVLC_REGISTER_FOREIGN_DEVICE: u8 = 0x05;
+const BVLC_DISTRIBUTE_BROADCAST: u8 = 0x09;
 const BVLC_UNICAST: u8 = 0x0A;
 const GLOBAL_NETWORK: u16 = 0xFFFF;
 
 pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter {
+    start_router(port, behind, Answering::Refuses, Vec::new()).await
+}
+
+/// A router whose devices answer reads and writes, see [`Answering::Answers`]. A broadcast it gets
+/// as the client's BBMD also goes to the routers on `neighbours`, as to the others on its subnet.
+pub async fn answering_router(
+    port: u16,
+    behind: Vec<Behind>,
+    neighbours: Vec<u16>,
+) -> SimulatedRouter {
+    start_router(port, behind, Answering::Answers, neighbours).await
+}
+
+/// The name a device behind an [`answering_router`] on `port` gives.
+pub fn name_behind(port: u16, station: u8) -> String {
+    format!("Station {station} behind {port}")
+}
+
+async fn start_router(
+    port: u16,
+    behind: Vec<Behind>,
+    answering: Answering,
+    neighbours: Vec<u16>,
+) -> SimulatedRouter {
     let socket = tokio::net::UdpSocket::bind(at(port)).await.unwrap();
     let behind = std::sync::Arc::new(std::sync::Mutex::new(behind));
     let asked: std::sync::Arc<std::sync::Mutex<Vec<u8>>> = std::sync::Arc::default();
@@ -336,11 +370,25 @@ pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter
             if let Some(station) = confirmed_to(&packet[..length]) {
                 logged.lock().unwrap().push(station);
             }
-            let who_is = !silent.load(std::sync::atomic::Ordering::Relaxed);
-            let answers = router_answers(&packet[..length], &shared.lock().unwrap(), who_is);
+            let received = &packet[..length];
+            if received.get(1) == Some(&BVLC_DISTRIBUTE_BROADCAST) {
+                for neighbour in &neighbours {
+                    let _ = socket
+                        .send_to(&forwarded(from, &received[4..]), at(*neighbour))
+                        .await;
+                }
+            }
+            let router = Router {
+                port,
+                passes_who_is: !silent.load(std::sync::atomic::Ordering::Relaxed),
+                answering,
+            };
+            let answers = router_answers(received, &shared.lock().unwrap(), &router);
+            // a forwarded broadcast is answered to whoever sent it
+            let to = forwarded_origin(received).unwrap_or(from);
             for answer in answers {
                 // a lost answer is what the test then finds missing
-                let _ = socket.send_to(&answer, from).await;
+                let _ = socket.send_to(&answer, to).await;
             }
         }
     });
@@ -369,6 +417,27 @@ fn bvlc_unicast(npdu: Vec<u8>) -> Vec<u8> {
     packet
 }
 
+/// A broadcast as a BBMD passes it on: Forwarded-NPDU naming who sent it.
+fn forwarded(origin: std::net::SocketAddr, npdu: &[u8]) -> Vec<u8> {
+    let std::net::SocketAddr::V4(origin) = origin else {
+        return Vec::new();
+    };
+    let length = u16::try_from(10 + npdu.len()).unwrap();
+    let mut packet = vec![0x81, BVLC_FORWARDED];
+    packet.extend(length.to_be_bytes());
+    packet.extend(origin.ip().octets());
+    packet.extend(origin.port().to_be_bytes());
+    packet.extend(npdu);
+    packet
+}
+
+fn forwarded_origin(packet: &[u8]) -> Option<std::net::SocketAddr> {
+    let &[0x81, BVLC_FORWARDED, _, _, a, b, c, d, high, low, ..] = packet else {
+        return None;
+    };
+    Some(SocketAddrV4::new(Ipv4Addr::new(a, b, c, d), u16::from_be_bytes([high, low])).into())
+}
+
 /// The BVLC function of a packet and the NPDU it carries.
 fn bvlc_npdu(packet: &[u8]) -> Option<(u8, &[u8])> {
     let (&[0x81, function, _, _], rest) = packet.split_at(4.min(packet.len())) else {
@@ -390,8 +459,15 @@ fn confirmed_to(packet: &[u8]) -> Option<u8> {
     confirmed.then(|| station.first().copied()).flatten()
 }
 
+/// What of a router decides its answers.
+struct Router {
+    port: u16,
+    passes_who_is: bool,
+    answering: Answering,
+}
+
 /// What the router sends back to one packet; nothing to a Who-Is unless it passes them on.
-fn router_answers(packet: &[u8], behind: &[Behind], passes_who_is: bool) -> Vec<Vec<u8>> {
+fn router_answers(packet: &[u8], behind: &[Behind], router: &Router) -> Vec<Vec<u8>> {
     let Some((function, npdu)) = bvlc_npdu(packet) else {
         return Vec::new();
     };
@@ -414,7 +490,7 @@ fn router_answers(packet: &[u8], behind: &[Behind], passes_who_is: bool) -> Vec<
     }
     match apdu {
         // Who-Is, for one network behind the router or every network
-        [0x10, 0x08, ..] if !passes_who_is => Vec::new(),
+        [0x10, 0x08, ..] if !router.passes_who_is => Vec::new(),
         [0x10, 0x08, ..] => behind
             .iter()
             .filter(|device| {
@@ -424,13 +500,61 @@ fn router_answers(packet: &[u8], behind: &[Behind], passes_who_is: bool) -> Vec<
             })
             .map(|device| routed(device, i_am(device.instance)))
             .collect(),
-        // a confirmed request to a device behind it: refused
-        [first, _, invoke_id, ..] if first >> 4 == 0 => behind
+        [first, _, invoke_id, service, request @ ..] if first >> 4 == 0 => behind
             .iter()
             .filter(|device| destination == Some((device.network, vec![device.station])))
-            .map(|device| routed(device, vec![0x60, *invoke_id, 0x09]))
+            .map(|device| {
+                routed(
+                    device,
+                    confirmed_answer(router, device, *invoke_id, *service, request),
+                )
+            })
             .collect(),
         _ => Vec::new(),
+    }
+}
+
+const SERVICE_READ_PROPERTY: u8 = 0x0C;
+const SERVICE_WRITE_PROPERTY: u8 = 0x0F;
+const OBJECT_LIST: u8 = 76;
+
+/// The APDU a device behind `router` answers a confirmed request with.
+fn confirmed_answer(
+    router: &Router,
+    device: &Behind,
+    invoke_id: u8,
+    service: u8,
+    request: &[u8],
+) -> Vec<u8> {
+    let refused = vec![0x60, invoke_id, 0x09];
+    if router.answering == Answering::Refuses {
+        return refused;
+    }
+    match (service, request) {
+        (SERVICE_WRITE_PROPERTY, _) => vec![0x20, invoke_id, service],
+        // object identifier (context 0), property (context 1), maybe the array index (context 2)
+        (SERVICE_READ_PROPERTY, [0x0C, _, _, _, _, 0x19, property, index @ ..]) => {
+            let mut answer = vec![0x30, invoke_id, service];
+            answer.extend(request);
+            answer.push(0x3E);
+            let device_object = ((8u32 << 22) | device.instance).to_be_bytes();
+            match (*property, index) {
+                (OBJECT_LIST, [0x29, 0]) => answer.extend([0x21, 1]),
+                (OBJECT_LIST, _) => {
+                    answer.push(0xC4);
+                    answer.extend(device_object);
+                }
+                _ => {
+                    let name = name_behind(router.port, device.station);
+                    // a character string of 5 octets or more: its length follows; UTF-8 first
+                    answer.extend([0x75, u8::try_from(name.len() + 1).unwrap(), 0]);
+                    answer.extend(name.into_bytes());
+                }
+            }
+            answer.push(0x3F);
+            answer
+        }
+        _ => refused,
     }
 }
 

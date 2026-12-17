@@ -35,6 +35,7 @@ pub(super) async fn finish(
     // the points read before belong to the devices as they were; those found again are new
     points.retain(|instance, _| !found.contains(instance));
     *crate::locked(&state.devices) = devices;
+    state.list_on_open_connection().await;
     remember_search(state, scope, &view, points).await;
     view
 }
