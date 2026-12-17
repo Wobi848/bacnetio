@@ -7,6 +7,7 @@ All notable changes for users of bacnetio.
 ### Added
 
 - AI access: `read_device` narrows the points to an object type, a part of the name or the ones in alarm, fault, overridden or out of service, and pages through them with `offset`; before, the points after the first 500 could not be listed. `request_log` pages through the whole log with `offset` and `limit`, also only its problems.
+- AI access: `request_log` refuses a `limit` below 1 with an error instead of taking it as 1, and `devices` carries `station` of a device behind a router, as `GET /api/scan` does.
 - The activity and a device's request log say which requests the AI made (*by the AI*; `source` in `GET /api/traffic`). Before, a single read by the AI was logged as *by hand*.
 - MS/TP: **Max_Master** can be set where BACnetIO joins a trunk (1 to 127, at least its own address), filled in with what the stations poll up to where listening showed it. Listening also lists the free addresses. In the web API: `proposed_max_master` of `POST /api/mstp/listen` and `max_master` of `POST /api/mstp/search`.
 - A network number that several routers name is warned about, above the device list and in the search notes of the web API, the AI access and the command line (`network_shared`): *Network 42 is behind 5 routers: the network number is probably used twice*.

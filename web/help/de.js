@@ -95,7 +95,7 @@ export default {
       "Kein Anschluss gefunden: den Adapter einstecken und {btn:mstp.lookAgain} drücken. Unter Linux muss dein Benutzer einmal in die Gruppe dialout.",
       "Nichts gehört: die Verdrahtung (A und B), den Abschluss und den Sitz des Adapters am Strang prüfen.",
       "Nur beschädigte Telegramme: A und B vielleicht vertauscht, der Abschluss fehlt, oder der Strang läuft mit einer Geschwindigkeit, die BACnetIO nicht probiert.",
-      "Kein Master nimmt BACnetIO in den Token-Ring auf: neu mithören und mit der angebotenen Adresse teilnehmen.",
+      "Kein Master nimmt BACnetIO in den Token-Ring auf: Max_Master ist vielleicht zu tief eingestellt (1 bis 127, mindestens die eigene Station von BACnetIO), sodass die Master dessen Adresse nie abfragen. Neu mithören und mit der angebotenen Adresse und dem angebotenen Max_Master teilnehmen.",
     ],
   },
   sc: {

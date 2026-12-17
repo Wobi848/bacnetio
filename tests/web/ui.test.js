@@ -8,7 +8,7 @@ const { LANGUAGE_FILES, LANGUAGES, errorText, noteText, objectText, propertyValu
 const chartModule = await import("../../web/chart.js");
 const { axisTexts, linePath, scale } = chartModule;
 const { viewRecording } = await import("../../web/recording.js");
-const { viewDevices } = await import("../../web/devices.js");
+const { deviceDetailHtml, viewDevices } = await import("../../web/devices.js");
 const { chooseAdapter, deviceMaker, stateWord } = await import("../../web/format.js");
 const { groupByObjectType, groupPoints } = await import("../../web/grouping.js");
 const { shownGroups, viewPoints } = await import("../../web/points.js");
@@ -146,6 +146,16 @@ test("vendor and model without the brand twice, initials without company forms",
   const html = viewDevices({ ...baseState(), scan: { state: "done", devices: [device], notes: [], routers: [], refused: [] } }).html;
   assert.match(html, /Kieback&amp;Peter DDC4000/);
   assert.doesNotMatch(html, /GmbH/);
+});
+
+test("a routed device shows its station in the list and in its details", () => {
+  setLanguage("en");
+  const routed = { instance: 4020, name: "Room 20", vendor: null, model: null, address: "MS/TP 1", network: 40, mac: "14", station: "MS/TP 20", found_by: "who_is" };
+  const state = { ...baseState(), selectedDevice: 4020, deviceAlarms: null, scan: { state: "done", devices: [routed], notes: [], routers: [], refused: [] } };
+  const list = viewDevices(state).html;
+  assert.match(list, /MS\/TP station 20/);
+  assert.match(list, /Network|Net/);
+  assert.match(deviceDetailHtml(state), /MS\/TP station 20/);
 });
 
 test("points named as paths are grouped by plant part, without the shared start", () => {
