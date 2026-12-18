@@ -29,7 +29,12 @@ pub(super) async fn filtered(
 ) -> Result<(Value, Value), ApiError> {
     let filter = DeviceFilter::parse(query).map_err(ApiError::bad_request)?;
     let scan = scan_state(State(state.clone())).await.0;
-    let points = Value::Object(site::points(State(state.clone())).await.0);
+    // only the alarm state needs the points, which are cloned for each request
+    let points = if filter.asks_alarm() {
+        Value::Object(site::points(State(state.clone())).await.0)
+    } else {
+        Value::Null
+    };
     let answer = apply(&filter, &scan, &points);
     Ok((scan, answer))
 }

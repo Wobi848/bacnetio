@@ -296,7 +296,11 @@ fn add_to_remembered(scan: &mut serde_json::Value, device: &DeviceView) {
         devices.push(view.clone());
         devices.sort_by_key(|known| known["instance"].as_u64());
     }
-    if let Some(found) = scan["last_search"]["found"].as_array_mut()
+    // a site saved before the device list had filters has no last search, which stays missing
+    if let Some(found) = scan
+        .get_mut("last_search")
+        .and_then(|last| last.get_mut("found"))
+        .and_then(|found| found.as_array_mut())
         && !found.contains(&view["instance"])
     {
         found.push(view["instance"].clone());
@@ -530,4 +534,37 @@ pub(super) fn scan_view(status: &ScanStatus) -> ScanState {
         }
     }
     view
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scan::Device;
+    use serde_json::json;
+
+    fn device(instance: u32) -> DeviceView {
+        DeviceView::new(&Device {
+            instance,
+            address: Address::Ip("10.0.0.1:47808".parse().unwrap()),
+            remote: None,
+            answered_who_is: true,
+            details: Default::default(),
+            objects: Default::default(),
+        })
+    }
+
+    #[test]
+    fn a_device_added_to_a_site_without_a_last_search_leaves_it_missing() {
+        let mut scan = json!({ "state": "done", "devices": [] });
+        add_to_remembered(&mut scan, &device(7));
+        assert_eq!(scan["devices"][0]["instance"], 7);
+        assert!(scan.get("last_search").is_none(), "{scan}");
+    }
+
+    #[test]
+    fn a_device_added_to_a_remembered_search_counts_as_found() {
+        let mut scan = json!({ "devices": [], "last_search": { "found": [3] } });
+        add_to_remembered(&mut scan, &device(7));
+        assert_eq!(scan["last_search"]["found"], json!([3, 7]));
+    }
 }

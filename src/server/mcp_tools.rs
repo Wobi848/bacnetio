@@ -158,10 +158,10 @@ impl Tool {
             Tool::Status | Tool::Problems | Tool::Held => schema(json!({}), &[]),
             Tool::Devices => schema(
                 json!({
-                    "text": { "type": "string", "description": "Words that must all be in the name, vendor, model, device ID or address, whatever the case" },
+                    "text": { "type": ["string", "integer"], "description": "Words that must all be in the name, vendor, model, device ID or address, whatever the case" },
                     "network": { "type": "array", "items": { "type": ["integer", "string"] }, "description": "Only devices on these network numbers, or \"local\" for those not behind a router; ranges as \"170-175\"" },
                     "router": { "type": "array", "items": { "type": "string" }, "description": "Only devices behind the routers with these addresses" },
-                    "vendor": { "type": "string", "description": "Part of the vendor or model, whatever the case" },
+                    "vendor": { "type": ["string", "integer"], "description": "Part of the vendor or model, whatever the case" },
                     "address": { "type": "string", "description": "One IP address, a range 192.168.10.10-192.168.10.50 or a subnet 192.168.10.0/24; a routed device has its router's" },
                     "id_from": device_id("Only devices with an ID from"),
                     "id_to": device_id("Only devices with an ID up to"),

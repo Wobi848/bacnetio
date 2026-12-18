@@ -340,6 +340,10 @@ now.
   Who-Is-Router-To-Network and the networks they reach
 
 A device behind a BACnet router has the router's `address`, its `network`, its `mac` in hex and
+`station`, the same MAC in the form of its network: `192.168.10.19:47808` for six octets (BACnet/IP),
+`MS/TP 5` for one, else hex. `station` is `null` for a device without a router, and missing in a site
+kept by an earlier version.
+
 `last_search` (missing in a site saved before the device list had filters) says what the last
 search asked and which devices it found:
 
@@ -352,10 +356,6 @@ search asked and which devices it found:
 `new` those of them that were not in the site just before it. The first search of a site marks nothing
 as new; a device that dropped out of a search of everything and came back is new again. A device
 opened with `POST /api/devices/locate` counts as found.
-
-`station`, the same MAC in the form of its network: `192.168.10.19:47808` for six octets (BACnet/IP),
-`MS/TP 5` for one, else hex. `station` is `null` for a device without a router, and missing in a site
-kept by an earlier version.
 
 `GET /api/devices.csv` downloads the devices of the last finished scan as CSV (ID, name, vendor,
 model, address, network, MAC, found by), for the site documentation. With `?devices=4201,4202` only
@@ -1101,7 +1101,7 @@ route named, so the same checks, limits and queue apply.
 |---|---|---|---|
 | `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `connected` (as in `GET /api/scan`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
 | `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the open connection only, which it never opens, changes or leaves: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the SC network (there `subnet` and `address` are refused). Refused while no connection is open. The AI cannot choose them, so it never registers BACnetIO with a BBMD. It takes no `timeout_ms` or `retries`: on BACnet/IP it asks with the defaults and the devices' own values, on MS/TP and SC with those the open connection has. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan`, `/api/mstp/search`, `/api/sc/search` |
-| `devices` | as `GET /api/devices`, which it checks the same way: `text`, `network` (a list), `router` (a list), `vendor`, `address`, `id_from`, `id_to`, `state` (a list), `search` (a list); none without | `{ "search", "connected", "total", "last_search", "devices": [{ instance, address, network, mac, station, name, vendor, model, objects, object_list, no_answer, found, new, error }] }`; `total` is the site's, the filters apply before the limit of 500; `station` as in `GET /api/scan`; `found` and `new` as in `GET /api/devices`; `station` as in `GET /api/scan`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request. With `connected` false, `hint` says to connect first, as the read tools then do | `GET /api/scan` |
+| `devices` | as `GET /api/devices`, which it checks the same way: `text`, `network` (a list), `router` (a list), `vendor`, `address`, `id_from`, `id_to`, `state` (a list), `search` (a list); none without | `{ "search", "connected", "total", "last_search", "devices": [{ instance, address, network, mac, station, name, vendor, model, objects, object_list, no_answer, found, new, error }] }`; `total` is the site's, the filters apply before the limit of 500; `station` as in `GET /api/scan`; `found` and `new` as in `GET /api/devices`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request. With `connected` false, `hint` says to connect first, as the read tools then do | `GET /api/scan` |
 | `read_device` | `device`; filters `type` (object type number), `name` (part of the name, any case), `status` (array of `alarm`, `fault`, `overridden`, `out of service`; a point with any of them); `offset` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes, total, next_offset }`: at most 500 of the `total` points the filters let through, from `offset` on; `next_offset` while more follow, with a `note`; while a reading still runs, offsets may shift between calls. A call with `offset` above 0 pages the last reading and sends nothing; without one, or after a failed one, it reads | `POST` and `GET /api/devices/{d}/read` |
 | `object` | `device`, `type` (0 to 1023), `instance` | every property: `{ properties: [{ property, value, error }] }` | `GET .../objects/{t}/{i}/properties` |
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
