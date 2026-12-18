@@ -96,7 +96,7 @@ export default {
       "No se encuentra ningún puerto: enchufe el adaptador y pulse {btn:mstp.lookAgain}. En Linux, su usuario debe estar una vez en el grupo dialout.",
       "No se oye nada: compruebe el cableado (A y B), la terminación y que el adaptador está en el bus.",
       "Solo tramas dañadas: puede que A y B estén invertidos, falte la terminación, o el bus funcione a una velocidad que BACnetIO no prueba.",
-      "Ningún maestro acepta a BACnetIO en el anillo de testigo: escuche de nuevo y entre con la dirección ofrecida.",
+      "Ningún maestro acepta a BACnetIO en el anillo de testigo: quizá Max_Master está fijado demasiado bajo (de 1 a 127, como mínimo la propia estación de BACnetIO), de modo que los maestros nunca consultan su dirección. Escuche de nuevo y entre con la dirección y el Max_Master ofrecidos.",
     ],
   },
   sc: {

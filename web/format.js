@@ -79,6 +79,36 @@ export function stateWord(text, stateTexts) {
   return own || valueWord(text);
 }
 
+/**
+ * A multi-state value as its state text with the number behind it, "None (1)": some devices name a
+ * state "None", and only the number tells that from no text. Without a text, or with a number
+ * outside the texts, the number and the missing text.
+ */
+export function multiStateWord(point, stateTexts) {
+  const state = stateNumber(point, stateTexts ?? []);
+  if (!state) return valueWord(point.value);
+  const own = stateTexts?.[state - 1];
+  return own ? `${own} (${state})` : t("state.noText", { n: state });
+}
+
+/**
+ * The number of state behind `value`, which is what every live update brings: "state 2" or the
+ * device's text. `state` only decides between equal texts, it may be older than the value.
+ */
+function stateNumber({ value, state }, stateTexts) {
+  if (state && stateTexts[state - 1] === value) return state;
+  const spelled = /^state (\d+)$/.exec(value ?? "");
+  return spelled ? Number(spelled[1]) : stateTexts.indexOf(value) + 1;
+}
+
+/** Takes what was read again of a point into the one the list holds. */
+export function takeReading(known, { value, state, status, error }) {
+  Object.assign(known, { value, state, status, error });
+}
+
+/** The words of a binary or multi-state value as the list shows them. */
+const wordOf = (point, stateTexts) => (MULTISTATE.includes(point.type) ? multiStateWord(point, stateTexts) : stateWord(point.value, stateTexts));
+
 /** The number and the unit apart: "21.4 °C" → ["21.4", "°C"]. */
 export function split(point) {
   const unit = point.units;
@@ -87,16 +117,22 @@ export function split(point) {
   return [value, ""];
 }
 
+/** A unit in full where it is shown as a symbol: "° (degrees angular)". */
+function unitTitle(point) {
+  const name = point.units_name;
+  return !name || name === point.units ? point.units : `${point.units} (${name})`;
+}
+
 /** The value as HTML for a list or the detail area: number and unit apart, words translated. */
 export function valueHtml(point, stateTexts) {
-  if (isWord(point)) return `<span class="word">${h(stateWord(point.value, stateTexts))}</span>`;
+  if (isWord(point)) return `<span class="word" title="${h(wordOf(point, stateTexts))}">${h(wordOf(point, stateTexts))}</span>`;
   const [number, unit] = split(point);
-  return `<span class="num">${h(valueWord(number))}</span><span class="unit" title="${h(unit ?? "")}">${h(unit ?? "")}</span>`;
+  return `<span class="num">${h(valueWord(number))}</span><span class="unit" title="${h(unit ? unitTitle(point) : "")}">${h(unit ?? "")}</span>`;
 }
 
 /** The value as plain text, for the clipboard: the same words as in the list. */
 export function valueText(point, stateTexts) {
-  if (isWord(point)) return stateWord(point.value, stateTexts);
+  if (isWord(point)) return wordOf(point, stateTexts);
   const [number, unit] = split(point);
   return [valueWord(number), unit].filter(Boolean).join(" ");
 }

@@ -12,7 +12,7 @@ use bacnet_transport::sc_tls::{ScNodeTlsConfig, TlsWebSocket};
 
 use crate::connection::{Client, Connection};
 use crate::sc_identity::Identity;
-use crate::waiting::{IP_TIMEOUT_MS, RETRIES, Timings};
+use crate::waiting::{IP_WAIT, Timings};
 
 /// How long the TLS and WebSocket handshake with an SC hub may take.
 const SC_CONNECT_WAIT: Duration = Duration::from_secs(10);
@@ -72,13 +72,13 @@ pub async fn open_sc(
     }
     let client = BACnetClient::generic_builder()
         .transport(AnyTransport::Sc(Box::new(transport)))
-        .apdu_timeout_ms(timings.client_timeout_ms(IP_TIMEOUT_MS))
-        .apdu_retries(RETRIES)
+        .apdu_timeout_ms(timings.client_timeout_ms(IP_WAIT.timeout_ms))
+        .apdu_retries(IP_WAIT.retries)
         .build()
         .await
         .with_context(|| format!("the hub at {} did not take bacnetio in", hubs.primary))?;
     Ok(Connection {
-        client: Arc::new(Client::new(client, IP_TIMEOUT_MS, timings)),
+        client: Arc::new(Client::new(client, IP_WAIT, timings)),
         local_port: 0,
         port_unavailable: None,
     })

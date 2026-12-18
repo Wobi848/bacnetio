@@ -8,8 +8,8 @@ const { LANGUAGE_FILES, LANGUAGES, errorText, noteText, objectText, propertyValu
 const chartModule = await import("../../web/chart.js");
 const { axisTexts, linePath, scale } = chartModule;
 const { viewRecording } = await import("../../web/recording.js");
-const { viewDevices } = await import("../../web/devices.js");
-const { chooseAdapter, deviceMaker, stateWord } = await import("../../web/format.js");
+const { deviceDetailHtml, viewDevices } = await import("../../web/devices.js");
+const { chooseAdapter, deviceMaker, multiStateWord, stateWord, takeReading } = await import("../../web/format.js");
 const { groupByObjectType, groupPoints } = await import("../../web/grouping.js");
 const { shownGroups, viewPoints } = await import("../../web/points.js");
 const { nextSort, sortRows } = await import("../../web/sorting.js");
@@ -148,6 +148,16 @@ test("vendor and model without the brand twice, initials without company forms",
   assert.doesNotMatch(html, /GmbH/);
 });
 
+test("a routed device shows its station in the list and in its details", () => {
+  setLanguage("en");
+  const routed = { instance: 4020, name: "Room 20", vendor: null, model: null, address: "MS/TP 1", network: 40, mac: "14", station: "MS/TP 20", found_by: "who_is" };
+  const state = { ...baseState(), selectedDevice: 4020, deviceAlarms: null, scan: { state: "done", devices: [routed], notes: [], routers: [], refused: [] } };
+  const list = viewDevices(state).html;
+  assert.match(list, /MS\/TP station 20/);
+  assert.match(list, /Network|Net/);
+  assert.match(deviceDetailHtml(state), /MS\/TP station 20/);
+});
+
 test("points named as paths are grouped by plant part, without the shared start", () => {
   const points = [
     point(13, 1, "/21/000/00/00/SY_Datsi.01/state"),
@@ -244,6 +254,27 @@ test("multi-state values use the device's state texts", () => {
   assert.equal(stateWord("state 2", ["Aus", "Betrieb"]), "Betrieb");
   assert.equal(stateWord("state 3", ["Aus", "Betrieb"]), "Zustand 3");
   setLanguage("en");
+});
+
+test("a multi-state value shows its text with its number, or says there is no text", () => {
+  const point = (state, value) => ({ type: 14, state, value });
+  assert.equal(multiStateWord(point(1, "None"), ["None", "Save"]), "None (1)");
+  assert.equal(multiStateWord(point(3, "state 3"), ["None", "Save"]), "3 (no state text)");
+  assert.equal(multiStateWord(point(2, "state 2"), []), "2 (no state text)");
+  assert.equal(multiStateWord(point(null, "?"), []), "?");
+});
+
+test("a multi-state value keeps its number right after live updates", () => {
+  const texts = ["None", "Save", "Save"];
+  const point = { type: 19, value: "None", state: 1 };
+  // the value of the open object arrives spelled out and without a number
+  point.value = "state 2";
+  assert.equal(multiStateWord(point, texts), "Save (2)");
+  // the list's live values bring both, which tells equal texts apart
+  takeReading(point, { value: "Save", state: 3, status: "", error: null });
+  assert.equal(multiStateWord(point, texts), "Save (3)");
+  // a point kept without a number, as in an older site file
+  assert.equal(multiStateWord({ type: 19, value: "Save" }, texts), "Save (2)");
 });
 
 test("the point list filters faults and shows only matching groups", () => {

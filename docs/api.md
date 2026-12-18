@@ -251,7 +251,7 @@ are added the same way; the notes are those of the narrowed search, led by `sear
 without any of these replaces the list and removes devices that are gone.
 - `timeout_ms`, `retries`: how long to wait for an answer (500 to 60000 ms) and how often to ask
   again (0 to 5), for every device without values of its own; missing is the client's own wait as
-  before (2000 ms over IP and SC, 3000 ms on MS/TP, 1 retry, per answer part). A timeout set counts
+  before (2000 ms and 1 retry over IP and SC, 5000 ms and 2 retries on MS/TP, per answer part). A timeout set counts
   for the whole answer, not per segment; retries alone keep the wait per answer part and ask the
   whole request again (`docs/concept-mstp.md`, "Waiting for answers"). `400` out
   of these limits. The same two fields go with `POST /api/mstp/search`, `POST /api/sc/search` and
@@ -290,7 +290,7 @@ When `done`, the result is added:
     {
       "instance": 1001, "address": "192.168.10.20", "network": null, "mac": null, "station": null,
       "name": "AHU-01", "vendor": "Siemens", "model": "PXC4", "found_by": "who_is", "error": null,
-      "objects": { "read": 170, "total": 170, "done": true, "error": null, "silent": false }
+      "objects": { "read": 170, "total": 170, "asked": 170, "done": true, "error": null, "silent": false }
     }
   ],
   "notes": [{ "code": "broadcast_blocked", "direct": 1, "text": "No device answered the Who-Is broadcast, but 1 answered ..." }],
@@ -311,8 +311,9 @@ now.
 - `found_by`: `who_is` or `direct` (only found by asking its address)
 - `error`: some details (name, vendor, model) could not be read
 - `objects`: how far its object list is read: `read` of `total` entries, `done` when complete.
-  `error` says why it stopped; `read` and `total` then tell how far it got, and the entries read
-  are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
+  `error` says why it stopped; `read` and `total` then tell how many objects it got, `asked` how
+  many entries were asked for, those without an answer included (where it goes on), and the
+  entries read are kept for going on (`POST /api/devices/{instance}/object-list`). A device that answered the
   search is not offline because its list failed. `silent` is true when no request for the list got
   any answer; with `found_by` `who_is` the device answered the search, but not requests. The
   whole list is asked for first where the device segments or the list fits in one answer; on MS/TP
@@ -379,6 +380,9 @@ simply waits.
 
 - `state_texts`: texts of a multi-state object's states, from state 1 on; `value` already shows
   the text. Values from other calls still say `"state 2"`, so the UI looks the text up here.
+- `units_name`: the unit spelled out ("degrees angular"), where `units` is a symbol ("°")
+- `state`: a multi-state object's present value as its number of state, from 1, so that a text such
+  as "None" can be told from the number behind it; `null` for other objects
 - `binary_texts`: a binary object's inactive and active text, in this order; empty when it has none
 - `notification_class`: the notification class of an object that reports alarms by itself (analog,
   binary, multi-state and loop objects are asked), or `null`
@@ -626,7 +630,7 @@ when the run has not reached the device yet; the run then skips that device. Ans
 ```json
 {
   "state": "stopped", "read": 97, "total": 118, "pause_ms": 500, "error": null,
-  "device": { … as in the scan, with "objects": { "read": 97, "total": 118, "done": false, "error": "the scan of the object list was stopped" } … }
+  "device": { … as in the scan, with "objects": { "read": 97, "total": 118, "asked": 97, "done": false, "error": "the scan of the object list was stopped" } … }
 }
 ```
 
@@ -1041,13 +1045,13 @@ route named, so the same checks, limits and queue apply.
 |---|---|---|---|
 | `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `connected` (as in `GET /api/scan`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
 | `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the open connection only, which it never opens, changes or leaves: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the SC network (there `subnet` and `address` are refused). Refused while no connection is open. The AI cannot choose them, so it never registers BACnetIO with a BBMD. It takes no `timeout_ms` or `retries`: on BACnet/IP it asks with the defaults and the devices' own values, on MS/TP and SC with those the open connection has. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan`, `/api/mstp/search`, `/api/sc/search` |
-| `devices` | none | `{ "search", "connected", "devices": [{ instance, address, network, mac, name, vendor, model, objects, object_list, no_answer, error }] }`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request. With `connected` false, `hint` says to connect first, as the read tools then do | `GET /api/scan` |
-| `read_device` | `device`; filters `type` (object type number), `name` (part of the name, any case), `status` (array of `alarm`, `fault`, `overridden`, `out of service`; a point with any of them); `offset` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes, total, next_offset }`: at most 500 of the `total` points the filters let through, from `offset` on; `next_offset` while more follow, with a `note`. A call with `offset` above 0 pages the last reading and sends nothing; without one, or after a failed one, it reads | `POST` and `GET /api/devices/{d}/read` |
+| `devices` | none | `{ "search", "connected", "devices": [{ instance, address, network, mac, station, name, vendor, model, objects, object_list, no_answer, error }] }`; `station` as in `GET /api/scan`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request. With `connected` false, `hint` says to connect first, as the read tools then do | `GET /api/scan` |
+| `read_device` | `device`; filters `type` (object type number), `name` (part of the name, any case), `status` (array of `alarm`, `fault`, `overridden`, `out of service`; a point with any of them); `offset` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes, total, next_offset }`: at most 500 of the `total` points the filters let through, from `offset` on; `next_offset` while more follow, with a `note`; while a reading still runs, offsets may shift between calls. A call with `offset` above 0 pages the last reading and sends nothing; without one, or after a failed one, it reads | `POST` and `GET /api/devices/{d}/read` |
 | `object` | `device`, `type` (0 to 1023), `instance` | every property: `{ properties: [{ property, value, error }] }` | `GET .../objects/{t}/{i}/properties` |
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
 | `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
 | `alarms` | `device` | `{ device, alarms: [{ object, type, instance, name, state, unacknowledged }] }` | `GET /api/devices/{d}/alarms` |
-| `request_log` | `device`, `problems` (only unanswered, refused or failed), `offset`, `limit` (1 to 200, 200 without), all optional | with `device`: `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, its request log (500 kept); without: the activity of all devices, `{ waiting, last_minute, entries }` as `GET /api/traffic` (2000 kept). The latest `limit`, oldest first, `offset` leaving out that many of the latest; with `total` and, while older ones follow, `next_offset` | `GET /api/devices/{d}/read`, `GET /api/traffic` |
+| `request_log` | `device`, `problems` (only unanswered, refused or failed), `offset`, `limit` (1 to 200, 200 without; 0 is refused), all optional | with `device`: `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, its request log (500 kept); without: the activity of all devices, `{ waiting, last_minute, entries }` as `GET /api/traffic` (2000 kept). The latest `limit`, oldest first, `offset` leaving out that many of the latest; with `total` and, while older ones follow, `next_offset` | `GET /api/devices/{d}/read`, `GET /api/traffic` |
 | `read_property` | `device`, `type`, `instance`, `property`, `array_index` | as `POST /api/devices/{d}/read-property` | `POST /api/devices/{d}/read-property` |
 | `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ columns, records, records_read, gaps, truncated }`, the latest `count` records; `truncated` here is the trend route's own: more than 20 000 records, the rest not read | `GET .../objects/20/{i}/trend` |
 | `held` | none | `{ held, log }`: the values held as `/api/held`, the last 100 entries of `/api/log` | `/api/held`, `/api/log` |

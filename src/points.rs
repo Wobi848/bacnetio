@@ -129,8 +129,11 @@ fn known_list_text(list: &Partial) -> Option<String> {
         Some(count) if list.is_complete() => {
             Some(format!("Object list from the search, {count} entries"))
         }
-        Some(count) => Some(format!(
+        Some(count) if asked < count => Some(format!(
             "Partial object list from the search, {read} of {count} entries; going on after entry {asked}"
+        )),
+        Some(count) => Some(format!(
+            "Partial object list from the search, {read} of {count} entries; asking again for those without an answer"
         )),
         None => Some(format!(
             "Partial object list from the search, {read} entries"
@@ -244,8 +247,10 @@ pub async fn read_again(
 }
 
 /// The properties of `points`, as many objects per ReadPropertyMultiple as fit in one answer of the
-/// device. Where a request gets no answer it is halved; the size that then works is remembered for
-/// the device, for its next reading in this session.
+/// device. Where a request gets no answer it is halved; what that says of the device is kept for
+/// its next requests in this session (request_size.rs). A size counts as too large only once
+/// smaller requests got every object of the failed one: an object that gets no answer even alone
+/// was the cause, not the size.
 async fn read_properties(
     client: &Client,
     instance: u32,
@@ -255,10 +260,11 @@ async fn read_properties(
     observe: Observer<'_>,
     precedence: &Precedence,
 ) {
-    let mut most = client
-        .objects_per_request(instance)
-        .unwrap_or(limits::MOST_POINTS);
-    let mut halved = false;
+    let mut request_size = client.request_size(instance);
+    // the smallest request that got no answer, as its size and where it ended
+    let mut unanswered: Option<(usize, usize)> = None;
+    // an object got no answer even alone: ask singly until a request is answered again
+    let mut one_by_one = false;
     let mut multiple_usable = true;
     let mut multiple_refusals = 0;
     let mut silent_objects = 0;
@@ -276,6 +282,11 @@ async fn read_properties(
             return;
         }
         if multiple_usable {
+            let most = match unanswered {
+                _ if one_by_one => 1,
+                Some((failed, _)) => failed / 2,
+                None => request_size.most(),
+            };
             let size = limits.objects_per_request(
                 points[next..]
                     .iter()
@@ -285,21 +296,27 @@ async fn read_properties(
             let end = next + size;
             match read_multiple(client, instance, &mut points[next..end], observe).await {
                 Ok(()) => {
-                    if halved {
-                        client.remember_objects_per_request(instance, size);
-                        halved = false;
-                    }
                     next = end;
+                    one_by_one = false;
+                    if let Some((failed, failed_end)) = unanswered
+                        && next >= failed_end
+                    {
+                        request_size.halved(failed);
+                        unanswered = None;
+                    }
+                    request_size.answered(size);
+                    client.remember_request_size(instance, request_size.clone());
                     silent_objects = 0;
                     observe(Event::Values { read: next, points });
                     continue;
                 }
                 Err(_) if size > 1 => {
-                    most = size / 2;
-                    halved = true;
+                    unanswered = Some((size, end));
                     continue;
                 }
                 Err(_) => {
+                    unanswered = None;
+                    one_by_one = true;
                     multiple_refusals += 1;
                     if multiple_refusals >= MULTIPLE_REFUSALS_ALLOWED {
                         multiple_usable = false;
@@ -557,6 +574,20 @@ mod tests {
         assert_eq!(
             known_list_text(&list(118, 97)).as_deref(),
             Some("Partial object list from the search, 97 of 118 entries; going on after entry 97")
+        );
+        let gaps = |count, read, missing: &[u32]| Partial {
+            missing: missing.to_vec(),
+            ..list(count, read)
+        };
+        assert_eq!(
+            known_list_text(&gaps(118, 97, &[3, 4])).as_deref(),
+            Some("Partial object list from the search, 97 of 118 entries; going on after entry 99")
+        );
+        assert_eq!(
+            known_list_text(&gaps(118, 117, &[3])).as_deref(),
+            Some(
+                "Partial object list from the search, 117 of 118 entries; asking again for those without an answer"
+            )
         );
     }
 

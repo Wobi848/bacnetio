@@ -3,7 +3,7 @@
 
 import { api } from "./api.js";
 import { CHANGES, MOST_POINTS, plan, toWrite } from "./change-many.js";
-import { pointKey } from "./format.js";
+import { pointKey, takeReading } from "./format.js";
 import { showDetails } from "./object-actions.js";
 import { isWritable } from "./point-detail.js";
 import { t } from "./i18n.js";
@@ -75,7 +75,7 @@ async function refreshAfter(device, points) {
     const byKey = new Map(devicePoints().map((point) => [pointKey(point), point]));
     for (const point of fresh) {
       const known = byKey.get(pointKey(point));
-      if (known) Object.assign(known, { value: point.value, status: point.status, error: point.error });
+      if (known) takeReading(known, point);
     }
   } catch (error) {
     toast(error.message, true);

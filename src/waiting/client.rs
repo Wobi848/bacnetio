@@ -27,10 +27,11 @@ use bacnet_types::primitives::{Date, ObjectIdentifier, Time};
 
 use super::known::{self, Known};
 use super::timed::ask_timed;
-use super::{Timing, Timings};
+use super::{Timing, Timings, Wait};
 use crate::activity::{Activity, Asked};
 use crate::failure::in_words;
 use crate::present::object_text;
+use crate::request_size::RequestSize;
 use crate::windows_timer::TimerResolution;
 
 /// The client of a connection, over any transport, so that a connection to an MS/TP trunk or a
@@ -38,7 +39,7 @@ use crate::windows_timer::TimerResolution;
 pub struct Client {
     inner: BACnetClient<AnyTransport>,
     /// The link's wait when nothing is set.
-    default_timeout_ms: u64,
+    default: Wait,
     /// What the inner client was built with.
     timeout_ms: u64,
     timings: Mutex<Timings>,
@@ -49,7 +50,7 @@ pub struct Client {
     activity: Mutex<Arc<Activity>>,
     /// Objects per ReadPropertyMultiple that got an answer from each device after larger requests
     /// got none, for the next reading of the device not to wait for those timeouts again.
-    objects_per_request: Mutex<HashMap<u32, usize>>,
+    request_sizes: Mutex<HashMap<u32, RequestSize>>,
     /// The fine system timer an MS/TP trunk needs (`windows_timer.rs`). Declared after `inner`, so
     /// it ends only once the transport, and with it the MAC loop, has gone, however long a scan
     /// still holds the client after its connection closed.
@@ -72,21 +73,17 @@ impl DerefMut for Client {
 }
 
 impl Client {
-    /// `inner` must have been built with `timings.client_timeout_ms(default_timeout_ms)` and
-    /// [`RETRIES`].
-    pub fn new(
-        inner: BACnetClient<AnyTransport>,
-        default_timeout_ms: u64,
-        timings: Timings,
-    ) -> Self {
+    /// `inner` must have been built with `timings.client_timeout_ms(default.timeout_ms)` and
+    /// `default.retries`.
+    pub fn new(inner: BACnetClient<AnyTransport>, default: Wait, timings: Timings) -> Self {
         Client {
             inner,
-            default_timeout_ms,
-            timeout_ms: timings.client_timeout_ms(default_timeout_ms),
+            default,
+            timeout_ms: timings.client_timeout_ms(default.timeout_ms),
             timings: Mutex::new(timings),
             known: Known::default(),
             activity: Mutex::default(),
-            objects_per_request: Mutex::default(),
+            request_sizes: Mutex::default(),
             timer_resolution: None,
         }
     }
@@ -99,21 +96,30 @@ impl Client {
         }
     }
 
-    /// Objects per ReadPropertyMultiple that `device` answered after larger requests failed.
-    pub fn objects_per_request(&self, device: u32) -> Option<usize> {
-        crate::locked(&self.objects_per_request)
+    /// What is learned of how many objects `device` answers per ReadPropertyMultiple.
+    pub(crate) fn request_size(&self, device: u32) -> RequestSize {
+        crate::locked(&self.request_sizes)
             .get(&device)
-            .copied()
+            .cloned()
+            .unwrap_or_default()
     }
 
-    pub fn remember_objects_per_request(&self, device: u32, objects: usize) {
-        crate::locked(&self.objects_per_request).insert(device, objects);
+    pub(crate) fn remember_request_size(&self, device: u32, size: RequestSize) {
+        crate::locked(&self.request_sizes).insert(device, size);
+    }
+
+    /// The inner client's wait per answer part, and its retries.
+    fn client_wait(&self) -> Wait {
+        Wait {
+            timeout_ms: self.timeout_ms,
+            ..self.default
+        }
     }
 
     /// How often a request to `device` is sent before it counts as unanswered.
     pub fn tries(&self, device: u32) -> u32 {
         let timing = crate::locked(&self.timings).of(device);
-        timing.patience(self.timeout_ms).retries + 1
+        timing.patience(self.client_wait()).retries + 1
     }
 
     /// Records the requests from now on in `activity`.
@@ -131,7 +137,7 @@ impl Client {
     }
 
     pub fn default_timeout_ms(&self) -> u64 {
-        self.default_timeout_ms
+        self.default.timeout_ms
     }
 
     pub fn timings(&self) -> Timings {
@@ -229,12 +235,18 @@ impl Client {
         F: Future<Output = Result<R, Error>>,
     {
         let activity = self.activity();
-        let id = activity.asking(device, asked, timing.patience(self.timeout_ms));
+        let id = activity.asking(device, asked, timing.patience(self.client_wait()));
         let mut open = Open {
             activity: &activity,
             id: Some(id),
         };
-        let result = ask_timed(timing, &|| activity.asked_again(id), request).await;
+        let result = ask_timed(
+            timing,
+            self.default.retries,
+            &|| activity.asked_again(id),
+            request,
+        )
+        .await;
         open.id = None;
         activity.ended(id, result.as_ref().err());
         result

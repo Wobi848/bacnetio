@@ -15,7 +15,10 @@ use bacnet_types::enums::{EngineeringUnits, ObjectType, PropertyIdentifier, Segm
 use bacnet_types::primitives::{Date, ObjectIdentifier, PropertyValue, Time};
 use bacnetio::bbmd;
 use bacnetio::server::AppState;
-use common::{at, call, connect, on_loopback, search, simulated_bbmd, simulated_device};
+use common::{
+    Behind, at, call, connect, on_loopback, search, simulated_bbmd, simulated_device,
+    simulated_router,
+};
 use serde_json::{Value, json};
 
 const SWITCHED_OFF: &str = "AI access is off; switch it on in bacnetio under Settings → AI access.";
@@ -65,6 +68,33 @@ async fn search_as_the_ai(state: &Arc<AppState>, local_port: u16, device_port: u
     search(state, &page.to_string()).await;
     let address = json!({ "address": format!("127.0.0.1:{device_port}") });
     read(state, "search", address).await
+}
+
+/// A device behind a router has its station in the form of its network in the AI's `devices`.
+#[tokio::test]
+async fn a_routed_device_has_its_station_in_the_answer() {
+    let router = simulated_router(
+        48_950,
+        vec![Behind {
+            network: 40,
+            station: 20,
+            instance: 4020,
+        }],
+    )
+    .await;
+    let state = on_loopback();
+    switch_on(&state).await;
+    search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48951,"bbmd":"127.0.0.1:48950","sweep":false}"#,
+    )
+    .await;
+
+    let devices = read(&state, "devices", json!({})).await;
+    drop(router);
+    assert_eq!(devices["devices"][0]["instance"], 4020, "{devices}");
+    assert_eq!(devices["devices"][0]["network"], 40, "{devices}");
+    assert_eq!(devices["devices"][0]["station"], "MS/TP 20", "{devices}");
 }
 
 #[tokio::test]
@@ -165,6 +195,11 @@ async fn wrong_arguments_are_tool_errors() {
             "read_property",
             json!({ "device": 1, "type": 2000, "instance": 1, "property": "present-value" }),
             "type is a whole number from 0 to 1023",
+        ),
+        (
+            "request_log",
+            json!({ "limit": 0 }),
+            "limit is a whole number from 1 to 200",
         ),
         (
             "status",
@@ -578,9 +613,11 @@ async fn the_ai_reads_the_simulated_plant() {
         .count();
     assert!(person > 0 && person < entries.len(), "{all}");
     assert_eq!(entries[person]["service"], "Who-Is", "{all}");
+    // the requests only: a COV notification or a request by hand may come in between
     assert!(
         entries[person..]
             .iter()
+            .filter(|entry| entry["kind"] == "request")
             .all(|entry| entry["source"] == "ai"),
         "{all}"
     );
@@ -591,18 +628,24 @@ async fn the_ai_reads_the_simulated_plant() {
     let oldest = read(&state, "request_log", json!({ "offset": total - 1 })).await;
     assert_eq!(oldest["entries"], json!([entries[0]]), "{oldest}");
     assert!(oldest["next_offset"].is_null());
+    // an object the device does not have, so that the log holds a problem to filter for
+    let missing = read(
+        &state,
+        "read_property",
+        json!({ "device": 1001, "type": 0, "instance": 99, "property": "object-name" }),
+    )
+    .await;
+    assert_ne!(missing["outcome"], "value", "{missing}");
     let problems = read(
         &state,
         "request_log",
         json!({ "device": 1001, "problems": true }),
     )
     .await;
+    let failed = problems["requests"].as_array().unwrap();
+    assert!(!failed.is_empty(), "{problems}");
     assert!(
-        problems["requests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|request| request["failed"].is_string()),
+        failed.iter().all(|request| request["failed"].is_string()),
         "{problems}"
     );
     let one = read(

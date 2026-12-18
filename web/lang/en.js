@@ -7,6 +7,7 @@ export default {
   texts: {
     areas: "Areas", "tab.devices": "Devices", 
     "tab.recording": "Recording", "tab.log": "Held by you", "tab.settings": "Settings",
+    "col.instance": "Instance", "state.noText": "{n} (no state text)",
     "col.device": "Device", "col.id": "ID", "col.address": "Address", "col.vendor": "Vendor",
     "col.name": "Name", "col.type": "Type", "col.value": "Value", "col.state": "State",
     "note.details": "Details", "note.hide": "Hide", "notes.one": "1 note", "notes.many": "{n} notes", "search.refused": "The search was not started: {reason}. The devices listed stay as they are.",
@@ -274,7 +275,7 @@ export default {
     "read.limits": "Asking the device for its limits", "read.list": "Object list {read} of {total}", "read.values": "Values {read} of {total}", "req.show": "Show request log", "req.hide": "Hide request log", "req.title": "Requests of the last reading", "req.empty": "No requests yet: they show while the device is read.", "req.failed": "failed",
     // waiting for answers: timeout and retries (docs/concept-mstp.md)
     "wait.title": "Waiting for answers", "wait.timeout": "Timeout (s)", "wait.retries": "Retries",
-    "wait.hint": "Empty: as before, {seconds} s and 1 retry for each part of an answer. A timeout set here counts for the whole answer, also when it comes in several segments. Retries alone keep that wait per part and ask the whole request again.",
+    "wait.hint": "Empty: as before, {seconds} s and retries: {retries}, for each part of an answer. A timeout set here counts for the whole answer, also when it comes in several segments. Retries alone keep that wait per part and ask the whole request again.",
     "wait.deviceHint": "For every request to this device, kept with the site. A timeout counts for the whole answer, also when it comes in several segments; retries alone keep the wait per part and ask the whole request again. Empty: as in the search settings.",
     "wait.fromSearch": "as in the search settings", "wait.seconds": "{seconds} s",
     "wait.edit": "Set timeout and retries", "wait.save": "Keep for this device", "wait.clear": "Use the search settings",
@@ -296,7 +297,7 @@ export default {
     "list.again": "Read object list again", "list.stop": "Stop reading the list", "list.pause": "Pause between requests (ms)",
     "list.pauseHint": "For a slow bus, such as MS/TP at 9600 baud. 0 asks without a pause.", "list.pauseInvalid": "The pause goes from 0 to 10000 ms.", "list.running": "Reading the object list: {read} of {total} entries",
     "list.runningStart": "Reading the object list: asking for its length", "list.done": "Read completely: {total} entries", "list.notRead": "List not read",
-    "list.incomplete": "List incomplete: {read} of {total}", "list.goesOn": "Goes on after entry {read} instead of starting again.", "list.filter": "Object list incomplete",
+    "list.incomplete": "List incomplete: {read} of {total}", "list.goesOn": "Goes on after entry {asked} instead of starting again.", "list.askAgain": "Asks again for the entries without an answer instead of starting again.", "list.filter": "Object list incomplete",
     "list.kept": "Reading it again did not finish; the complete list read before stays.",
     "list.remembered": "Remembered with the site: {total} entries. BACnetIO keeps their number, not the list itself; reading the device or «Read object list» asks the device for it.",
     // a device that answers the search but not requests

@@ -6,7 +6,9 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- A website, https://wobi848.github.io/bacnetio/, with screenshots and downloads; a list of what BACnetIO was tried with ([docs/tested-with.md](docs/tested-with.md)) and a *Field report* issue form for your own results.
 - AI access: `read_device` narrows the points to an object type, a part of the name or the ones in alarm, fault, overridden or out of service, and pages through them with `offset`; before, the points after the first 500 could not be listed. `request_log` pages through the whole log with `offset` and `limit`, also only its problems.
+- AI access: `request_log` refuses a `limit` below 1 with an error instead of taking it as 1, and `devices` carries `station` of a device behind a router, as `GET /api/scan` does.
 - The activity and a device's request log say which requests the AI made (*by the AI*; `source` in `GET /api/traffic`). Before, a single read by the AI was logged as *by hand*.
 - MS/TP: **Max_Master** can be set where BACnetIO joins a trunk (1 to 127, at least its own address), filled in with what the stations poll up to where listening showed it. Listening also lists the free addresses. In the web API: `proposed_max_master` of `POST /api/mstp/listen` and `max_master` of `POST /api/mstp/search`.
 - A network number that several routers name is warned about, above the device list and in the search notes of the web API, the AI access and the command line (`network_shared`): *Network 42 is behind 5 routers: the network number is probably used twice*.
@@ -16,6 +18,9 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- On an MS/TP trunk a request waits 5 s (before: 3 s) and is sent up to three times (before: twice) when nothing is set; BACnet/IP and BACnet/SC stay at 2 s and one retry. Timeout and retries set under *Waiting for answers* still apply.
+- The number of objects per ReadPropertyMultiple that got no answer is no longer cut for the whole session: after four answered requests the next larger size is tried again, a size that failed twice is left alone, and the short rest at the end of a list is not remembered as the size.
+- The object list is easier to read: every second row is shaded and the row under the pointer stands out more; the column head says *Instance* where it said *ID*; a state is told by its chips only (*Alarm*, *Fault*, *Overridden*, *Out of service*), no longer also by bold type. A multi-state value shows its state text with the number, such as *None (1)*, and *3 (no state text)* where the device has no text for it. The unit of an angle is shown as °, and more common units have a symbol (m, mm, kg, J, kVA, Ω, kV, psi, cfm …); the full name of a unit is its tooltip and in the details (`units_name` in the web API, `state` gives a multi-state point's number).
 - A device behind a BACnet router shows its station address in the form of its network (IP:port, MS/TP station, else hex) instead of the MAC in hex, with network number and router apart in the device list and the device details; the MAC stays in the tooltip. A router on a trunk reads *MS/TP station 1*, and the tree heads its devices *Network 40 behind router …*. `GET /api/scan` has the station address as `station`.
 - The routers found stand in one line above the device list (*6 routers: network 42 (5), network 132 (1)*) instead of one line each; *Details* lists every router with its networks, and *Hide* puts the line into the status bar with the notes.
 - Reading a device asks as many objects per ReadPropertyMultiple as fit in one answer of the device, also where it says it segments, estimated from the properties asked; a size that got no answer is halved, and the size that worked is where the next reading of the device starts. A device with 480 octets and segmentation was read in 17.7 s before, mostly waiting for timeouts.
@@ -26,6 +31,7 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- An object list with entries without an answer says where it goes on: *Goes on after entry …* counts the entries asked for, not only the objects read, and says that the missing ones are asked again when all were asked. The web API has the count as `objects.asked`.
 - `bacnetio mcp` writes ASCII only (other characters as `\uXXXX`), so that an AI program on Windows no longer shows `°C`, `…` or `·` garbled.
 - Starting a capture that already runs (such as from a second tab) no longer writes every frame twice into the Wireshark file.
 - Text in a point's details wraps instead of being cut: the path of the name is shown whole, and the 16 priorities fill as many columns as fit, so words such as the names of priorities no longer end in an ellipsis in a narrow column.
@@ -470,7 +476,7 @@ The first release.
 - The kept sites have a page of their own, reached from the top of the sidebar, instead of a card in the settings. Each site can be given a name (*Sample School*) with its network below; the sidebar shows the open one. Each kept site saves to a file on its own; opening, removing and loading from a file work as before.
 - The object list: a device opens with values showing instead of closed groups; wider name column, the object ID stays when space is short; numbers line up whatever their unit; group names stay in view while scrolling; rows under a group are indented under its name.
 - The details show *Watch*, *Record* and *Properties* as one row of toggles that show whether they are on, instead of three buttons below each other.
-- Plant parts hold several points: where every point has a path of its own, as with K&P (`001/00/00/P.01/CAI/b`), the group is taken a level higher (`001/00/00`) and the rest of the path stays in the row's name.
+- Plant parts hold several points: where every point has a path of its own (such as `001/00/00/P.01/CAI/b`), the group is taken a level higher (`001/00/00`) and the rest of the path stays in the row's name.
 - The counts above the list count what the list shows for the chosen plant part.
 - Object counts leave out the device object, so the tree, the device list and the table agree.
 

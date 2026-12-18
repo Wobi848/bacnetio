@@ -222,11 +222,14 @@ list read is kept with the site; a site opened from memory asks for the list at 
 
 - The search settings take a **timeout** and **retries**, such as for a busy MS/TP trunk; a device
   keeps its own under *Waiting for answers* in its details. Without a value a request waits 2 s
-  over IP (3 s on MS/TP) and is sent once more: an MS/TP device behind a router that takes longer
+  over IP and BACnet/SC and is sent once more; on an MS/TP trunk it waits 5 s and is sent twice
+  more (three tries). Behind an IP router an MS/TP device waits as IP does: one that takes longer
   than about 4 s to answer needs a longer timeout of its own.
 - Requests are sized to what the device takes in one answer, also where it says it can send
   segments, and a size that got no answer is halved; the size that worked is kept for the device
-  until the connection changes. Only the properties an object type has are asked (no units of a
+  until the connection changes. After four answered requests of that size the next larger one is
+  tried again, so that one lost packet does not slow the whole session; a size that got no answer
+  twice is left alone. Only the properties an object type has are asked (no units of a
   binary value, no value of a file). One request without an answer does not end the reading.
 - *Send one ReadProperty* in the details reads one property of one object (by default the device's
   name) and shows the answer or how it failed and how long it took. It tells a device that does not
@@ -320,6 +323,14 @@ The point list:
   *Choose several* and *Read priorities*;
 - one property changed at many points at once, behind the unlock.
 
+The list has a head row that stays at the top (name, description, *Instance*, type, value, state);
+a click on a head sorts by it, as in the device list. Every second row is shaded. Units are shown
+as symbols where there is one (°, m³/h, Pa, %, kW …), their full name is the tooltip and in the
+details. A multi-state value reads as its state text with the number, *None (1)*, or *3 (no
+state text)* where the device gave none. A state is shown only as a chip: *Alarm*, *Fault*,
+*Overridden*, *Out of service*. A cut description shows in
+full in its tooltip, and in the chosen row while the list is worked by key.
+
 The chosen point beside the list: its value live (COV where offered), state texts, who holds it
 (priority array), write and release after unlocking, every property, trend logs as chart and CSV.
 
@@ -407,7 +418,7 @@ takes its devices off the screen too.
 ## Capture, help, extensions
 
 - **Capture for Wireshark** (*Settings → Tools*): BACnetIO's own BACnet traffic as a pcapng file, without
-  installing anything; on MS/TP every frame on the trunk.
+  installing anything (not on BACnet/SC, which is encrypted); on MS/TP every frame on the trunk.
 - **Help** (*Help* in the navigation pane or the key `?`): guides for the usual tasks. Each names
   the buttons as the program shows them and leads to the first step.
 - **Extensions** (*Settings → Extensions*): plugins installed from one file each, a package

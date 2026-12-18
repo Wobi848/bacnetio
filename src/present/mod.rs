@@ -55,6 +55,63 @@ const UNIT_SYMBOLS: &[(&str, &str)] = &[
     ("MINUTES", "min"),
     ("HOURS", "h"),
     ("DAYS", "d"),
+    ("DEGREES_ANGULAR", "°"),
+    ("DEGREES_PHASE", "°"),
+    ("RADIANS", "rad"),
+    ("RADIANS_PER_SECOND", "rad/s"),
+    ("CUBIC_METERS_PER_MINUTE", "m³/min"),
+    ("CUBIC_METERS_PER_DAY", "m³/d"),
+    ("CUBIC_FEET", "ft³"),
+    ("CUBIC_FEET_PER_MINUTE", "cfm"),
+    ("US_GALLONS_PER_MINUTE", "gpm"),
+    ("MILLILITERS", "ml"),
+    ("METERS", "m"),
+    ("MILLIMETERS", "mm"),
+    ("CENTIMETERS", "cm"),
+    ("MICROMETERS", "µm"),
+    ("KILOMETERS", "km"),
+    ("FEET", "ft"),
+    ("INCHES", "in"),
+    ("SQUARE_METERS", "m²"),
+    ("KILOMETERS_PER_HOUR", "km/h"),
+    ("MILES_PER_HOUR", "mph"),
+    ("GRAMS", "g"),
+    ("KILOGRAMS", "kg"),
+    ("KILOGRAMS_PER_SECOND", "kg/s"),
+    ("KILOGRAMS_PER_HOUR", "kg/h"),
+    ("GRAMS_OF_WATER_PER_KILOGRAM_DRY_AIR", "g/kg"),
+    ("JOULES", "J"),
+    ("KILOJOULES", "kJ"),
+    ("KILOJOULES_PER_KILOGRAM", "kJ/kg"),
+    ("KILOJOULES_PER_KILOGRAM_DRY_AIR", "kJ/kg"),
+    ("BTUS", "Btu"),
+    ("WATTS_PER_SQUARE_METER", "W/m²"),
+    ("VOLT_AMPERES", "VA"),
+    ("KILOVOLT_AMPERES", "kVA"),
+    ("VOLT_AMPERES_REACTIVE", "var"),
+    ("KILOVOLT_AMPERES_REACTIVE", "kvar"),
+    ("KILOWATT_HOURS_REACTIVE", "kvarh"),
+    ("KILOVOLT_AMPERE_HOURS", "kVAh"),
+    ("KILOVOLTS", "kV"),
+    ("OHMS", "Ω"),
+    ("KILOHMS", "kΩ"),
+    ("MEGOHMS", "MΩ"),
+    ("SIEMENS", "S"),
+    ("MICROSIEMENS", "µS"),
+    ("MILLISIEMENS", "mS"),
+    ("KILOHERTZ", "kHz"),
+    ("MEGAHERTZ", "MHz"),
+    ("PER_SECOND", "1/s"),
+    ("PERCENT_PER_SECOND", "%/s"),
+    ("MILLISECONDS", "ms"),
+    ("MILLIMETERS_OF_MERCURY", "mmHg"),
+    ("INCHES_OF_WATER", "inH₂O"),
+    ("CENTIMETERS_OF_WATER", "cmH₂O"),
+    ("POUNDS_FORCE_PER_SQUARE_INCH", "psi"),
+    ("LUMENS", "lm"),
+    ("FOOT_CANDLES", "fc"),
+    ("DECIBELS", "dB"),
+    ("PH", "pH"),
 ];
 
 pub fn unit_text(units: EngineeringUnits) -> String {
@@ -63,7 +120,15 @@ pub fn unit_text(units: EngineeringUnits) -> String {
     };
     match UNIT_SYMBOLS.iter().find(|(known, _)| *known == name) {
         Some((_, symbol)) => (*symbol).to_string(),
-        None => name.to_lowercase().replace('_', " "),
+        None => unit_words(units),
+    }
+}
+
+/// The unit spelled out ("degrees angular"), for the details where the symbol is not enough.
+pub fn unit_words(units: EngineeringUnits) -> String {
+    match units.name() {
+        Some(name) => name.to_lowercase().replace('_', " "),
+        None => format!("unit {}", units.to_raw()),
     }
 }
 
@@ -91,6 +156,20 @@ pub fn shown_value(point: &Point) -> String {
 /// [`shown_value`] without unit.
 pub fn shown_plain_value(point: &Point) -> String {
     state_word(point).map_or_else(|| plain_value(point), str::to_owned)
+}
+
+/// A multi-state object's present value as its number of state, from 1.
+pub fn state_number(point: &Point) -> Option<u32> {
+    let is_multi_state = matches!(
+        point.object.object_type(),
+        ObjectType::MULTI_STATE_INPUT
+            | ObjectType::MULTI_STATE_OUTPUT
+            | ObjectType::MULTI_STATE_VALUE
+    );
+    match point.value {
+        Some(PropertyValue::Unsigned(state)) if is_multi_state => u32::try_from(state).ok(),
+        _ => None,
+    }
 }
 
 fn state_word(point: &Point) -> Option<&str> {
@@ -310,7 +389,13 @@ mod tests {
     fn units_as_symbols_or_words() {
         assert_eq!(unit_text(EngineeringUnits::DEGREES_CELSIUS), "°C");
         assert_eq!(unit_text(EngineeringUnits::NO_UNITS), "");
-        assert_eq!(unit_text(EngineeringUnits::JOULES), "joules");
+        assert_eq!(unit_text(EngineeringUnits::DEGREES_ANGULAR), "°");
+        assert_eq!(unit_text(EngineeringUnits::JOULES), "J");
+        assert_eq!(unit_text(EngineeringUnits::BECQUERELS), "becquerels");
+        assert_eq!(
+            unit_words(EngineeringUnits::DEGREES_ANGULAR),
+            "degrees angular"
+        );
     }
 
     #[test]
@@ -334,6 +419,8 @@ mod tests {
         assert_eq!(shown_value(&multistate), "state 2");
         multistate.state_texts = vec!["Off".into(), "Running".into()];
         assert_eq!(shown_value(&multistate), "Running");
+        assert_eq!(state_number(&multistate), Some(2));
+        assert_eq!(state_number(&binary), None);
         assert_eq!(value_text(&multistate), "state 2");
         multistate.value = Some(PropertyValue::Unsigned(3));
         assert_eq!(shown_value(&multistate), "state 3");
