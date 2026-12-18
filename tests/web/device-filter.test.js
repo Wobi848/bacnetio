@@ -161,3 +161,36 @@ test("the network sorts as a number, devices that are not routed last", () => {
   const down = [...viewDevices({ ...state, deviceSort: { key: "network", descending: true } }).html.matchAll(/data-device="(\d+)"/g)].map((match) => Number(match[1]));
   assert.deepEqual(down, [17001, 4201, 4202, 1]);
 });
+
+test("a filter the server refuses keeps no old answer and shows the server's words", async () => {
+  const { keepShownCurrent } = await import("../../web/device-filter.js");
+  const asked = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (path) => {
+    asked.push(path);
+    return path.includes("address=192.168.")
+      ? { ok: false, status: 400, statusText: "Bad Request", text: async () => JSON.stringify({ error: "192.168. is no address" }) }
+      : { ok: true, status: 200, text: async () => JSON.stringify({ total: 4, devices: [{ instance: 1 }] }) };
+  };
+  try {
+    const state = stateOf({ filters: { ...noFilters(), vendor: "Acme" } });
+    const drawn = () => new Promise((resolve) => keepShownCurrent(state, resolve));
+    await drawn();
+    assert.deepEqual([...state.shown.ids], [1]);
+    // typing: each key restarts the pause, one request in the end
+    state.filters.address = "192.1";
+    keepShownCurrent(state, () => {});
+    state.filters.address = "192.168.";
+    await drawn();
+    assert.equal(asked.length, 2, "the first key's request was never sent");
+    assert.equal(state.shown, null);
+    assert.match(state.shownFailed.message, /no address/);
+    assert.equal(shownDevices(state).length, 4, "every device stays in the list");
+    // the refused filter is not asked again by each redraw
+    keepShownCurrent(state, () => {});
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(asked.length, 2);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

@@ -55,11 +55,13 @@ function panelHtml(state) {
   const ticks = (name, words) => group(name, words.map((word) => tick("state", word, t(STATE_TEXT[word]), null, filters.state.includes(word))).join(""));
   const withoutPoints = state.shown?.withoutPoints;
   const alarmNote = filters.state.includes("alarm") && withoutPoints ? `<p class="hint">${t(withoutPoints === 1 ? "dfilter.alarmUnreadOne" : "dfilter.alarmUnread", { n: withoutPoints })}</p>` : "";
+  const refused = state.shownFailed ? `<p class="hint" role="alert">${h(state.shownFailed.message)}</p>` : "";
   const address = state.link === "mstp" || state.link === "sc" ? "" : field("filter-address", "dfilter.address", filters.address, ' placeholder="192.168.10.0/24"');
   const last = lastSearchDivides(state.scan)
     ? group("dfilter.search", ["found", "new"].map((word) => tick("search", word, t(`dfilter.${word}`), null, filters.search.includes(word))).join("")) : "";
   return `<div class="menu dialog end device-filters" role="dialog" aria-label="${t("dfilter.button")}">
     <h3>${t("dfilter.button")}</h3>
+    ${refused}
     ${routedGroups(state, placesOf(devices))}
     <label class="row"><span>${t("dfilter.vendor")}</span><input id="filter-vendor" list="filter-makers" value="${h(filters.vendor)}" autocomplete="off"></label>
     <datalist id="filter-makers">${makers.map((maker) => `<option value="${h(maker)}">`).join("")}</datalist>

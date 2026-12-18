@@ -101,6 +101,16 @@ export default {
     await page.click(".menu.device-filters [data-act=device-filters-reset]");
     await page.keyboard.press("Escape");
 
+    // a half-typed address is refused by the server: its words stand in the panel, and the list keeps every device
+    await page.click("[data-act=filters-menu]");
+    await page.fill("#filter-address", "192.168.");
+    await page.waitForSelector(".menu.device-filters [role=alert]");
+    assert.notEqual((await page.textContent(".menu.device-filters [role=alert]")).trim(), "");
+    assert.equal((await rows(page)).length, 2);
+    await page.fill("#filter-address", "");
+    await page.waitForFunction(() => !document.querySelector(".menu.device-filters [role=alert]"));
+    await page.keyboard.press("Escape");
+
     // a result of the last search that found nothing among the shown: the way back to all
     await page.click(".last-view button[data-view=found]");
     await waitForRows(page, 1);

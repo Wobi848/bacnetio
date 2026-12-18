@@ -81,6 +81,8 @@ export const state = {
   /** The devices the server answered for the filters, `{ key, ids, total, withoutPoints }`, or null with no filter set; the key that is being asked. */
   shown: null,
   shownAsking: null,
+  /** The filters the server refused, with its words: `{ key, message }`. */
+  shownFailed: null,
   /** With devices hidden, the export and *Read object lists* take only the shown ones; the tick in the menu turns it off. */
   exportShown: true,
   /** How the lists are sorted: { key, descending }, or null for the device's own order. */

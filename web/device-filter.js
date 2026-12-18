@@ -100,34 +100,56 @@ export function resetFilters(state) {
   state.filters = noFilters();
   state.lastView = "all";
   state.shown = null;
+  state.shownFailed = null;
 }
 
 let asked = 0;
+let waiting = null;
+
+/** Requests for other filters on the same devices closer together than this are of typing: only the last one is sent, after the pause. */
+const TYPING_PAUSE_MS = 200;
+let lastAsked = { at: 0, devices: "" };
 
 /**
  * Asks the server for the devices that pass the filters whenever the filters or the devices change,
- * once for each change; until the answer comes the list stands as it was. The page's own state stays
- * the owner of what is shown: the answer is only the IDs.
+ * after typing rests (a change of the devices, and the first of the filters, at once); until the answer comes the list stands as it was. The page's own state
+ * stays the owner of what is shown: the answer is only the IDs. A filter the server refuses (a half
+ * typed address) shows the server's words in the panel and the list shows every device, as the
+ * downloads and *Read object lists* then take every device too.
  */
 export function keepShownCurrent(state, render) {
   const query = filterQuery(state);
   if (!query) {
-    state.shown = null;
+    clearTimeout(waiting);
+    asked += 1;
+    const refused = Boolean(state.shownFailed);
+    Object.assign(state, { shown: null, shownAsking: null, shownFailed: null });
+    // the refusal's words stood in the panel, drawn before this ran
+    if (refused) render();
     return;
   }
   const key = `${query}|${fingerprint(state)}`;
-  if (state.shown?.key === key || state.shownAsking === key) return;
+  if (state.shown?.key === key || state.shownAsking === key || state.shownFailed?.key === key) return;
   state.shownAsking = key;
+  state.shownFailed = null;
   const turn = ++asked;
-  api.devices(query).then((answer) => {
-    if (turn !== asked) return;
-    state.shown = { key, ids: new Set(answer.devices.map((device) => device.instance)), total: answer.total, withoutPoints: answer.without_points ?? null };
-    state.shownAsking = null;
-    render();
-  }).catch(() => {
-    // the server cannot be asked: the list shows every device rather than none
-    if (turn === asked) state.shownAsking = null;
-  });
+  clearTimeout(waiting);
+  const devices = fingerprint(state);
+  const typing = lastAsked.devices === devices && Date.now() - lastAsked.at < TYPING_PAUSE_MS;
+  const pause = typing ? TYPING_PAUSE_MS : 0;
+  waiting = setTimeout(() => {
+    lastAsked = { at: Date.now(), devices };
+    api.devices(query).then((answer) => {
+      if (turn !== asked) return;
+      state.shown = { key, ids: new Set(answer.devices.map((device) => device.instance)), total: answer.total, withoutPoints: answer.without_points ?? null };
+      state.shownAsking = null;
+      render();
+    }).catch((error) => {
+      if (turn !== asked) return;
+      Object.assign(state, { shown: null, shownAsking: null, shownFailed: { key, message: error.message } });
+      render();
+    });
+  }, pause);
 }
 
 /** What changes the answer: the devices, how far their lists are read, the points read, the last search. */
