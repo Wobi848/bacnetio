@@ -1,5 +1,6 @@
 // The site as a whole: reading every device, exporting them, and the sites kept on disk.
 
+import { exportedDevices, resetFilters } from "./device-filter.js";
 import { api } from "./api.js";
 import { excelHref } from "./excel.js";
 import { saveMemory } from "./memory.js";
@@ -38,6 +39,7 @@ async function showSite(change) {
 /** Puts what the server shows now on the page, after another site is shown or the shown one went. */
 async function takeSite() {
   state.scan = await api.scan();
+  resetFilters(state);
   state.searchRefused = null;
   state.notesHidden = false;
   state.noteDetails = [];
@@ -114,13 +116,13 @@ export async function loadSites() {
   render();
 }
 
-/** Reads every device not read yet, one after the other, and says how many could not be read. */
-export async function readAllDevices() {
+/** Reads every device (or those of `only`) not read yet, one after the other, and says how many could not be read. */
+export async function readAllDevices(only = null) {
   state.reading = true;
   state.stopping = false;
   render();
   let failed = 0;
-  for (const device of state.scan.devices ?? []) {
+  for (const device of (state.scan.devices ?? []).filter((found) => !only || only.includes(found.instance))) {
     if (state.stopping) break;
     if ((await api.readProgress(device.instance)).state === "done") continue;
     state.readingDevice = device.instance;
@@ -147,10 +149,11 @@ export async function stopRunning() {
  * per device. */
 export async function exportSiteExcel() {
   try {
-    const failed = await readAllDevices();
+    const only = exportedDevices(state);
+    const failed = await readAllDevices(only);
     if (state.stopping) return;
     const link = document.createElement("a");
-    link.href = excelHref(state, "/api/site.xlsx");
+    link.href = excelHref(state, "/api/site.xlsx", [], only);
     link.download = "";
     link.click();
     if (failed) toast(t("ede.siteFailed", { n: failed }), true);
@@ -162,18 +165,20 @@ export async function exportSiteExcel() {
 /** Reads what is not read yet, then downloads the site's EDE file and its state texts. */
 export async function exportSiteEde() {
   try {
-    const failed = await readAllDevices();
+    const only = exportedDevices(state);
+    const failed = await readAllDevices(only);
     if (state.stopping) return;
     // the project an EDE file names: the site's own name, else where it was searched
     const site = openSiteOf(state);
     const project = encodeURIComponent((site && siteName(site)) || searchScope(state));
     const link = document.createElement("a");
-    link.href = `/api/site.ede.csv?project=${project}`;
+    const devices = only ? `&devices=${only.join(",")}` : "";
+    link.href = `/api/site.ede.csv?project=${project}${devices}`;
     link.download = "";
     link.click();
     // browsers keep a second download from starting at the same moment
     await pause(300);
-    link.href = `/api/site.ede-states.csv?project=${project}`;
+    link.href = `/api/site.ede-states.csv?project=${project}${devices}`;
     link.click();
     if (failed) toast(t("ede.siteFailed", { n: failed }), true);
   } catch (error) {

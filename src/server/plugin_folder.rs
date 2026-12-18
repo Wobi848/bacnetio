@@ -39,7 +39,9 @@ pub fn keep(dir: &Path, package: &Package) -> io::Result<()> {
         && let Err(error) = remove_if_there(&unpacking)
     {
         // the next install or start clears it
-        eprintln!("Note: the unpacked plugin {id} could not be cleared away: {error}");
+        crate::messages::notice!(
+            "Note: the unpacked plugin {id} could not be cleared away: {error}"
+        );
     }
     kept
 }
@@ -72,7 +74,9 @@ fn put_in_place(dir: &Path, id: &str, unpacking: &Path) -> io::Result<()> {
     }
     // the new plugin is in place; an old file still open (Windows) only delays the cleaning up
     if let Err(error) = fs::remove_dir_all(&old) {
-        eprintln!("Note: the replaced plugin {id} could not be cleared away yet: {error}");
+        crate::messages::notice!(
+            "Note: the replaced plugin {id} could not be cleared away yet: {error}"
+        );
     }
     Ok(())
 }

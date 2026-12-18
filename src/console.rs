@@ -21,6 +21,46 @@ macro_rules! say {
 }
 pub(crate) use say;
 
+/// Windows: the program has no console of its own, so a command typed in a terminal attaches to
+/// that terminal's console to print there. Handles that are valid already (a pipe, a file, the pipes
+/// of an AI program) are left alone, so redirects work as before; invalid ones are set to the
+/// console. A start from Explorer has no parent console and prints nowhere.
+#[cfg(windows)]
+pub fn attach_parent() {
+    use std::fs::OpenOptions;
+    use std::os::windows::io::IntoRawHandle;
+
+    use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+    use windows_sys::Win32::System::Console::{
+        ATTACH_PARENT_PROCESS, AttachConsole, GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE,
+        STD_OUTPUT_HANDLE, SetStdHandle,
+    };
+
+    // SAFETY: takes a number only; fails when the parent has no console
+    if unsafe { AttachConsole(ATTACH_PARENT_PROCESS) } == 0 {
+        return;
+    }
+    for (which, file, reads) in [
+        (STD_INPUT_HANDLE, "CONIN$", true),
+        (STD_OUTPUT_HANDLE, "CONOUT$", false),
+        (STD_ERROR_HANDLE, "CONOUT$", false),
+    ] {
+        // SAFETY: takes a number only
+        let handle = unsafe { GetStdHandle(which) };
+        if !handle.is_null() && handle != INVALID_HANDLE_VALUE {
+            continue;
+        }
+        // without the console there is nobody to tell that it cannot be opened
+        if let Ok(console) = OpenOptions::new().read(reads).write(!reads).open(file) {
+            // SAFETY: the handle is a valid one, kept open for the rest of the process
+            unsafe { SetStdHandle(which, console.into_raw_handle()) };
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn attach_parent() {}
+
 fn line_to(out: &mut impl Write, text: impl Display) {
     if let Err(error) = writeln!(out, "{text}")
         && error.kind() != io::ErrorKind::BrokenPipe

@@ -276,7 +276,7 @@ const TYPE_NAMES = {
 };
 const GROUPS = [["Inputs", ["AI", "BI"]], ["Outputs", ["AO", "BO"]], ["Values", ["AV", "BV", "MSV"]], ["Other", ["SCH", "TL"]]];
 const PRIORITY_NAMES = { 5: "Critical equipment", 8: "Manual operator", 16: "Lowest" };
-const VENDOR_HUES = { Siemens: 190, Sauter: 350, "Contemporary Controls": 30, Belimo: 25 };
+const VENDOR_HUES = { Acme: 190, Beta: 350, Gamma: 30, Delta: 25 };
 
 function ahuObjects() {
   return [
@@ -313,9 +313,9 @@ function vavObjects(n) {
   ];
 }
 const ALL_DEVICES = [
-  { id: 1001, name: "AHU-01", vendor: "Siemens", model: "PXC5.E003", ip: "192.168.10.20", objects: ahuObjects },
-  { id: 1002, name: "AHU-02", vendor: "Siemens", model: "PXC5.E003", ip: "192.168.10.21", objects: ahuObjects },
-  { id: 2040, name: "Boiler room", vendor: "Sauter", model: "EY-modulo 5", ip: "192.168.10.31", objects: boilerObjects },
+  { id: 1001, name: "AHU-01", vendor: "Acme", model: "X5", ip: "192.168.10.20", objects: ahuObjects },
+  { id: 1002, name: "AHU-02", vendor: "Acme", model: "X5", ip: "192.168.10.21", objects: ahuObjects },
+  { id: 2040, name: "Boiler room", vendor: "Beta", model: "B5", ip: "192.168.10.31", objects: boilerObjects },
   { id: 5000, name: "Router floor 2", vendor: "Contemporary Controls", model: "BASrouter", ip: "192.168.10.5", objects: () => [] },
   ...[1, 2, 3, 4].map((n) => ({
     id: 20100 + n, name: `VAV 2.0${n}`, vendor: "Belimo", model: "VAV-Compact", ip: "192.168.10.5",

@@ -66,7 +66,9 @@ pub(super) async fn restore(
         .who_is_directed(&device.mac_address, Some(range))
         .await
     {
-        eprintln!("Warning: cannot ask device {instance} again at its address: {reason}");
+        crate::messages::notice!(
+            "Warning: cannot ask device {instance} again at its address: {reason}"
+        );
     }
     Ok(())
 }

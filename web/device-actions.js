@@ -126,11 +126,14 @@ export async function refreshConnected() {
 }
 
 export async function pollScan() {
+  const searching = state.scan.state === "running";
   try {
     state.scan = await api.scan();
   } catch (error) {
     state.scan = { state: "failed", error: error.message };
   }
+  // after a narrowed search the list stands on what it found, after any other on all devices
+  if (searching && state.scan.state === "done") state.lastView = state.scan.last_search?.narrowed ? "found" : "all";
   render();
   if (state.scan.state === "running") setTimeout(pollScan, SCAN_POLL_MS);
   // a finished search is kept as a site, perhaps a new one
@@ -150,7 +153,10 @@ export async function locate() {
     }
     const device = await api.locate(request);
     const devices = (state.scan.devices ?? []).filter((known) => known.instance !== device.instance);
-    state.scan = { state: "done", notes: [], routers: [], refused: [], ...state.scan, connected: true, devices: [...devices, device] };
+    // as the server counts it: the device opened by its address is found by the last search
+    const last = state.scan.last_search;
+    const found = last && { ...last, found: [...new Set([...last.found, device.instance])].sort((a, b) => a - b) };
+    state.scan = { state: "done", notes: [], routers: [], refused: [], ...state.scan, ...(found ? { last_search: found } : {}), connected: true, devices: [...devices, device] };
     await refreshConnected();
     state.menu = null;
     openDevice(device.instance);

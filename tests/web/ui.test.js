@@ -17,6 +17,7 @@ const { byUnit, figures, inWindow, thinned } = await import("../../web/analysis.
 const { OUTSIDE, nodePoints, outsidePoints, plantNodes } = await import("../../web/structure.js");
 const { bbmdHtml } = await import("../../web/bbmd.js");
 const { statusHtml } = await import("../../web/shell.js");
+const { noFilters } = await import("../../web/device-filter.js");
 
 const baseState = () => ({
   activity: { open: false },
@@ -25,7 +26,7 @@ const baseState = () => ({
   area: "devices", held: [], recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
   settings: { bbmd: "", port: "47808", locate: "", idFrom: "", idTo: "", subnet: "" }, adapter: { name: "Ethernet", ip: "10.0.0.2", prefix_len: 24 },
   bbmd: {}, bbmdReading: null, plugins: [], marks: {},
-  deviceFilter: "", selectedDevice: null, chosenDevices: [], selected: [], deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,
+  deviceFilter: "", filters: noFilters(), lastView: "all", shown: null, exportShown: true, selectedDevice: null, chosenDevices: [], selected: [], deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,
   selectedPoint: null, object: null, pointNotes: [], error: null, writeUnlocked: false, asking: false,
 });
 const point = (type, instance, name, extra = {}) => ({ type, instance, name, description: "", value: "1", units: null, status: "", state_texts: [], error: null, ...extra });
@@ -141,7 +142,7 @@ test("a property's value keeps the device's words, the cut of a long list is tra
 test("vendor and model without the brand twice, initials without company forms", () => {
   const device = { instance: 21, name: "DDC_#21", vendor: "Example GmbH", model: "Example DDC", address: "192.168.10.21", network: null };
   assert.equal(deviceMaker(device), "Example DDC");
-  assert.equal(deviceMaker({ vendor: "Siemens", model: "PXC4" }), "Siemens PXC4");
+  assert.equal(deviceMaker({ vendor: "Acme", model: "X1" }), "Acme X1");
   assert.equal(deviceMaker({ vendor: null, model: null }), "");
   const html = viewDevices({ ...baseState(), scan: { state: "done", devices: [device], notes: [], routers: [], refused: [] } }).html;
   assert.match(html, /Example DDC/);
@@ -154,7 +155,9 @@ test("a routed device shows its station in the list and in its details", () => {
   const state = { ...baseState(), selectedDevice: 4020, deviceAlarms: null, scan: { state: "done", devices: [routed], notes: [], routers: [], refused: [] } };
   const list = viewDevices(state).html;
   assert.match(list, /MS\/TP station 20/);
-  assert.match(list, /Network|Net/);
+  // the network has its own column; the station stands alone in Address, the network and router in its tooltip
+  assert.match(list, /<span class="mono network">40<\/span>/);
+  assert.match(list, /title="network 40 · behind router MS\/TP station 1 · MAC 14"/);
   assert.match(deviceDetailHtml(state), /MS\/TP station 20/);
 });
 

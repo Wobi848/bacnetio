@@ -67,7 +67,7 @@ mod system {
         // SAFETY: no pointers; every call is matched by timeEndPeriod in `end`
         let raised = unsafe { timeBeginPeriod(PERIOD_MS) } == TIMERR_NOERROR;
         if !raised {
-            eprintln!(
+            crate::messages::notice!(
                 "Warning: Windows refused a {PERIOD_MS} ms timer; MS/TP may answer the token late"
             );
         }
@@ -100,7 +100,7 @@ mod system {
         };
         // Windows 10 before 2004 does not know the setting, and does not throttle the timer
         if done == 0 {
-            eprintln!(
+            crate::messages::notice!(
                 "Note: Windows did not take the timer setting for hidden windows: {}",
                 std::io::Error::last_os_error()
             );

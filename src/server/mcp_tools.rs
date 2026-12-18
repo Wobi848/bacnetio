@@ -17,10 +17,11 @@ use serde_json::{Value, json};
 use super::mcp_answers::{self, Keep, MOST_ITEMS, PointFilter, keep, put_capped, put_page};
 use super::session::{ScanStatus, Shared};
 use super::{
-    ApiError, ai_proposals, devices, list_runs, logs, reading, scanning, single_read, traffic,
-    writing,
+    ApiError, ai_proposals, device_list, devices, list_runs, logs, reading, scanning, single_read,
+    traffic, writing,
 };
 use crate::address::Link;
+use crate::device_filter::FilterQuery;
 use crate::object::PRIORITIES;
 use crate::present::STATUS_WORDS;
 use crate::scan::MAX_INSTANCE;
@@ -117,7 +118,7 @@ impl Tool {
                 "Searches the network for BACnet devices with the given settings and returns the devices and notes. Searches on the connection bacnetio has open: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the BACnet/SC hub (subnet and address on BACnet/IP only). Opens and changes no connection; refused while none is open. Sends requests to the plant; refused while a search runs."
             }
             Tool::Devices => {
-                "The devices of the open site: address (behind a router also network, MAC and station), name, vendor, model, object count, state of the object list. With connected false they are remembered or were found earlier and cannot be read until the person searches again."
+                "The devices of the open site: address (behind a router also network, MAC and station), name, vendor, model, object count, state of the object list. Takes the filters of bacnetio's device list (text, network, router, vendor, address, id_from, id_to, state, search), applied before the limit of 500; total is the number of devices of the site, last_search says what the last search asked and found, and found and new mark the devices of it. With connected false they are remembered or were found earlier and cannot be read until the person searches again."
             }
             Tool::ReadDevice => {
                 "Reads one device and returns its points: name, object type and instance, value with unit, status flags. At most 500 points a call: narrow them with type, name or status, and page with offset (the answer gives total and next_offset). Sends requests to the device; with an offset above 0 it pages the points of the last reading without reading again. While a reading still runs, the points and so the offsets may shift between calls."
@@ -154,7 +155,21 @@ impl Tool {
 
     fn input_schema(self) -> Value {
         match self {
-            Tool::Status | Tool::Devices | Tool::Problems | Tool::Held => schema(json!({}), &[]),
+            Tool::Status | Tool::Problems | Tool::Held => schema(json!({}), &[]),
+            Tool::Devices => schema(
+                json!({
+                    "text": { "type": ["string", "integer"], "description": "Words that must all be in the name, vendor, model, device ID or address, whatever the case" },
+                    "network": { "type": "array", "items": { "type": ["integer", "string"] }, "description": "Only devices on these network numbers, or \"local\" for those not behind a router; ranges as \"170-175\"" },
+                    "router": { "type": "array", "items": { "type": "string" }, "description": "Only devices behind the routers with these addresses" },
+                    "vendor": { "type": ["string", "integer"], "description": "Part of the vendor or model, whatever the case" },
+                    "address": { "type": "string", "description": "One IP address, a range 192.168.10.10-192.168.10.50 or a subnet 192.168.10.0/24; a routed device has its router's" },
+                    "id_from": device_id("Only devices with an ID from"),
+                    "id_to": device_id("Only devices with an ID up to"),
+                    "state": { "type": "array", "items": { "type": "string", "enum": ["answers", "silent", "read", "not_read", "alarm"] }, "description": "answers or silent (answered Who-Is but no request), read or not_read (the object list), alarm (a point read has the flag alarm or fault; devices whose points are not read cannot match). Both of a pair cancel out" },
+                    "search": { "type": "array", "items": { "type": "string", "enum": ["found", "new"] }, "description": "Only devices the last search found, or those it found that were not in the site before" },
+                }),
+                &[],
+            ),
             Tool::Search => schema(
                 json!({
                     "subnet": { "type": "string", "description": "Ask every address of this subnet, e.g. 192.168.10.0/24" },
@@ -303,7 +318,14 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
             wait_while(|| matches!(*crate::locked(&shared.scan), ScanStatus::Running(_))).await;
             Ok(mcp_answers::search(&scan(shared).await))
         }
-        Tool::Devices => Ok(mcp_answers::devices(&scan(shared).await)),
+        Tool::Devices => {
+            let (mut scan, shown) =
+                device_list::filtered(shared, &filter_query(arguments)?).await?;
+            scan["devices"] = shown["devices"].clone();
+            scan["total"] = shown["total"].clone();
+            scan["without_points"] = shown["without_points"].clone();
+            Ok(mcp_answers::devices(&scan))
+        }
         Tool::ReadDevice => {
             let device = device(arguments)?;
             let filter = point_filter(arguments)?;
@@ -512,6 +534,37 @@ async fn wait_while(running: impl Fn() -> bool) {
 
 fn to_json(view: impl Serialize) -> Value {
     serde_json::to_value(view).expect("the API's answers are JSON")
+}
+
+/// The arguments of the tool `devices` as the filter's query: arrays as lists of words.
+fn filter_query(arguments: &Value) -> Result<FilterQuery, Failure> {
+    let text = |name: &str| match &arguments[name] {
+        Value::Null => Ok(None),
+        Value::String(text) => Ok(Some(text.clone())),
+        Value::Number(number) => Ok(Some(number.to_string())),
+        Value::Array(items) => Ok(Some(
+            items
+                .iter()
+                .map(|item| match item {
+                    Value::String(text) => text.clone(),
+                    other => other.to_string(),
+                })
+                .collect::<Vec<_>>()
+                .join(","),
+        )),
+        _ => Err(Failure(format!("{name} is not a text, a number or a list"))),
+    };
+    Ok(FilterQuery {
+        text: text("text")?,
+        network: text("network")?,
+        router: text("router")?,
+        vendor: text("vendor")?,
+        address: text("address")?,
+        id_from: text("id_from")?,
+        id_to: text("id_to")?,
+        state: text("state")?,
+        search: text("search")?,
+    })
 }
 
 fn parsed<T: DeserializeOwned>(arguments: &Value) -> Result<T, Failure> {

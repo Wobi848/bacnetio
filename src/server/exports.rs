@@ -6,14 +6,27 @@ use axum::response::IntoResponse;
 use serde::Deserialize;
 
 use super::ApiError;
+use super::device_list::{chosen, only};
 use super::session::Shared;
 use crate::points::Point;
 use crate::{ede, export, object};
 
+/// `?devices=4201,4202` names the devices a download holds; without it, all.
+#[derive(Deserialize)]
+pub struct DevicesQuery {
+    devices: Option<String>,
+}
+
 /// The devices of the last scan as CSV.
-pub async fn devices_csv(State(state): State<Shared>) -> impl IntoResponse {
-    let devices = crate::locked(&state.devices);
-    (
+pub async fn devices_csv(
+    State(state): State<Shared>,
+    Query(query): Query<DevicesQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let devices = only(
+        &crate::locked(&state.devices),
+        &chosen(query.devices.as_deref())?,
+    );
+    Ok((
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
             (
@@ -22,7 +35,7 @@ pub async fn devices_csv(State(state): State<Shared>) -> impl IntoResponse {
             ),
         ],
         export::device_list_csv(&devices),
-    )
+    ))
 }
 
 /// The point list of the last reading as CSV, for Excel.
@@ -48,6 +61,26 @@ pub async fn points_csv(
 #[derive(Deserialize)]
 pub struct EdeQuery {
     project: Option<String>,
+    /// Only the devices with these IDs, where the file is of the site.
+    devices: Option<String>,
+}
+
+/// The devices read, sorted by device ID, and of those the ones a site download is asked for.
+fn site_readings<'a>(
+    readings: &'a std::collections::HashMap<u32, Vec<Point>>,
+    query: &EdeQuery,
+) -> Result<Vec<(u32, &'a [Point])>, ApiError> {
+    let wanted = chosen(query.devices.as_deref())?;
+    let mut devices: Vec<(u32, &[Point])> = readings
+        .iter()
+        .filter(|(device, _)| wanted.as_ref().is_none_or(|wanted| wanted.contains(device)))
+        .map(|(device, points)| (*device, points.as_slice()))
+        .collect();
+    if devices.is_empty() {
+        return Err(ApiError::conflict("read the devices' points first"));
+    }
+    devices.sort_by_key(|(device, _)| *device);
+    Ok(devices)
 }
 
 /// A download under this file name. The name may hold any letter: it goes as `filename*` in UTF-8,
@@ -116,14 +149,7 @@ pub async fn site_ede(
     Query(query): Query<EdeQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
     let readings = crate::locked(&state.readings);
-    if readings.is_empty() {
-        return Err(ApiError::conflict("read the devices' points first"));
-    }
-    let mut devices: Vec<(u32, &[Point])> = readings
-        .iter()
-        .map(|(device, points)| (*device, points.as_slice()))
-        .collect();
-    devices.sort_by_key(|(device, _)| *device);
+    let devices = site_readings(&readings, &query)?;
     let project = query.project.unwrap_or_default();
     Ok((
         [
@@ -168,14 +194,7 @@ pub async fn site_ede_states(
     Query(query): Query<EdeQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
     let readings = crate::locked(&state.readings);
-    if readings.is_empty() {
-        return Err(ApiError::conflict("read the devices' points first"));
-    }
-    let mut devices: Vec<(u32, &[Point])> = readings
-        .iter()
-        .map(|(device, points)| (*device, points.as_slice()))
-        .collect();
-    devices.sort_by_key(|(device, _)| *device);
+    let devices = site_readings(&readings, &query)?;
     Ok((
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),

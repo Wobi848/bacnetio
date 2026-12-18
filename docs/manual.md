@@ -31,14 +31,29 @@ page in a window of its own, without address bar and tabs:
 - **Linux:** Google Chrome or Chromium (`google-chrome`, `chromium` or `chromium-browser` on the
   PATH).
 - **Otherwise** (none of them, macOS, or the browser does not start): a tab of the default browser;
-  the console says so.
+  the Messages view says so (see below).
 
 The window uses the browser's normal profile, so the settings stay as in a tab.
 
 - A second start opens the running BACnetIO again.
-- Closing the window leaves BACnetIO running; it quits when its console is closed.
-- Started by double click on Windows, the console is minimised to the taskbar once the window shows
-  the page.
+- Closing the window leaves BACnetIO running. **On Windows** there is no console window: BACnetIO
+  shows an icon in the notification area (possibly under the ^ arrow until you pin it), also when
+  an AI program started it with `bacnetio mcp`. The tooltip names the address. Double click on the
+  icon, or *Open BACnetIO* in its menu, opens the window again; *Show messages* opens it at the
+  Messages view; *Quit BACnetIO* ends the program. The menu is in the language of Windows. There is
+  no autostart; put a shortcut in the Startup folder if you want one.
+- *Quit BACnetIO* quits at once when nothing runs. When a search, a reading, a reading of object
+  lists, a recording or a capture runs, or when values written by BACnetIO are still held, it names
+  them and asks first; the button *No* is the default. Held values are not released by quitting;
+  they stay in the device until you release them in the page.
+- **Linux and macOS** keep the terminal: the program quits when its terminal is closed or with
+  Ctrl+C.
+- **Messages:** what BACnetIO tells you besides its pages (where it listens, notes and warnings such
+  as a write log that cannot be saved) is in the drawer of the status bar, in its second view
+  *Messages* beside *Activity*, newest at the bottom, with *Copy* and *Save as file*. A warning you
+  have not seen yet shows as a small *● Messages* mark in the status bar. The same lines are kept in
+  `bacnetio.log` in the data folder (cut at 1 MB; the older one is `bacnetio.log.1`), which also
+  holds an error before the page exists. On Linux and macOS they are printed in the terminal too.
 - A reload keeps the area, the search result, the open device and the search settings.
 - A changed adapter address, a VPN coming up or a cable plugged in shows without a restart.
 
@@ -164,8 +179,9 @@ of the dialog while the fields scroll.
 What the search does:
 
 - A device behind a BACnet router shows its station address as its network writes it (IP:port on
-  BACnet/IP, *MS/TP station 5* on a trunk, else the MAC in hex) and below it the network number and
-  the router that reaches it, such as *behind router MS/TP station 1*. *Device data* has router,
+  BACnet/IP, *MS/TP station 5* on a trunk, else the MAC in hex) in the column *Address*; its network
+  number stands in the column *Network* (on a phone before the station), and the router that
+  reaches it in the tooltip of the address. *Device data* has router,
   network and station address as separate fields; the MAC in hex shows when the pointer rests on
   the address. The kind of a network behind a router is not asked: six octets are taken for IP:port.
 - It finds the devices, their names, networks and routers, and stops. The column *Objects* says
@@ -189,6 +205,48 @@ the same MAC behind two routers are two devices.
 - *Details* shows the technical text.
 - *Hide* moves them into the status bar until the next search.
 - A refused search keeps the list and says why above it.
+
+### Filtering the device list
+
+The field *Search devices* finds words in name, vendor, model, device ID and address. Beside it,
+*Filters* opens a panel; each filter set stands as a chip above the list, which removes it, and
+*Reset filters* clears the filters and the search text. Filters act at once and never send anything
+to the plant.
+
+- *Network* and *Router*: tick the networks or routers of the site, with the number of devices;
+  *Not routed* takes the devices on the local network. Offered only when devices are behind
+  routers; then the list has a column *Network* between *ID* and *Address*, which sorts like the
+  others, and *Address* shows only the station of a routed device (its router and network stand in
+  the tooltip, and on a phone in front of the station).
+- *Vendor or model*, *IP address or range* (`192.168.10.20`, `192.168.10.10-192.168.10.50`,
+  `192.168.10.0/24`; a routed device has its router's address; not on MS/TP or BACnet/SC) and
+  *Device ID from / to*.
+- *State*: *answers* or *does not answer* (it answered Who-Is but no request, or none of its
+  details could be read), *objects read* or *not read* (an incomplete list counts as not read),
+  *with alarm or fault* (a point read from the device has the flag; devices whose points are not
+  read cannot match, and the panel says how many there are). Ticking both of a pair cancels it.
+- *Last search*: *found* or *new*.
+
+Ticks within one filter are *or*; different filters, the search field and the switch are *and*.
+Sorting never changes what is shown. A line above the list says how many are shown (*3 of 60
+devices (search network 42, filtered)*).
+
+**The result of the last search.** After a search narrowed to networks, an address or an ID range,
+the list stands on *Only the result of the last search*; *All devices* shows the whole site. The
+two buttons appear only when the last search did not find every device. A device is *new* when it
+was not in the site just before that search (the first search of a site marks nothing; a device
+that dropped out of a search of everything and came back is new again); under *All devices* the
+devices of the last search are marked *found*. A device opened with *Device by IP …* counts as
+found. A page loaded again or a site opened starts on *All devices* without filters: filters are
+not kept.
+
+**What follows the filters.** *Export ▾* (device list as CSV and Excel, the whole site as Excel,
+EDE with its state texts) and *Read object lists …* take the shown devices while some are hidden:
+the export menu has the tick *Only the 12 shown devices*, on; off exports everything, and *Read
+object lists …* offers *Of the shown devices* first. The EDE and site exports read only the devices
+they export. *Of the selected devices*, `Ctrl+C` and *Copy object ID* take the chosen devices that
+are shown; a hidden device stays chosen. The tree in the navigation pane, *Site problems*, the
+watch list and the search across the site do not follow the filters.
 
 ## Object lists
 
@@ -421,7 +479,8 @@ value, is not orange.
 
 - Device list and points as CSV and as Excel files, also with priorities; every page with a table
   has them under *Export ▾* in its title bar (the device list, a device's points, *Held by you*,
-  *Recording*).
+  *Recording*). With filters set, the device list's exports hold the shown devices (a tick in the
+  menu takes all).
 - The whole site in one Excel file.
 - EDE files with state texts, per device or for the whole site.
 - A device's points as a page to print or save as PDF, with the list's filter.
@@ -632,6 +691,14 @@ A list that does not fit in one answer is read in parts (32 entries per ReadProp
 one only without it); a device without ReadPropertyMultiple is read value by value. The output says
 when that happened.
 
+**On Windows**, `bacnetio.exe` is a program with a window, not a console program. A command typed in
+`cmd.exe`, PowerShell or Windows Terminal prints into that terminal, and redirects and pipes
+(`read 19 | more`, `scan --csv`, `> file.txt`) and the pipes of `mcp` work as before. But the
+terminal does not wait for the program: the prompt can return before the output is complete, and
+`%ERRORLEVEL%` is not the exit code. A batch file that uses what a command wrote on the next line
+must wait: `start /wait "" bacnetio read 19 --csv a.csv`; in PowerShell `bacnetio read 19 --csv
+a.csv | Out-Host`, or `Start-Process -Wait`.
+
 **`--csv`** is written as soon as the data is read, before the table is printed. When the console is
 gone (`bacnetio read 19 --csv points.csv | head`: the reader closed the pipe), the output ends there
 and the command finishes: the file is complete and the exit code is 0.
@@ -649,7 +716,8 @@ Simulated devices to try BACnetIO without a plant:
 | `cargo run --example simulated_plant -- <IP>` | a device on that address (AHU-01) |
 | `cargo run --example simulated_controller -- <IP>` | a controller named by paths, about a hundred points |
 | `cargo run --example simulated_commands -- <IP>` | a controller whose outputs are held at several priorities |
-| `cargo run --example simulated_mstp -- [station]` | Linux: an MS/TP device on a pseudo-terminal |
+| `cargo run --example simulated_mstp -- [station] [--fault KIND]` | Linux: an MS/TP device on a pseudo-terminal, or a station that fails (below) |
+| `cargo run --example simulated_site -- <first IP> [port]` | a whole site on consecutive addresses: AHUs, VAV controllers and four routers with devices behind them |
 | `cargo run --example simulated_sc -- <folder> [port]` | a BACnet/SC hub on `wss://localhost:47443/` with a device |
 
 - The IP simulators have to run on another machine or network namespace than BACnetIO: two
@@ -660,8 +728,18 @@ Simulated devices to try BACnetIO without a plant:
   temperature with a lag, switches a boiler pump on a schedule and counts a progress value up, so
   charts and recordings are not flat. The heating valve and supply fan of `simulated_plant` stay as
   they are, because tests write them.
+- `simulated_site` needs about fifty addresses in one /24 from the first one on, so it is meant for
+  loopback (`127.0.1.1`). Search the subnet `127.0.1.0/24` and use Router-A (`127.0.1.47`) as the
+  BBMD: it passes the search on to the other routers. Two of them, Router-C and Router-D, both name
+  network 42, which BACnetIO reports as a shared network. The VAV controllers have state texts,
+  points out of service, with a fault and in alarm, angles in degrees and long descriptions.
 - `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
-  RS-485 adapter.
+  RS-485 adapter. With `--fault KIND` the station fails the way real ones do, and nothing of a
+  device is behind it: `wrong-baud` sends garbage at the trunk's speed (listening counts damaged
+  frames and names no station), `keeps-token` answers Poll For Master, takes the token and does not
+  pass it on (BACnetIO makes the token anew: *Token made anew* counts up), `no-answer` answers Poll
+  For Master and passes the token back but never answers a request (a reading ends with *no
+  answer*).
 - `simulated_sc` writes the certificate files BACnetIO needs into the folder: `ca.pem`,
   `bacnetio.pem`, `bacnetio.key`, and the same with the password `demo` in `bacnetio.p12` and
   `bacnetio-locked.key`.

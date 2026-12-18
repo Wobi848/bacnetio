@@ -15,7 +15,8 @@ Use made-up names and the simulators instead.
 2. Read the evidence before guessing:
    - **Request log** (device data: *Device data* in the title bar, *Show request log*): which requests failed or took long,
      timeouts (`abort reason=10` is a TSM timeout: no answer), sizes before a failure
-   - **Console window** of bacnetio: port taken, notes, warnings
+   - **Messages** of bacnetio (the drawer's *Messages* view, or `bacnetio.log` in the data folder;
+     on Linux also the terminal): port taken, notes, warnings
    - **CSV or EDE**: object counts per type compared with another tool's count; which types miss
    - **Screenshots**: adapter chosen, notes shown, what is cut off
 3. Name the cause in one sentence, with the code that explains it (file and line).

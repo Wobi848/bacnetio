@@ -2,6 +2,7 @@
 // { title, lead, next, html }; the shell draws the sidebar, page head and status bar around it.
 
 import { api } from "./api.js";
+import { keepShownCurrent, noFilters } from "./device-filter.js";
 import { t } from "./i18n.js";
 import { rememberFocus, restoreFocus } from "./focus.js";
 import { viewHelp } from "./help.js";
@@ -17,6 +18,7 @@ import { viewSearch } from "./site-search.js";
 import { viewWatch } from "./watch.js";
 import { viewWorkspace } from "./workspace.js";
 import { activityHtml, newActivity, nowHtml, updateLines } from "./activity.js";
+import { messagesHtml, newMessages } from "./messages.js";
 import { measureCharts } from "./chart.js";
 import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
@@ -73,6 +75,17 @@ export const state = {
   /** On a narrow screen: the site, adapter and site search are unfolded. */
   headOpen: false,
   deviceFilter: "",
+  /** The filters of the device list's panel (device-filter.js), kept in the page only: not in the site and not in the browser. */
+  filters: noFilters(),
+  /** *Only the result of the last search* (\"found\") or *All devices* (\"all\"); a site opened or a page loaded starts on all. */
+  lastView: "all",
+  /** The devices the server answered for the filters, `{ key, ids, total, withoutPoints }`, or null with no filter set; the key that is being asked. */
+  shown: null,
+  shownAsking: null,
+  /** The filters the server refused, with its words: `{ key, message }`. */
+  shownFailed: null,
+  /** With devices hidden, the export and *Read object lists* take only the shown ones; the tick in the menu turns it off. */
+  exportShown: true,
   /** How the lists are sorted: { key, descending }, or null for the device's own order. */
   deviceSort: null,
   pointSort: null,
@@ -249,6 +262,8 @@ export const state = {
   recording: null,
   /** The activity drawer: the lines of the server's traffic, its filters and height (activity.js). */
   activity: newActivity(),
+  /** What bacnetio tells the person: its lines and which are seen (messages.js). */
+  messages: newMessages(),
   /** The capture for Wireshark: `{ running, frames, overflowed }` (capture.js). */
   capture: null,
   /** AI access: `{ on, may_propose, reading, calls, proposals, connect }` as GET /api/ai-access gives it (ai-access.js). */
@@ -316,8 +331,13 @@ export function renderActivity() {
   const host = document.getElementById("activity");
   host.hidden = !state.activity.open;
   host.setAttribute("aria-label", t("act.title"));
-  host.innerHTML = activityHtml(state);
+  host.innerHTML = state.activity.view === "messages" ? messagesHtml(state) : activityHtml(state);
   restore(kept);
+}
+
+/** The status bar alone, for what changes while the page stands still. */
+export function renderStatus() {
+  document.getElementById("status").innerHTML = statusHtml(state);
 }
 
 /** What the poll changes: the head's facts and, unless it stands still, the lines. */
@@ -353,6 +373,7 @@ export function render() {
   fitViews();
   restore(kept);
   drawnSubject = subject();
+  keepShownCurrent(state, render);
   followRoute(state, render);
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();

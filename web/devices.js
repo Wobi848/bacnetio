@@ -19,10 +19,13 @@ import { sortHead, sortRows } from "./sorting.js";
 import { deviceTimingHtml } from "./waiting.js";
 import { listGap, listGapChip, listRunMenuHtml, listRunRunning, listScanHtml } from "./list-scan.js";
 import { noAnswerHtml } from "./no-answer.js";
+import { chosenShown, exportedDevices, lastSearchDivides, lastSearchOf, onlyLastSearch, placesOf, shownDevices } from "./device-filter.js";
+import { chipsHtml, countHtml, filtersButtonHtml, lastSearchSwitchHtml, nothingShownHtml } from "./device-filter-view.js";
 
 const DEVICE_COLUMNS = {
   name: deviceName,
   id: (device) => device.instance,
+  network: (device) => device.network,
   address: (device) => device.address,
   vendor: deviceMaker,
   objects: (device) => device.objects?.total ?? null,
@@ -56,8 +59,12 @@ function locateMenu(state) {
 }
 
 function exportMenu(state, searching) {
-  const items = `<a class="quiet" href="/api/devices.csv" download>${t("export.devices")}</a>
-    ${excelLink(state, "/api/devices.xlsx", t("xlsx.devicesExport"))}
+  const only = exportedDevices(state);
+  const hidden = shownDevices(state).length < (state.scan.devices ?? []).length;
+  const csv = `/api/devices.csv${only ? `?devices=${only.join(",")}` : ""}`;
+  const tick = hidden ? `<label class="check"><input type="checkbox" data-act="export-shown"${state.exportShown ? " checked" : ""}><span>${t("dfilter.exportShown", { n: shownDevices(state).length })}</span></label>` : "";
+  const items = `${tick}<a class="quiet" href="${csv}" download>${t("export.devices")}</a>
+    ${excelLink(state, "/api/devices.xlsx", t("xlsx.devicesExport"), [], "", only)}
     <button type="button" class="quiet" role="menuitem" data-act="site-excel" title="${t("xlsx.siteHint")}"${searching || state.reading ? " disabled" : ""}>${t("xlsx.site")}</button>
     <button type="button" class="quiet" role="menuitem" data-act="site-ede" title="${t("ede.siteHint")}"${searching || state.reading ? " disabled" : ""}>${t("ede.site")}</button>`;
   return menuHtml(state, "export", t("export"), items);
@@ -71,13 +78,14 @@ function devicesBar(state, devices) {
   // where the column does not stand beside the list (below 1200 px, list.css) the way to it and the next step are here, left of Search again
   const chosen = devices.some((device) => device.instance === state.selectedDevice)
     ? `<button type="button" class="quiet device-data-bar" data-act="device-details">${t("dev.details")}</button><button type="button" class="open-points-bar" data-act="open-device" data-id="${state.selectedDevice}">${t("dev.openPoints")}</button>` : "";
-  const buttons = `${locate}${devices.length ? listRunMenuHtml(state, devices) : ""}${devices.length ? exportMenu(state, searching) : ""}${chosen}`;
+  const buttons = `${locate}${devices.length ? listRunMenuHtml(state, devices, shownDevices(state)) : ""}${devices.length ? exportMenu(state, searching) : ""}${chosen}`;
   return buttons ? `<span class="bar-acts">${buttons}</span>` : "";
 }
 
 function toolbar(state, also) {
   const search = `<input id="device-filter" type="search" placeholder="${t("filter.devices")}" value="${h(state.deviceFilter)}" autocomplete="off">`;
-  return `<div class="toolbar">${search}${progress(state.scan)}
+  const filters = (state.scan.devices ?? []).length ? filtersButtonHtml(state) : "";
+  return `<div class="toolbar">${search}${filters}${progress(state.scan)}${chipsHtml(state)}
     <div class="end">${headToolHtml(also)}</div></div>`;
 }
 
@@ -94,19 +102,26 @@ function objectsCell(device, searching) {
   return searching ? "…" : `<span title="${t("dev.objectsOnOpenHint")}">${t("dev.objectsOnOpen")}</span>`;
 }
 
-/** Behind a router: the station address, and below it the network and the router that reaches it. */
-function routedCell(device) {
+/** Where the device is: its address, or for a device behind a router its station, with the network and the router in the tooltip. */
+function addressCell(device) {
+  if (!isRouted(device)) return `<span class="mono cut where">${h(device.address)}</span>`;
   const router = t("behindRouter", { address: h(linkText(device.address)) });
-  return `<span class="routed" title="MAC ${h(device.mac)}"><span class="mono">${h(stationText(device.mac))}</span>
-    <span class="via"><span>${t("net")} ${device.network}</span> <span>${router}</span></span></span>`;
+  // the Network column stands apart on a wide screen; a phone has no column and says the network here
+  return `<span class="mono cut where" title="${t("net")} ${device.network} · ${router} · MAC ${h(device.mac)}"><span class="phone-network">${t("dev.network")} ${device.network} · </span>${h(stationText(device.mac))}</span>`;
 }
 
-function rowHtml(state, device) {
-  const where = isRouted(device) ? routedCell(device) : `<span class="mono cut">${h(device.address)}</span>`;
+/** The marks the last search put on the device: *new*, and under *All devices* *found*. */
+function searchMarks(state, device, marks) {
+  const chip = (word) => `<span class="chip" data-mark="${word}">${t(`dfilter.${word}`)}</span>`;
+  return (marks.new.has(device.instance) ? chip("new") : "") + (marks.found?.has(device.instance) ? chip("found") : "");
+}
+
+function rowHtml(state, device, marks, withNetwork) {
   const active = state.chosenDevices.includes(device.instance) ? " active" : "";
+  const network = withNetwork ? `<span class="mono network">${isRouted(device) ? device.network : ""}</span>` : "";
   return `<div class="row devices${active}" data-device="${device.instance}" role="option" aria-selected="${Boolean(active)}">
-    <span class="name">${h(deviceName(device))}${pluginMarksHtml(state, device.instance)}</span><span class="mono">#${device.instance}</span>
-    ${where}<span class="cut">${h(deviceMaker(device) || t("unknownVendor"))}</span>
+    <span class="name">${h(deviceName(device))}${searchMarks(state, device, marks)}${pluginMarksHtml(state, device.instance)}</span><span class="mono">#${device.instance}</span>
+    ${network}${addressCell(device)}<span class="cut vendor">${h(deviceMaker(device) || t("unknownVendor"))}</span>
     <span class="mono objects"><span class="label">${t("col.objects")}: </span>${objectsCell(device, state.scan.state === "running")}</span></div>`;
 }
 
@@ -220,16 +235,16 @@ function instanceHtml(state, device) {
     <div class="actions"><button type="button" class="to-plant" data-act="change-instance">${t("instance.change")}</button><button type="button" class="quiet" data-act="cancel-write">${t("cancel")}</button></div></div>`;
 }
 
-/** The devices as tab-separated lines for a spreadsheet: name, ID, address, vendor, objects. */
+/** The devices as tab-separated lines for a spreadsheet: name, ID, address, vendor, objects, network. */
 export function deviceRowsText(devices) {
-  return devices.map((device) => [deviceName(device), device.instance, device.address, deviceMaker(device), device.objects?.total ?? ""].join("\t")).join("\n");
+  return devices.map((device) => [deviceName(device), device.instance, device.address, deviceMaker(device), device.objects?.total ?? "", device.network ?? ""].join("\t")).join("\n");
 }
 
 /** While several devices are chosen: how many, and the one step that acts on all of them. */
 function chosenDevicesHtml(state) {
   if (state.chosenDevices.length < 2) return "";
   return `<div class="dhead"><b>${t("dev.chosenMany", { n: state.chosenDevices.length })}</b></div>
-    <div class="actions"><button type="button" class="quiet" data-act="lists-chosen"${state.scan.state === "running" || listRunRunning(state) ? " disabled" : ""}>${t("lists.chosen", { n: state.chosenDevices.length })}</button></div>`;
+    <div class="actions"><button type="button" class="quiet" data-act="lists-chosen"${state.scan.state === "running" || listRunRunning(state) ? " disabled" : ""}>${t("lists.chosen", { n: chosenShown(state).length })}</button></div>`;
 }
 
 export function deviceDetailHtml(state) {
@@ -278,21 +293,27 @@ function memoryStripHtml(scan) {
 export function viewDevices(state, also = null) {
   const scan = state.scan;
   const all = scan.devices ?? [];
-  const devices = filterDevices(all, state.deviceFilter);
+  const devices = shownDevices(state);
   const failed = scan.state === "failed" ? errorStrip(errorText(scan.error)) : "";
   const refused = state.searchRefused ? errorStrip(t("search.refused", { reason: errorText(state.searchRefused) })) : "";
   const notes = searchRouteStripHtml(state) + noteStripsHtml(state, scan);
   const remembered = memoryStripHtml(scan);
   const strips = refused || failed || notes || remembered ? `<div class="strips">${remembered}${refused}${failed}${notes}</div>` : "";
   const sort = state.deviceSort;
-  const head = `<div class="row devices head" role="row">${sortHead(t("col.device"), "devices", "name", sort)}${sortHead(t("col.id"), "devices", "id", sort)}${sortHead(t("col.address"), "devices", "address", sort)}${sortHead(t("col.vendor"), "devices", "vendor", sort)}${sortHead(t("col.objects"), "devices", "objects", sort, "objects")}</div>`;
-  const rows = devices.length ? head + sortRows(devices, sort, DEVICE_COLUMNS).map((device) => rowHtml(state, device)).join("") : all.length ? `<div class="empty"><p>${t("filter.none")}</p></div>` : emptyHtml(state);
+  const withNetwork = placesOf(all).networks.length > 0;
+  const heads = [sortHead(t("col.device"), "devices", "name", sort), sortHead(t("col.id"), "devices", "id", sort),
+    ...(withNetwork ? [sortHead(t("col.network"), "devices", "network", sort)] : []),
+    sortHead(t("col.address"), "devices", "address", sort), sortHead(t("col.vendor"), "devices", "vendor", sort), sortHead(t("col.objects"), "devices", "objects", sort, "objects")];
+  const head = `<div class="row devices head" role="row">${heads.join("")}</div>`;
+  const last = lastSearchOf(scan);
+  const marks = { new: new Set(last?.new ?? []), found: lastSearchDivides(scan) && !onlyLastSearch(state) ? new Set(last.found) : null };
+  const rows = devices.length ? head + sortRows(devices, sort, DEVICE_COLUMNS).map((device) => rowHtml(state, device, marks, withNetwork)).join("") : all.length ? nothingShownHtml(state) : emptyHtml(state);
   const lead = scan.state === "done" ? t("dev.leadDone", { count: deviceCount(all.length), scope: h(searchScope(state)) }) : t("dev.lead");
   return {
     title: t("tab.devices"),
     lead,
     bar: devicesBar(state, all),
-    html: `<section class="listwrap">${listBorders()}${toolbar(state, also)}${strips}<div id="devices-list" class="rows" data-keep="devices" tabindex="0" role="listbox" data-list="devices">${rows}</div></section>
+    html: `<section class="listwrap">${listBorders()}${toolbar(state, also)}${lastSearchSwitchHtml(state)}${countHtml(state, devices.length)}${strips}<div id="devices-list" class="rows${withNetwork ? "" : " no-network"}" data-keep="devices" tabindex="0" role="listbox" data-list="devices">${rows}</div></section>
       ${deviceDetailHtml(state)}`,
   };
 }

@@ -8,7 +8,8 @@ async function searchAddress(page, address) {
   await page.click(".search-settings [data-act=find]");
 }
 
-const listed = (page) => page.$$eval(".row[data-device] .name", (cells) => cells.map((cell) => cell.textContent).sort());
+// the name is the first text of the cell: a mark of the last search (new) may follow it
+const listed = (page) => page.$$eval(".row[data-device] .name", (cells) => cells.map((cell) => cell.firstChild.textContent).sort());
 
 /** Searches the device IDs of one device only, with the other narrowing fields empty. */
 async function searchIds(page, id) {
@@ -70,7 +71,11 @@ export default {
     await page.check("#object-lists");
     await page.click(".search-settings [data-act=close-menu]");
     await searchAddress(page, `127.0.0.3:${SIM_PORT}`);
-    await page.waitForFunction(() => document.querySelectorAll(".row[data-device]").length === 2 && !document.querySelector(".progress"), null, { timeout: 30000 });
+    // the list stands on what this search found; All devices shows the site it added to
+    await page.waitForSelector(".last-view", { timeout: 30000 });
+    await page.waitForFunction(() => !document.querySelector(".progress"));
+    assert.deepEqual(await listed(page), ["DDC_#21"]);
+    await page.click(".last-view button[data-view=all]");
     assert.deepEqual(await listed(page), ["AHU-01", "DDC_#21"], "the second search added to the first");
     const controller = (await api("scan")).devices.find((device) => device.address === `127.0.0.3:${SIM_PORT}`);
     assert.equal(controller.objects.done, true, "the list was read in the search");
@@ -99,6 +104,9 @@ export default {
     // an ID range with nobody in it adds nothing and takes nothing
     await searchIds(page, "4194000");
     assert.deepEqual(await searched(page, api), both);
+    // the list stands on the result of this search, which found nobody, and says so
+    assert.match(await page.textContent("#devices-list .empty"), /The last search found no device\./);
+    await page.click(".last-view button[data-view=all]");
     assert.equal(await page.$$eval(".row[data-device]", (rows) => rows.length), 2);
     // the result says that the list is added to, and why nothing new appeared
     const strips = await page.textContent(".strips");
