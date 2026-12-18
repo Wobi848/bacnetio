@@ -1,6 +1,6 @@
 # Concept: filtering the device list, the result of the last search, a network column
 
-Status: **proposal** (17 December 2026). Nothing is built. The maintainer decides first.
+Status: **approved** (18 December 2026, every recommendation of section 8). Being built in the order of section 7.
 
 ## 1. Why
 
@@ -214,22 +214,22 @@ No mockup is drawn yet; one in `docs/mockup/device-list.html` can follow before 
 
 | Function today | After | Test |
 | --- | --- | --- |
-| Search field: name, vendor, model, ID, address | same field and match, now `text` of the filter; the site search keeps using it for devices | Rust filter tests, `ui/18-sort-filter` |
-| `Ctrl+F` focuses the field | unchanged | new UI case |
-| Sort by device, ID, address, vendor, objects | unchanged, plus *Network* | `ui/18-sort-filter`, `web/ui.test.js` |
-| Resize columns, double-click resets | unchanged, plus *Network* | new UI case |
+| Search field: name, vendor, model, ID, address | same field and match, now `text` of the filter; the site search keeps using it for devices | `src/device_filter.rs`, `tests/device_list.rs`, `ui/76-device-filters`, `ui/18-sort-filter` |
+| `Ctrl+F` focuses the field | unchanged | `ui/11-keys` |
+| Sort by device, ID, address, vendor, objects | unchanged, plus *Network* | `ui/18-sort-filter`, `web/device-filter.test.js` |
+| Resize columns, double-click resets | unchanged, plus *Network* | `columns.js` layouts, `web/device-filter.test.js` |
 | Row: name, plugin marks, ID, network and MAC or address with router tooltip, vendor and model, objects with *not read* / progress / incomplete | unchanged; the network number moves into its column | `ui/52-narrow-search`, `ui/12-workspace` |
-| Choose with click, `Ctrl`, `Shift`, arrows, `Ctrl+A`, `Esc`; `Enter` opens | unchanged, on the shown rows | existing UI tests plus a filtered case |
+| Choose with click, `Ctrl`, `Shift`, arrows, `Ctrl+A`, `Esc`; `Enter` opens | unchanged, on the shown rows | `ui/56-selection`, `ui/76-device-filters` |
 | Context menu: open, read again, copy rows, copy object ID, device data | unchanged; copied rows get the network as a last column | `web/ui.test.js` |
 | Details column: data, alarms, object list, timeouts, one ReadProperty, request log, commands, BBMD tables, clock, name, ID | unchanged | `ui/09-device`, `ui/22-commands`, `ui/24-bbmd` |
 | *Open points*, *Device data* in the title bar | unchanged | `ui/29-panels` |
 | *Search again* in the toolbar, where the title bar has no room for it (phone, values held) | unchanged, in the row of the search field | `ui/69-control-places` |
-| *Device by IP …* | unchanged; counts as found, and the server's search has the device too | `ui/10-locate` |
-| *Read object lists …*: all, selected, pause | plus *shown* | `ui/55-read-object-lists` |
-| *Export ▾*: CSV, Excel, site Excel, site EDE and state texts | plus the tick for the shown devices | `ui/13-exports`, `export.rs` |
+| *Device by IP …* | unchanged; counts as found, and the server's search has the device too | `ui/10-locate`, `tests/device_list.rs` |
+| *Read object lists …*: all, selected, pause | plus *shown* | `ui/55-read-object-lists`, `ui/76-device-filters` |
+| *Export ▾*: CSV, Excel, site Excel, site EDE and state texts | plus the tick for the shown devices | `ui/13-exports`, `ui/76-device-filters`, `tests/device_list.rs` |
 | Search progress, *Search again*, devices appear while it runs | unchanged; the switch changes when the search ends | `ui/01-search` |
 | Strips: remembered site, refused or failed search, adapter route, notes, routers | unchanged | `ui/57-search-refused`, `ui/65-adapter-route` |
-| Empty states: not searched, searching, nothing found, other subnet, other adapter | unchanged; *nothing matches* gets its own text and *Reset filters* | `ui/14-details`, new case |
+| Empty states: not searched, searching, nothing found, other subnet, other adapter | unchanged; *nothing matches* gets its own text and *Reset filters* | `ui/14-details`, `ui/76-device-filters` |
 
 ## 6. Compatibility
 
@@ -252,7 +252,15 @@ No mockup is drawn yet; one in `docs/mockup/device-list.html` can follow before 
 5. Exports and *Read object lists* on the shown devices.
 6. MCP arguments.
 
-## 8. Open for the decision
+## 8. Decided
+
+Approved on 18 December 2026 with every recommendation below. Built in the order of section 7 in one
+change; the tests are `tests/device_list.rs`, `src/device_filter.rs`, `tests/web/device-filter.test.js`
+and `tests/ui/76-device-filters.test.mjs`. Differences from the proposal: the search field matches
+a routed device's station as the web API words it (`MS/TP 12`), not in the page's language; the
+site search in the navigation pane keeps its own match in the page (`filterDevices`).
+
+### Open for the decision (as proposed)
 
 | # | Question | Recommendation |
 | --- | --- | --- |

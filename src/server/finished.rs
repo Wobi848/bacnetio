@@ -1,13 +1,66 @@
 //! A finished search: its devices become the ones worked on, and the site remembers it under the
 //! network or trunk searched.
 
+use std::collections::{BTreeSet, HashSet};
+
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::narrowing::Earlier;
 use super::scanning::{ScanView, scan_view};
 use super::session::{AppState, ScanStatus};
 use crate::diagnosis::Note;
-use crate::scan::ScanReport;
+use crate::scan::{Reach, ScanReport, Search};
+
+/// What the last search asked and found (docs/concept-device-list.md 3.1): IDs beside the devices,
+/// because a device read again is replaced by a fresh view and would lose marks on itself.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub(super) struct LastSearch {
+    /// It only added to the site; a search of everything replaced it.
+    narrowed: bool,
+    networks: Vec<u16>,
+    address: Option<String>,
+    id_from: Option<u32>,
+    id_to: Option<u32>,
+    /// The devices that answered this search.
+    found: BTreeSet<u32>,
+    /// Those of them that were not in the site just before it; none for the first search of a site.
+    new: BTreeSet<u32>,
+}
+
+impl LastSearch {
+    fn of(search: &Search, found: BTreeSet<u32>, before: &HashSet<u32>) -> Self {
+        LastSearch {
+            narrowed: search.adds_to_site(),
+            networks: match &search.reach {
+                Reach::Networks(networks) => networks.clone(),
+                _ => Vec::new(),
+            },
+            address: match &search.reach {
+                Reach::Address(address) => Some(address.shown()),
+                _ => None,
+            },
+            id_from: search.instances.map(|(from, _)| from),
+            id_to: search.instances.map(|(_, to)| to),
+            new: if before.is_empty() {
+                BTreeSet::new()
+            } else {
+                found
+                    .iter()
+                    .copied()
+                    .filter(|id| !before.contains(id))
+                    .collect()
+            },
+            found,
+        }
+    }
+
+    /// A device found by its address counts as found by the last search, so that it does not
+    /// vanish from *Only the result of the last search*.
+    pub(super) fn add_located(&mut self, instance: u32) {
+        self.found.insert(instance);
+    }
+}
 
 /// The view of a finished search; its devices become the ones worked on, and the site remembers
 /// them.
@@ -16,7 +69,8 @@ pub(super) async fn finish(
     scope: String,
     report: ScanReport,
     notes: Vec<Note>,
-    earlier: Option<Earlier>,
+    earlier: Earlier,
+    search: &Search,
 ) -> ScanView {
     let found: Vec<String> = report
         .devices
@@ -24,14 +78,23 @@ pub(super) async fn finish(
         .map(|device| device.instance.to_string())
         .collect();
     let view = ScanView::new(&report, notes);
-    let (devices, view, mut points) = match earlier {
-        Some(earlier) => {
-            let points = earlier.points.clone();
-            let (devices, view) = earlier.add(report.devices, view);
-            (devices, view, points)
-        }
-        None => (report.devices, view, Map::new()),
+    let last_search = LastSearch::of(
+        search,
+        report
+            .devices
+            .iter()
+            .map(|device| device.instance)
+            .collect(),
+        &earlier.known_instances(),
+    );
+    let (devices, mut view, mut points) = if search.adds_to_site() {
+        let points = earlier.points.clone();
+        let (devices, view) = earlier.add(report.devices, view);
+        (devices, view, points)
+    } else {
+        (report.devices, view, Map::new())
     };
+    view.last_search = Some(last_search);
     // the points read before belong to the devices as they were; those found again are new
     points.retain(|instance, _| !found.contains(instance));
     *crate::locked(&state.devices) = devices;

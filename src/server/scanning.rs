@@ -9,7 +9,7 @@ use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 
 use super::ApiError;
-use super::finished::finish;
+use super::finished::{LastSearch, finish};
 use super::json::{AdapterView, DeviceView, NoteView, phase_name};
 use super::narrowing::{NarrowRequest, added_to, adds_note};
 use super::session::{AppState, NetworkRequest, OpenLink, ScanStatus, Shared};
@@ -175,7 +175,7 @@ where
     W: FnOnce(Shared) -> F + Send + 'static,
     F: std::future::Future<Output = anyhow::Result<Found>> + Send,
 {
-    let earlier = search.adds_to_site().then(|| state.earlier_search(&scope));
+    let earlier = state.earlier_search(&scope);
     tokio::spawn(activity::carried(async move {
         let found = tokio::select! {
             result = work(Arc::clone(&state)) => result,
@@ -186,7 +186,7 @@ where
                 if search.adds_to_site() {
                     notes.insert(0, adds_note(&search));
                 }
-                let view = finish(&state, scope, report, notes, earlier).await;
+                let view = finish(&state, scope, report, notes, earlier, &search).await;
                 state.set_scan(ScanStatus::Done(view));
             }
             Err(error) => state.set_scan(ScanStatus::Failed(failure::chain(&error))),
@@ -268,9 +268,40 @@ pub async fn locate(
         devices.retain(|known| known.instance != device.instance);
         devices.push(device);
     }
+    add_to_shown_search(&state, &view);
     // the list is the one of the connection that found the device
     state.list_on_open_connection().await;
     Ok(Json(view))
+}
+
+/// The device found by its address belongs to the search shown, finished or remembered, so that the
+/// filter in the server knows every device the page shows and the exports hold it.
+fn add_to_shown_search(state: &AppState, device: &DeviceView) {
+    if let ScanStatus::Done(view) = &mut *crate::locked(&state.scan) {
+        view.add_located(device.clone());
+        return;
+    }
+    if let Some(scan) = crate::locked(&state.site)
+        .as_mut()
+        .and_then(|site| site.scan.as_mut())
+    {
+        add_to_remembered(scan, device);
+    }
+}
+
+fn add_to_remembered(scan: &mut serde_json::Value, device: &DeviceView) {
+    let view = serde_json::to_value(device).expect("a device view is JSON");
+    if let Some(devices) = scan["devices"].as_array_mut() {
+        devices.retain(|known| known["instance"] != view["instance"]);
+        devices.push(view.clone());
+        devices.sort_by_key(|known| known["instance"].as_u64());
+    }
+    if let Some(found) = scan["last_search"]["found"].as_array_mut()
+        && !found.contains(&view["instance"])
+    {
+        found.push(view["instance"].clone());
+        found.sort_by_key(|id| id.as_u64());
+    }
 }
 
 async fn scan_with(
@@ -330,6 +361,9 @@ pub struct ScanView {
     routers: Vec<RouterView>,
     /// Addresses that speak BACnet but refused to tell their device ID.
     refused: Vec<Refusal>,
+    /// What the last search asked and which devices it found; none in a site saved before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) last_search: Option<LastSearch>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -368,6 +402,18 @@ impl ScanView {
         self
     }
 
+    /// A device found by its address: in the list, and found by the last search.
+    pub(super) fn add_located(&mut self, view: DeviceView) {
+        let instance = view.instance;
+        self.devices = added_to(std::mem::take(&mut self.devices), vec![view], |device| {
+            device.instance
+        });
+        self.devices.sort_by_key(|device| device.instance);
+        if let Some(last_search) = &mut self.last_search {
+            last_search.add_located(instance);
+        }
+    }
+
     /// The device as it is now, in place of how the search found it.
     pub(super) fn replace_device(&mut self, view: DeviceView) {
         for device in self
@@ -381,6 +427,7 @@ impl ScanView {
 
     pub(super) fn new(report: &ScanReport, notes: Vec<Note>) -> Self {
         ScanView {
+            last_search: None,
             devices: report.devices.iter().map(DeviceView::new).collect(),
             notes: notes.into_iter().map(NoteView::new).collect(),
             routers: report

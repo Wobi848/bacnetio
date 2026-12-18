@@ -9,6 +9,7 @@ pub mod bbmd;
 pub mod capture;
 pub mod commands;
 pub mod connection;
+pub mod device_filter;
 pub mod diagnosis;
 pub mod ede;
 pub mod event_log;
