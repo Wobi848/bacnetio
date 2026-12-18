@@ -23,7 +23,7 @@ const POINTS_PER_PART = 3;
 
 /**
  * How many segments after the shared start name a plant part: the deepest that gives parts of
- * several points. Some vendors (for example) put every point on a path of its own, which would make one
+ * several points. Some vendors put every point on a path of its own, which would make one
  * part per point; the rest of the path then stays in the row's name.
  */
 function partDepth(paths, skip) {

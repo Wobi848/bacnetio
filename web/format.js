@@ -15,7 +15,7 @@ export const EVENT_LOG_TYPE = 25;
 export const FILE_TYPE = 10;
 const NAMED_PRIORITIES = [1, 2, 5, 6, 8, 16];
 
-/** Vendor and model, without the brand twice: many models already start with it ("Example DDC"). */
+/** Vendor and model, without the brand twice: many models already start with it ("Acme Controls Acme DDC 100"). */
 export function deviceMaker(device) {
   const vendor = device.vendor ?? "";
   const model = device.model ?? "";
