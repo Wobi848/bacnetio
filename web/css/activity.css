@@ -22,10 +22,23 @@
 .act-lines { flex: 1; min-height: 0; overflow: auto; font-size: 12px; }
 .act-empty { padding: 12px 20px; }
 
-/* time, device, what it asked, how long, what came of it */
-.act-line { display: grid; grid-template-columns: 92px minmax(80px, 170px) minmax(0, 1fr) 64px minmax(120px, 300px); align-items: baseline; gap: 12px; padding: 3px 20px; border-bottom: 1px solid var(--hair); cursor: default; }
+/* time, who asked, device, what it asked, how long, what came of it */
+.act-line, .act-cols { display: grid; grid-template-columns: 92px 72px minmax(80px, 170px) minmax(0, 1fr) 64px minmax(120px, 300px); align-items: baseline; gap: 12px; padding: 3px 20px; border-bottom: 1px solid var(--hair); cursor: default; }
+.act-cols { padding-top: 4px; padding-bottom: 4px; font-size: 12px; font-weight: 650; color: var(--muted); border-bottom-color: var(--line-strong); }
+.act-cols span:nth-child(5) { text-align: right; }
+.act-source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+/* a call of the AI in the colour of its chip, its requests indented below it */
+.act-call { background: var(--accent-soft); }
+.act-call .act-source { color: var(--accent); font-weight: 650; }
+.act-call[data-call] { cursor: pointer; }
+.act-call[aria-expanded="false"] .act-asked::after { content: " ▸"; color: var(--accent); }
+.act-call[aria-expanded="true"] .act-asked::after { content: " ▾"; color: var(--accent); }
+.act-child .act-source { padding-left: 12px; color: var(--accent); }
+.act-asked code { font-family: var(--mono); }
+.act-dropped { margin-left: 8px; font-style: italic; }
 .act-line[data-device] { cursor: pointer; }
 .act-line:hover { background: var(--sunken); }
+.act-call:hover { background: color-mix(in srgb, var(--accent-soft) 80%, var(--sunken)); }
 .act-line:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .act-time, .act-took { font-family: var(--mono); color: var(--muted); }
 .act-took { text-align: right; }
@@ -43,8 +56,9 @@
   .act-head, .act-now, .act-paused, .act-empty { padding-left: 12px; padding-right: 12px; }
   .act-head h2 { flex: 1 0 100%; }
   .act-head select { flex: 1 1 100%; max-width: none; }
-  .act-line { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 12px; }
+  .act-cols { display: none; }
+  .act-line { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 12px; }
   .act-asked { grid-row: 2; grid-column: 1 / -1; white-space: normal; }
   .act-result { grid-row: 3; grid-column: 1 / -1; }
-  .act-took { grid-row: 1; grid-column: 3; }
+  .act-took { grid-row: 1; grid-column: 4; }
 }

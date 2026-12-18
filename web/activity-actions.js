@@ -1,8 +1,9 @@
 // The activity drawer: opening and closing it, polling the server while it is open, its filters,
-// pause and clear, its height, and what a line does (open the device, copy itself).
+// pause and clear, its height, and what a line does (open the device, copy itself; a call of the AI
+// opens or folds its requests and copies them with it).
 
 import { api } from "./api.js";
-import { newActivity, lineText, shownEntries, takeTraffic } from "./activity.js";
+import { callOpen, callText, newActivity, lineText, takeTraffic } from "./activity.js";
 import { copyText } from "./clipboard.js";
 import { loadActivityLook, saveActivityLook } from "./memory.js";
 import { t } from "./i18n.js";
@@ -47,6 +48,14 @@ export function openActivity() {
   keep();
   render();
   pollActivity();
+}
+
+/** Opens the drawer with only the AI's calls, of every device: *Show all in Activity* in the settings. */
+export function showAiActivity() {
+  openActivity();
+  state.activity.onlyAi = true;
+  state.activity.device = "";
+  renderActivity();
 }
 
 export function closeActivity() {
@@ -110,15 +119,31 @@ function onlyProblems() {
   renderActivity();
 }
 
+function onlyAi() {
+  state.activity.onlyAi = !state.activity.onlyAi;
+  renderActivity();
+}
+
 export const activityActions = {
   activity: () => toggleActivity(),
   "activity-close": () => { closeActivity(); render(); },
   "activity-pause": pause,
   "activity-clear": clear,
   "activity-problems": onlyProblems,
+  "activity-ai": onlyAi,
 };
 
-const lineOf = (id) => shownEntries(state.activity).find((entry) => entry.id === Number(id));
+/** An entry kept, also one whose call is folded. */
+const lineOf = (id) => (state.activity.frozen ?? [...state.activity.entries.values()]).find((entry) => entry.id === Number(id));
+
+/** Opens or folds the requests of a call of the AI. */
+function toggleCall(id) {
+  const call = lineOf(id);
+  if (!call) return;
+  state.activity.folds[call.id] = !callOpen(state.activity, call);
+  renderActivity();
+  document.getElementById(`act-line-${call.id}`)?.focus();
+}
 
 function openLineDevice(line) {
   if (!line.dataset.device) return;
@@ -129,15 +154,19 @@ function openLineDevice(line) {
 
 async function copyLine(id) {
   const entry = lineOf(id);
-  if (entry) await copyText(lineText(entry), t("act.copied"));
+  if (!entry) return;
+  await copyText(entry.kind === "ai_call" ? callText(state.activity, entry) : lineText(entry), t("act.copied"));
 }
 
 /** The context menu of a line. */
 export function activityLineItems(line) {
   const hasDevice = Boolean(line.dataset.device);
+  const fold = line.dataset.call ? [{ label: t("act.fold"), hint: "Enter", run: () => toggleCall(line.dataset.call) }] : [];
+  const copy = line.classList.contains("act-call") ? t("act.copyCall") : t("act.copyLine");
   return [
+    ...fold,
     { label: t("act.openDevice"), disabled: () => !hasDevice, run: () => openLineDevice(line) },
-    { label: t("act.copyLine"), hint: "Ctrl+C", run: () => copyLine(line.dataset.line) },
+    { label: copy, hint: "Ctrl+C", run: () => copyLine(line.dataset.line) },
   ];
 }
 
@@ -149,7 +178,8 @@ document.addEventListener("click", (event) => {
     return;
   }
   const line = target.closest(".act-line");
-  if (line) openLineDevice(line);
+  if (line?.dataset.call) toggleCall(line.dataset.call);
+  else if (line) openLineDevice(line);
   // on a phone the drawer covers the settings the link leads to
   if (target.closest("#activity [data-area-go]") && phone()) {
     closeActivity();
@@ -169,7 +199,8 @@ document.addEventListener("keydown", (event) => {
   if (!line) return;
   if (event.key === "Enter") {
     event.preventDefault();
-    openLineDevice(line);
+    if (line.dataset.call) toggleCall(line.dataset.call);
+    else openLineDevice(line);
   } else if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "c" && !window.getSelection().toString()) {
     event.preventDefault();
     event.stopPropagation();

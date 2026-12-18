@@ -3,7 +3,7 @@
 
 import { loadAdapters, watchAdapters } from "./adapter-actions.js";
 import { api } from "./api.js";
-import { pollScan } from "./device-actions.js";
+import { pollScan, takeAiReads } from "./device-actions.js";
 import { loadSitePoints, loadSites, renameSite } from "./site-actions.js";
 import { resumeRun } from "./list-scan-actions.js";
 import { loadExplanations, loadMemory, loadSettingsFolds, loadPriorityGrid, loadGroupBy, loadPropertyNames, loadWatch } from "./memory.js";
@@ -22,7 +22,7 @@ import { loadAiAccess } from "./ai-access-actions.js";
 import { resumeActivity, startActivity } from "./activity-actions.js";
 import { loadCapture } from "./capture-actions.js";
 import { checkForUpdate } from "./update.js";
-import { areaOfHash, go, refreshHeld, render, state } from "./store.js";
+import { areaOfHash, go, refreshHeld, render, state, toast } from "./store.js";
 import { pollWatch } from "./watch-actions.js";
 import { enter, openFound, showDevice } from "./navigation.js";
 import { actions } from "./actions.js";
@@ -74,6 +74,10 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
 }, true);
 document.addEventListener("mousedown", () => { swallowClick = false; }, true);
+// what the AI read goes into the page once its calls ended (ai-access-actions.js tells of them)
+document.addEventListener("ai-calls-ended", (event) => {
+  takeAiReads(event.detail).catch((error) => toast(error.message, true));
+});
 // a key between two presses (Esc clears the choice) makes them two clicks, not a double click
 document.addEventListener("keydown", () => { lastRowClick = null; }, true);
 

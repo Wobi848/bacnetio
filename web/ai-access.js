@@ -1,6 +1,7 @@
 // AI access (docs/concept-ai.md): its rows in the settings and its chips in the status bar, with
 // the writes the AI proposes for the person to confirm (docs/concept-ai-write.md).
 
+import { callResultText } from "./activity.js";
 import { deviceName } from "./format.js";
 import { h } from "./html.js";
 import { currentLocale, t } from "./i18n.js";
@@ -8,8 +9,8 @@ import { foldButtonHtml, foldOpen, settingHtml } from "./settings-layout.js";
 
 /** The fold of the settings page that holds them; closed until opened. */
 const AI_CONNECT_FOLD = "ai-connect";
-/** How many of the AI's latest calls the settings list. */
-const CALLS_SHOWN = 20;
+/** How many of the AI's latest calls the settings list; the activity has them all. */
+const CALLS_SHOWN = 5;
 
 /** The address of the MCP endpoint of this bacnetio, as an AI program on this computer reaches it. */
 export const mcpUrl = () => `http://127.0.0.1:${location.port}/mcp`;
@@ -47,15 +48,18 @@ function copyRow(label, text) {
     <div class="copy-line"><code class="mono">${h(text)}</code><button type="button" class="quiet" data-act="copy-text" data-text="${h(text)}">${t("ai.copy")}</button></div></div>`;
 }
 
-function callsHtml(state) {
+/** What the AI did, short: its latest calls, one line each, and the way to all of them in the activity. */
+export function aiCallsHtml(state) {
   const calls = state.ai?.calls ?? [];
   if (!calls.length) return `<p class="hint ai-none">${t("ai.none")}</p>`;
   const rows = [...calls].reverse().slice(0, CALLS_SHOWN).map((call) => {
     const time = new Date(call.time * 1000).toLocaleTimeString(currentLocale());
-    const decision = call.decision ? ` · ${t(`ai.decided.${call.decision}`)}` : "";
-    return `<dt>${h(time)}</dt><dd><span class="mono">${h(call.tool)}</span> ${h(deviceOf(state, call.device))}${h(decision)}</dd>`;
+    // a server before 0.8 words no result
+    const result = call.result === undefined ? "" : ` · <span${call.problem ? ' class="err"' : ""}>${h(callResultText(call))}</span>`;
+    return `<dt>${h(time)}</dt><dd><span class="mono">${h(call.tool)}</span> ${h(deviceOf(state, call.device))}${result}</dd>`;
   }).join("");
-  return `<dl class="facts ai-calls">${rows}</dl>`;
+  return `<p class="hint">${t("ai.didLead")}</p><dl class="facts ai-calls">${rows}</dl>
+    <button type="button" class="quiet" data-act="ai-show-activity">${t("ai.showAll")}</button>`;
 }
 
 /** The second switch: the AI may propose writes, which only the person carries out here. */
@@ -83,8 +87,14 @@ export function aiRowsHtml(state) {
     stateHtml: `<span class="update-status">${t(on ? "ai.isOn" : "ai.isOff")}</span>`, control: toggle,
     hint: t("ai.hint"), more: `${t("ai.lead")} ${t("ai.provider")}`,
   }) + proposeRowHtml(state) + settingHtml(state, { id: "ai-connect", group: "ai", name: "", stateHtml: connect, className: "ai-access" })
-    + settingHtml(state, { id: "ai-did", group: "ai", name: t("ai.did"), stateHtml: callsHtml(state), className: "ai-access" });
+    + settingHtml(state, { id: "ai-did", group: "ai", name: t("ai.did"), stateHtml: aiCallsHtml(state), className: "ai-access" });
 }
+
+/**
+ * The calls of the AI that ended and are not among the `known` ids; with none known yet (null), all
+ * that ended.
+ */
+export const newlyEnded = (known, calls) => calls.filter((call) => call.result !== undefined && call.result !== "running" && !known?.has(call.id));
 
 /** In the status bar while AI access is on, and while the AI reads; a click leads to its rows. */
 export function aiChipHtml(state) {
