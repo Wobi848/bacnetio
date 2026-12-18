@@ -8,6 +8,7 @@ mod ai_reads;
 mod capturing;
 mod commands;
 mod console;
+mod device_list;
 mod devices;
 mod exports;
 mod files;
@@ -118,6 +119,7 @@ pub fn router(state: Shared) -> Router {
             "/api/scan",
             get(scanning::scan_state).post(scanning::start_scan),
         )
+        .route("/api/devices", get(device_list::devices))
         .route("/api/devices.csv", get(exports::devices_csv))
         .route("/api/devices.xlsx", get(workbooks::devices))
         .route("/api/site.xlsx", get(workbooks::site))

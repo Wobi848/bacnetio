@@ -9,6 +9,7 @@ use axum::response::IntoResponse;
 use serde::Deserialize;
 
 use super::ApiError;
+use super::device_list::{chosen, only};
 use super::exports::priority_rows;
 use super::session::Shared;
 use crate::export::{self, Table};
@@ -29,6 +30,8 @@ pub struct WorkbookQuery {
     /// The viewer's offset from UTC in minutes, for local times.
     #[serde(default)]
     offset_min: i32,
+    /// Only the devices with these IDs, where the file is of the device list or the site.
+    devices: Option<String>,
 }
 
 impl WorkbookQuery {
@@ -105,7 +108,11 @@ pub async fn devices(
     Query(query): Query<WorkbookQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
     let labels = query.labels()?;
-    let table = export::device_list(&crate::locked(&state.devices));
+    let devices = only(
+        &crate::locked(&state.devices),
+        &chosen(query.devices.as_deref())?,
+    );
+    let table = export::device_list(&devices);
     file("devices", &[(named(&labels, "Devices"), &table)], &labels)
 }
 
@@ -147,9 +154,11 @@ pub async fn site(
     Query(query): Query<WorkbookQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
     let labels = query.labels()?;
-    let devices = export::device_list(&crate::locked(&state.devices));
+    let wanted = chosen(query.devices.as_deref())?;
+    let devices = export::device_list(&only(&crate::locked(&state.devices), &wanted));
     let mut readings: Vec<(u32, Table)> = crate::locked(&state.readings)
         .iter()
+        .filter(|(device, _)| wanted.as_ref().is_none_or(|wanted| wanted.contains(device)))
         .map(|(device, points)| (*device, export::point_list(*device, points)))
         .collect();
     if readings.is_empty() {

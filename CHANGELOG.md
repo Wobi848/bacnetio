@@ -6,6 +6,8 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- Device list: *Filters* (network, router, vendor or model, IP address or range, device ID range, answers or not, objects read or not, with alarm or fault, last search) in a panel, shown as chips above the list with a count (*3 of 60 devices (search network 42, filtered)*) and *Reset filters*; a column *Network* between *ID* and *Address* where devices are behind routers; and, after a search narrowed to networks, an address or an ID range, *Only the result of the last search* beside *All devices*, with the marks *new* and *found*. The filter lives in the server once: `GET /api/devices` and the arguments of the AI access tool `devices` use it, which also answers `total`, `last_search` and `new` / `found` per device. `GET /api/scan` and the site file have `last_search`. The exports of the device list (CSV, Excel, site Excel, EDE) take the shown devices while some are hidden, with a tick to take all, and *Read object lists …* offers *Of the shown devices*; the downloads take `?devices=` for it ([concept](docs/concept-device-list.md)).
+
 - A website, https://wobi848.github.io/bacnetio/, with screenshots and downloads; a list of what BACnetIO was tried with ([docs/tested-with.md](docs/tested-with.md)) and a *Field report* issue form for your own results.
 - A pre-release (such as `0.8.0-beta.1`) is told when the full release of its numbers is out. Pre-releases themselves are never offered.
 - AI access: `read_device` narrows the points to an object type, a part of the name or the ones in alarm, fault, overridden or out of service, and pages through them with `offset`; before, the points after the first 500 could not be listed. `request_log` pages through the whole log with `offset` and `limit`, also only its problems.
@@ -20,6 +22,8 @@ All notable changes for users of bacnetio.
 - The simulated MS/TP station takes `--fault wrong-baud`, `--fault keeps-token` or `--fault no-answer` to fail the way real stations do; tests show what BACnetIO says in each case.
 
 ### Changed
+
+- Device list: *Address* shows only the station of a device behind a router (its router and network are in the tooltip, on a phone the network stands before the station); the network has its own column. Copied rows (`Ctrl+C`) end with the network. The device list as CSV and Excel also holds a device opened with *Device by IP …*. In the search field, a routed device's station is found as the web API words it (`MS/TP 12`) in every language.
 
 - On an MS/TP trunk a request waits 5 s (before: 3 s) and is sent up to three times (before: twice) when nothing is set; BACnet/IP and BACnet/SC stay at 2 s and one retry. Timeout and retries set under *Waiting for answers* still apply.
 - The number of objects per ReadPropertyMultiple that got no answer is no longer cut for the whole session: after four answered requests the next larger size is tried again, a size that failed twice is left alone, and the short rest at the end of a list is not remembered as the size.

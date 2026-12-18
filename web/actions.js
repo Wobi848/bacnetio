@@ -2,6 +2,8 @@
 
 import { useRouteAdapter, useSearchedAdapter } from "./adapter-actions.js";
 import { api } from "./api.js";
+import { chosenShown, shownDevices } from "./device-filter.js";
+import { deviceFilterActions } from "./device-filter-actions.js";
 import { copyText } from "./clipboard.js";
 import { readBbmdTables } from "./bbmd-actions.js";
 import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingleRead, readWinners, renameDevice, runCommand, sendSingleRead } from "./device-commands.js";
@@ -48,6 +50,7 @@ export const actions = {
   "use-route-adapter": useRouteAdapter,
   "use-searched-adapter": useSearchedAdapter,
   ...activityActions,
+  ...deviceFilterActions,
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
   find: () => {
     forgetDeviceReads();
@@ -282,7 +285,8 @@ export const actions = {
   "export-menu": () => { state.menu = state.menu === "export" ? null : "export"; render(); },
   "lists-menu": () => { state.menu = state.menu === "lists" ? null : "lists"; render(); },
   "lists-all": () => readLists(),
-  "lists-chosen": () => readLists([...state.chosenDevices]),
+  "lists-chosen": () => readLists(chosenShown(state)),
+  "lists-shown": () => readLists(shownDevices(state).map((device) => device.instance)),
   "lists-stop": () => stopLists(),
   "stop-running": () => stopRunning(),
   "read-all": () => readAllDevices().then((failed) => { if (failed) toast(t("ede.siteFailed", { n: failed }), true); }),

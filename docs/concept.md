@@ -137,11 +137,14 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Forget the SC key; the certificates stay | *Settings → Tools*, row *BACnet/SC key* | `ui/51-sc-key` |
 | The capture records nothing on SC and says so | *Settings → Tools*, row *Capture for Wireshark* | `ui/51-sc-key` |
 | BBMD tables read (BDT and FDT), never written; a device that is none says so | device data, *BBMD tables* | `ui/24-bbmd`, `tests/bbmd.rs` (both tables, no BBMD), `web/ui.test.js` |
-| Device by IP address | title bar of the device list, *Device by IP …* (BACnet/IP only, not on a trunk or an SC network) | `ui/10-locate`, `ui/38-mstp-join`, `ui/50-sc` |
+| Device by IP address; the device counts as found by the last search and is in the CSV | title bar of the device list, *Device by IP …* (BACnet/IP only, not on a trunk or an SC network) | `ui/10-locate`, `ui/38-mstp-join`, `ui/50-sc`, `device_list.rs` |
 | Routers and the networks behind them | navigation pane (tree) and strips above the table | `ui/12-workspace`, `scan.rs` (routers) |
 | Diagnosis in plain words (firewall, port taken, link-local, duplicates …): one line each, the technical text behind *Details*, *Hide* into the status bar (*N notes*), a new search or opening a site shows them again | notes above the table | `diagnosis.rs`, `scan.rs` (taken port), `ui/01-search` |
 | A refused search (400) keeps the device list and says why | strip above the table | `ui/57-search-refused` |
-| Device list as CSV | device list, title bar, *Export ▾ → Device list (CSV)* | `ui/13-exports`, `export.rs` |
+| Device list as CSV; with filters set the shown devices, the tick *Only the n shown devices* takes all (also Excel, site Excel, EDE) | device list, title bar, *Export ▾ → Device list (CSV)* | `ui/13-exports`, `ui/76-device-filters`, `export.rs`, `device_list.rs` |
+| Search devices: every word in name, vendor, model, device ID, address (a routed device's station too); sort by device, ID, network, address, vendor, objects; *Filters* (network, router, vendor or model, IP address or range, device ID range, answers, objects read, alarm or fault, last search) with chips, count and *Reset filters*, all in the server (`GET /api/devices`, the MCP tool `devices`) | device list, toolbar | `ui/76-device-filters`, `ui/18-sort-filter`, `web/device-filter.test.js`, `device_filter.rs`, `device_list.rs` |
+| Column *Network* of the device list, sortable and resizable, only with routed devices; *Address* of a routed device shows its station, router and network in the tooltip | device list | `web/device-filter.test.js`, `web/ui.test.js`, `ui/76-device-filters` |
+| The result of the last search: *Only the result of the last search* / *All devices*, marks *new* and *found*, kept in the site as `last_search` | device list, above the rows | `ui/76-device-filters`, `device_list.rs`, `web/device-filter.test.js` |
 | Device facts (vendor, firmware, protocol, clock …) | details of the chosen device | `ui/09-device` |
 | Set the device clock to this computer's time, logged | device data, behind the unlock | `ui/09-device`, `storage.rs` |
 | Read all points, with fallbacks (object list in parts, no RPM), sized to what fits in one answer of the device also where it segments, the size that worked kept per device, only the properties each object type has, in the background with progress; entries of the list without an answer asked again at the end, a gap left noted ([concept-search-stages.md](concept-search-stages.md) section 9) | table of a device | `read.rs`, `fallback.rs`, `limits.rs`, `read_strategy.rs`, `type_properties.rs`, `ui/02-points` |
@@ -189,7 +192,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | *N points chosen* with *Change selected …*, *Watch all*, *Record all*; *N devices chosen* with the object lists of them | details beside the list | `ui/56-selection`, `ui/44-change-many` |
 | Boxes on the rows and the groups for choosing without Ctrl and Shift, with *All in view* | toolbar, *View ▾ → Choose several*, at every width | `ui/44-change-many` |
 | Context menu: *Open details*, *Change value …* / *Change selected …*, *Watch*, *Record*, *Read again*, *Copy rows*, *Copy object ID*, *Device data*; right-click, or Shift+F10 / the menu key; arrows, Enter, Esc | rows, groups (choose their points), navigation nodes, devices | `ui/56-selection` |
-| Keys of a desktop program: F5 read again, F2 change the value of the chosen writable point, Ctrl+C copies the chosen rows tab-separated (group, name, ID, type, value; in the device list name, ID, address, vendor, objects; for a spreadsheet), Ctrl+A, Shift+arrow; the overview in *Help → Keys* | everywhere | `ui/56-selection`, `ui/11-keys` |
+| Keys of a desktop program: F5 read again, F2 change the value of the chosen writable point, Ctrl+C copies the chosen rows tab-separated (group, name, ID, type, value; in the device list name, ID, address, vendor, objects, network; for a spreadsheet), Ctrl+A, Shift+arrow; the overview in *Help → Keys* | everywhere | `ui/56-selection`, `ui/11-keys` |
 | *Watch* and *Record* of a point or of all chosen; the row says *watched* / *recorded* in its state column, no button in a row (the eye and curve icons and dragging over them are gone, replaced by the choice with Ctrl and Shift and *Watch all* / *Record all*) | point details, context menu | `ui/28-quick`, `ui/05-recording`, `ui/56-selection` |
 | Buttons raised, fields set in, what is chosen in the tint of the accent; drawer, settings groups and status bar on grounds of their own; readable in every theme, background and accent | everywhere | `ui/67-grounds`, `ui/62-sidebar` |
 | The arrow as pointer on rows, tree and tabs; labels and buttons are no text to select, names and values are | everywhere | `ui/56-selection` |
@@ -298,10 +301,8 @@ and compared with a reference, trend logs, alarms and events, and Excel files be
 - Plugins as a package (a ZIP with a manifest) beside the single HTML file
   ([concept-plugin-package.md](concept-plugin-package.md)): built
 
-### Proposed (17 December 2026)
-
 - Filtering the device list, the result of the last search, a column *Network*
-  ([concept-device-list.md](concept-device-list.md)): proposal; section 3.3 changes when it is built
+  ([concept-device-list.md](concept-device-list.md)): decided on 18 December 2026, built
 
 ## 5. Stack (open)
 

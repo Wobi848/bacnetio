@@ -4,6 +4,7 @@
 import { api } from "./api.js";
 import { copyText } from "./clipboard.js";
 import { selectDevice } from "./device-actions.js";
+import { shownDevices } from "./device-filter.js";
 import { deviceRowsText } from "./devices.js";
 import { DEVICE_TYPE, RECORDABLE, isRecorded, isWatched, pointKey } from "./format.js";
 import { objectIdText } from "./grouping.js";
@@ -156,7 +157,7 @@ export function showDeviceData() {
   render();
 }
 
-const chosenDevicesNow = () => (state.scan.devices ?? []).filter((device) => state.chosenDevices.includes(device.instance));
+const chosenDevicesNow = () => shownDevices(state).filter((device) => state.chosenDevices.includes(device.instance));
 
 /** Ctrl+C: the chosen rows as tab-separated lines, which a spreadsheet takes as cells. */
 export function copyRows() {

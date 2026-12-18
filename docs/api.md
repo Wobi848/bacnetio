@@ -344,8 +344,47 @@ A device behind a BACnet router has the router's `address`, its `network`, its `
 `MS/TP 5` for one, else hex. `station` is `null` for a device without a router, and missing in a site
 kept by an earlier version.
 
+`last_search` (missing in a site saved before the device list had filters) says what the last
+search asked and which devices it found:
+
+```json
+"last_search": { "narrowed": true, "networks": [42], "address": null, "id_from": null, "id_to": null,
+                 "found": [4201, 4202], "new": [4201] }
+```
+
+`narrowed` is true when the search only added to the site, `found` are the devices that answered it,
+`new` those of them that were not in the site just before it. The first search of a site marks nothing
+as new; a device that dropped out of a search of everything and came back is new again. A device
+opened with `POST /api/devices/locate` counts as found.
+
 `GET /api/devices.csv` downloads the devices of the last finished scan as CSV (ID, name, vendor,
-model, address, network, MAC, found by), for the site documentation.
+model, address, network, MAC, found by), for the site documentation. With `?devices=4201,4202` only
+these devices; the same parameter goes with `devices.xlsx`, `site.xlsx`, `site.ede.csv` and
+`site.ede-states.csv`, where it also leaves out the points of the other devices. A value that is no
+device ID answers `400`; without the parameter the files hold everything.
+
+`GET /api/devices` answers the devices that pass a filter, the one the device list and the MCP tool
+`devices` use (`src/device_filter.rs`). It sends nothing to the plant. `GET /api/scan` stays
+unfiltered. All parameters are optional and combine with *and*; the values of one parameter are *or*.
+
+| Parameter | Value |
+| --- | --- |
+| `text` | words, all must be in name, vendor, model, device ID or address (a routed device's station too), whatever the case |
+| `network` | `42,170-175`; `local` for the devices that are not routed |
+| `router` | addresses of routers, commas; the devices behind them |
+| `vendor` | part of vendor or model |
+| `address` | one IP address, a range `192.168.10.10-192.168.10.50` or a subnet `192.168.10.0/24`; a routed device has its router's |
+| `id_from`, `id_to` | device IDs, the ends included; one alone is enough |
+| `state` | commas of `answers`, `silent` (answered Who-Is but no request, or none of its details could be read), `read`, `not_read` (the object list is complete or not), `alarm` (a point read from it has the flag alarm or fault). Both of a pair cancel out |
+| `search` | `found`, `new`: as `last_search` says |
+
+```json
+{ "total": 60, "devices": [ { "instance": 4201, "found": true, "new": true, "...": "as in GET /api/scan" } ] }
+```
+
+`total` is the number of devices of the site; `found` and `new` stand on a device only when true.
+With `state=alarm` the answer also has `without_points`, how many devices have no points read and so
+cannot match. `400` names a value that cannot be read.
 
 `POST /api/devices/locate` `{ "address": "192.168.20.15", "instance": 1001 }` opens one device by
 its address (IP, or IP:PORT), for when a scan does not reach it, e.g. another subnet without BBMD.
@@ -574,7 +613,7 @@ A finished search on another network or trunk, like opening another site, starts
 points read before.
 
 `GET /api/site.ede.csv` and `GET /api/site.ede-states.csv` download the same for all devices read
-since BACnetIO started, sorted by device; without `?project=` the files are `site_EDE.csv` and
+since BACnetIO started, sorted by device (with `?devices=4201,4202` only these); without `?project=` the files are `site_EDE.csv` and
 `site_StateTexts.csv`. `409` if none was read. The interface reads the devices not read yet before it asks for it.
 
 `GET /api/devices/{instance}/points-priorities.csv` downloads the point list CSV with two more
@@ -1062,7 +1101,7 @@ route named, so the same checks, limits and queue apply.
 |---|---|---|---|
 | `status` | none | `version`, `mstp` and `sc` (built in), `connection` (`BACnet/IP`, `MS/TP`, `BACnet/SC` or `null`), `connected` (as in `GET /api/scan`), `site`, `search` state, `remembered_site` (the devices shown come from the remembered site), device count, devices being read, the object list run, held values | `/api/info`, `GET /api/scan`, `GET /api/object-lists` |
 | `search` | as `POST /api/scan`: `subnet`, `address`, `networks`, `id_from`, `id_to`, `object_lists` | on the open connection only, which it never opens, changes or leaves: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the SC network (there `subnet` and `address` are refused). Refused while no connection is open. The AI cannot choose them, so it never registers BACnetIO with a BBMD. It takes no `timeout_ms` or `retries`: on BACnet/IP it asks with the defaults and the devices' own values, on MS/TP and SC with those the open connection has. Waits for the search (at most 2 minutes), then the devices as `devices` with `notes`, `routers`, `refused`; refused while a search runs | `POST /api/scan`, `/api/mstp/search`, `/api/sc/search` |
-| `devices` | none | `{ "search", "connected", "devices": [{ instance, address, network, mac, station, name, vendor, model, objects, object_list, no_answer, error }] }`; `station` as in `GET /api/scan`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request. With `connected` false, `hint` says to connect first, as the read tools then do | `GET /api/scan` |
+| `devices` | as `GET /api/devices`, which it checks the same way: `text`, `network` (a list), `router` (a list), `vendor`, `address`, `id_from`, `id_to`, `state` (a list), `search` (a list); none without | `{ "search", "connected", "total", "last_search", "devices": [{ instance, address, network, mac, station, name, vendor, model, objects, object_list, no_answer, found, new, error }] }`; `total` is the site's, the filters apply before the limit of 500; `station` as in `GET /api/scan`; `found` and `new` as in `GET /api/devices`; `object_list` says what is wrong with the list, `no_answer` that the device answered the search but no request. With `connected` false, `hint` says to connect first, as the read tools then do | `GET /api/scan` |
 | `read_device` | `device`; filters `type` (object type number), `name` (part of the name, any case), `status` (array of `alarm`, `fault`, `overridden`, `out of service`; a point with any of them); `offset` | waits for the reading (at most 2 minutes), then `{ device, state, points: [{ object, type, instance, name, value, units, status, error }], notes, total, next_offset }`: at most 500 of the `total` points the filters let through, from `offset` on; `next_offset` while more follow, with a `note`; while a reading still runs, offsets may shift between calls. A call with `offset` above 0 pages the last reading and sends nothing; without one, or after a failed one, it reads | `POST` and `GET /api/devices/{d}/read` |
 | `object` | `device`, `type` (0 to 1023), `instance` | every property: `{ properties: [{ property, value, error }] }` | `GET .../objects/{t}/{i}/properties` |
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
@@ -1121,7 +1160,7 @@ heads not given stay English), `?title=` (a line above the header) and `?offset_
 CSV). Heads of more than 80 characters, more than 100 of them, a title of more than 300 characters
 or heads that are no JSON object of texts answer `400`.
 
-- `GET /api/devices.xlsx`: the devices of the last finished scan.
+- `GET /api/devices.xlsx`: the devices of the last finished scan; `?devices=4201,4202` only these, also for `site.xlsx`.
 - `GET /api/devices/{instance}/points.xlsx`: the last reading of a device; `409` before one.
 - `GET /api/devices/{instance}/points-priorities.xlsx`: the same with the priority arrays read now,
   as `points-priorities.csv`.

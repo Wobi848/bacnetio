@@ -9,8 +9,10 @@ globalThis.window = { addEventListener() {} };
 const { listGap, listRunMenuHtml, listRunText, listScanHtml, parsePause } = await import("../../web/list-scan.js");
 const { treeHtml } = await import("../../web/tree.js");
 const { setLanguage } = await import("../../web/i18n.js");
+const { noFilters } = await import("../../web/device-filter.js");
 
 const device = (objects) => ({ instance: 18, name: "Room 18", address: "10.0.0.5", network: 36, mac: "12", found_by: "who_is", objects });
+const listState = { scan: { state: "done", devices: [] }, filters: noFilters(), lastView: "all", shown: null, listRun: null, menu: "lists" };
 const stopped = { read: 98, total: 119, asked: 98, done: false, error: "the scan of the object list was stopped", types: {} };
 const failed = { read: 0, total: null, done: false, error: "timeout", types: {} };
 
@@ -65,7 +67,7 @@ test("with gaps in the list, the objects read and the entry to go on after are t
 
 test("the menu over many lists sets the same pause as the details, and the run tells what it skipped", () => {
   setLanguage("en");
-  const state = { scan: { state: "done" }, listRun: null, menu: "lists", chosenDevices: [], listPause: "750" };
+  const state = { ...listState, chosenDevices: [], listPause: "750" };
   const menu = listRunMenuHtml(state, [device(stopped)]);
   assert.match(menu, /Pause between requests \(ms\)<input id="lists-pause" class="mono" inputmode="numeric" value="750">/);
   assert.match(listScanHtml(state, device(stopped)), /id="list-pause" class="mono" inputmode="numeric" value="750"/);
@@ -75,7 +77,7 @@ test("the menu over many lists sets the same pause as the details, and the run t
 
 test("the menu offers the selected devices with their number, and nothing when none is selected", () => {
   setLanguage("en");
-  const state = { scan: { state: "done" }, listRun: null, menu: "lists", chosenDevices: [18, 19], listPause: "0" };
+  const state = { ...listState, scan: { state: "done", devices: [device(stopped), { ...device(stopped), instance: 19 }] }, chosenDevices: [18, 19], listPause: "0" };
   assert.match(listRunMenuHtml(state, [device(stopped)]), /data-act="lists-chosen">Of the selected devices \(2\)</);
   assert.doesNotMatch(listRunMenuHtml({ ...state, chosenDevices: [] }, [device(stopped)]), /lists-chosen/);
 });

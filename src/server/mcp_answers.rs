@@ -137,13 +137,21 @@ pub fn search(scan: &Value) -> Value {
 }
 
 /// The devices of the site shown, from the scan as `GET /api/scan` answers it, at most
-/// [`MOST_ITEMS`].
+/// [`MOST_ITEMS`]. A filtered scan names in `total` how many devices the site has; `last_search`
+/// says what the last search asked, and each device whether it was found by it or is new.
 pub fn devices(scan: &Value) -> Value {
     let devices: Vec<Value> = scan["devices"]
         .as_array()
         .map(|devices| devices.iter().map(device).collect())
         .unwrap_or_default();
-    let mut answer = json!({ "search": scan["state"], "connected": scan["connected"] });
+    let total = scan["total"].as_u64().unwrap_or(devices.len() as u64);
+    let mut answer =
+        json!({ "search": scan["state"], "connected": scan["connected"], "total": total });
+    for name in ["last_search", "without_points"] {
+        if !scan[name].is_null() {
+            answer[name] = scan[name].clone();
+        }
+    }
     if scan["connected"] == false && !devices.is_empty() {
         answer["hint"] = NOT_CONNECTED.into();
     }
@@ -162,6 +170,7 @@ fn device(device: &Value) -> Value {
         device,
         &[
             "instance", "address", "network", "mac", "station", "name", "vendor", "model", "error",
+            "found", "new",
         ],
     );
     let objects = &device["objects"];

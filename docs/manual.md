@@ -190,6 +190,48 @@ the same MAC behind two routers are two devices.
 - *Hide* moves them into the status bar until the next search.
 - A refused search keeps the list and says why above it.
 
+### Filtering the device list
+
+The field *Search devices* finds words in name, vendor, model, device ID and address. Beside it,
+*Filters* opens a panel; each filter set stands as a chip above the list, which removes it, and
+*Reset filters* clears the filters and the search text. Filters act at once and never send anything
+to the plant.
+
+- *Network* and *Router*: tick the networks or routers of the site, with the number of devices;
+  *Not routed* takes the devices on the local network. Offered only when devices are behind
+  routers; then the list has a column *Network* between *ID* and *Address*, which sorts like the
+  others, and *Address* shows only the station of a routed device (its router and network stand in
+  the tooltip, and on a phone in front of the station).
+- *Vendor or model*, *IP address or range* (`192.168.10.20`, `192.168.10.10-192.168.10.50`,
+  `192.168.10.0/24`; a routed device has its router's address; not on MS/TP or BACnet/SC) and
+  *Device ID from / to*.
+- *State*: *answers* or *does not answer* (it answered Who-Is but no request, or none of its
+  details could be read), *objects read* or *not read* (an incomplete list counts as not read),
+  *with alarm or fault* (a point read from the device has the flag; devices whose points are not
+  read cannot match, and the panel says how many there are). Ticking both of a pair cancels it.
+- *Last search*: *found* or *new*.
+
+Ticks within one filter are *or*; different filters, the search field and the switch are *and*.
+Sorting never changes what is shown. A line above the list says how many are shown (*3 of 60
+devices (search network 42, filtered)*).
+
+**The result of the last search.** After a search narrowed to networks, an address or an ID range,
+the list stands on *Only the result of the last search*; *All devices* shows the whole site. The
+two buttons appear only when the last search did not find every device. A device is *new* when it
+was not in the site just before that search (the first search of a site marks nothing; a device
+that dropped out of a search of everything and came back is new again); under *All devices* the
+devices of the last search are marked *found*. A device opened with *Device by IP …* counts as
+found. A page loaded again or a site opened starts on *All devices* without filters: filters are
+not kept.
+
+**What follows the filters.** *Export ▾* (device list as CSV and Excel, the whole site as Excel,
+EDE with its state texts) and *Read object lists …* take the shown devices while some are hidden:
+the export menu has the tick *Only the 12 shown devices*, on; off exports everything, and *Read
+object lists …* offers *Of the shown devices* first. The EDE and site exports read only the devices
+they export. *Of the selected devices*, `Ctrl+C` and *Copy object ID* take the chosen devices that
+are shown; a hidden device stays chosen. The tree in the navigation pane, *Site problems*, the
+watch list and the search across the site do not follow the filters.
+
 ## Object lists
 
 *Read object lists …* in the title bar of the device list reads the lists after the search, in the background:
@@ -421,7 +463,8 @@ value, is not orange.
 
 - Device list and points as CSV and as Excel files, also with priorities; every page with a table
   has them under *Export ▾* in its title bar (the device list, a device's points, *Held by you*,
-  *Recording*).
+  *Recording*). With filters set, the device list's exports hold the shown devices (a tick in the
+  menu takes all).
 - The whole site in one Excel file.
 - EDE files with state texts, per device or for the whole site.
 - A device's points as a page to print or save as PDF, with the list's filter.
