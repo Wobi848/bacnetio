@@ -196,7 +196,7 @@ async function change(request, done) {
     state.object = await request();
     // the list must not keep showing the value from before the change
     const listed = state.points?.find((point) => point.type === state.object.type && point.instance === state.object.instance);
-    if (listed) listed.value = state.object.value;
+    if (listed) Object.assign(listed, { value: state.object.value, state: state.object.state });
     toast(done);
   } catch (error) {
     state.error = error.message;

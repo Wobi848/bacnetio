@@ -69,6 +69,11 @@ export function parsePause(text) {
   return pause <= MOST_PAUSE_MS ? pause : null;
 }
 
+/** Where a list that stopped goes on: after the entries asked for, those without an answer too. */
+function goesOnText({ asked, total }) {
+  return asked < total ? t("list.goesOn", { asked }) : t("list.askAgain");
+}
+
 function statusHtml(scan, objects) {
   if (scan?.state === "running") {
     const text = scan.total ? t("list.running", { read: scan.read, total: scan.total }) : t("list.runningStart");
@@ -81,7 +86,7 @@ function statusHtml(scan, objects) {
   const gap = listGap(objects);
   if (gap) {
     // the entry's index in the list, the device object counted, as in the request log
-    const goesOn = gap.kind === "incomplete" ? ` ${t("list.goesOn", { read: objects.read })}` : "";
+    const goesOn = gap.kind === "incomplete" ? ` ${goesOnText(objects)}` : "";
     return `<p class="hint list-status" data-state="${gap.kind}"><span class="chip warn">${listGapText(gap)}</span> ${h(errorText(objects.error))}${goesOn}</p>`;
   }
   if (!objects?.done) return "";

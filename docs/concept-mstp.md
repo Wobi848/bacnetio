@@ -192,7 +192,8 @@ Built on 28 November 2026 after the field report of 26 November (`docs/field/`):
 9600 baud 20 devices answered Who-Is; 3 were read completely, 2 stopped part way, and 15 were
 "not read" and marked offline although they answered the search. The client waited as before:
 2 s over IP and SC, 3 s on MS/TP, and one retry, each for every part of an answer
-(`src/waiting.rs`).
+(`src/waiting.rs`). Since December 2026 MS/TP waits 5 s and retries twice (concept-search-stages.md
+section 9.3).
 
 The *search settings* now take a timeout and a number of retries, sent with every search (IP,
 MS/TP, SC and *Device by IP address*); empty is the wait of the connection as before. A device keeps its
@@ -298,7 +299,8 @@ polled every address from 0 to 127.
   server. It is filled in with the highest address at which the stations' polls wrapped to 0.
   `bacnet-transport`'s monitor otherwise only knows a lower bound (the highest address polled while
   listening), and polling up to that alone could leave masters above it out; then 127 is proposed.
-  Two seconds of listening rarely see a wrap, so 127 is the usual value.
+  Listening takes 2 s per speed (`LISTEN_PER_SPEED` in `src/mstp.rs`), up to 10 s with automatic speed;
+  that rarely sees a wrap, so 127 is the usual value.
 - Listening lists the free addresses up to the proposed Max_Master, as ranges.
 - The command line (`--mstp`) still polls up to 127.
 

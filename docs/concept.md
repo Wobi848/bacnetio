@@ -229,7 +229,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Only pages of this bacnetio may use the API | server | `api.rs` (`foreign_pages_are_refused`) |
 | Layout: nothing clipped in any language, width or theme | every page | `ui/27-layout` |
 | Command line: `scan` (also narrowed: `--network` with a list such as `166,170-175`, `--address`, `--range`), `read`, `write`, `release`, `interfaces`, `mcp` (for AI programs) | terminal | `scan.rs`, `scan_narrowed.rs` (`the_command_line_takes_a_list_of_networks`), `read.rs`, `write.rs`, `mcp_bridge.rs` |
-| The start opens the interface in a window of its own (Edge, Chrome, Chromium), else in the default browser; a second start opens the running one the same way ([concept-app-window.md](concept-app-window.md)) | start without a command | `server/window.rs`, `running.rs`; the Windows window by hand |
+| The start opens the interface in a window of its own (Edge, Chrome, Chromium), else in the default browser; a second start opens the running one the same way ([concept-app-window.md](concept-app-window.md)); a proposal of 17 December 2026 replaces the console on Windows by an icon in the notification area with *Open*, *Show messages* and *Quit* (section 9 there, not built, rows of the function list in its 9.10) | start without a command | `server/window.rs`, `running.rs`; the Windows window by hand |
 | `--tab`: a tab in the default browser; `--no-browser`: nothing opens | command line | `main.rs`, `server/window.rs`; every UI test starts with `--no-browser` |
 | Quit by closing the console; on Windows a double-click start minimises it once the window shows the page | console | `server/console.rs` (once, at the first page); minimising by hand on Windows |
 | Warning before a write or release that would not act | point details | `ui/19-priorities` |
@@ -599,7 +599,7 @@ Open:
 4. **Slow devices: better search, object list scan, timeouts (in progress, the maintainer,
    2026-11-26).**
    Found in the field: devices answer the search, but reading their object list times out. Most
-   likely a slow bus whose answer comes after the fixed timeout (then 2 s; 3 s for MS/TP;
+   likely a slow bus whose answer comes after the fixed timeout (then 2 s, and 3 s for MS/TP, whose default is now 5 s with 2 retries;
    rusty-bacnet has one timeout per client). The screenshot
    (`docs/field/2026-11-26-mstp-9600-object-lists.png`): bacnetio as station 0 directly on an MS/TP
    trunk at 9600 baud (COM6), 20 WRF06/07 room controllers found; 3 read completely (118 objects),

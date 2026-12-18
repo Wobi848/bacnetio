@@ -137,6 +137,30 @@ async fn a_device_behind_a_router_is_read_where_the_search_found_it() {
     assert_eq!(router.asked()[asked_before..], [20]);
 }
 
+/// `GET /api/scan` gives a routed device's station in the form of its network.
+#[tokio::test]
+async fn the_scan_gives_the_station_of_a_routed_device() {
+    let router = simulated_router(
+        48_953,
+        vec![Behind {
+            network: 40,
+            station: 20,
+            instance: 4020,
+        }],
+    )
+    .await;
+    let state: Arc<_> = on_loopback();
+    let found = search(
+        &state,
+        r#"{"interface":"127.0.0.1","port":48954,"bbmd":"127.0.0.1:48953","sweep":false}"#,
+    )
+    .await;
+    drop(router);
+    assert_eq!(found["devices"][0]["instance"], 4020, "{found}");
+    assert_eq!(found["devices"][0]["network"], 40, "{found}");
+    assert_eq!(found["devices"][0]["station"], "MS/TP 20", "{found}");
+}
+
 /// A device neither the search nor the connection knows is refused in words, not with the
 /// library's "encoding error: device N not in device table".
 #[tokio::test]

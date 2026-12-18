@@ -10,7 +10,7 @@ const SHORTEST_S = 0.5;
 const LONGEST_S = 60;
 const MOST_RETRIES = 5;
 /** The client's wait without a value set, by link (src/waiting.rs). */
-const DEFAULT_S = { ip: 2, sc: 2, mstp: 3 };
+const DEFAULTS = { ip: { seconds: 2, retries: 1 }, sc: { seconds: 2, retries: 1 }, mstp: { seconds: 5, retries: 2 } };
 
 /** `{ timeout_ms, retries }` as the API takes them, only what is filled; null when out of the limits. */
 export function parseTiming(timeoutText, retriesText) {
@@ -39,12 +39,11 @@ const seconds = (ms) => (ms / 1000).toLocaleString(currentLocale());
 
 /** The fields of the group "Slow devices": the object lists, the timeout and the retries. */
 function slowFields(state) {
-  const link = state.link in DEFAULT_S ? state.link : "ip";
-  const fallback = DEFAULT_S[link];
+  const fallback = DEFAULTS[state.link] ?? DEFAULTS.ip;
   return `${objectListsFieldHtml(state)}
-      <dt><label for="search-timeout">${t("wait.timeout")}</label></dt><dd><input id="search-timeout" class="mono" inputmode="decimal" placeholder="${seconds(fallback * 1000)}" value="${h(state.settings.timeout)}"></dd>
-      <dt><label for="search-retries">${t("wait.retries")}</label></dt><dd><input id="search-retries" class="mono" inputmode="numeric" placeholder="1" value="${h(state.settings.retries)}"></dd>
-      ${hintHtml(state, t("wait.hint", { seconds: seconds(fallback * 1000) }))}`;
+      <dt><label for="search-timeout">${t("wait.timeout")}</label></dt><dd><input id="search-timeout" class="mono" inputmode="decimal" placeholder="${seconds(fallback.seconds * 1000)}" value="${h(state.settings.timeout)}"></dd>
+      <dt><label for="search-retries">${t("wait.retries")}</label></dt><dd><input id="search-retries" class="mono" inputmode="numeric" placeholder="${fallback.retries}" value="${h(state.settings.retries)}"></dd>
+      ${hintHtml(state, t("wait.hint", { seconds: seconds(fallback.seconds * 1000), retries: fallback.retries }))}`;
 }
 
 /** What is set in the group, for its title: "timeout 5 s", "retries 2", "lists read". */

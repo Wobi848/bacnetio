@@ -16,6 +16,9 @@
   --side-line-strong: #66728a;
   /* frame of fields: 3:1 to the surface, otherwise they can hardly be seen */
   --line-strong: #7f8ba0;
+  /* every second row of a long list, and the row under the pointer: derived, so they follow every theme and background */
+  --zebra: color-mix(in srgb, var(--sunken) 45%, var(--surface));
+  --hover: color-mix(in srgb, var(--accent) 14%, var(--surface));
   --text: #0f1728;
   --muted: #515d75;
   --accent: #2448e0;

@@ -1,27 +1,27 @@
 # Field test checklist
 
 What the maintainer checks on real plants, because the simulators cannot show it. Run each test side
-by side with the K&P BACnet Browser or YABE and note the result here. Before a first release, every
+by side with the vendor's BACnet browser or YABE and note the result here. Before a first release, every
 line needs a result.
 
 Reading is safe. **Sections 5, 8 and 8b write to a device**: do them on a point you may change, and
 release what you wrote before you leave.
 
-## 1. DDC4000 over VPN (HOOC)
+## 1. A controller over VPN
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Search on the plant subnet, with a stopwatch | Device shows within 1 s; devices within 10 s, their object counts *not read*; with *Read the object lists during the search* on, devices and object count within 10 s, as fast as the K&P browser | |
-| Compare the object types with the K&P browser | Same counts. **Done 1.11.2026 at the DDC4000: all 11 types and the sum of 170 match** | yes |
+| Search on the plant subnet, with a stopwatch | Device shows within 1 s; devices within 10 s, their object counts *not read*; with *Read the object lists during the search* on, devices and object count within 10 s, as fast as the vendor browser | |
+| Compare the object types with the vendor browser | Same counts. **Done 1.11.2026 at the controller: all 11 types and the sum of 170 match** | yes |
 | Open the device, then *Device data* in the title bar, then *Show request log* in it | No line says timeout; the object list is read when the device is opened (with *Read the object lists during the search* on, the first line after the limits says the list came from the search) | |
 | *Read again*, then the request log | The object list is read from the device, without a timeout | |
 | A trend log: chart and CSV | Reads without "abort reason=10" | |
-| Open every group | Names and values complete, grouped by plant part as in the K&P browser | |
+| Open every group | Names and values complete, grouped by plant part as in the vendor browser | |
 
 Counts are the entries of the object list, the device object included, so a device of 170 objects plus its device object shows 171 everywhere (since the field test of 15 December 2026; before, the interface left the device object out). If a count ever differs, keep the request log of *Read again* and a Wireshark capture.
 
 **Adaptive timeouts are not built.** rusty-bacnet has one timeout per client, not per device or
-request. Without a value of its own every request waits 2 s (3 s on MS/TP); *Search settings* and
+request. Without a value of its own every request waits 2 s with one retry (5 s with two on MS/TP); *Search settings* and
 *Waiting for answers* in a device's data set a longer timeout and retries. If the request log shows that a VPN needs more, or that requests
 routinely take longer than that, this has to be solved in the library first. A request that fails is
 made smaller at once, which is built.
@@ -30,13 +30,13 @@ made smaller at once, which is built.
 device that answers later, and does not answer Who-Is either, is not found. Note it here if that
 happens over the VPN; *Device by IP* still finds it.
 
-## 2. Windows with the K&P service on port 47808
+## 2. Windows with the other BACnet service on port 47808
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Search while the K&P service runs | The note says that another program holds the port and that devices answering by broadcast may be missing, *Details* that another port was used; bacnetio takes that port and does not stop | |
+| Search while the other BACnet service runs | The note says that another program holds the port and that devices answering by broadcast may be missing, *Details* that another port was used; bacnetio takes that port and does not stop | |
 | Devices that only answer by broadcast | Named as missing in that note; devices found directly still work | |
-| Stop the K&P service, search again | The note is gone; the devices also answer Who-Is | |
+| Stop the other BACnet service, search again | The note is gone; the devices also answer Who-Is | |
 | Without administrator rights, firewall on | Devices are found by asking directly, and a note says broadcast answers are blocked | |
 | Virtual adapters (VirtualBox, Hyper-V, VPN) | Not the default adapter; the list shows their description | |
 
@@ -44,12 +44,12 @@ happens over the VPN; *Device by IP* still finds it.
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Object count and names | Same as the K&P browser or YABE | |
-| Values, units, state texts, status flags | Same as the K&P browser or YABE | |
+| Object count and names | Same as the vendor browser or YABE | |
+| Values, units, state texts, status flags | Same as the vendor browser or YABE | |
 | *Technical details* in a point's details | All properties, none shown as unreadable by mistake | |
-| Active alarms (device data) | The same alarms as the K&P browser, or a clear sentence that the device gives none | |
+| Active alarms (device data) | The same alarms as the vendor browser, or a clear sentence that the device gives none | |
 | Live value | Says *Live*, changes when the plant changes; COV where the controller offers it | |
-| Trend log | Same records as the K&P browser | |
+| Trend log | Same records as the vendor browser | |
 
 ## 4. MS/TP behind BACnet routers
 
@@ -78,7 +78,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | Check | Expected | Result |
 | --- | --- | --- |
 | *Search settings → MS/TP*: the port list | The adapter first, with its name | |
-| *Listen to the trunk*, speed found by listening | The trunk's speed within 10 s; the stations as YABE or the K&P browser show them | |
+| *Listen to the trunk*, speed found by listening | The trunk's speed within 10 s; the stations as YABE or the vendor browser show them | |
 | Listen with A and B swapped, or the wrong speed chosen | "Only damaged frames …" or "Nothing heard …", nothing sent | |
 | *Join the trunk and search* at the proposed address, with a stopwatch | In the ring within a few seconds; every device of the trunk found | |
 | Open a device, read all its points | Complete, without timeouts in the request log | |
@@ -86,6 +86,7 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | *Leave the trunk*, then listen again | The port is free; the stations as before, bacnetio's address no longer heard | |
 | On Windows: the same on a COM port | As on Linux, without administrator rights | |
 | On the trunk, the navigation pane after a minute, also with BACnetIO's window minimised; a capture (YABE, Wireshark) beside it | *Answered the token in time since joining*, *Answers too late to send* 0, *Longest timer delay since joining* about 1 ms; in the capture BACnetIO answers the token under 15 ms, and no master sends a Poll For Master to BACnetIO's address once it is in the ring | |
+| In the same capture: tokens from BACnetIO's own station to the next master (`docs/concept-mstp.md`, *Doubled frames in the capture*) | Note whether BACnetIO's own tokens appear twice with the same time, or only the router's tokens to BACnetIO. Only the router's: a retry on the line (Clause 9.5.6), as assumed. Both: bacnetio's capture still doubles frames | |
 
 ## 5. Writing, on a point you may change
 
@@ -97,8 +98,8 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | Close the page while holding a value | A warning appears | |
 | Restart bacnetio | The value is still listed as held and can be released | |
 | Release | The value returns to what the plant sets; the log has an entry | |
-| *Export ▾*, tick *With priorities*, then *CSV* | The winning priority and every set slot match the K&P browser | |
-| *Read priorities* | The same winners as the K&P browser | |
+| *Export ▾*, tick *With priorities*, then *CSV* | The winning priority and every set slot match the vendor browser | |
+| *Read priorities* | The same winners as the vendor browser | |
 | Change out of service in the technical details, and back | The device takes it; the log has both entries | |
 | A device that reports COV unasked | Its value says *Live* without a subscription | |
 
@@ -115,9 +116,9 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 
 | Check | Expected | Result |
 | --- | --- | --- |
-| Tree on a real site: plant parts from the names | Grouped as in the K&P browser's name view | |
+| Tree on a real site: plant parts from the names | Grouped as in the vendor browser's name view | |
 | Write at a priority below one that is set | The warning names the priority that wins | |
-| *Site problems* after *Read all devices* | The same faults and overrides as the K&P browser | |
+| *Site problems* after *Read all devices* | The same faults and overrides as the vendor browser | |
 | *Read all devices* on a large site, MS/TP too | Note the time; the plant stays usable | |
 | Search across the site, watch list over a shift | Finds what you look for; values stay live | |
 
@@ -150,10 +151,10 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | Warm start, cold start, with the device's password | The device restarts; a wrong password shows the refusal | |
 | Stop communication for 2 minutes, resume | The device goes silent and comes back; a device after ASHRAE 135-2020 refuses and says to stop its sending instead | |
 | *Stop its sending* for 2 minutes, resume | The device still answers reads; no COV or alarms come from it until resumed | |
-| Acknowledge an alarm | It no longer says not acknowledged, in the K&P browser too | |
+| Acknowledge an alarm | It no longer says not acknowledged, in the vendor browser too | |
 | A device with this computer in a notification class | Its alarm messages show in *Site problems* | |
-| A schedule and a calendar | Week, exceptions and dates as in the K&P browser | |
-| Change a day of a schedule, and back | The device runs by it; the K&P browser shows the same | |
+| A schedule and a calendar | Week, exceptions and dates as in the vendor browser | |
+| Change a day of a schedule, and back | The device runs by it; the vendor browser shows the same | |
 | Who-Has by a name on a device not read yet | The device answers; a click opens the point | |
 | Change a property such as COV increment | Taken or refused with the reason; logged | |
 

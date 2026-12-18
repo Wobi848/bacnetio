@@ -96,7 +96,7 @@ export default {
       "Aucun port trouvé : branchez l'adaptateur et appuyez sur {btn:mstp.lookAgain}. Sous Linux, votre utilisateur doit être une fois ajouté au groupe dialout.",
       "Rien entendu : vérifiez le câblage (A et B), la terminaison et que l'adaptateur est bien sur le bus.",
       "Seulement des trames endommagées : A et B sont peut-être inversés, la terminaison manque, ou le bus tourne à une vitesse que BACnetIO n'essaie pas.",
-      "Aucun maître ne prend BACnetIO dans l'anneau à jeton : écoutez à nouveau et entrez avec l'adresse proposée.",
+      "Aucun maître ne prend BACnetIO dans l'anneau à jeton : Max_Master est peut-être réglé trop bas (1 à 127, au moins la propre station de BACnetIO), si bien que les maîtres n'interrogent jamais son adresse. Écoutez à nouveau et entrez avec l'adresse et le Max_Master proposés.",
     ],
   },
   sc: {

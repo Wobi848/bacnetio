@@ -117,10 +117,10 @@ impl Tool {
                 "Searches the network for BACnet devices with the given settings and returns the devices and notes. Searches on the connection bacnetio has open: BACnet/IP with its adapter, port and BBMD, the joined MS/TP trunk or the BACnet/SC hub (subnet and address on BACnet/IP only). Opens and changes no connection; refused while none is open. Sends requests to the plant; refused while a search runs."
             }
             Tool::Devices => {
-                "The devices of the open site: address, name, vendor, model, object count, state of the object list. With connected false they are remembered or were found earlier and cannot be read until the person searches again."
+                "The devices of the open site: address (behind a router also network, MAC and station), name, vendor, model, object count, state of the object list. With connected false they are remembered or were found earlier and cannot be read until the person searches again."
             }
             Tool::ReadDevice => {
-                "Reads one device and returns its points: name, object type and instance, value with unit, status flags. At most 500 points a call: narrow them with type, name or status, and page with offset (the answer gives total and next_offset). Sends requests to the device; with an offset above 0 it pages the points of the last reading without reading again."
+                "Reads one device and returns its points: name, object type and instance, value with unit, status flags. At most 500 points a call: narrow them with type, name or status, and page with offset (the answer gives total and next_offset). Sends requests to the device; with an offset above 0 it pages the points of the last reading without reading again. While a reading still runs, the points and so the offsets may shift between calls."
             }
             Tool::Object => "Every property of one object, read from the device.",
             Tool::Priorities => {
@@ -381,8 +381,15 @@ pub async fn call(shared: &Shared, tool: Tool, arguments: &Value) -> Result<Valu
 async fn request_log(state: &Shared, arguments: &Value) -> Result<Value, Failure> {
     let page: LogPage = parsed(arguments)?;
     let offset = optional_number(arguments, "offset", u32::MAX)?.unwrap_or(0) as usize;
-    let limit = optional_number(arguments, "limit", MOST_REQUESTS as u32)?
-        .map_or(MOST_REQUESTS, |limit| limit.max(1) as usize);
+    let limit = match optional_number(arguments, "limit", MOST_REQUESTS as u32)? {
+        None => MOST_REQUESTS,
+        Some(0) => {
+            return Err(Failure(format!(
+                "limit is a whole number from 1 to {MOST_REQUESTS}"
+            )));
+        }
+        Some(limit) => limit as usize,
+    };
     let (mut answer, key, log) = match optional_number(arguments, "device", MAX_INSTANCE)? {
         Some(device) => {
             let mut read = to_json(

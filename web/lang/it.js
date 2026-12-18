@@ -7,6 +7,7 @@ export default {
   texts: {
     areas: "Aree", "tab.devices": "Dispositivi", 
     "tab.recording": "Registrazione", "tab.log": "Mantenuti da voi", "tab.settings": "Impostazioni",
+    "col.instance": "Istanza", "state.noText": "{n} (senza testo di stato)",
     "col.device": "Dispositivo", "col.id": "ID", "col.address": "Indirizzo", "col.vendor": "Produttore",
     "col.name": "Nome", "col.type": "Tipo", "col.value": "Valore", "col.state": "Stato",
     "note.details": "Dettagli", "note.hide": "Nascondere", "notes.one": "1 avviso", "notes.many": "{n} avvisi", "search.refused": "La ricerca non è partita: {reason}. I dispositivi in elenco restano come sono.",
@@ -262,7 +263,7 @@ export default {
     "read.limits": "Il dispositivo viene interrogato sui suoi limiti", "read.list": "Lista oggetti {read} di {total}", "read.values": "Valori {read} di {total}", "req.show": "Mostrare le richieste", "req.hide": "Nascondere le richieste", "req.title": "Richieste dell’ultima lettura", "req.empty": "Ancora nessuna richiesta: appaiono mentre il dispositivo viene letto.", "req.failed": "fallita",
     // attesa delle risposte: timeout e ripetizioni (docs/concept-mstp.md)
     "wait.title": "Attesa delle risposte", "wait.timeout": "Timeout (s)", "wait.retries": "Ripetizioni",
-    "wait.hint": "Vuoto: come prima, {seconds} s e 1 ripetizione per ogni parte di una risposta. Un timeout inserito qui vale per tutta la risposta, anche se arriva in più segmenti. Le sole ripetizioni mantengono questa attesa per parte e rinviano l’intera richiesta.",
+    "wait.hint": "Vuoto: come prima, {seconds} s e ripetizioni: {retries}, per ogni parte di una risposta. Un timeout inserito qui vale per tutta la risposta, anche se arriva in più segmenti. Le sole ripetizioni mantengono questa attesa per parte e rinviano l’intera richiesta.",
     "wait.deviceHint": "Per ogni richiesta a questo dispositivo, conservato con l’impianto. Un timeout vale per tutta la risposta, anche se arriva in più segmenti; le sole ripetizioni mantengono l’attesa per parte e rinviano l’intera richiesta. Vuoto: come nelle impostazioni di ricerca.",
     "wait.fromSearch": "come nelle impostazioni di ricerca", "wait.seconds": "{seconds} s",
     "wait.edit": "Impostare timeout e ripetizioni", "wait.save": "Tenere per questo dispositivo", "wait.clear": "Usare le impostazioni di ricerca",
@@ -284,7 +285,7 @@ export default {
     "list.again": "Rileggere la lista oggetti", "list.stop": "Interrompere la lettura della lista", "list.pause": "Pausa tra le richieste (ms)",
     "list.pauseHint": "Per un bus lento, come MS/TP a 9600 baud. 0 chiede senza pausa.", "list.pauseInvalid": "La pausa va da 0 a 10000 ms.", "list.running": "Lettura della lista oggetti: {read} di {total} voci",
     "list.runningStart": "Lettura della lista oggetti: richiesta della lunghezza", "list.done": "Letta per intero: {total} voci", "list.notRead": "Lista non letta",
-    "list.incomplete": "Lista incompleta: {read} di {total}", "list.goesOn": "Riprende dopo la voce {read} invece di ricominciare.", "list.filter": "Lista oggetti incompleta",
+    "list.incomplete": "Lista incompleta: {read} di {total}", "list.goesOn": "Riprende dopo la voce {asked} invece di ricominciare.", "list.askAgain": "Richiede di nuovo le voci senza risposta invece di ricominciare.", "list.filter": "Lista oggetti incompleta",
     "list.kept": "La nuova lettura non è terminata; resta la lista completa letta prima.",
     "list.remembered": "Memorizzata con l’impianto: {total} voci. BACnetIO conserva il loro numero, non la lista stessa; la lettura del dispositivo o «Leggere la lista oggetti» la chiede al dispositivo.",
     // a device that answers the search but not requests

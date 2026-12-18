@@ -55,10 +55,11 @@ async fn the_traffic_of_a_reading_is_captured_both_ways_and_nothing_after_the_st
         .unwrap();
     // the tap hands frames over through a queue
     tokio::time::sleep(Duration::from_millis(200)).await;
+    // both stopped before either is counted: a frame still on its way would tell them apart
     capture.stop();
+    once.stop();
     let captured = capture.state().frames;
     assert_eq!(captured, once.state().frames, "each frame once");
-    once.stop();
     points::read_device(&connection.client, instance)
         .await
         .unwrap();
@@ -100,4 +101,53 @@ async fn the_traffic_of_a_reading_is_captured_both_ways_and_nothing_after_the_st
             .any(|packet| ports(packet) == (DEVICE_PORT, CLIENT_PORT)),
         "received"
     );
+}
+
+/// A connection opened while a capture runs, as when the search settings change, is followed by
+/// `follow`; `start` returns early while recording and leaves that to the session.
+#[tokio::test]
+async fn a_connection_opened_while_capturing_is_followed() {
+    let mut device = simulated_device(
+        3102,
+        "AHU-08",
+        DEVICE_PORT + 2,
+        Segmentation::BOTH,
+        Vec::new(),
+    )
+    .await;
+    let connection = connect(CLIENT_PORT + 2).await;
+    let capture = Arc::new(Capture::default());
+    capture.start(None);
+    assert_eq!(capture.state().frames, 0);
+
+    capture.follow(&connection.client);
+    scan::locate(
+        &connection.client,
+        None,
+        Some(at(DEVICE_PORT + 2).into()),
+        WAIT,
+    )
+    .await
+    .unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    capture.stop();
+    let followed = capture.state().frames;
+    // a capture that is not running follows nothing
+    capture.clear();
+    capture.follow(&connection.client);
+    scan::locate(
+        &connection.client,
+        None,
+        Some(at(DEVICE_PORT + 2).into()),
+        WAIT,
+    )
+    .await
+    .unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let later = capture.state().frames;
+
+    connection.close().await.unwrap();
+    device.stop().await.unwrap();
+    assert!(followed >= 2, "the Who-Is and the I-Am: {followed}");
+    assert_eq!(later, 0, "a stopped capture follows nothing");
 }

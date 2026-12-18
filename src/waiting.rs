@@ -19,12 +19,25 @@ pub use crate::failure::is_timeout;
 pub(crate) use crate::failure::no_answer;
 pub use client::Client;
 
-/// The client's wait for an answer over BACnet/IP and BACnet/SC.
-pub const IP_TIMEOUT_MS: u64 = 2000;
-/// On MS/TP an answer waits for the token: a ring of many stations takes a while to come round.
-pub const MSTP_TIMEOUT_MS: u64 = 3000;
-/// How often the client asks again when no answer comes.
-pub const RETRIES: u8 = 1;
+/// How long a connection waits for an answer without a value set, and how often the client asks
+/// again when none comes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Wait {
+    pub timeout_ms: u64,
+    pub retries: u8,
+}
+
+/// Over BACnet/IP and BACnet/SC.
+pub const IP_WAIT: Wait = Wait {
+    timeout_ms: 2000,
+    retries: 1,
+};
+/// On MS/TP an answer waits for the token: a ring of many stations takes a while to come round,
+/// and busy devices answer often only on the second or third try.
+pub const MSTP_WAIT: Wait = Wait {
+    timeout_ms: 5000,
+    retries: 2,
+};
 /// The limits of a value set: shorter than half a second is no answer even from a fast device,
 /// longer than a minute holds up every list waiting behind the request.
 pub const SHORTEST_TIMEOUT_MS: u64 = 500;
@@ -65,18 +78,18 @@ impl Timing {
     }
 
     /// How a request with these values waits, for the activity: per attempt, and how often it is
-    /// asked again in all, the client's own retry included; `client_timeout_ms` is the client's
-    /// wait per answer part.
-    pub fn patience(self, client_timeout_ms: u64) -> Patience {
-        let client_attempts = u32::from(RETRIES) + 1;
+    /// asked again in all, the client's own retries included; `client` is the client's wait per
+    /// answer part and its retries.
+    pub fn patience(self, client: Wait) -> Patience {
+        let client_attempts = u32::from(client.retries) + 1;
         match self.timeout_ms {
             Some(timeout_ms) => Patience {
                 wait: Duration::from_millis(timeout_ms),
-                retries: self.retries.unwrap_or(u32::from(RETRIES)),
+                retries: self.retries.unwrap_or(u32::from(client.retries)),
                 per_ask: 1,
             },
             None => Patience {
-                wait: Duration::from_millis(client_timeout_ms),
+                wait: Duration::from_millis(client.timeout_ms),
                 retries: (self.retries.unwrap_or(0) + 1) * client_attempts - 1,
                 per_ask: client_attempts,
             },
@@ -170,7 +183,10 @@ mod tests {
     #[test]
     fn the_client_waits_as_long_as_the_longest_value_set_and_as_before_without_one() {
         let mut timings = Timings::default();
-        assert_eq!(timings.client_timeout_ms(MSTP_TIMEOUT_MS), MSTP_TIMEOUT_MS);
+        assert_eq!(
+            timings.client_timeout_ms(MSTP_WAIT.timeout_ms),
+            MSTP_WAIT.timeout_ms
+        );
         timings.devices.insert(
             3,
             Timing {
@@ -178,9 +194,12 @@ mod tests {
                 retries: Some(3),
             },
         );
-        assert_eq!(timings.client_timeout_ms(IP_TIMEOUT_MS), IP_TIMEOUT_MS);
+        assert_eq!(
+            timings.client_timeout_ms(IP_WAIT.timeout_ms),
+            IP_WAIT.timeout_ms
+        );
         timings.search.timeout_ms = Some(1000);
-        assert_eq!(timings.client_timeout_ms(IP_TIMEOUT_MS), 1000);
+        assert_eq!(timings.client_timeout_ms(IP_WAIT.timeout_ms), 1000);
         timings.devices.insert(
             4,
             Timing {
@@ -188,26 +207,43 @@ mod tests {
                 retries: None,
             },
         );
-        assert_eq!(timings.client_timeout_ms(IP_TIMEOUT_MS), 8000);
+        assert_eq!(timings.client_timeout_ms(IP_WAIT.timeout_ms), 8000);
     }
 
     #[test]
     fn the_retries_of_the_client_count_as_retries_of_the_request() {
-        let nothing = Timing::default().patience(IP_TIMEOUT_MS);
-        assert_eq!(nothing.wait, Duration::from_millis(IP_TIMEOUT_MS));
+        let nothing = Timing::default().patience(IP_WAIT);
+        assert_eq!(nothing.wait, Duration::from_millis(IP_WAIT.timeout_ms));
         assert_eq!((nothing.retries, nothing.per_ask), (1, 2));
         let retries = Timing {
             timeout_ms: None,
             retries: Some(2),
         };
-        assert_eq!(retries.patience(IP_TIMEOUT_MS).retries, 5);
+        assert_eq!(retries.patience(IP_WAIT).retries, 5);
         let own = Timing {
             timeout_ms: Some(700),
             retries: Some(3),
         }
-        .patience(IP_TIMEOUT_MS);
+        .patience(IP_WAIT);
         assert_eq!(own.wait, Duration::from_millis(700));
         assert_eq!((own.retries, own.per_ask), (3, 1));
+    }
+
+    #[test]
+    fn mstp_waits_longer_and_tries_three_times_unless_set_otherwise() {
+        let nothing = Timing::default().patience(MSTP_WAIT);
+        assert_eq!(nothing.wait, Duration::from_millis(5000));
+        assert_eq!((nothing.retries, nothing.per_ask), (2, 3));
+        let timeout = Timing {
+            timeout_ms: Some(700),
+            retries: None,
+        };
+        assert_eq!(timeout.patience(MSTP_WAIT).retries, 2);
+        let both = Timing {
+            retries: Some(0),
+            ..timeout
+        };
+        assert_eq!(both.patience(MSTP_WAIT).retries, 0);
     }
 
     #[test]

@@ -96,7 +96,7 @@ export default {
       "Nessuna porta trovata: inserite l'adattatore e premete {btn:mstp.lookAgain}. Su Linux il vostro utente deve essere aggiunto una volta al gruppo dialout.",
       "Non si sente nulla: controllate il cablaggio (A e B), la terminazione e che l'adattatore sia sul bus.",
       "Solo frame danneggiati: forse A e B sono invertiti, manca la terminazione, oppure il bus funziona a una velocità che BACnetIO non prova.",
-      "Nessun master accoglie BACnetIO nell'anello del token: ascoltate di nuovo ed entrate con l'indirizzo proposto.",
+      "Nessun master accoglie BACnetIO nell'anello del token: Max_Master è forse impostato troppo basso (da 1 a 127, almeno la stazione propria di BACnetIO), così i master non interrogano mai il suo indirizzo. Ascoltate di nuovo ed entrate con l'indirizzo e il Max_Master proposti.",
     ],
   },
   sc: {
