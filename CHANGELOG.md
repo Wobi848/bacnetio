@@ -2,7 +2,7 @@
 
 All notable changes for users of bacnetio.
 
-## Unreleased
+## v0.8.0 (18.12.2026)
 
 ### Added
 
