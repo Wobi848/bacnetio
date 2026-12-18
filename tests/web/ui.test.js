@@ -142,7 +142,7 @@ test("a property's value keeps the device's words, the cut of a long list is tra
 test("vendor and model without the brand twice, initials without company forms", () => {
   const device = { instance: 21, name: "DDC_#21", vendor: "Example GmbH", model: "Example DDC", address: "192.168.10.21", network: null };
   assert.equal(deviceMaker(device), "Example DDC");
-  assert.equal(deviceMaker({ vendor: "Siemens", model: "PXC4" }), "Siemens PXC4");
+  assert.equal(deviceMaker({ vendor: "Acme", model: "X1" }), "Acme X1");
   assert.equal(deviceMaker({ vendor: null, model: null }), "");
   const html = viewDevices({ ...baseState(), scan: { state: "done", devices: [device], notes: [], routers: [], refused: [] } }).html;
   assert.match(html, /Example DDC/);

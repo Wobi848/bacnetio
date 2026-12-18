@@ -24,7 +24,7 @@ async function throughTable(page, width) {
   const where = `at ${width} px`;
   assert.equal(await page.$("[data-act=more-menu]"), null, `no menu More … ${where}`);
   // the facts of the title bar: no count of points and no maker
-  assert.doesNotMatch(await page.textContent(".pagehead p"), /data points|Siemens|Vendor/);
+  assert.doesNotMatch(await page.textContent(".pagehead p"), /data points|Acme|Vendor/);
 
   // title bar: Live values, a toggle
   assert.equal(await pressed(page, `${bar} [data-act=live-list]`), "false");

@@ -28,11 +28,11 @@ test("no filter asks nothing; every filter is one parameter, the ticks of one fi
   assert.equal(filterQuery(stateOf()), "");
   const state = stateOf({
     deviceFilter: " ahu 01 ",
-    filters: { ...noFilters(), network: ["42", "local"], router: ["10.0.0.9"], vendor: "PXC", address: "10.0.0.0/24", idFrom: "10", idTo: "20", state: ["read", "alarm"], search: ["new"] },
+    filters: { ...noFilters(), network: ["42", "local"], router: ["10.0.0.9"], vendor: "X1", address: "10.0.0.0/24", idFrom: "10", idTo: "20", state: ["read", "alarm"], search: ["new"] },
   });
   const query = new URLSearchParams(filterQuery(state));
   assert.deepEqual(Object.fromEntries(query), {
-    text: "ahu 01", network: "42,local", router: "10.0.0.9", vendor: "PXC", address: "10.0.0.0/24", id_from: "10", id_to: "20", state: "read,alarm", search: "new",
+    text: "ahu 01", network: "42,local", router: "10.0.0.9", vendor: "X1", address: "10.0.0.0/24", id_from: "10", id_to: "20", state: "read,alarm", search: "new",
   });
 });
 
@@ -96,11 +96,11 @@ test("the networks and routers of the site, with counts; the filters are offered
 
 test("the button says how many filters are set; the chips name them and remove each", () => {
   setLanguage("en");
-  const state = stateOf({ filters: { ...noFilters(), network: ["42", "local"], vendor: "PXC", state: ["not_read"] } });
+  const state = stateOf({ filters: { ...noFilters(), network: ["42", "local"], vendor: "X1", state: ["not_read"] } });
   assert.match(filtersButtonHtml(state), /Filters \(3\)/);
   const chips = chipsHtml(state);
   assert.match(chips, /Network: 42, Not routed/);
-  assert.match(chips, /Vendor or model: PXC/);
+  assert.match(chips, /Vendor or model: X1/);
   assert.match(chips, /objects not read/);
   assert.equal((chips.match(/data-act="device-filter-remove"/g) ?? []).length, 3);
   assert.match(chips, /title="Remove this filter"/);
@@ -113,7 +113,7 @@ test("the count names what is shown, the search it is narrowed to, and that filt
   assert.equal(countHtml(stateOf(), 4), "");
   const onlyLast = stateOf({ lastView: "found" });
   assert.match(countHtml(onlyLast, 2), />2 of 4 devices \(search network 42\)</);
-  assert.match(countHtml({ ...onlyLast, filters: { ...noFilters(), vendor: "PXC" } }, 1), />1 of 4 devices \(search network 42, filtered\)</);
+  assert.match(countHtml({ ...onlyLast, filters: { ...noFilters(), vendor: "X1" } }, 1), />1 of 4 devices \(search network 42, filtered\)</);
   assert.match(countHtml(stateOf({ deviceFilter: "ahu" }), 3), />3 of 4 devices \(filtered\)</);
   const many = stateOf({ lastView: "found", scan: { ...onlyLast.scan, last_search: { ...lastSearch, networks: [166, 170] } } });
   assert.match(countHtml(many, 2), /search networks 166, 170/);

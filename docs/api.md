@@ -289,7 +289,7 @@ When `done`, the result is added:
   "devices": [
     {
       "instance": 1001, "address": "192.168.10.20", "network": null, "mac": null, "station": null,
-      "name": "AHU-01", "vendor": "Siemens", "model": "PXC4", "found_by": "who_is", "error": null,
+      "name": "AHU-01", "vendor": "Acme", "model": "X1", "found_by": "who_is", "error": null,
       "objects": { "read": 170, "total": 170, "asked": 170, "done": true, "error": null, "silent": false }
     }
   ],

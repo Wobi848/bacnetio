@@ -1,6 +1,6 @@
 # Concept: filtering the device list, the result of the last search, a network column
 
-Status: **approved** (18 December 2026, every recommendation of section 8). Being built in the order of section 7.
+Status: **approved** (18 December 2026, every recommendation of section 8). Built (18 December 2026) in the order of section 7.
 
 ## 1. Why
 
@@ -36,10 +36,10 @@ Today:
 [Search devices______] [Filters (2)]                                  (wide screen: one row)
 Show: [Only the result of the last search (12)] [All devices (60)]
 3 of 60 devices (search network 42, filtered)
-[Network 42 ×] [Vendor or model: PXC ×]  [Reset filters]
+[Network 42 ×] [Vendor or model: X1 ×]  [Reset filters]
 Device            ID      Network   Address        Vendor        Objects
-AHU-01  new       #4201   42        MAC 12         Siemens PXC4  170
-AHU-02            #4202   42        MAC 13         Siemens PXC4  not read
+AHU-01  new       #4201   42        MAC 12         Acme X1       170
+AHU-02            #4202   42        MAC 13         Acme X1       not read
 ```
 
 Phone width: the field takes its own row, *Filters* the next, the two switch buttons stand under
@@ -210,7 +210,7 @@ fewer devices when filtered.
 ## 5. Functions of the device list and where they live on
 
 The list of `docs/concept.md` section 3.3 stays the reference; its rows change when this is built.
-No mockup is drawn yet; one in `docs/mockup/device-list.html` can follow before building.
+No mockup was drawn.
 
 | Function today | After | Test |
 | --- | --- | --- |
@@ -260,7 +260,7 @@ and `tests/ui/76-device-filters.test.mjs`. Differences from the proposal: the se
 a routed device's station as the web API words it (`MS/TP 12`), not in the page's language; the
 site search in the navigation pane keeps its own match in the page (`filterDevices`).
 
-### Open for the decision (as proposed)
+### Recommendations, approved on 18 December 2026
 
 | # | Question | Recommendation |
 | --- | --- | --- |

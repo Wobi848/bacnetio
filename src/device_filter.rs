@@ -439,10 +439,10 @@ mod tests {
                 { "instance": 1, "address": "10.0.0.5", "name": "Plant", "vendor": "Acme", "model": "X1",
                   "found_by": "who_is", "objects": { "done": true, "silent": false } },
                 { "instance": 4201, "address": "10.0.0.9", "network": 42, "mac": "0C", "station": "MAC 12",
-                  "name": "AHU-01", "vendor": "Beta", "model": "PXC", "found_by": "who_is",
+                  "name": "AHU-01", "vendor": "Beta", "model": "X1", "found_by": "who_is",
                   "objects": { "done": false, "silent": true } },
                 { "instance": 4202, "address": "10.0.0.9", "network": 42, "mac": "0D", "station": "MAC 13",
-                  "name": "AHU-02", "vendor": "Beta", "model": "PXC", "found_by": "who_is",
+                  "name": "AHU-02", "vendor": "Beta", "model": "X1", "found_by": "who_is",
                   "objects": { "done": true, "silent": false } },
                 { "instance": 17000, "address": "10.0.1.20", "network": 170, "station": "MAC 1",
                   "error": "no answer", "found_by": "who_is", "objects": { "done": false, "silent": false } },
@@ -496,7 +496,7 @@ mod tests {
 
     #[test]
     fn vendor_address_and_id_range() {
-        assert_eq!(shown("vendor=PXC"), [4201, 4202]);
+        assert_eq!(shown("vendor=X1"), [4201, 4202]);
         assert_eq!(shown("address=10.0.0.5"), [1]);
         assert_eq!(shown("address=10.0.0.6-10.0.0.9"), [4201, 4202]);
         assert_eq!(shown("address=10.0.0.0/24"), [1, 4201, 4202]);

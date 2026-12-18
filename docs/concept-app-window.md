@@ -501,7 +501,7 @@ console, and the changed rows "Quit by closing the console" and the one of the m
 Steps 2 and 5 (without the tray) are also useful alone; the order leaves everything working after
 each.
 
-### 9.13 Open for the decision
+### 9.13 Recommendations, approved on 18 December 2026
 
 1. **One `.exe` with attached console, or a second `bacnetio-cli.exe`?** *Recommended: one `.exe`
    with `AttachConsole`* (9.3). It keeps the one file, and the existing configuration of an AI
