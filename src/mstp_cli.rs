@@ -1,14 +1,24 @@
 //! `--mstp PORT` of the commands: joins an MS/TP trunk like the program does (docs/concept-mstp.md).
 //! Listening comes first and sends nothing; bacnetio joins only at the speed it heard and at an
-//! address nobody answered from.
+//! address nobody answered from. Android has no serial ports: there `--mstp` is refused.
 
-use anyhow::{Context, anyhow, bail};
-use bacnetio::connection::{self, Connection, Trunk};
+use anyhow::bail;
+#[cfg(not(target_os = "android"))]
+use anyhow::{Context, anyhow};
+use bacnetio::connection::Connection;
+#[cfg(not(target_os = "android"))]
+use bacnetio::connection::{self, Trunk};
+#[cfg(not(target_os = "android"))]
 use bacnetio::mstp::{self, Heard};
+#[cfg(not(target_os = "android"))]
 use bacnetio::waiting::Timings;
 use clap::Args;
 
+#[cfg(not(target_os = "android"))]
 use crate::console::say;
+
+#[cfg(target_os = "android")]
+const NO_MSTP: &str = "MS/TP needs a serial port, which Android does not offer";
 
 #[derive(Args)]
 pub struct MstpArgs {
@@ -23,6 +33,7 @@ pub struct MstpArgs {
     pub station: Option<u8>,
 }
 
+#[cfg(not(target_os = "android"))]
 fn parse_baud(text: &str) -> Result<u32, String> {
     let baud = text
         .parse()
@@ -30,7 +41,18 @@ fn parse_baud(text: &str) -> Result<u32, String> {
     mstp::check_speed(baud)
 }
 
+#[cfg(target_os = "android")]
+fn parse_baud(_text: &str) -> Result<u32, String> {
+    Err(NO_MSTP.to_string())
+}
+
+#[cfg(target_os = "android")]
+pub async fn join(_args: &MstpArgs, _port: &str) -> anyhow::Result<Connection> {
+    bail!(NO_MSTP)
+}
+
 /// Listens to the trunk on `port`, then joins it.
+#[cfg(not(target_os = "android"))]
 pub async fn join(args: &MstpArgs, port: &str) -> anyhow::Result<Connection> {
     let speeds = args
         .baud
@@ -52,6 +74,7 @@ pub async fn join(args: &MstpArgs, port: &str) -> anyhow::Result<Connection> {
     connection::open_mstp(&trunk, Timings::default()).await
 }
 
+#[cfg(not(target_os = "android"))]
 /// Where bacnetio may join after listening, or why it must not.
 fn trunk_to_join(port: &str, heard: &Heard, station: Option<u8>) -> anyhow::Result<Trunk> {
     let Some(baud) = heard.baud else {
@@ -71,6 +94,7 @@ fn trunk_to_join(port: &str, heard: &Heard, station: Option<u8>) -> anyhow::Resu
     })
 }
 
+#[cfg(not(target_os = "android"))]
 /// Why no speed was found: octets came but no clean frames (as from a trunk at a speed that is
 /// not tried, or swapped wires), or nothing came.
 fn nothing_clean(port: &str, heard: &Heard) -> String {
@@ -93,12 +117,13 @@ fn nothing_clean(port: &str, heard: &Heard) -> String {
     )
 }
 
+#[cfg(not(target_os = "android"))]
 fn station_list(stations: &[u8]) -> String {
     let texts: Vec<String> = stations.iter().map(u8::to_string).collect();
     texts.join(", ")
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_os = "android")))]
 mod tests {
     use super::*;
 

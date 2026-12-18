@@ -14,6 +14,7 @@ use bacnetio::diagnosis;
 use bacnetio::failure;
 use bacnetio::interfaces::{self, Adapter, Subnet};
 use bacnetio::mcp_bridge;
+#[cfg(not(target_os = "android"))]
 use bacnetio::mstp;
 use bacnetio::points::{self, DeviceReading};
 use bacnetio::scan::{self, Device, Reach, ScanReport, Search};
@@ -447,11 +448,14 @@ fn save_csv(path: Option<&Path>, csv: String, what: &str) -> anyhow::Result<Opti
 }
 
 fn wait(network: &NetworkArgs) -> Duration {
+    #[cfg(not(target_os = "android"))]
     let default = if network.mstp.mstp.is_some() {
         mstp::WHO_IS_WAIT
     } else {
         scan::DEFAULT_WHO_IS_WAIT
     };
+    #[cfg(target_os = "android")]
+    let default = scan::DEFAULT_WHO_IS_WAIT;
     network.wait.map_or(default, Duration::from_secs)
 }
 
