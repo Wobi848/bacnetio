@@ -54,7 +54,7 @@ export default {
     await page.click(".node[data-act=tree-device]:has-text('AHU-01')");
     await page.waitForFunction(() => document.querySelectorAll(".row[data-point]").length === 25);
     // the controller has no Structured View objects, so its names still give the groups
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     await page.waitForSelector(".tree .node[data-node^='part:']", { timeout: 20000 });
     assert.equal(await page.$$eval(".tree .node[data-node^='view:']", (rows) => rows.length), 0);
     const parts = await page.$$eval(".tree .node[data-node^='part:'] .label", (cells) => cells.map((cell) => cell.textContent));

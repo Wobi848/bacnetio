@@ -72,7 +72,7 @@ export default {
     assert.equal(await shown(page), false);
 
     // a reading brings its lines, in words, and the head counts them
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     await page.keyboard.press("t");
     assert.equal(await page.inputValue("#activity-device"), "21", "preset to the open device");
     // Esc in a field of the drawer closes nothing under it either, such as the device's data
@@ -86,7 +86,7 @@ export default {
     const first = await lines(page).first().textContent();
     assert.match(first, /\d\d:\d\d:\d\d\.\d{3}/);
     assert.match(await page.textContent("#activity-now"), /Last minute: ok \d+/);
-    assert.match(await page.textContent("#activity-lines"), /DDC4000_#21/);
+    assert.match(await page.textContent("#activity-lines"), /DDC_#21/);
     assert.doesNotMatch(await page.textContent("#activity-lines"), /AHU-01/);
 
     // all devices: the device that does not answer is a problem; only problems keeps just it
@@ -118,10 +118,10 @@ export default {
 
     // a line opens its device, from the context menu too, and copies itself
     await showSite(page);
-    await page.click("#activity .act-line:has-text('DDC4000_#21') >> nth=0");
-    await page.waitForFunction(() => document.querySelector(".pagehead h1")?.textContent.includes("DDC4000_#21"));
+    await page.click("#activity .act-line:has-text('DDC_#21') >> nth=0");
+    await page.waitForFunction(() => document.querySelector(".pagehead h1")?.textContent.includes("DDC_#21"));
     await showSite(page);
-    await page.click("#activity .act-line:has-text('DDC4000_#21') >> nth=0", { button: "right" });
+    await page.click("#activity .act-line:has-text('DDC_#21') >> nth=0", { button: "right" });
     const menu = await page.textContent(".context-menu");
     assert.match(menu, /Open device/);
     assert.match(menu, /Copy line/);

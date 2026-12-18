@@ -7,7 +7,7 @@ export default {
   async run({ page, base }) {
     await open(page, base);
     await searchInUi(page);
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     const count = Number(await page.textContent(".seg [data-view=all] .n"));
     assert.ok(count >= 170, `${count} points`);
     assert.ok(await page.$$eval(".row[data-point]", (rows) => rows.length) >= 170, "a device opens showing its values");
@@ -25,7 +25,7 @@ export default {
     // the title bar: one line with the device, its facts and the two buttons of the device
     const bar = await page.locator(".nextbar").boundingBox();
     assert.ok(bar.height <= 48, `title bar ${bar.height} px`);
-    assert.equal(await page.textContent(".pagehead h1"), "DDC4000_#21");
+    assert.equal(await page.textContent(".pagehead h1"), "DDC_#21");
     assert.match(await page.textContent(".pagehead p"), /^Read \d\d:\d\d · 127\.0\.0\.3:\d+$/);
     assert.ok(await page.isVisible(".nextbar button[data-act=reload]"));
     // what acts on the device stands in the title bar, what acts on the list above the list

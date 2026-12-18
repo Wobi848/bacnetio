@@ -14,7 +14,7 @@ export default {
     await page.setViewportSize({ width: 1250, height: 800 });
     await open(page, base, { area: "workspace" });
     await searchInUi(page);
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     await page.click(POINT);
     await page.waitForSelector(".detail .big");
 

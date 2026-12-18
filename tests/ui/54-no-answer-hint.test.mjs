@@ -10,7 +10,7 @@ export default {
       if (route.request().method() !== "GET") return route.continue();
       const response = await route.fetch();
       const scan = await response.json();
-      const controller = scan.devices?.find((device) => device.name === "DDC4000_#21");
+      const controller = scan.devices?.find((device) => device.name === "DDC_#21");
       if (controller) {
         // on loopback the simulator is found by asking its address, not by the broadcast
         controller.found_by = "who_is";
@@ -22,7 +22,7 @@ export default {
     });
     await open(page, base);
     await searchInUi(page);
-    await page.click(".row[data-device]:has-text('DDC4000_#21')");
+    await page.click(".row[data-device]:has-text('DDC_#21')");
     await page.waitForSelector(".detail .no-answer");
     const hint = await page.textContent(".detail .no-answer");
     assert.match(hint, /Answers the search, but not requests/);

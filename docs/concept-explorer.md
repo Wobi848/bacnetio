@@ -1,21 +1,21 @@
 # Concept: the best BACnet browser
 
-Status: proposal, 1.11.2026. Follows the first field test (Kieback&Peter DDC4000 over a HOOC VPN)
+Status: proposal, 1.11.2026. Follows the first field test (DDC controller over a HOOC VPN)
 and the maintainer's goal: bacnetio has to beat every BACnet browser there is.
 
 ## 1. What the field test showed
 
 | Seen | Cause |
 | --- | --- |
-| The K&P BACnet Browser lists devices at once, bacnetio after ~10 s | bacnetio waits for Who-Is, then sweeps, then reads names, and shows nothing before the end |
+| Another BACnet browser lists devices at once, bacnetio after ~10 s | bacnetio waits for Who-Is, then sweeps, then reads names, and shows nothing before the end |
 | Reading 170 points takes long | requests too large for the device run into timeouts (2 s each, twice) before bacnetio makes them smaller |
 | Trend log and whole object list fail with "abort reason=10" | same: answers that need segmentation do not arrive, bacnetio waits for the timeout |
-| bacnetio heard nothing at all at first | the K&P service holds 47808 on the adapter's address (fixed: bacnetio now moves to another port) |
+| bacnetio heard nothing at all at first | another BACnet program holds 47808 on the adapter's address (fixed: bacnetio now moves to another port) |
 | One long list of 170 points | no tree; grouping guessed from names only |
 
 ## 2. What the best browser does
 
-Measured against the K&P BACnet Browser, YABE, CAS BACnet Explorer and the Contemporary Controls
+Measured against another BACnet browser, YABE, CAS BACnet Explorer and the Contemporary Controls
 discovery tool:
 
 1. **First device on screen within a second.** Every I-Am appears as it arrives. The direct sweep
@@ -28,11 +28,11 @@ discovery tool:
    device (fast on site, patient over a VPN) instead of a fixed 2 s.
 3. **Everything streams, values only where you look.** The search also reads each device's object
    list, which is cheap (identifiers only), so the tree shows "Analog values (34)" right after the
-   search, as the K&P browser does. Names and values are read when a branch opens, for that branch
+   search, as that browser does. Names and values are read when a branch opens, for that branch
    first, the rest quietly behind it. Nothing blocks: you click into a device while the search
    still runs.
 4. **A tree that scales.** Network → device → view → object. Views:
-   - *Plant* from Structured View objects where the device has them (as K&P's "system view"),
+   - *Plant* from Structured View objects where the device has them (as in that browser's "system view"),
      else from path-like object names (`/21/000/09/11/S337.01/5101`);
    - *Types*: analog inputs, binary values, …, with counts;
    - faults, alarms and overrides bubble up to the device and the network, so a collapsed tree still
@@ -46,9 +46,9 @@ discovery tool:
    writing with the priority array (exists), reference compare (exists), EDE export (the trade's
    exchange format), active alarms per device (GetEventInformation), and later a packet console.
 
-## 2b. Functions seen in the K&P BACnet Browser
+## 2b. Functions seen in another BACnet browser
 
-The maintainer shared the manual of the BACnet Browser Kieback&Peter ships (a rebranded third-party
+The maintainer shared the manual of another BACnet browser (a rebranded third-party
 product, edition 2022-11-22). Its functions, judged for bacnetio. Only the function is taken, not
 text or design.
 
@@ -80,7 +80,7 @@ text or design.
 
 ## 2c. Search as built: objects within seconds
 
-The maintainer's yardstick: the K&P browser knows a site's devices and objects within 10 s. Measured
+The maintainer's yardstick: that browser knows a site's devices and objects within 10 s. Measured
 on the simulators (a controller of 181 objects and one of 19, on a /24 of otherwise unused addresses,
 over a virtual network, 1.11.2026): devices, names and object lists show after 0.07 s, the search
 ends after 6 s. The real site is on the field checklist.
@@ -95,7 +95,7 @@ showed this. Hence 64 addresses at a time and 1.5 s per address.
 | Step | Content | Done when |
 | --- | --- | --- |
 | A | Live search: devices stream in, sweep parallel to Who-Is, names read per device as found | a /24 with one device shows it in under a second |
-| B | Request planning from I-Am limits, adaptive timeouts, background reading with progress, request log | the DDC4000 over VPN reads without a single timeout |
+| B | Request planning from I-Am limits, adaptive timeouts, background reading with progress, request log | the DDC over VPN reads without a single timeout |
 
 **Step B as built (1.11.2026):** the limits come from the device object (max-apdu-length-accepted,
 segmentation-supported) rather than I-Am, because devices found by asking directly have no I-Am
@@ -104,7 +104,7 @@ ReadPropertyMultiple and trend pages follow them (`src/limits.rs`); a request th
 smaller at once. Reading runs in the background with progress and a request log per device.
 **Adaptive timeouts are not built:** rusty-bacnet takes one timeout per client, not per device or
 request; the request log shows the round trips, so the field test can tell whether it is needed.
-Against a simulator without segmentation and 400 objects no request fails; the DDC4000 over VPN
+Against a simulator without segmentation and 400 objects no request fails; the DDC over VPN
 is on the field checklist.
 | C | Explorer tree replacing the device and point pages; plant view from names and Structured View | 170 points of the DDC appear grouped while they are read |
 | D | Site memory, watch list, EDE export, alarms | — |

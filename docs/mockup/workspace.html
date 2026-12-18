@@ -67,12 +67,12 @@ td.v { text-align:right; font-family:ui-monospace, monospace; font-weight:650; }
   <p class="hint">Mockup: click the tree, a row, the slots, "Leave", the search.</p>
 </aside>
 <div class="main">
-  <div class="head"><div><h1 id="title">DDC4000_#21</h1><p id="lead">Kieback&amp;Peter DDC4000 · #21 · 192.168.10.21 · 170 objects</p></div>
+  <div class="head"><div><h1 id="title">DDC_#21</h1><p id="lead">Example DDC · #21 · 192.168.10.21 · 170 objects</p></div>
     <div><button class="quiet" id="leave">Leave the site</button></div></div>
   <div class="work" id="work">
     <section class="tree"><ul>
       <li><span>BACnet/IP 192.168.10.0/24 <span class="count">3</span></span><ul>
-        <li><span class="on" data-node="ddc">DDC4000_#21 <span><span class="chip err">1</span> <span class="chip warn">1</span></span></span><ul>
+        <li><span class="on" data-node="ddc">DDC_#21 <span><span class="chip err">1</span> <span class="chip warn">1</span></span></span><ul>
           <li><span data-node="sy">000/00/00/SY_Datsi.01 <span class="count">4</span></span></li>
           <li><span data-node="s337">000/09/11/S337.01 <span><span class="chip err">1</span> <span class="count">12</span></span></span></li>
           <li><span data-node="h903">02/15/H903.01 <span class="count">8</span></span></li>
@@ -83,7 +83,7 @@ td.v { text-align:right; font-family:ui-monospace, monospace; font-weight:650; }
         <li><span data-node="ahu">AHU-01 <span class="chip warn">1</span></span></li>
         <li><span>Router 192.168.10.5 → net 2 <span class="count">MS/TP</span></span><ul><li><span>VAV-12 <span class="chip err">offline</span></span></li></ul></li>
       </ul></li></ul></section>
-    <section class="table"><div class="toolbar"><input placeholder="Search in DDC4000_#21" style="flex:1;height:32px;border-radius:8px;border:1px solid var(--line-strong);padding:0 8px">
+    <section class="table"><div class="toolbar"><input placeholder="Search in DDC_#21" style="flex:1;height:32px;border-radius:8px;border:1px solid var(--line-strong);padding:0 8px">
       <button class="quiet">Read again</button><button class="quiet">CSV</button></div>
       <table><thead><tr><th>Name</th><th>Type</th><th style="text-align:right">Value</th><th>State</th></tr></thead><tbody id="rows"></tbody></table></section>
     <section class="detail" id="detail"></section>
@@ -102,7 +102,7 @@ const points = {
   ahu: [["Heating valve", "", "AO", "42.5 %", "mine"], ["Supply air temp", "", "AI", "21.4 °C", ""]],
   ddc: [["5101", "Sollwert Aktuell (S337.01)", "AV", "0 °C", "err"], ["13", "Handbetrieb (H903.01)", "MSV", "Auto", "warn"]],
 };
-const problems = [["DDC4000_#21", "S337.01/5101 Sollwert Aktuell", "Fault, alarm", "err"], ["DDC4000_#21", "H903.01/13 Handbetrieb", "Overridden", "warn"],
+const problems = [["DDC_#21", "S337.01/5101 Sollwert Aktuell", "Fault, alarm", "err"], ["DDC_#21", "H903.01/13 Handbetrieb", "Overridden", "warn"],
   ["AHU-01", "Heating valve", "Held by you at 8", "warn"], ["VAV-12 (net 2)", "—", "Offline since 10:42", "err"]];
 const chip = { err: '<span class="chip err">Fault</span>', warn: '<span class="chip warn">Overridden</span>', mine: '<span class="chip warn">Held by you</span>', "": "" };
 function rows(list) {

@@ -98,7 +98,7 @@ values in the list", "Read the device again" (place unchanged), "Open or close a
 |---|---|---|
 | Next step | *Search again* filled | unchanged |
 | Sentence | "4 devices in 127.0.0.0/29. Choose one to see its data points." | unchanged, it already says what to do |
-| Data | names cut off at 1366 px (*DDC4000_#…*, *Commands-…*) while vendor takes a wide column; the tree repeats the names in the same weight | the name column takes the room first, vendor and object count give way; the tree's names in weight 500, the chosen one 600 on `accent-soft` |
+| Data | names cut off at 1366 px (*DDC_#…*, *Commands-…*) while vendor takes a wide column; the tree repeats the names in the same weight | the name column takes the room first, vendor and object count give way; the tree's names in weight 500, the chosen one 600 on `accent-soft` |
 | Notes | two orange strips above the list, also the one that says bacnetio worked around the problem | a note that bacnetio solved by itself (no answer to broadcast, devices asked directly) as an info strip (`.info`), orange only where the user must act |
 | Tools | *Device by IP …*, *Export …* | unchanged (quiet) |
 

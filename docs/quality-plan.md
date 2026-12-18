@@ -158,7 +158,7 @@ a row of pages.
 Each step meets its "done when" from that concept. Where this takes a real device, prove what you
 can against the simulators and put the rest on the checklist in step 7.
 
-## Step 5b: What is still missing against the K&P browser and YABE
+## Step 5b: What is still missing against that browser and YABE
 
 The maintainer asked to build on until everything is done, so these follow the workspace. Decisions
 as in `docs/concept-explorer.md` section 2b, "step C" and "step D".
@@ -190,13 +190,13 @@ views, writing any plain property.
 
 ## Step 7: Hand-over for the field
 
-- [x] Add `docs/field-test.md`: what the maintainer checks on a real site (DDC4000 over VPN, a
+- [x] Add `docs/field-test.md`: what the maintainer checks on a real site (DDC over VPN, a
       certified controller, MS/TP behind routers, without administrator rights on Windows),
       side by side with YABE, and what result to expect.
 
 ## Step 7b: First field test, 2 November 2026
 
-The maintainer tested the Windows build on a K&P DDC4000 #31 (553 objects) in the office. Every
+The maintainer tested the Windows build on a DDC #31 (553 objects) in the office. Every
 remark goes here, done or not, so that no session loses one. Writing on priorities works on the real
 device.
 
@@ -219,7 +219,7 @@ Fixed on branch `field-test-fixes`:
 Open, in the maintainer's words where it helps. The larger ones are planned in
 `concept-field-feedback.md`:
 
-- [x] **Plant groups:** K&P names give one group per point (`001/00/00/P.01/CAI` with only `b`).
+- [x] **Plant groups:** vendor names give one group per point (`001/00/00/P.01/CAI` with only `b`).
       Group a level higher so a plant part holds several points.
 - [x] Recording start easy to miss: a note with a *Start* button.
 - [x] **Recording:** COV or polling chosen per
@@ -303,7 +303,7 @@ Open, in the maintainer's words where it helps. The larger ones are planned in
       module of its own; a loader for third-party plugins only when a second extension asks for it.
       The plugin system came on 5 November ("ich will plugin system"; concept:
       `docs/concept-plugins.md`). Plugins are kept apart from the repo (6 November).
-- [x] **Phone test through a VPN app, 4 November:** a DDC4000 found over the VPN by asking each
+- [x] **Phone test through a VPN app, 4 November:** a DDC found over the VPN by asking each
       address (no broadcast passes). Wishes from it: a VPN chosen before mobile data, the note to
       name the VPN instead of the firewall, the Android back key to step back and to ask before
       leaving, and more room for the list on a phone ("der Oberteil nimmt zu viel Platz ein"): the

@@ -8,7 +8,7 @@ export default {
   async run({ page, base, api }) {
     await open(page, base);
     await searchInUi(page);
-    const controller = ".row[data-device]:has-text('DDC4000_#21')";
+    const controller = ".row[data-device]:has-text('DDC_#21')";
     const plant = ".row[data-device]:has-text('AHU-01')";
     assert.match(await page.textContent(`${controller} .objects`), /not read/, "the search reads no lists");
     const menu = "button[data-act=lists-menu]";

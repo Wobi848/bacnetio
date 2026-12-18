@@ -11,8 +11,8 @@ export default {
     // the complete list comes from the search
     await readListsInSearch(page);
     await searchInUi(page);
-    const controller = ".row[data-device]:has-text('DDC4000_#21')";
-    const { instance } = (await api("scan")).devices.find((device) => device.name === "DDC4000_#21");
+    const controller = ".row[data-device]:has-text('DDC_#21')";
+    const { instance } = (await api("scan")).devices.find((device) => device.name === "DDC_#21");
     const treeChip = `.node[data-act=tree-device][data-device="${instance}"] .list-gap`;
     // opened, so that the reload below finds it again
     await page.dblclick(controller);

@@ -90,7 +90,7 @@ export default {
   async run({ page, api, base, another }) {
     await open(page, base, { area: "workspace" });
     await searchInUi(page);
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     // colours fade into each other; measured is where they end
     await page.addStyleTag({ content: "* { transition: none !important; }" });
 

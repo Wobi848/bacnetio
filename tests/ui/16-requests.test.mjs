@@ -8,7 +8,7 @@ export default {
     await open(page, base);
     await readListsInSearch(page);
     await searchInUi(page);
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     await page.click("button[data-act=requests]");
     await page.waitForSelector(".detail .requests dd");
     const log = await page.textContent(".detail .requests");

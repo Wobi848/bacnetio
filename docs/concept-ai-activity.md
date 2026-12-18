@@ -54,7 +54,7 @@ The drawer *Activity* gets a column **Source** and a filter **Only AI** beside *
 │ 14:02:11.190    ↳       AHU-01    ReadProperty AI 1 object-name      38 ms  ok │
 │ 14:02:11.152    ↳       AHU-01    ReadProperty AI 0 object-name      41 ms  ok │
 │ 14:02:10.950  Program   (search)  Who-Is 127.0.0.0/29                 —      3 I-Am │
-│ 14:02:10.400  By hand   DDC4000   WriteProperty BO 2 present-value @8 41 ms  ok │
+│ 14:02:10.400  By hand   DDC   WriteProperty BO 2 present-value @8 41 ms  ok │
 ```
 
 - **Source** has three values: *AI*, *By hand* (a click or key in the page, the command line) and

@@ -82,7 +82,7 @@ right-click and no multi-select by mouse and keys. The rules:
   buttons and heads are not selectable text; values, names, addresses and the details are.
 - **No web furniture.** No large hero numbers, no hover lift, no animated page change; motion only
   where it shows what opened or closed. Tooltips on every icon-sized control, after a short delay.
-- **Window title** names the site and the open device (*DDC4000_#21 — Office North — bacnetio*),
+- **Window title** names the site and the open device (*DDC_#21 — Office North — bacnetio*),
   as it does in part today, so the taskbar tells windows apart.
 
 The rules of the house stay: buttons look like buttons and carry a word, nothing weakened,
@@ -97,13 +97,13 @@ navigations side by side, bold text everywhere, a line and a frame around everyt
 each device repeated in the tree. A desktop program has one navigation, one list and the details.
 
 ```text
-┌──────────────────┬ DDC4000_#21  180 data points · read 22:45 · 192.168.10.21   [Read again] [More …] ┐
+┌──────────────────┬ DDC_#21  180 data points · read 22:45 · 192.168.10.21   [Read again] [More …] ┐
 │ bacnetio         ├ Port 47808 is in use … search again.                              [Details] [Hide] ┤
 │ [Office North ▾] │ [Search data points  Ctrl+F] [All 180|Overridden 1|Out of service 1] [Object types ▾]│
 │ 3 devices · net  │ Name                    Description            ID   Type    Value  State          │
 │ [Search the site]│ SY_Datsi.01  3                                                                    │
 │ Devices          │   state                 System state           1    MSI   Running                 │
-│ ▾ DDC4000_#21  1 │ HZ_Kessel.01  4                                                                   │
+│ ▾ DDC_#21  1 │ HZ_Kessel.01  4                                                                   │
 │     HZ_Kessel    │   setpoint              Boiler setpoint        101  AV      70 °C  overridden ·   │
 │     RA_Zone      │                                                                    watched       │
 │   AHU-01         │                                                                                   │

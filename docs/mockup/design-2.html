@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DDC4000_#21 — Office North — bacnetio (mockup)</title>
+<title>DDC_#21 — Office North — bacnetio (mockup)</title>
 <!-- Clickable mockup for docs/concept-design-2.md: one navigation pane, the point list, a point's
      details, selection as in a file manager, the context menu, the keys. Static data, nothing talks
      to a device. -->
@@ -156,8 +156,8 @@ input { height:30px; border:1px solid var(--line-strong); border-radius:7px; pad
 
 <main class="main">
   <div class="titlebar">
-    <h1>DDC4000_#21</h1>
-    <span class="facts selectable">180 data points · read 22:45 · 192.168.10.21 · Kieback&amp;Peter DDC4000</span>
+    <h1>DDC_#21</h1>
+    <span class="facts selectable">180 data points · read 22:45 · 192.168.10.21 · Example DDC</span>
     <button id="reread" title="F5">Read again</button>
     <button id="more">More …</button>
   </div>
@@ -220,7 +220,7 @@ const point = (key) => flat.find((p) => p.key === key);
 function say(text) { $("msg").textContent = text; clearTimeout(say.t); say.t = setTimeout(() => ($("msg").textContent = ""), 2500); }
 
 function drawNav() {
-  $("devices").innerHTML = `<div class="item${ui.device ? " on" : ""}" data-dev>DDC4000_#21 <span class="n warn">1</span></div>`
+  $("devices").innerHTML = `<div class="item${ui.device ? " on" : ""}" data-dev>DDC_#21 <span class="n warn">1</span></div>`
     + `<div class="item part">SY_Datsi</div><div class="item part">LU_Lueftungsanlage</div><div class="item part">HZ_Kessel</div><div class="item part">RA_Zone</div>`
     + `<div class="item">AHU-01 <span class="n"></span></div><div class="item">Commands-01</div>`;
   $("watchCount").textContent = ui.watched.size || "";
@@ -254,7 +254,7 @@ function drawDetail() {
   if (!open) return;
   const detail = $("detail");
   if (ui.device) {
-    detail.innerHTML = `<p class="short">DDC4000_#21</p><div class="path">Kieback&amp;Peter DDC4000 · device 21</div>
+    detail.innerHTML = `<p class="short">DDC_#21</p><div class="path">Example DDC · device 21</div>
       <dl class="facts" style="margin-top:12px"><dt>Address</dt><dd>192.168.10.21:47808</dd><dt>Firmware</dt><dd>4.12</dd><dt>Segmentation</dt><dd>none</dd><dt>Max. APDU</dt><dd>1476</dd><dt>Device clock</dt><dd>2026-11-28 22:45:11</dd></dl>
       <div class="actions" style="margin-top:8px"><button class="linkish">Set clock to this computer …</button></div>
       <h3>Active alarms</h3><p class="hint">No active alarms.</p><button class="linkish">Show request log</button>
@@ -323,7 +323,7 @@ function command(cmd) {
   if (cmd === "record") toggleIn(ui.recorded, "recording");
   if (cmd === "copy") copy();
   if (cmd === "copyid") say("Object ID copied");
-  if (cmd === "reread") say("Reading DDC4000_#21 again …");
+  if (cmd === "reread") say("Reading DDC_#21 again …");
   if (cmd === "live") say("Live values in the list: on");
   if (cmd === "device") { ui.device = true; ui.chosen.clear(); draw(); }
   if (cmd === "change") { ui.write = ui.chosen.size === 1; drawDetail(); if (ui.chosen.size > 1) say("Opens the form for several points"); }
