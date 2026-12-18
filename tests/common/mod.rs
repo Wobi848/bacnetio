@@ -6,6 +6,9 @@
 // each test file uses only some of these helpers
 #![allow(dead_code)]
 
+// only in tests: it starts the test build of bacnetio, which an example such as simulated_site
+// (that takes these helpers too) does not have
+#[cfg(test)]
 pub mod pty_trunk;
 
 use std::net::{Ipv4Addr, SocketAddrV4};
