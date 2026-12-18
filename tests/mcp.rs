@@ -789,6 +789,15 @@ async fn what_the_ai_reads_goes_into_the_page() {
     list["property"] = json!("object-list");
     read(&state, "read_property", list).await;
     assert!(list_done().await);
+    // a refused object list (an object the device does not have) leaves the list as it is
+    let objects = || async {
+        let (_, scan) = call(&state, Method::GET, "/api/scan", "").await;
+        scan["devices"][0]["objects"].clone()
+    };
+    let before = objects().await;
+    let refused = json!({ "device": 1002, "type": 8, "instance": 9999, "property": "object-list" });
+    read(&state, "read_property", refused).await;
+    assert_eq!(objects().await, before);
 
     read(&state, "read_device", json!({ "device": 1002 })).await;
     let supply_air = json!({ "device": 1002, "type": 0, "instance": 1 });

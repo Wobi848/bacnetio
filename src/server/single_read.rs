@@ -55,7 +55,8 @@ pub async fn read_property(
         &observe,
     )
     .await;
-    if request.array_index.is_none() {
+    // only an answer goes into the page: a refusal or no answer must not empty what it holds
+    if request.array_index.is_none() && matches!(outcome, Outcome::Value(_)) {
         super::ai_reads::take(&state, device, object, property, &values);
     }
     let (outcome, value, error) = match outcome {

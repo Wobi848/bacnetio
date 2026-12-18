@@ -18,7 +18,7 @@ pub(super) fn take(
     property: PropertyIdentifier,
     values: &[PropertyValue],
 ) {
-    if activity::source() != Source::Ai {
+    if activity::source() != Source::Ai || values.is_empty() {
         return;
     }
     if object.object_type() == ObjectType::DEVICE && property == PropertyIdentifier::OBJECT_LIST {
