@@ -6,6 +6,8 @@
 // each test file uses only some of these helpers
 #![allow(dead_code)]
 
+pub mod pty_trunk;
+
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;

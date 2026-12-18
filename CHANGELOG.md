@@ -17,6 +17,8 @@ All notable changes for users of bacnetio.
 - The commands `scan`, `read`, `write` and `release` work on an MS/TP trunk: `--mstp PORT` (such as `COM7`) with `--baud` and `--station`. As in the program, bacnetio first listens, finds the speed when `--baud` is left out, takes the free address right above the highest station when `--station` is left out, and refuses a station that answered.
 - On an MS/TP trunk the navigation pane says whether BACnetIO answers the token in time, with the counts since joining: tokens passed on, answers too late to send, answers sent late, sends that waited for a quiet line, token passes repeated, token made anew, and the longest timer delay. `GET /api/mstp/trunk` has them as `timing`.
 
+- The simulated MS/TP station takes `--fault wrong-baud`, `--fault keeps-token` or `--fault no-answer` to fail the way real stations do; tests show what BACnetIO says in each case.
+
 ### Changed
 
 - On an MS/TP trunk a request waits 5 s (before: 3 s) and is sent up to three times (before: twice) when nothing is set; BACnet/IP and BACnet/SC stay at 2 s and one retry. Timeout and retries set under *Waiting for answers* still apply.
@@ -35,6 +37,7 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- `bacnetio scan --mstp` and the other commands on a trunk no longer say *nothing was heard* when frames came that were damaged (a speed that is not tried, A and B swapped, no termination): they say so and name the speeds, as the program does.
 - An object list with entries without an answer says where it goes on: *Goes on after entry …* counts the entries asked for, not only the objects read, and says that the missing ones are asked again when all were asked. The web API has the count as `objects.asked`.
 - `bacnetio mcp` writes ASCII only (other characters as `\uXXXX`), so that an AI program on Windows no longer shows `°C`, `…` or `·` garbled.
 - Starting a capture that already runs (such as from a second tab) no longer writes every frame twice into the Wireshark file.

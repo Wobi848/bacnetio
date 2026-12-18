@@ -136,7 +136,7 @@ Simulated devices in `examples/`:
 | `simulated_plant` | an air handling unit (AHU-01) |
 | `simulated_controller` | a controller with about a hundred points named by paths |
 | `simulated_commands` | outputs held at several priorities |
-| `simulated_mstp` | an MS/TP device on a pseudo-terminal (Linux) |
+| `simulated_mstp` | an MS/TP device on a pseudo-terminal (Linux); `--fault` makes it a failing station |
 | `simulated_site` | a whole site: about sixty devices, four routers, one network number named twice |
 | `simulated_sc` | a BACnet/SC hub with a device and its certificate files |
 

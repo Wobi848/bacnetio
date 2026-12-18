@@ -33,15 +33,34 @@ fn ring() -> Vec<u8> {
     wire
 }
 
+/// The ring, and now and then a frame of station 7, which is set to another speed: at the trunk's
+/// speed its header CRC does not hold, so no station is named by it. It is not in the ring, so it
+/// sends only when it takes a poll to be for it.
+fn ring_with_a_station_at_the_wrong_speed() -> Vec<u8> {
+    let mut wire = Vec::new();
+    for good in ring().chunks(8 * 5) {
+        wire.extend(good);
+        let mut garbage = frame(FrameType::TOKEN, 0, 7);
+        garbage[7] ^= 0xFF;
+        wire.extend(garbage);
+    }
+    wire
+}
+
 /// A line at `baud`: the ring at the trunk's speed, silence at any other.
 fn line(baud: u32) -> anyhow::Result<DropOnClose<ReadHalf<DuplexStream>>> {
+    line_of(baud, ring())
+}
+
+/// A line at `baud` that carries `wire` at the trunk's speed, silence at any other.
+fn line_of(baud: u32, wire: Vec<u8>) -> anyhow::Result<DropOnClose<ReadHalf<DuplexStream>>> {
     let (mut trunk, ours) = tokio::io::duplex(4096);
     let (reader, writer) = tokio::io::split(ours);
     tokio::spawn(async move {
         // ours to keep the line open; nothing is ever written to it
         let _not_written = writer;
         if baud == TRUNK_SPEED {
-            trunk.write_all(&ring()).await.unwrap();
+            trunk.write_all(&wire).await.unwrap();
         }
         tokio::time::sleep(PER_SPEED * 2).await;
     });
@@ -63,6 +82,19 @@ async fn listening_finds_the_speed_the_stations_and_a_free_address() {
     // its polls wrapped to 0, so bacnetio is proposed the same
     assert_eq!(heard.proposed_max_master, 63);
     // right above the highest station: polled first, so taken into the ring at once
+    assert_eq!(heard.proposed_station, Some(10));
+}
+
+#[tokio::test]
+async fn a_station_at_the_wrong_speed_does_not_hide_the_speed_or_the_good_stations() {
+    let noisy = |baud: u32| line_of(baud, ring_with_a_station_at_the_wrong_speed());
+    let heard = listen(noisy, &bacnetio::mstp::SPEEDS, PER_SPEED)
+        .await
+        .unwrap();
+    assert_eq!(heard.baud, Some(TRUNK_SPEED));
+    // its frames are counted as damaged, and it is not among the stations
+    assert!(heard.trials[1].damaged > 0, "{:?}", heard.trials);
+    assert_eq!(heard.stations, [5, 9]);
     assert_eq!(heard.proposed_station, Some(10));
 }
 
