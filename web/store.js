@@ -2,6 +2,7 @@
 // { title, lead, next, html }; the shell draws the sidebar, page head and status bar around it.
 
 import { api } from "./api.js";
+import { keepShownCurrent, noFilters } from "./device-filter.js";
 import { t } from "./i18n.js";
 import { rememberFocus, restoreFocus } from "./focus.js";
 import { viewHelp } from "./help.js";
@@ -73,6 +74,15 @@ export const state = {
   /** On a narrow screen: the site, adapter and site search are unfolded. */
   headOpen: false,
   deviceFilter: "",
+  /** The filters of the device list's panel (device-filter.js), kept in the page only: not in the site and not in the browser. */
+  filters: noFilters(),
+  /** *Only the result of the last search* (\"found\") or *All devices* (\"all\"); a site opened or a page loaded starts on all. */
+  lastView: "all",
+  /** The devices the server answered for the filters, `{ key, ids, total, withoutPoints }`, or null with no filter set; the key that is being asked. */
+  shown: null,
+  shownAsking: null,
+  /** With devices hidden, the export and *Read object lists* take only the shown ones; the tick in the menu turns it off. */
+  exportShown: true,
   /** How the lists are sorted: { key, descending }, or null for the device's own order. */
   deviceSort: null,
   pointSort: null,
@@ -353,6 +363,7 @@ export function render() {
   fitViews();
   restore(kept);
   drawnSubject = subject();
+  keepShownCurrent(state, render);
   followRoute(state, render);
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();

@@ -88,12 +88,14 @@
 .row .mark { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .rows:focus-within .row.active .mark { color: inherit; }
 /* the name is the data and takes the room first; the vendor gives way (concept-hierarchy.md, 2) */
-.row.devices { grid-template-columns: minmax(180px, 2.4fr) 76px 185px minmax(100px, 1fr) 124px; }
-.row.devices > :nth-child(4) { color: var(--muted); }
+.row.devices { grid-template-columns: minmax(180px, 2.4fr) 76px 76px 185px minmax(100px, 1fr) 124px; }
+.rows.no-network .row.devices { grid-template-columns: minmax(180px, 2.4fr) 76px 185px minmax(100px, 1fr) 124px; }
+.row.devices .vendor { color: var(--muted); }
 .row.devices .objects { text-align: right; white-space: nowrap; }
 .row.devices .objects .label { display: none; }
-.row.devices .routed { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.row.devices .via { display: flex; flex-wrap: wrap; column-gap: 8px; font-size: 12.5px; color: var(--muted); }
+.row.devices .phone-network { display: none; }
+/* the marks the last search put on a device, behind its name */
+.row.devices .name .chip { margin-left: 8px; }
 /* no column sized by its content: each row would split the width anew, and heads and rows drift apart */
 .row.points { grid-template-columns: minmax(180px, 3fr) minmax(0, 2fr) 88px 44px 110px minmax(120px, 1fr); min-height: 30px; }
 /* a quiet list: normal weight for names and values; a point's state is told by its chips only */
@@ -140,11 +142,13 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 .row.log .reason { text-align: right; overflow-wrap: anywhere; }
 /* in a narrow table the vendor gives way: name, ID, address and objects are what you work with */
 @container (max-width: 760px) {
-  .row.devices { grid-template-columns: minmax(140px, 1fr) 66px 185px 124px; }
-  .row.devices > :nth-child(4) { display: none; }
+  .row.devices { grid-template-columns: minmax(140px, 1fr) 66px 76px 185px 124px; }
+  .rows.no-network .row.devices { grid-template-columns: minmax(140px, 1fr) 66px 185px 124px; }
+  .row.devices .vendor { display: none; }
 }
 @container (max-width: 560px) {
-  .row.devices { grid-template-columns: minmax(120px, 1.4fr) 66px minmax(110px, 1fr) 80px; }
+  .row.devices { grid-template-columns: minmax(120px, 1.4fr) 66px 60px minmax(110px, 1fr) 80px; }
+  .rows.no-network .row.devices { grid-template-columns: minmax(120px, 1.4fr) 66px minmax(110px, 1fr) 80px; }
 }
 @container (max-width: 760px) {
   /* the description gives way first: the tree and the group name the plant part, only the ID the object */
@@ -293,6 +297,16 @@ button.section-toggle:hover { color: var(--text); background: none; border-color
 .stack-now .value-word { white-space: nowrap; }
 
 /* Object types to tick, several at once, and what narrows the list now */
+/* the switch between the last search's result and all devices, and what the count names */
+.last-view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px 0; }
+.device-count { margin: 0; padding: 6px 12px 0; }
+.menu.device-filters { max-height: calc(100vh - 120px); overflow-y: auto; }
+.device-filters .filter-group { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; }
+.device-filters legend { padding: 0 0 2px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.device-filters .check { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.device-filters .check:hover { background: var(--sunken); }
+.device-filters .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.device-filters .check .n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .toolbar .filters { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .toolbar button.chosen { border-color: var(--accent); background: var(--accent-soft); }
 .menu.types { display: grid; gap: 2px; min-width: 280px; padding: 6px; }

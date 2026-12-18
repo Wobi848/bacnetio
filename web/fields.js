@@ -1,5 +1,6 @@
 // Typing and choosing in fields: what goes straight into the state, and what redraws a list.
 
+import { DEVICE_FILTER_FIELDS } from "./device-filter-actions.js";
 import { followRoute } from "./adapter-route.js";
 import { importSite, loadSitePoints } from "./site-actions.js";
 import { saveMemory } from "./memory.js";
@@ -38,6 +39,7 @@ export const FIELDS = {
 
 /** Fields that filter a list and redraw it while typing. */
 const FILTERS = {
+  ...DEVICE_FILTER_FIELDS,
   filter: (value) => { state.filter = value; },
   "device-filter": (value) => { state.deviceFilter = value; },
   "property-filter": (value) => { state.propertyFilter = value; },

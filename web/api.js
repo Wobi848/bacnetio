@@ -92,6 +92,7 @@ export const api = {
   stopScan: () => call("POST", "/api/scan/stop"),
   locate: (request) => call("POST", "/api/devices/locate", request),
   scan: () => call("GET", "/api/scan"),
+  devices: (query) => call("GET", `/api/devices?${query}`),
   sitePoints: () => call("GET", "/api/site/points"),
   sites: () => call("GET", "/api/sites"),
   openSite: (name) => call("POST", "/api/sites/open", { name }),
