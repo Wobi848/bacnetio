@@ -489,6 +489,25 @@ impl Point {
         }
     }
 
+    /// A property read apart from a reading of the device, such as by the AI: taken in as a
+    /// reading takes it, where the point keeps that property.
+    pub fn take_read(&mut self, property: PropertyIdentifier, values: &[PropertyValue]) {
+        if property == PropertyIdentifier::STATE_TEXT {
+            self.state_texts = values.iter().cloned().map(state_text).collect();
+            return;
+        }
+        let kept = PROPERTIES.contains(&property)
+            || [
+                PropertyIdentifier::INACTIVE_TEXT,
+                PropertyIdentifier::ACTIVE_TEXT,
+                PropertyIdentifier::NOTIFICATION_CLASS,
+            ]
+            .contains(&property);
+        if let ([value], true) = (values, kept) {
+            self.apply(property, value.clone());
+        }
+    }
+
     /// Inactive (0) or active (1) text; the other keeps its place, empty until it comes.
     fn binary_text(&mut self, index: usize, text: String) {
         self.binary_texts.resize(2, String::new());

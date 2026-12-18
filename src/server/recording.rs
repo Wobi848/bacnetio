@@ -15,11 +15,11 @@ use super::ApiError;
 use super::devices::object_id;
 use super::json::ObjectRef;
 use super::session::{AppState, Shared};
-use crate::export;
 use crate::points::{self, Point};
 use crate::present;
 use crate::record::{self, MIN_INTERVAL, Mode, RecordedPoint};
 use crate::watch;
+use crate::{activity, export};
 
 const BACKUP_EVERY: Duration = Duration::from_secs(60);
 const BACKUP_FILE: &str = "recording-utc.csv";
@@ -159,7 +159,10 @@ pub async fn start(
         return Err(ApiError::conflict("add a point to the recording first"));
     }
     state.client().await?;
-    let task = tokio::spawn(sample_forever(Arc::clone(&state), interval));
+    let task = tokio::spawn(activity::carried(sample_forever(
+        Arc::clone(&state),
+        interval,
+    )));
     let old = crate::locked(&state.sampler).replace(Sampler { task, interval });
     if let Some(old) = old {
         old.task.abort();
