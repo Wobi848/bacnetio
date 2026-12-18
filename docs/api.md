@@ -422,7 +422,7 @@ already runs; `409` while its object list is scanned) and answers like
 - `requests`: the request log, every request of the reading with its time since the start, its
   duration (also of a request that got no answer: how long it waited), why it failed (`failed`, see
   [Failures](#failures)) and the raw BACnet code of the failure (`code`, such as `BACnet abort:
-  reason=10`, else `null`), and the
+  reason=10`, else `null`), who asked (`source`, as in [the activity](#activity)), and the
   requests sent by hand (`read-property`; without a reading the time counts from the first of them);
   the last 500 are kept. Request sizes follow the device's limits.
 
@@ -924,8 +924,9 @@ number. All write requests below answer with this same object.
 
 ## Activity
 
-What BACnetIO is doing on the network, live (docs/concept-traffic.md). The server keeps the last
-2000 entries in memory, whether the page asks or not; they are lost at a restart.
+What BACnetIO is doing on the network, live (docs/concept-traffic.md), and who asked for it
+(docs/concept-ai-activity.md). The server keeps the last 5000 entries in memory, whether the page
+asks or not; they are lost at a restart.
 
 `GET /api/traffic?after=<n>` answers what changed after `n`, the `next` of the previous answer
 (without `after`, every entry kept). An `after` beyond the last change is from before a restart
@@ -934,20 +935,34 @@ start of the server (its start time in milliseconds since 1970 UTC); the page cl
 asks again from the beginning when `run` changes, so a restart is never missed.
 
 ```json
-{ "run": 1765000000000, "next": 412,
+{ "run": 1765000000000, "next": 412, "dropped": 0,
   "waiting": [{ "device": 1001, "name": "AHU-01", "count": 2 }],
   "last_minute": { "ok": 380, "problems": 3 },
   "entries": [{ "id": 405, "at": 1765000000123, "kind": "request", "device": 1001, "name": "AHU-01",
                 "service": "ReadProperty", "what": "Analog value 12 present-value", "took_ms": 2104,
                 "open": true, "result": "no answer, asked again (1 of 1)", "problem": false,
-                "retry": { "number": 1, "of": 1 }, "count": null, "source": null }] }
+                "retry": { "number": 1, "of": 1 }, "count": null, "source": "ai", "call": 404 }] }
 ```
 
 - `waiting`: the requests sent and not answered yet, per device (`device` `null` for a request to
   an address the client knows no device at).
 - `last_minute`: the requests that ended in the last minute, answered (`ok`) or not (`problems`).
-- `entries`, oldest first, each with an `id` it keeps, and `source`: `"ai"` for what was sent for
-  a call of the [AI's tools](#ai-access-mcp) (also by a reading or search it started), else `null`.
+- `dropped`: the entries of this start of the server the ring no longer keeps, the oldest ones; the
+  drawer then says that older requests are no longer kept.
+- `entries`, oldest first, each with an `id` it keeps, and `source`, who asked: `"ai"` for what
+  was sent for a call of the [AI's tools](#ai-access-mcp) (also by a reading or search it started),
+  `"hand"` for what a route of the page caused (also what runs on after the click: a reading, a
+  search, a run of object lists, a recording), `"program"` for what BACnetIO does by itself (asking
+  known devices again, COV notifications). A request or Who-Is sent for a call of the AI has `call`,
+  the `id` of the call's entry; other entries leave `call` out.
+  - `kind` `ai_call`: one call of the AI's tools, before the requests it sent. `tool` (also in
+    `service`), `device` as the call named it, `requests` the requests and Who-Is sent for it (also
+    those no longer kept), `took_ms` the whole call. `result`: `running` while `open`, then `ok`,
+    `error: <reason>` when the tool answered with an error, `partly: <n> of <total> failed` when
+    some of its requests failed, or `stopped` when the AI program went away before the answer.
+    `problem` is true for an error or a failed request. What the person decided about a proposal
+    of the AI is an `ai_call` too, ended, without requests, with `decision` (`written`, `declined`
+    or `failed`).
   - `kind` `request`: one confirmed request to a device, as the client sent it, with `service`
     and `what` it asked in words. `took_ms` is how long it took, or has waited so far while `open`.
     `result`: `waiting`, `ok`, a failure (see [Failures](#failures)), or `stopped` when BACnetIO gave it up (a reading
@@ -992,9 +1007,11 @@ An AI program on this computer can read what BACnetIO reads through the MCP endp
 - `GET /api/ai-access`: `{ "on": false, "may_propose": false, "reading": null, "calls": [],
   "proposals": [], "connect": { "program": "/usr/bin/bacnetio", "data_dir": null } }`. `reading` is the tool call
   under way (the latest if several are), `{ "time", "tool", "device" }`, or `null`; the settings page and
-  the status bar poll it to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, the last
-  500: `time` (seconds since 1970, UTC), `tool`, `device` (`null` for a call about no device), and
-  for what the person decided about a proposal `decision`: `written`, `declined` or `failed`.
+  the status bar poll it to show that the AI is reading. `calls` lists the AI's calls of this session, oldest first, as
+  far as the activity still keeps them: `time` (seconds since 1970, UTC), `tool`, `device` (`null`
+  for a call about no device), for what the person decided about a proposal `decision`: `written`,
+  `declined` or `failed`; and `id` (its entry in [the activity](#activity)), `result` and `problem`
+  as that entry has them. `reading` has the same fields.
   `connect` is what an AI program needs to start `bacnetio mcp` for this BACnetIO: the full path of
   the program (`null` only if the operating system does not tell it, which it does also when the
   server runs without a data folder) and the data folder, `null` for the usual one.
@@ -1051,13 +1068,21 @@ route named, so the same checks, limits and queue apply.
 | `priorities` | `device`, `type`, `instance` | `{ value, status, commandable, relinquish_default, priorities: [{ priority, value, held_by_bacnetio }] }`, the set ones | `GET .../objects/{t}/{i}` |
 | `problems` | none | what *Site problems* shows: `points` (fault or alarm, then overridden or held, then out of service), `object_lists` that are incomplete or not read with `no_answer`, `devices_not_read`, the last 50 `alarm_messages` | `/api/site/points`, `/api/held`, `/api/events` |
 | `alarms` | `device` | `{ device, alarms: [{ object, type, instance, name, state, unacknowledged }] }` | `GET /api/devices/{d}/alarms` |
-| `request_log` | `device`, `problems` (only unanswered, refused or failed), `offset`, `limit` (1 to 200, 200 without; 0 is refused), all optional | with `device`: `{ device, requests: [{ at_ms, what, took_ms, failed }] }`, its request log (500 kept); without: the activity of all devices, `{ waiting, last_minute, entries }` as `GET /api/traffic` (2000 kept). The latest `limit`, oldest first, `offset` leaving out that many of the latest; with `total` and, while older ones follow, `next_offset` | `GET /api/devices/{d}/read`, `GET /api/traffic` |
+| `request_log` | `device`, `problems` (only unanswered, refused or failed), `offset`, `limit` (1 to 200, 200 without; 0 is refused), all optional | with `device`: `{ device, requests: [{ at_ms, what, took_ms, failed, source }] }`, its request log (500 kept); without: the activity of all devices, `{ waiting, last_minute, entries }` as `GET /api/traffic` (5000 kept), the AI's own calls and the person's requests included, each with its `source`. The latest `limit`, oldest first, `offset` leaving out that many of the latest; with `total` and, while older ones follow, `next_offset` | `GET /api/devices/{d}/read`, `GET /api/traffic` |
 | `read_property` | `device`, `type`, `instance`, `property`, `array_index` | as `POST /api/devices/{d}/read-property` | `POST /api/devices/{d}/read-property` |
 | `trend` | `device`, `instance` (a Trend Log), `count` (1 to 1000, 100 without) | `{ columns, records, records_read, gaps, truncated }`, the latest `count` records; `truncated` here is the trend route's own: more than 20 000 records, the rest not read | `GET .../objects/20/{i}/trend` |
 | `held` | none | `{ held, log }`: the values held as `/api/held`, the last 100 entries of `/api/log` | `/api/held`, `/api/log` |
 | `propose_write` | `device`, `type`, `instance`, `property` (only `present-value`, the default), `value` (text or number, as `.../write` takes it), `priority` (1 to 16), `reason` (words, at most 1000 characters) | `{ id, state: "waiting", answer: "proposed, waiting for the person: …", lapses_after_minutes: 10 }`; writes nothing | `GET .../objects/{t}/{i}` (the object read to check it) |
 | `propose_release` | `device`, `type`, `instance`, `priority`, `reason` (optional) | as `propose_write`; releases nothing | `GET .../objects/{t}/{i}` |
 | `proposal_state` | `id` | `{ id, state }`, `state` one of `waiting`, `written`, `declined`, `lapsed`, `failed` (with `error`, the device's refusal) | — |
+
+What the AI reads goes into what the page shows (docs/concept-ai-activity.md): a property a point
+keeps (name, present value, units, status flags, description, state and binary texts, notification
+class) read with `read_property` or `object` goes into the device's last reading, which `GET
+.../points/last`, the site problems and the exports use; the whole `object-list` of the device
+object read with `read_property` becomes the device's object list. A refusal, an error and one
+element (`array_index`) change nothing. The same reads by hand (`POST .../read-property`, `GET
+.../properties`) only answer, as before.
 
 ### The AI proposes a write
 

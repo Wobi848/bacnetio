@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use super::{Entry, Heard, Kind, Outcome, Patience};
+use super::{Call, CallEnd, Entry, Heard, Kind, Outcome, Patience};
 
 /// What `GET /api/traffic` answers.
 #[derive(Debug, Serialize)]
@@ -16,6 +16,8 @@ pub struct Traffic {
     pub run: u64,
     /// The `after` of the next question.
     pub next: u64,
+    /// Entries of this run the ring no longer keeps, the oldest ones.
+    pub dropped: u64,
     pub waiting: Vec<Waiting>,
     pub last_minute: LastMinute,
     pub entries: Vec<EntryView>,
@@ -41,7 +43,7 @@ pub struct EntryView {
     pub id: u64,
     /// When it was sent, or the minute of COV notifications began: milliseconds since 1970 UTC.
     pub at: u64,
-    /// "request", "who_is" or "cov".
+    /// "request", "who_is", "cov" or "ai_call".
     pub kind: &'static str,
     pub device: Option<u32>,
     pub name: Option<String>,
@@ -56,8 +58,20 @@ pub struct EntryView {
     pub retry: Option<Retry>,
     /// The I-Am a Who-Is brought, or the COV notifications of the minute.
     pub count: Option<u64>,
-    /// "ai" for what was sent for a call of the AI's tools, else none.
-    pub source: Option<&'static str>,
+    /// Who asked: "ai", "hand" (the person) or "program" (bacnetio by itself).
+    pub source: &'static str,
+    /// The id of the AI's call a request or Who-Is was sent for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub call: Option<u64>,
+    /// The tool of an AI's call.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tool: Option<String>,
+    /// The requests and Who-Is sent for an AI's call, also those no longer kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requests: Option<u32>,
+    /// For a proposal of the AI the person decided: "written", "declined" or "failed".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -68,7 +82,10 @@ pub struct Retry {
 
 impl Entry {
     pub(super) fn is_open(&self) -> bool {
-        matches!(self.kind, Kind::Request { ended: None, .. })
+        matches!(
+            self.kind,
+            Kind::Request { ended: None, .. } | Kind::AiCall(Call { ended: None, .. })
+        )
     }
 
     pub(super) fn view(&self, now: Instant) -> EntryView {
@@ -86,7 +103,11 @@ impl Entry {
             problem: false,
             retry: None,
             count: None,
-            source: self.by_ai.then_some("ai"),
+            source: self.source.word(),
+            call: self.call,
+            tool: None,
+            requests: None,
+            decision: None,
         };
         match &self.kind {
             Kind::Request {
@@ -131,8 +152,36 @@ impl Entry {
                 view.result = format!("{count} received");
                 view.count = Some(*count);
             }
+            Kind::AiCall(call) => {
+                let end = call.ended.as_ref().map_or(now, |(end, _)| *end);
+                let end_of_call = call.ended.as_ref().map(|(_, end)| end);
+                view.kind = "ai_call";
+                view.service = call.tool.clone();
+                view.tool = Some(call.tool.clone());
+                view.requests = Some(call.requests);
+                view.took_ms = Some(end.saturating_duration_since(self.started).as_millis() as u64);
+                view.open = end_of_call.is_none();
+                view.problem = call.failed > 0 || matches!(end_of_call, Some(CallEnd::Failed(_)));
+                view.result = call_result(call, end_of_call);
+                if let Some(CallEnd::Decided(decision)) = end_of_call {
+                    view.decision = Some(decision);
+                }
+            }
         }
         view
+    }
+}
+
+/// What came of an AI's call: its failure first, else how many of its requests failed.
+fn call_result(call: &Call, end: Option<&CallEnd>) -> String {
+    match end {
+        None => "running".to_string(),
+        Some(CallEnd::Failed(reason)) => format!("error: {reason}"),
+        Some(CallEnd::Stopped) => "stopped".to_string(),
+        Some(_) if call.failed > 0 => {
+            format!("partly: {} of {} failed", call.failed, call.requests)
+        }
+        Some(_) => "ok".to_string(),
     }
 }
 

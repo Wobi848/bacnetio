@@ -161,7 +161,8 @@ pub async fn read_on(
     read_in_parts(client, instance, device, limits, pace, list, observe).await
 }
 
-fn whole(objects: Vec<ObjectIdentifier>, in_parts: bool) -> Partial {
+/// A list that came complete.
+pub fn whole(objects: Vec<ObjectIdentifier>, in_parts: bool) -> Partial {
     Partial {
         count: Some(objects.len() as u32),
         objects,

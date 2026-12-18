@@ -614,6 +614,25 @@ pub async fn call(
     path: &str,
     body: &str,
 ) -> (StatusCode, Value) {
+    let (status, bytes) = answer(state, method, path, body).await;
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+/// A GET whose answer is text, such as an export.
+pub async fn text(state: &Arc<AppState>, path: &str) -> (StatusCode, String) {
+    let (status, bytes) = answer(state, Method::GET, path, "").await;
+    (status, String::from_utf8_lossy(&bytes).into_owned())
+}
+
+async fn answer(
+    state: &Arc<AppState>,
+    method: Method,
+    path: &str,
+    body: &str,
+) -> (StatusCode, axum::body::Bytes) {
     let request = Request::builder()
         .method(method)
         .uri(path)
@@ -625,10 +644,9 @@ pub async fn call(
         .await
         .unwrap();
     let status = response.status();
-    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
     (
         status,
-        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        to_bytes(response.into_body(), usize::MAX).await.unwrap(),
     )
 }
 

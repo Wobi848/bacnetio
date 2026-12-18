@@ -59,3 +59,20 @@ test("a Windows path with a dollar sign or a backtick is in single quotes, which
     "'C:\\Users\\o''brien\\$HOME\\bacnetio.exe' mcp --web-port 8081 --data-dir 'D:\\plant`s'",
   );
 });
+
+test("What the AI did lists the latest five calls with what came of them, and leads to the activity", async () => {
+  const { aiCallsHtml, newlyEnded } = await import("../../web/ai-access.js");
+  setLanguage("en");
+  const call = (id, extra = {}) => ({ id, time: 1765000000 + id, tool: "read_property", device: 1001, result: "ok", problem: false, ...extra });
+  const calls = [1, 2, 3, 4, 5, 6].map((id) => call(id)).concat(call(7, { tool: "read_device", result: "partly: 2 of 40 failed", problem: true }));
+  const html = aiCallsHtml({ ai: { calls }, scan: { devices: [{ instance: 1001, name: "AHU-01" }] } });
+  assert.equal((html.match(/<dt>/g) ?? []).length, 5);
+  assert.match(html, /<span class="mono">read_device<\/span> AHU-01 · <span class="err">partly: 2 of 40 failed<\/span>/);
+  assert.match(html, /data-act="ai-show-activity">Show all in Activity</);
+  assert.match(aiCallsHtml({ ai: { calls: [call(1, { tool: "propose_write", decision: "declined" })] }, scan: {} }), /declined by you/);
+  assert.match(aiCallsHtml({ ai: { calls: [] }, scan: {} }), /has not read anything yet/);
+  // the page takes in what a call read once it ended, each call once
+  const running = call(8, { result: "running" });
+  assert.deepEqual(newlyEnded(null, [call(1), running]).map((ended) => ended.id), [1]);
+  assert.deepEqual(newlyEnded(new Set([1]), [call(1), call(8)]).map((ended) => ended.id), [8]);
+});

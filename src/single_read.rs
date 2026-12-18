@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use bacnet_types::enums::PropertyIdentifier;
 use bacnet_types::error::Error;
-use bacnet_types::primitives::ObjectIdentifier;
+use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
 use crate::connection::{self, Client, decode_values, is_timeout};
 use crate::failure;
@@ -42,7 +42,8 @@ pub enum Outcome {
     Failed(String),
 }
 
-/// Sends one ReadProperty, reports it to the request log and says how long it took.
+/// Sends one ReadProperty, reports it to the request log and says how long it took; with the
+/// values the device answered, none where it did not.
 pub async fn read(
     client: &Client,
     device: u32,
@@ -50,13 +51,13 @@ pub async fn read(
     property: PropertyIdentifier,
     array_index: Option<u32>,
     observe: Observer<'_>,
-) -> (Outcome, Duration) {
+) -> (Outcome, Vec<PropertyValue>, Duration) {
     let what = || {
         let index = array_index.map_or_else(String::new, |index| format!("[{index}]"));
-        let asker = if activity::is_by_ai() {
-            "by the AI"
-        } else {
-            "by hand"
+        let asker = match activity::source() {
+            activity::Source::Ai => "by the AI",
+            activity::Source::Hand => "by hand",
+            activity::Source::Program => "by bacnetio",
         };
         format!(
             "ReadProperty {}{index} of {}, {asker}",
@@ -74,16 +75,21 @@ pub async fn read(
     )
     .await;
     let took = started.elapsed();
+    let mut read = Vec::new();
     let outcome = match answer {
         Ok(ack) => match decode_values(&ack.property_value) {
-            Ok(values) => Outcome::Value(property_text::property_text(
-                object.object_type(),
-                property,
-                &values,
-                None,
-                &ack.property_value,
-                connection::link(client),
-            )),
+            Ok(values) => {
+                let text = property_text::property_text(
+                    object.object_type(),
+                    property,
+                    &values,
+                    None,
+                    &ack.property_value,
+                    connection::link(client),
+                );
+                read = values;
+                Outcome::Value(text)
+            }
             Err(reason) => Outcome::Failed(format!("unreadable answer: {reason}")),
         },
         Err(error) if is_timeout(&error) => Outcome::Silent(failure::no_answer_after(tries, took)),
@@ -92,7 +98,7 @@ pub async fn read(
         }
         Err(error) => Outcome::Failed(error.to_string()),
     };
-    (outcome, took)
+    (outcome, read, took)
 }
 
 #[cfg(test)]

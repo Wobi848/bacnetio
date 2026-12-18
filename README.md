@@ -16,7 +16,7 @@ words and writes only when you allow it.
 ## What it does
 
 - **Finds devices without administrator rights**, and says in plain words why when it cannot.
-- **BACnet/IP, BACnet/SC and MS/TP** (over a USB RS-485 adapter, on Windows and Linux), also
+- **BACnet/IP, BACnet/SC (experimental) and MS/TP** (over a USB RS-485 adapter, on Windows and Linux), also
   devices behind BACnet routers.
 - **Reads large devices that cannot segment**, in parts.
 - **Writes with priorities** only behind an unlock, after a confirmation, with a log of every write.

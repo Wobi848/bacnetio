@@ -361,6 +361,11 @@ pub async fn properties(
     let object = object_id(object_type, instance)?;
     let client = state.client_reaching(device).await?;
     let readings = object::read_properties(&client, device, object).await;
+    for reading in &readings {
+        if let Ok(values) = &reading.values {
+            super::ai_reads::take(&state, device, object, reading.property, values);
+        }
+    }
     let units = readings
         .iter()
         .find_map(|reading| match (reading.property, &reading.values) {

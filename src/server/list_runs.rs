@@ -18,6 +18,7 @@ use super::ApiError;
 use super::json::DeviceView;
 use super::object_lists;
 use super::session::{AppState, ScanStatus, Shared};
+use crate::activity;
 use crate::connection::Client;
 use crate::object_list::Pace;
 use crate::scan::{self, Bus};
@@ -96,13 +97,13 @@ pub async fn start(
             devices,
             stopping: Arc::clone(&stopping),
         };
-        tokio::spawn(read_lists(
+        tokio::spawn(activity::carried(read_lists(
             Arc::clone(&state),
             client,
             planned,
             request.pause_ms,
             stopping,
-        ));
+        )));
     }
     Ok(progress(State(state)).await)
 }
@@ -181,14 +182,14 @@ async fn read_lists(
                     .or_insert_with(|| Arc::new(Semaphore::new(1))),
             )
         });
-        lists.spawn(read_one(
+        lists.spawn(activity::carried(read_one(
             Arc::clone(&state),
             Arc::clone(&client),
             planned,
             pause_ms,
             (Arc::clone(&all), bus),
             Arc::clone(&stopping),
-        ));
+        )));
     }
     while lists.join_next().await.is_some() {}
     let mut run = crate::locked(&state.list_run);
