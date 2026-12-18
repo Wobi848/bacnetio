@@ -4,6 +4,7 @@
 mod adapter_route;
 mod ai_access;
 mod ai_proposals;
+mod ai_reads;
 mod capturing;
 mod commands;
 mod console;
@@ -272,6 +273,7 @@ pub fn router(state: Shared) -> Router {
         )
         .route("/mcp", post(mcp::endpoint))
         .fallback(static_file)
+        .layer(axum::middleware::from_fn(by_hand))
         .layer(axum::middleware::from_fn_with_state(
             Arc::clone(&state),
             guard::same_origin_only,
@@ -367,6 +369,12 @@ async fn update() -> Result<Json<serde_json::Value>, ApiError> {
         "latest": latest.map(|release| json!({ "version": release.version, "url": release.url })),
         "newer": newer,
     })))
+}
+
+/// What a route of the page sends to the plant is the person's (docs/concept-ai-activity.md); a
+/// call of the AI's tools marks its own work inside.
+async fn by_hand(request: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    crate::activity::by_hand(next.run(request)).await
 }
 
 async fn static_file(uri: Uri) -> Response {

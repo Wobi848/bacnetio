@@ -205,6 +205,29 @@ function rememberNames(instance, points) {
   }
 }
 
+/** The AI's tools that can change what the device list knows: devices found, object lists read. */
+const LISTING_TOOLS = new Set(["search", "read_device", "read_property", "object"]);
+
+/**
+ * What the AI read, taken into the page once its calls ended (docs/concept-ai-activity.md): the
+ * device list, and the points of the open device as the server now has them. A redraw keeps the
+ * focus, what is typed and the dialogs open.
+ */
+export async function takeAiReads(calls) {
+  if (calls.some((call) => LISTING_TOOLS.has(call.tool)) && state.scan.state !== "running") {
+    state.scan = await api.scan();
+    render();
+  }
+  const instance = state.device?.instance;
+  if (instance === undefined || state.reading || !calls.some((call) => call.device === instance)) return;
+  const last = await api.lastPoints(instance);
+  if (!last || state.device?.instance !== instance || state.reading) return;
+  state.points = last.points;
+  noteReadAt(instance, last.read_ms);
+  rememberNames(instance, last.points);
+  render();
+}
+
 /** When the device's values on screen were read; unknown for points remembered without a time. */
 export function noteReadAt(instance, readMs) {
   if (readMs) state.readAt[instance] = readMs;

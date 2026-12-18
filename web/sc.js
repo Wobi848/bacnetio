@@ -8,6 +8,7 @@ import { settingHtml } from "./settings-layout.js";
 import { hintHtml } from "./search-folds.js";
 
 const LINES = ["ca", "own", "key"];
+const ISSUES_URL = "https://github.com/Wobi848/bacnetio/issues";
 const GOOD = new Set(["valid", "matches"]);
 /** What still works but wants attention: orange, as a certificate about to run out. */
 const ATTENTION = new Set(["expires_soon", "chosen", "needs_password"]);
@@ -54,7 +55,9 @@ export function scFieldsHtml(state) {
     ? `<dd class="sc-remember"><label><input id="sc-remember" type="checkbox"${sc.rememberKey ? " checked" : ""}> ${t("sc.rememberKey")}</label></dd>
       ${hintHtml(state, t("sc.rememberHint"))}`
     : "";
-  return `<dt><label for="sc-hub">${t("sc.hub")}</label></dt>
+  // a warning, not an explanation: shown also while the explanations are hidden
+  return `<dd class="hint warn">${t("sc.experimental")} <a href="${ISSUES_URL}" target="_blank" rel="noopener">${t("sc.issues")}</a></dd>
+    <dt><label for="sc-hub">${t("sc.hub")}</label></dt>
     <dd><input id="sc-hub" class="mono" placeholder="wss://hub.example:443/" value="${h(sc.hub)}"></dd>
     ${hintHtml(state, t("sc.hubHint"))}
     <dt><label for="sc-failover">${t("sc.failoverHub")}</label></dt>

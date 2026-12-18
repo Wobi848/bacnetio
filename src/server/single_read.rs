@@ -46,7 +46,7 @@ pub async fn read_property(
             log_request(&state, device, sent);
         }
     };
-    let (outcome, took) = single_read::read(
+    let (outcome, values, took) = single_read::read(
         &client,
         device,
         object,
@@ -55,6 +55,10 @@ pub async fn read_property(
         &observe,
     )
     .await;
+    // only an answer goes into the page: a refusal or no answer must not empty what it holds
+    if request.array_index.is_none() && matches!(outcome, Outcome::Value(_)) {
+        super::ai_reads::take(&state, device, object, property, &values);
+    }
     let (outcome, value, error) = match outcome {
         Outcome::Value(value) => ("value", Some(value), None),
         Outcome::Refused(reason) => ("refused", None, Some(reason)),

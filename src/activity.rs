@@ -1,7 +1,9 @@
 //! What bacnetio does on the network, live (docs/concept-traffic.md): every confirmed request to a
 //! device, each search's Who-Is with the I-Am it brought, and the COV notifications per device and
-//! minute, in a ring of the last [`KEPT`] entries kept in memory. The client of a connection writes
-//! to it (`waiting/client.rs`); the server reads it (`GET /api/traffic`).
+//! minute, in a ring of the last [`KEPT`] entries kept in memory. Each entry says who asked for it
+//! (source.rs); a call of the AI's tools is an entry of its own, which the requests sent for it
+//! name (docs/concept-ai-activity.md). The client of a connection writes to it
+//! (`waiting/client.rs`); the server reads it (`GET /api/traffic`).
 //!
 //! An entry keeps its id. Each change (a request sent, asked again or ended, a further COV
 //! notification, the I-Am of a search counted) gets the next change number, so that a reader asking
@@ -17,12 +19,14 @@ use std::time::{Duration, Instant, SystemTime};
 
 pub use crate::failure::in_words;
 use bacnet_types::error::Error;
-pub use source::{by_ai, carried, is_by_ai};
+use source::asker;
+pub use source::{Source, by_ai, by_hand, carried, source};
 pub use view::{EntryView, LastMinute, Retry, Traffic, Waiting};
 pub use words::Asked;
 
-/// Entries kept, the latest ones: a long site visit belongs in the capture.
-pub const KEPT: usize = 2000;
+/// Entries kept, the latest ones, about 2.5 MB: a device of over a thousand objects read one
+/// property at a time fits in once. A long site visit belongs in the capture.
+pub const KEPT: usize = 5000;
 /// The COV notifications of a device are summed up per this long, and the head counts this long.
 const MINUTE: Duration = Duration::from_secs(60);
 
@@ -46,6 +50,8 @@ struct Ring {
     entries: VecDeque<Entry>,
     last_id: u64,
     last_change: u64,
+    /// Entries the ring no longer keeps, the oldest ones.
+    dropped: u64,
     /// The latest entry of COV notifications per device; counted in while its minute runs and
     /// the ring holds it.
     cov_minute: HashMap<u32, u64>,
@@ -57,8 +63,9 @@ struct Entry {
     at: SystemTime,
     started: Instant,
     device: Option<u32>,
-    /// Sent for a call of the AI's tools.
-    by_ai: bool,
+    source: Source,
+    /// The AI's call it was sent for: the id of the call's entry.
+    call: Option<u64>,
     kind: Kind,
 }
 
@@ -77,6 +84,27 @@ enum Kind {
     Cov {
         count: u64,
     },
+    /// A call of the AI's tools.
+    AiCall(Call),
+}
+
+struct Call {
+    tool: String,
+    /// Requests and Who-Is sent for it, those no longer kept too, and how many of them failed.
+    requests: u32,
+    failed: u32,
+    ended: Option<(Instant, CallEnd)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum CallEnd {
+    Answered,
+    /// The tool answered with an error, in words.
+    Failed(String),
+    /// The AI program went away before the answer.
+    Stopped,
+    /// What the person decided about a proposal: "written", "declined" or "failed".
+    Decided(&'static str),
 }
 
 /// How a request waits: each attempt this long, and how often it is asked again at most. The
@@ -150,7 +178,8 @@ impl Activity {
 
     fn end(&self, id: u64, outcome: Outcome) {
         let now = Instant::now();
-        self.change(id, |kind| {
+        let failed = matches!(outcome, Outcome::NoAnswer | Outcome::Refused(_));
+        crate::locked(&self.ring).change_counted(id, failed, |kind| {
             if let Kind::Request { ended, .. } = kind {
                 *ended = Some((now, outcome));
             }
@@ -190,11 +219,61 @@ impl Activity {
     }
 
     fn heard(&self, id: u64, what_came: Heard) {
-        self.change(id, |kind| {
+        let failed = what_came == Heard::Failed;
+        crate::locked(&self.ring).change_counted(id, failed, |kind| {
             if let Kind::WhoIs { heard, .. } = kind {
                 *heard = what_came;
             }
         });
+    }
+
+    /// The AI calls `tool` about `device`; the id of its entry, for [`by_ai`] and
+    /// [`Activity::call_ended`].
+    pub fn call_began(&self, tool: &str, device: Option<u32>) -> u64 {
+        crate::locked(&self.ring).push_by(device, Source::Ai, None, Kind::AiCall(Call::new(tool)))
+    }
+
+    /// The AI's call `id` was answered, or failed with `failure`.
+    pub fn call_ended(&self, id: u64, failure: Option<&str>) {
+        let end = failure.map_or(CallEnd::Answered, |reason| {
+            CallEnd::Failed(reason.to_string())
+        });
+        self.end_call(id, end);
+    }
+
+    /// The AI's call `id` was given up before its answer: stopped, unless it ended before.
+    pub fn call_stopped(&self, id: u64) {
+        self.end_call(id, CallEnd::Stopped);
+    }
+
+    fn end_call(&self, id: u64, end: CallEnd) {
+        let now = Instant::now();
+        crate::locked(&self.ring).change_if(id, |entry| match &mut entry.kind {
+            Kind::AiCall(call) if call.ended.is_none() => {
+                call.ended = Some((now, end));
+                true
+            }
+            _ => false,
+        });
+    }
+
+    /// The person decided about a proposal of the AI to `tool` on `device`: "written", "declined"
+    /// or "failed". An ended call without requests.
+    pub fn decided(&self, tool: &str, device: u32, decision: &'static str) {
+        let mut call = Call::new(tool);
+        call.ended = Some((Instant::now(), CallEnd::Decided(decision)));
+        crate::locked(&self.ring).push_by(Some(device), Source::Ai, None, Kind::AiCall(call));
+    }
+
+    /// The AI's calls the ring keeps, oldest first.
+    pub fn calls(&self) -> Vec<EntryView> {
+        let now = Instant::now();
+        crate::locked(&self.ring)
+            .entries
+            .iter()
+            .filter(|entry| matches!(entry.kind, Kind::AiCall(_)))
+            .map(|entry| entry.view(now))
+            .collect()
     }
 
     /// `device` sent a COV notification: counted in its entry of the minute, or a new one.
@@ -247,6 +326,7 @@ impl Activity {
         Traffic {
             run: self.run,
             next: ring.last_change,
+            dropped: ring.dropped,
             waiting: waiting
                 .into_iter()
                 .map(|(device, count)| Waiting {
@@ -282,8 +362,36 @@ impl Activity {
     }
 }
 
+impl Call {
+    fn new(tool: &str) -> Self {
+        Call {
+            tool: tool.to_string(),
+            requests: 0,
+            failed: 0,
+            ended: None,
+        }
+    }
+}
+
 impl Ring {
+    /// An entry for whoever the running task asks for; a request or Who-Is is counted in the AI's
+    /// call it is sent for.
     fn push(&mut self, device: Option<u32>, kind: Kind) -> u64 {
+        let asker = asker();
+        let id = self.push_by(device, asker.source, asker.call, kind);
+        if let Some(call) = asker.call {
+            self.count_in(call, |call| call.requests += 1);
+        }
+        id
+    }
+
+    fn push_by(
+        &mut self,
+        device: Option<u32>,
+        source: Source,
+        call: Option<u64>,
+        kind: Kind,
+    ) -> u64 {
         self.last_id += 1;
         self.last_change += 1;
         let entry = Entry {
@@ -292,14 +400,40 @@ impl Ring {
             at: SystemTime::now(),
             started: Instant::now(),
             device,
-            by_ai: is_by_ai(),
+            source,
+            call,
             kind,
         };
         if self.entries.len() == KEPT {
             self.entries.pop_front();
+            self.dropped += 1;
         }
         self.entries.push_back(entry);
         self.last_id
+    }
+
+    /// Changes entry `id`, and counts a failure in the AI's call it was sent for when `failed`.
+    fn change_counted(&mut self, id: u64, failed: bool, how: impl FnOnce(&mut Kind)) {
+        let mut call = None;
+        self.change_if(id, |entry| {
+            how(&mut entry.kind);
+            call = entry.call;
+            true
+        });
+        if let Some(call) = call.filter(|_| failed) {
+            self.count_in(call, |call| call.failed += 1);
+        }
+    }
+
+    /// Counts in the AI's call `id`, if the ring still holds it.
+    fn count_in(&mut self, id: u64, count: impl FnOnce(&mut Call)) {
+        self.change_if(id, |entry| match &mut entry.kind {
+            Kind::AiCall(call) => {
+                count(call);
+                true
+            }
+            _ => false,
+        });
     }
 
     /// Changes entry `id` when the ring still holds it and `how` says it changed it.
@@ -394,11 +528,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn what_the_ai_asks_is_marked_also_from_a_task_it_started() {
+    async fn each_entry_names_who_asked_also_from_a_task_started_for_them() {
         let activity = Arc::new(Activity::default());
         activity.asking(Some(5), asked(), PATIENCE);
+        by_hand(async { activity.asking(Some(5), asked(), PATIENCE) }).await;
+        let call = activity.call_began("read_property", Some(5));
         let shared = Arc::clone(&activity);
-        by_ai(async move {
+        by_ai(call, async move {
             shared.asking(Some(5), asked(), PATIENCE);
             let inner = Arc::clone(&shared);
             tokio::spawn(carried(async move {
@@ -406,15 +542,86 @@ mod tests {
             }))
             .await
             .unwrap();
+            // a task spawned without carrying the asker is bacnetio's own
+            let own = Arc::clone(&shared);
+            tokio::spawn(async move { own.cov(5) }).await.unwrap();
         })
         .await;
-        let marked: Vec<_> = activity
+        let seen: Vec<_> = activity
             .since(0, |_| None)
             .entries
             .iter()
-            .map(|entry| entry.source)
+            .map(|entry| (entry.source, entry.call))
             .collect();
-        assert_eq!(marked, [None, Some("ai"), Some("ai")]);
+        assert_eq!(
+            seen,
+            [
+                ("program", None),
+                ("hand", None),
+                ("ai", None),
+                ("ai", Some(call)),
+                ("ai", Some(call)),
+                ("program", None)
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_call_counts_its_requests_and_their_failures() {
+        let activity = Activity::default();
+        let call = activity.call_began("read_property", Some(5));
+        let head = |activity: &Activity| activity.calls().pop().unwrap();
+        assert_eq!(
+            (head(&activity).open, head(&activity).result.as_str()),
+            (true, "running")
+        );
+        let (first, second) = by_ai(call, async {
+            (
+                activity.asking(Some(5), asked(), PATIENCE),
+                activity.asking(Some(5), asked(), PATIENCE),
+            )
+        })
+        .await;
+        activity.ended(first, None);
+        activity.ended(second, Some(&Error::Encoding("broken".into())));
+        activity.call_ended(call, None);
+        let ended = head(&activity);
+        assert_eq!(ended.kind, "ai_call");
+        assert_eq!(ended.tool.as_deref(), Some("read_property"));
+        assert_eq!(ended.requests, Some(2));
+        assert!(ended.problem && !ended.open);
+        assert_eq!(ended.result, "partly: 1 of 2 failed");
+        // what ended once stays so
+        activity.call_stopped(call);
+        assert_eq!(head(&activity).result, "partly: 1 of 2 failed");
+
+        let failed = activity.call_began("object", Some(5));
+        activity.call_ended(failed, Some("device 5 is not known"));
+        assert_eq!(head(&activity).result, "error: device 5 is not known");
+        assert!(head(&activity).problem);
+        let gone = activity.call_began("search", None);
+        activity.call_stopped(gone);
+        assert_eq!(head(&activity).result, "stopped");
+        activity.decided("propose_write", 5, "declined");
+        let decided = head(&activity);
+        assert_eq!(
+            (decided.decision, decided.requests),
+            (Some("declined"), Some(0))
+        );
+        assert_eq!(decided.result, "ok");
+        assert_eq!(activity.calls().len(), 4);
+    }
+
+    #[test]
+    fn the_ring_keeps_5000_entries_and_counts_those_it_dropped() {
+        assert_eq!(KEPT, 5000);
+        let activity = Activity::default();
+        for _ in 0..KEPT + 3 {
+            activity.asking(Some(5), asked(), PATIENCE);
+        }
+        let seen = activity.since(0, |_| None);
+        assert_eq!(seen.entries.len(), KEPT);
+        assert_eq!(seen.dropped, 3);
     }
 
     #[test]

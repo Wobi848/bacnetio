@@ -390,3 +390,4 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .detail input, .detail select, .detail textarea { max-width: 100%; min-width: 0; }
 /* the AI's own words in a proposal: quoted, set apart from what BACnetIO says */
 .ai-reason { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line-strong); background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-calls .err { color: var(--err); font-weight: 650; }

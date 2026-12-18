@@ -17,7 +17,7 @@ use bacnetio::bbmd;
 use bacnetio::server::AppState;
 use common::{
     Behind, at, call, connect, on_loopback, search, simulated_bbmd, simulated_device,
-    simulated_router,
+    simulated_router, text,
 };
 use serde_json::{Value, json};
 
@@ -606,26 +606,43 @@ async fn the_ai_reads_the_simulated_plant() {
     );
     assert!(all["waiting"].is_array() && all["last_minute"]["ok"].is_u64());
     // first the search that opened the connection, by the person; all after it was the AI's, what
-    // its search and reading ran in tasks of their own too
+    // its search and reading ran in tasks of their own too, each request below the call it was for
     let person = entries
         .iter()
-        .take_while(|entry| entry["source"].is_null())
+        .take_while(|entry| entry["source"] == "hand")
         .count();
     assert!(person > 0 && person < entries.len(), "{all}");
-    assert_eq!(entries[person]["service"], "Who-Is", "{all}");
-    // the requests only: a COV notification or a request by hand may come in between
-    assert!(
-        entries[person..]
-            .iter()
-            .filter(|entry| entry["kind"] == "request")
-            .all(|entry| entry["source"] == "ai"),
-        "{all}"
-    );
+    assert_eq!(entries[person]["kind"], "ai_call", "{all}");
+    assert_eq!(entries[person]["tool"], "search", "{all}");
+    assert_eq!(entries[person + 1]["service"], "Who-Is", "{all}");
+    let mut head = Value::Null;
+    // the AI's calls and requests only: a COV notification may come in between
+    for entry in entries[person..]
+        .iter()
+        .filter(|entry| entry["kind"] == "ai_call" || entry["kind"] == "request")
+    {
+        assert_eq!(entry["source"], "ai", "{entry}");
+        if entry["kind"] == "ai_call" {
+            assert!(entry["call"].is_null(), "{entry}");
+            head = entry.clone();
+        } else {
+            assert_eq!(entry["call"], head["id"], "{entry} below {head}");
+        }
+    }
+    let tools_with_requests: Vec<&str> = entries
+        .iter()
+        .filter(|entry| entry["kind"] == "ai_call" && entry["requests"].as_u64() > Some(0))
+        .map(|entry| entry["tool"].as_str().unwrap())
+        .collect();
+    for tool in ["search", "read_device", "object", "read_property", "trend"] {
+        assert!(tools_with_requests.contains(&tool), "{tool}: {all}");
+    }
     let total = all["total"].as_u64().unwrap();
     let latest = read(&state, "request_log", json!({ "limit": 2 })).await;
     assert_eq!(latest["entries"].as_array().unwrap().len(), 2, "{latest}");
     assert_eq!(latest["next_offset"], 2);
-    let oldest = read(&state, "request_log", json!({ "offset": total - 1 })).await;
+    // the two calls of request_log since are entries of their own
+    let oldest = read(&state, "request_log", json!({ "offset": total + 1 })).await;
     assert_eq!(oldest["entries"], json!([entries[0]]), "{oldest}");
     assert!(oldest["next_offset"].is_null());
     // an object the device does not have, so that the log holds a problem to filter for
@@ -669,8 +686,19 @@ async fn the_ai_reads_the_simulated_plant() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    let latest = read(&state, "request_log", json!({ "limit": 1 })).await;
-    assert_eq!(latest["entries"][0]["source"], Value::Null, "{latest}");
+    // the newest entry is this call of request_log itself
+    let latest = read(&state, "request_log", json!({ "limit": 2 })).await;
+    assert_eq!(latest["entries"][1]["tool"], "request_log", "{latest}");
+    assert_eq!(latest["entries"][0]["source"], "hand", "{latest}");
+    assert!(latest["entries"][0]["call"].is_null(), "{latest}");
+    let log = read(&state, "request_log", json!({ "device": 1001, "limit": 2 })).await;
+    let sources: Vec<&Value> = log["requests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|request| &request["source"])
+        .collect();
+    assert_eq!(sources, [&json!("ai"), &json!("hand")], "{log}");
     let alarms = read(&state, "alarms", json!({ "device": 1001 })).await;
     assert_eq!(alarms["device"], 1001);
     assert!(alarms["alarms"].is_array(), "{alarms}");
@@ -691,6 +719,136 @@ async fn the_ai_reads_the_simulated_plant() {
     assert!(calls.contains(&("read_device", Some(1001))));
     assert!(calls.contains(&("read_property", Some(1001))));
     assert!(access["calls"][0]["time"].as_u64().unwrap() > 0);
+    // each call as the activity has it: its id there and what came of it
+    let traffic = read(&state, "request_log", json!({})).await;
+    let first = &traffic["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["kind"] == "ai_call")
+        .unwrap();
+    assert_eq!(access["calls"][0]["id"], first["id"], "{access}");
+    assert_eq!(access["calls"][0]["result"], "ok", "{access}");
+    assert_eq!(
+        access["calls"][1]["problem"], true,
+        "the search refused: {access}"
+    );
+}
+
+/// Forgets the value and name of Analog input 1 in the device's last reading.
+fn forget_supply_air(state: &AppState, device: u32) {
+    let mut readings = state.readings.lock().unwrap();
+    let point = readings
+        .get_mut(&device)
+        .unwrap()
+        .iter_mut()
+        .find(|point| point.object == ObjectIdentifier::new(ObjectType::ANALOG_INPUT, 1).unwrap())
+        .unwrap();
+    point.value = None;
+    point.name = None;
+}
+
+/// Analog input 1 as the page gets it from the device's last reading.
+async fn supply_air_in_the_page(state: &Arc<AppState>, device: u32) -> Value {
+    let (status, last) = call(
+        state,
+        Method::GET,
+        &format!("/api/devices/{device}/points/last"),
+        "",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{last}");
+    last["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|point| point["type"] == 0 && point["instance"] == 1)
+        .cloned()
+        .unwrap()
+}
+
+#[tokio::test]
+async fn what_the_ai_reads_goes_into_the_page() {
+    let _device = simulated_device(1002, "AHU-02", 48_961, Segmentation::BOTH, plant()).await;
+    let state = on_loopback();
+    switch_on(&state).await;
+    search_as_the_ai(&state, 48_960, 48_961).await;
+    let list_done = || async {
+        let (_, scan) = call(&state, Method::GET, "/api/scan", "").await;
+        scan["devices"][0]["objects"]["done"] == true
+    };
+    assert!(!list_done().await);
+    // the whole object list of the device object fills its object list, one element does not
+    let device_object = json!({ "device": 1002, "type": 8, "instance": 1002 });
+    let mut element = device_object.clone();
+    element["property"] = json!("object-list");
+    element["array_index"] = json!(1);
+    read(&state, "read_property", element).await;
+    assert!(!list_done().await);
+    let mut list = device_object;
+    list["property"] = json!("object-list");
+    read(&state, "read_property", list).await;
+    assert!(list_done().await);
+    // a refused object list (an object the device does not have) leaves the list as it is
+    let objects = || async {
+        let (_, scan) = call(&state, Method::GET, "/api/scan", "").await;
+        scan["devices"][0]["objects"].clone()
+    };
+    let before = objects().await;
+    let refused = json!({ "device": 1002, "type": 8, "instance": 9999, "property": "object-list" });
+    read(&state, "read_property", refused).await;
+    assert_eq!(objects().await, before);
+
+    read(&state, "read_device", json!({ "device": 1002 })).await;
+    let supply_air = json!({ "device": 1002, "type": 0, "instance": 1 });
+
+    // what the person reads by hand answers only them, as before
+    forget_supply_air(&state, 1002);
+    let by_hand = r#"{"type":0,"instance":1,"property":"present-value"}"#;
+    let (status, _) = call(
+        &state,
+        Method::POST,
+        "/api/devices/1002/read-property",
+        by_hand,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(supply_air_in_the_page(&state, 1002).await["value"], "");
+
+    let mut present_value = supply_air.clone();
+    present_value["property"] = json!("present-value");
+    read(&state, "read_property", present_value).await;
+    let point = supply_air_in_the_page(&state, 1002).await;
+    assert!(
+        point["value"].as_str().unwrap().starts_with("21.4"),
+        "{point}"
+    );
+    assert_eq!(point["name"], Value::Null, "only what was read: {point}");
+    // a refusal fills nothing
+    let mut refused = supply_air.clone();
+    refused["property"] = json!("active-text");
+    read(&state, "read_property", refused).await;
+    assert_eq!(
+        supply_air_in_the_page(&state, 1002).await["name"],
+        Value::Null
+    );
+
+    forget_supply_air(&state, 1002);
+    read(&state, "object", supply_air).await;
+    let point = supply_air_in_the_page(&state, 1002).await;
+    assert_eq!(point["name"], "Supply air temp", "{point}");
+    assert!(
+        point["value"].as_str().unwrap().starts_with("21.4"),
+        "{point}"
+    );
+    // an export counts it as read by bacnetio, and says nothing of who read it
+    let (status, csv) = text(&state, "/api/devices/1002/points.csv").await;
+    assert_eq!(status, StatusCode::OK);
+    let row = csv
+        .lines()
+        .find(|line| line.contains("Supply air temp"))
+        .unwrap();
+    assert!(row.contains("21.4") && !row.contains("AI"), "{row}");
 }
 
 /// Who holds a value, as on the simulated controller with commands at several priorities.

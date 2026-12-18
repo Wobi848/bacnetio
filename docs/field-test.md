@@ -88,6 +88,27 @@ maintainer's adapter: WCH CH343 (`/dev/ttyACM0` on Linux, a COM port on Windows)
 | On the trunk, the navigation pane after a minute, also with BACnetIO's window minimised; a capture (YABE, Wireshark) beside it | *Answered the token in time since joining*, *Answers too late to send* 0, *Longest timer delay since joining* about 1 ms; in the capture BACnetIO answers the token under 15 ms, and no master sends a Poll For Master to BACnetIO's address once it is in the ring | |
 | In the same capture: tokens from BACnetIO's own station to the next master (`docs/concept-mstp.md`, *Doubled frames in the capture*) | Note whether BACnetIO's own tokens appear twice with the same time, or only the router's tokens to BACnetIO. Only the router's: a retry on the line (Clause 9.5.6), as assumed. Both: bacnetio's capture still doubles frames | |
 
+## 4c. BACnet/SC
+
+Tried against the simulator only (`examples/simulated_sc.rs`, `tests/sc.rs`, `tests/ui/50-sc` and
+`51-sc-key`); the maintainer has no SC plant, so every line below is open. It needs the hub's
+address and the site's three files from the integrator, who also has to admit bacnetio at the hub.
+The writing line follows section 5.
+
+| Check | Expected | Result |
+| --- | --- | --- |
+| Choose the integrator's files (PEM, DER or PKCS#12, with password) | Every line names what it found; no usual form of the vendor's tool is refused | |
+| *Connect to the hub and search* on the plant's hub (not the simulator's) | The hub admits bacnetio; status *connected*; the devices as in the vendor's tool or YABE | |
+| A hub that does not admit bacnetio, or a wrong CA file | The reason in words, matching what is wrong | |
+| Open a device, read all its points; a large one | Complete, without timeouts in the request log | |
+| Live values, trend log, alarms, schedules | As on IP; COV arrives through the hub | |
+| Write and release a point you may change | The value held while written, gone after the release; both in the log | |
+| Hub or network gone for some minutes, then back | *connection lost, connecting again …*, then *connected* by itself; reads work again | |
+| Failover hub: the primary stopped, then started again | *on the failover hub*, the devices still read; note whether it goes back to the primary | |
+| Restart bacnetio with the key remembered | The same hub and files offered; the hub knows bacnetio again | |
+| Windows: connect to a hub | As on Linux; so far only built in CI | |
+| Android: choose the files and connect | As on Linux; so far not run on a phone | |
+
 ## 5. Writing, on a point you may change
 
 | Check | Expected | Result |

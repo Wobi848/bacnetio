@@ -16,6 +16,22 @@ publishes for everyone; ask first when anything is unclear.
   there, in English, under Changed or Fixed (Added for new features).
 - Bump by semver: patch for fixes only, minor for new functions, major when something breaks.
 
+## A pre-release (beta)
+
+For something not yet tried on a real plant. Only on the maintainer's explicit word, as every
+release. The steps below, with these differences:
+
+- `Cargo.toml`: `version = "X.Y.Z-beta.N"`; branch, tag and title carry the same suffix.
+- `CHANGELOG.md`: `## Unreleased` becomes `## vX.Y.Z-beta.N (DD.MM.YYYY)`.
+- A tag with a hyphen is published as a pre-release (`build.yml`): never "Latest", so the download
+  page and the update check keep offering the last full release, and nobody on it is told of the
+  beta. A running beta is told of the full release of its numbers, not of a later beta.
+- Android takes the numbers as its version code, so a later beta and the full release install over
+  the beta.
+- After publishing check `gh release view vX.Y.Z-beta.N --json isPrerelease`: it must be `true`.
+- For the full release set `X.Y.Z`, and fold the beta sections of the changelog into
+  `## vX.Y.Z`: who comes from the last full release reads everything there.
+
 ## Steps
 
 1. Branch `release-vX.Y.Z` from `origin/main`:

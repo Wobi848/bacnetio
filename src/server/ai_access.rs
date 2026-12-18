@@ -1,14 +1,13 @@
 //! *AI access* (docs/concept-ai.md): the switch that lets an AI program read through `/mcp`, off
-//! by default and kept in the data folder, the calls the AI made in this session, and what it is
-//! reading right now, for the settings page and the status bar. A second switch lets the AI
+//! by default and kept in the data folder, the calls the AI made in this session (kept in the
+//! activity, docs/concept-ai-activity.md), and what it is reading right now, for the settings page
+//! and the status bar. A second switch lets the AI
 //! propose writes the person confirms in the page (docs/concept-ai-write.md, ai_proposals.rs).
 
-use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, absolute};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::SystemTime;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use axum::Json;
 use axum::extract::State;
@@ -18,12 +17,11 @@ use serde::{Deserialize, Serialize};
 use super::ApiError;
 use super::ai_proposals::{ProposalView, Proposals};
 use super::session::Shared;
+use crate::activity::{Activity, EntryView};
 use crate::storage;
 
 /// Where the switch is kept in the data folder.
 const FILE: &str = "ai-access.json";
-/// Calls kept for the session, the latest ones: an AI that loops must not fill the memory.
-const KEPT_CALLS: usize = 500;
 
 #[derive(Default)]
 pub struct AiAccess {
@@ -31,10 +29,8 @@ pub struct AiAccess {
     /// *The AI may propose writes*: off by default, kept with `on`.
     may_propose: AtomicBool,
     pub(super) proposals: Proposals,
-    calls: Mutex<VecDeque<CallView>>,
-    /// The calls under way, each with its number, the latest last.
+    /// The calls under way, each with its id in the activity, the latest last.
     reading: Mutex<Vec<(u64, CallView)>>,
-    next_call: AtomicU64,
     connect: Connect,
 }
 
@@ -82,6 +78,8 @@ impl Connect {
 /// One call of a tool by the AI.
 #[derive(Serialize, Clone)]
 pub struct CallView {
+    /// Its id in the activity (`GET /api/traffic`).
+    id: u64,
     /// Seconds since 1970-01-01 UTC, when the call came.
     time: u64,
     tool: String,
@@ -90,6 +88,24 @@ pub struct CallView {
     /// For a proposal the person decided: "written", "declined" or "failed".
     #[serde(skip_serializing_if = "Option::is_none")]
     decision: Option<&'static str>,
+    /// What came of it, as the activity words it: "running", "ok", "error: …", "partly: …".
+    result: String,
+    /// It failed, or a request sent for it did.
+    problem: bool,
+}
+
+impl CallView {
+    fn of(entry: &EntryView) -> Self {
+        CallView {
+            id: entry.id,
+            time: entry.at / 1000,
+            tool: entry.service.clone(),
+            device: entry.device,
+            decision: entry.decision,
+            result: entry.result.clone(),
+            problem: entry.problem,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -125,42 +141,32 @@ impl AiAccess {
         self.is_on() && self.may_propose.load(Ordering::Relaxed)
     }
 
-    fn note(&self, call: CallView) {
-        let mut calls = crate::locked(&self.calls);
-        if calls.len() == KEPT_CALLS {
-            calls.pop_front();
-        }
-        calls.push_back(call);
-    }
-
-    /// Notes in "What the AI did" what the person decided about a proposal.
-    pub(super) fn note_decision(&self, tool: &str, device: u32, decision: &'static str) {
-        self.note(CallView {
-            time: crate::unix_time::seconds(SystemTime::now()),
-            tool: tool.to_string(),
-            device: Some(device),
-            decision: Some(decision),
-        });
-    }
-
-    /// Notes the call in the session's list and as under way until the guard is dropped.
-    pub(super) fn begin(&self, tool: &str, device: Option<u32>) -> Reading<'_> {
+    /// Notes the call in the activity, and as under way until the guard is dropped.
+    pub(super) fn begin<'a>(
+        &'a self,
+        activity: &'a Activity,
+        tool: &str,
+        device: Option<u32>,
+    ) -> Reading<'a> {
+        let id = activity.call_began(tool, device);
         let call = CallView {
-            time: crate::unix_time::seconds(SystemTime::now()),
+            id,
+            time: crate::unix_time::seconds(std::time::SystemTime::now()),
             tool: tool.to_string(),
             device,
             decision: None,
+            result: "running".to_string(),
+            problem: false,
         };
-        self.note(call.clone());
-        let number = self.next_call.fetch_add(1, Ordering::Relaxed);
-        crate::locked(&self.reading).push((number, call));
+        crate::locked(&self.reading).push((id, call));
         Reading {
             access: self,
-            number,
+            activity,
+            id,
         }
     }
 
-    fn view(&self) -> AiAccessView {
+    fn view(&self, activity: &Activity) -> AiAccessView {
         AiAccessView {
             on: self.is_on(),
             may_propose: self.may_propose.load(Ordering::Relaxed),
@@ -168,21 +174,35 @@ impl AiAccess {
             reading: crate::locked(&self.reading)
                 .last()
                 .map(|(_, call)| call.clone()),
-            calls: crate::locked(&self.calls).iter().cloned().collect(),
+            calls: activity.calls().iter().map(CallView::of).collect(),
             connect: self.connect.clone(),
         }
     }
 }
 
-/// A call under way; it ends when this is dropped, also when the call fails.
+/// A call under way; given up in the activity when this is dropped before it ended.
 pub(super) struct Reading<'a> {
     access: &'a AiAccess,
-    number: u64,
+    activity: &'a Activity,
+    id: u64,
+}
+
+impl Reading<'_> {
+    /// The call's id in the activity.
+    pub(super) fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// The call was answered, or failed with `failure`.
+    pub(super) fn ended(self, failure: Option<&str>) {
+        self.activity.call_ended(self.id, failure);
+    }
 }
 
 impl Drop for Reading<'_> {
     fn drop(&mut self) {
-        crate::locked(&self.access.reading).retain(|(number, _)| *number != self.number);
+        crate::locked(&self.access.reading).retain(|(id, _)| *id != self.id);
+        self.activity.call_stopped(self.id);
     }
 }
 
@@ -195,7 +215,7 @@ pub struct AiAccessView {
     proposals: Vec<ProposalView>,
     /// The call under way, the latest if several are; none while the AI reads nothing.
     reading: Option<CallView>,
-    /// Every call of this session, oldest first.
+    /// Every call of this session the activity still keeps, oldest first.
     calls: Vec<CallView>,
     connect: Connect,
 }
@@ -206,7 +226,7 @@ pub struct Switch {
 }
 
 pub async fn state(State(state): State<Shared>) -> Json<AiAccessView> {
-    Json(state.ai.view())
+    Json(state.ai.view(&state.activity))
 }
 
 /// Switches AI access on or off; kept over restarts where bacnetio has a data folder. On only
@@ -230,7 +250,7 @@ pub async fn switch(
     if !request.on {
         state.ai.proposals.withdraw_all();
     }
-    Ok(Json(state.ai.view()))
+    Ok(Json(state.ai.view(&state.activity)))
 }
 
 /// Switches *The AI may propose writes* on or off, kept as AI access is. On only from the page, as
@@ -252,7 +272,7 @@ pub async fn switch_proposals(
     if !request.on {
         state.ai.proposals.withdraw_all();
     }
-    Ok(Json(state.ai.view()))
+    Ok(Json(state.ai.view(&state.activity)))
 }
 
 fn keep(state: &Shared, on: bool, may_propose: bool) -> Result<(), ApiError> {
