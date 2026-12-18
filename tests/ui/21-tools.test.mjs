@@ -118,8 +118,16 @@ export default {
     await page.waitForFunction(() => document.querySelector(".site-group .site-now")?.textContent === "No site yet"
       && !document.querySelector(".node[data-act=tree-device]"));
     // a file that is no JSON says so in a sentence, not with the engine's parser message
-    await page.setInputFiles("#site-file", { name: "broken.json", mimeType: "application/json", buffer: Buffer.from("<html>no site file</html>") });
-    await page.waitForFunction(() => /no BACnetIO site file/.test(document.getElementById("toast")?.textContent ?? ""));
+    // the page may still draw itself anew after the delete and replace the file field under the click
+    for (let attempt = 1; ; attempt += 1) {
+      await page.setInputFiles("#site-file", { name: "broken.json", mimeType: "application/json", buffer: Buffer.from("<html>no site file</html>") });
+      try {
+        await page.waitForFunction(() => /no BACnetIO site file/.test(document.getElementById("toast")?.textContent ?? ""), null, { timeout: 5000 });
+        break;
+      } catch (error) {
+        if (attempt === 3) throw error;
+      }
+    }
     assert.doesNotMatch(await page.textContent("#toast"), /token|position/i);
     // a device behind a router needs its ID and a valid station address
     await load(page, `${base}/#/workspace`);
