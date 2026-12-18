@@ -650,6 +650,7 @@ Simulated devices to try BACnetIO without a plant:
 | `cargo run --example simulated_controller -- <IP>` | a controller named by paths, about a hundred points |
 | `cargo run --example simulated_commands -- <IP>` | a controller whose outputs are held at several priorities |
 | `cargo run --example simulated_mstp -- [station]` | Linux: an MS/TP device on a pseudo-terminal |
+| `cargo run --example simulated_site -- <first IP> [port]` | a whole site on consecutive addresses: AHUs, VAV controllers and four routers with devices behind them |
 | `cargo run --example simulated_sc -- <folder> [port]` | a BACnet/SC hub on `wss://localhost:47443/` with a device |
 
 - The IP simulators have to run on another machine or network namespace than BACnetIO: two
@@ -660,6 +661,11 @@ Simulated devices to try BACnetIO without a plant:
   temperature with a lag, switches a boiler pump on a schedule and counts a progress value up, so
   charts and recordings are not flat. The heating valve and supply fan of `simulated_plant` stay as
   they are, because tests write them.
+- `simulated_site` needs about fifty addresses in one /24 from the first one on, so it is meant for
+  loopback (`127.0.1.1`). Search the subnet `127.0.1.0/24` and use Router-A (`127.0.1.47`) as the
+  BBMD: it passes the search on to the other routers. Two of them, Router-C and Router-D, both name
+  network 42, which BACnetIO reports as a shared network. The VAV controllers have state texts,
+  points out of service, with a fault and in alarm, angles in degrees and long descriptions.
 - `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
   RS-485 adapter.
 - `simulated_sc` writes the certificate files BACnetIO needs into the folder: `ca.pem`,
