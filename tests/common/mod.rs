@@ -328,7 +328,7 @@ const BVLC_UNICAST: u8 = 0x0A;
 const GLOBAL_NETWORK: u16 = 0xFFFF;
 
 pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter {
-    start_router(port, behind, Answering::Refuses, Vec::new()).await
+    start_router(LOOPBACK, port, behind, Answering::Refuses, Vec::new()).await
 }
 
 /// A router whose devices answer reads and writes, see [`Answering::Answers`]. A broadcast it gets
@@ -338,7 +338,20 @@ pub async fn answering_router(
     behind: Vec<Behind>,
     neighbours: Vec<u16>,
 ) -> SimulatedRouter {
-    start_router(port, behind, Answering::Answers, neighbours).await
+    let neighbours = neighbours.into_iter().map(at).collect();
+    start_router(LOOPBACK, port, behind, Answering::Answers, neighbours).await
+}
+
+/// A router whose devices answer reads and writes, bound to its own `interface` address like the
+/// simulated devices of `examples/`, so several routers share one port. A broadcast it gets as a
+/// BBMD also goes to the `neighbours`.
+pub async fn answering_router_on(
+    interface: Ipv4Addr,
+    port: u16,
+    behind: Vec<Behind>,
+    neighbours: Vec<SocketAddrV4>,
+) -> SimulatedRouter {
+    start_router(interface, port, behind, Answering::Answers, neighbours).await
 }
 
 /// The name a device behind an [`answering_router`] on `port` gives.
@@ -347,12 +360,15 @@ pub fn name_behind(port: u16, station: u8) -> String {
 }
 
 async fn start_router(
+    interface: Ipv4Addr,
     port: u16,
     behind: Vec<Behind>,
     answering: Answering,
-    neighbours: Vec<u16>,
+    neighbours: Vec<SocketAddrV4>,
 ) -> SimulatedRouter {
-    let socket = tokio::net::UdpSocket::bind(at(port)).await.unwrap();
+    let socket = tokio::net::UdpSocket::bind(SocketAddrV4::new(interface, port))
+        .await
+        .unwrap();
     let behind = std::sync::Arc::new(std::sync::Mutex::new(behind));
     let asked: std::sync::Arc<std::sync::Mutex<Vec<u8>>> = std::sync::Arc::default();
     let silent_to_who_is: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::default();
@@ -374,7 +390,7 @@ async fn start_router(
             if received.get(1) == Some(&BVLC_DISTRIBUTE_BROADCAST) {
                 for neighbour in &neighbours {
                     let _ = socket
-                        .send_to(&forwarded(from, &received[4..]), at(*neighbour))
+                        .send_to(&forwarded(from, &received[4..]), *neighbour)
                         .await;
                 }
             }
