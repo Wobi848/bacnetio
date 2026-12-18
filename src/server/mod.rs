@@ -295,8 +295,8 @@ pub struct Hosting {
     /// Told once the server listens; never told when it does not start, or when another bacnetio
     /// serves the folder already (the sender is dropped then).
     pub started: std::sync::mpsc::Sender<Started>,
-    /// Ends the server gracefully: the write log, the notes of the running server and the BACnet
-    /// connection are finished before it returns.
+    /// Ends the server gracefully: the write log and the notes of the running server are finished
+    /// before it returns.
     pub stop: Arc<tokio::sync::Notify>,
 }
 
@@ -359,19 +359,24 @@ pub async fn serve(
     println!("Close this window to quit.");
     let state = Arc::new(state);
     let app = router(Arc::clone(&state));
-    if let Some(open) = open {
-        window::open_page(open, &url);
-    }
     let stopped = match hosting {
         Some(hosting) => {
             // the receiver is gone only when the program around the server has ended
             let _ = hosting.started.send(Started { address, state });
+            if let Some(open) = open {
+                window::open_page(open, &url);
+            }
             let stop = hosting.stop;
             axum::serve(listener, app)
                 .with_graceful_shutdown(async move { stop.notified().await })
                 .await
         }
-        None => axum::serve(listener, app).await,
+        None => {
+            if let Some(open) = open {
+                window::open_page(open, &url);
+            }
+            axum::serve(listener, app).await
+        }
     };
     let served = stopped.context("the web server stopped");
     if let Some(dir) = &data_dir {

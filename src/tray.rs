@@ -22,7 +22,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::Cli;
 
-/// The longest the quit waits for the server to finish, before the process ends anyway.
+/// The longest the quit waits for the server to finish, before the process ends anyway. Five
+/// seconds is plenty for finishing the logs; a stuck server must not keep the icon on screen.
 const STOP_WAIT: Duration = Duration::from_secs(5);
 /// The icon embedded by build.rs: winresource gives the first icon the number 1.
 const ICON_RESOURCE: u16 = 1;

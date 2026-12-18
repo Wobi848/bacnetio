@@ -83,12 +83,16 @@ fn show(
     if default(&default_browser(system, url)).is_err() {
         crate::messages::announce!("Open {url} in your browser.");
         // a program without a console has nobody to read the line above
+        // (on its own thread: the box blocks until it is closed, and the server must serve meanwhile)
         #[cfg(windows)]
-        crate::dialog::tell(&crate::tray_text::text(
-            crate::tray_text::system_language(),
-            "tray.address",
-            &[("url", url)],
-        ));
+        {
+            let message = crate::tray_text::text(
+                crate::tray_text::system_language(),
+                "tray.address",
+                &[("url", url)],
+            );
+            std::thread::spawn(move || crate::dialog::tell(&message));
+        }
     }
     false
 }
