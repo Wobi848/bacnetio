@@ -117,7 +117,7 @@ jobs:
           bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
           export CC_aarch64_linux_android="$bin/aarch64-linux-android29-clang"
           export AR_aarch64_linux_android="$bin/llvm-ar"
-          cargo clippy --target aarch64-linux-android --bin bacnetio -- -D warnings
+          android/build-core.sh --check
 
   android:
     needs: test
