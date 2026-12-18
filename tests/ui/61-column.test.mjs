@@ -64,7 +64,7 @@ export default {
   async run({ page, base }) {
     await open(page, base);
     await searchInUi(page);
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     const found = [];
     const check = async (what) => {
       for (const problem of await problems(page)) found.push(`${what}: ${problem}`);

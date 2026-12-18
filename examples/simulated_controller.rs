@@ -204,7 +204,7 @@ async fn main() {
         .unwrap_or(PORT);
     let identity = DeviceIdentity::new(DEVICE, 42)
         .unwrap()
-        .with_name("DDC4000_#21")
+        .with_name("DDC_#21")
         .with_segmentation(Segmentation::NONE);
     let database = build_database_with_extra(&identity, objects()).unwrap();
     let server = BACnetServer::bip_builder()

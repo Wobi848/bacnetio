@@ -20,7 +20,7 @@ point is in its column.
 Title bar, left to right (a clickable mockup from the real page was approved; it is not in the repo):
 
 ```
-DDC4000_#21  Read 20:41 · 127.0.0.3:47809      [Read again] [Live values] | [Compare ▾] [Export ▾] | [Device data]
+DDC_#21  Read 20:41 · 127.0.0.3:47809      [Read again] [Live values] | [Compare ▾] [Export ▾] | [Device data]
 ```
 
 - *Read again* (F5) and *Live values* (toggle, `aria-pressed`, shown on while on).

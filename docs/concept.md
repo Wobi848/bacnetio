@@ -37,7 +37,7 @@ operation (trending, forwarding) in version 1.
 
 ## 3. Design: a work tool
 
-The first field test (1.11.2026, Kieback&Peter DDC4000 over a HOOC VPN, 170 points) showed that
+The first field test (1.11.2026, DDC controller over a HOOC VPN, 170 points) showed that
 the phone-style flow (one screen per step, big cards) does not hold a real plant: long path names,
 points of one plant part torn apart by type, no overview, English on a German PC. bacnetio now
 follows the principles below.
@@ -65,7 +65,7 @@ follows the principles below.
 ```text
 ┌──────────────┬────────────────────────────────────────────────────────────────┐
 │ bacnetio     │ Data points                                 [Next step: …]     │
-│ [Ethernet ▾] │ DDC4000_#21 · Kieback&Peter DDC4000 · 192.168.10.21            │
+│ [Ethernet ▾] │ DDC_#21 · Example DDC · 192.168.10.21            │
 │ ● Connected  ├────────────────────────────────────────────────────────────────┤
 │   [Change]   │ [Search…] [All 170|Faults 1|Overridden 1]   [Read again] [CSV] │
 │──────────────│ ▾ SY_Datsi.01                     │ procBar                    │

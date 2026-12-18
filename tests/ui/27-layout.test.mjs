@@ -78,7 +78,7 @@ export default {
     }
     await page.evaluate(() => localStorage.setItem("bacnetio.language", "en"));
     await page.setViewportSize({ width: 1500, height: 900 });
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     await page.click(".row[data-point]:has-text('Zuluft_Temperatur')");
     await page.waitForSelector(".detail .big");
     await page.click(".detail button[data-act=rec-add]");

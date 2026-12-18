@@ -37,7 +37,7 @@ A double click on the `.exe` opens **one window titled bacnetio**, with bacnetio
 taskbar. It has no address bar, no tabs and no bookmarks. Inside is the page as it is today.
 
 ```
-┌ [icon] bacnetio — Site Muster — DDC4000_#21       _ □ × ┐
+┌ [icon] bacnetio — Site Muster — DDC_#21       _ □ × ┐
 │ (the page: navigation | list | details)                  │
 │                                                          │
 └──────────────────────────────────────────────────────────┘

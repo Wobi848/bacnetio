@@ -139,12 +139,12 @@ test("a property's value keeps the device's words, the cut of a long list is tra
 });
 
 test("vendor and model without the brand twice, initials without company forms", () => {
-  const device = { instance: 21, name: "DDC4000_#21", vendor: "Kieback&Peter GmbH&Co KG", model: "Kieback&Peter DDC4000", address: "192.168.10.21", network: null };
-  assert.equal(deviceMaker(device), "Kieback&Peter DDC4000");
+  const device = { instance: 21, name: "DDC_#21", vendor: "Example GmbH", model: "Example DDC", address: "192.168.10.21", network: null };
+  assert.equal(deviceMaker(device), "Example DDC");
   assert.equal(deviceMaker({ vendor: "Siemens", model: "PXC4" }), "Siemens PXC4");
   assert.equal(deviceMaker({ vendor: null, model: null }), "");
   const html = viewDevices({ ...baseState(), scan: { state: "done", devices: [device], notes: [], routers: [], refused: [] } }).html;
-  assert.match(html, /Kieback&amp;Peter DDC4000/);
+  assert.match(html, /Example DDC/);
   assert.doesNotMatch(html, /GmbH/);
 });
 
@@ -529,7 +529,7 @@ test("axis labels take as many decimals as different values need", () => {
 });
 
 test("names with a path of their own for every point are grouped a level higher", () => {
-  // as K&P names them: one path per point, the attribute last
+  // as vendor names them: one path per point, the attribute last
   const names = ["001/00/00/P.01/CAI/b", "001/00/00/P.17/CAO/Y", "001/00/00/P.02/CAI/b", "001/00/00/P.18/CAO/Y",
     "002/00/00/P.01/CDI/k", "002/00/00/P.21/CDO/K", "002/00/00/P.04/CDI/k", "000/02/01/S116.01", "000/02/01/S118.01", "000/02/01/S118.02"];
   const groups = groupPoints(names.map((name, index) => point(0, index + 1, `/31/${name}`)));

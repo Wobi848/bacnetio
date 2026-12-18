@@ -32,7 +32,7 @@ export default {
     await searchInUi(page);
 
     // the device list: a click chooses and shows the details, a double click opens
-    await page.click(".row[data-device]:has-text('DDC4000_#21')");
+    await page.click(".row[data-device]:has-text('DDC_#21')");
     await page.waitForSelector(".detail .dhead");
     assert.equal(await page.locator(".row[data-point]").count(), 0, "a click does not open the device");
     assert.equal(await chosen(page), 1);
@@ -197,7 +197,7 @@ export default {
     assert.equal(await chosen(page), 0);
     assert.match(await page.textContent(".detail .dhead"), /AHU-01/);
     // a node of the navigation
-    await page.click(".node[data-act=tree-device]:has-text('DDC4000_#21')", { button: "right" });
+    await page.click(".node[data-act=tree-device]:has-text('DDC_#21')", { button: "right" });
     const nodeEntries = await page.$$eval(".context-menu button", (buttons) => buttons.map((button) => button.textContent.trim()));
     assert.deepEqual(nodeEntries, ["Open details", "Read again", "Copy object ID", "Device data"]);
     await page.keyboard.press("Escape");
