@@ -5,10 +5,10 @@ Status: **approved** on 29 November 2026 with every recommendation of section 8,
 open. Follows decision 6 of
 [concept-design-2.md](concept-design-2.md).
 
-**Section 9 (no console on Windows, an icon in the notification area) is a proposal of
-17 December 2026**, branch `guardian/concept-tray`; nothing of it is built. If approved, it
-replaces decision 8.2 (b) and (c) on Windows only. Sections 1 to 8 stay as the record of what was
-built.
+**Section 9 (no console on Windows, an icon in the notification area) is approved** on
+18 December 2026 with every recommendation of 9.13, branch `guardian/tray-build`; it is built in the
+order of 9.12 and the hand check on Windows (step 7) is open. It replaces decision 8.2 (b) and (c)
+on Windows only. Sections 1 to 8 stay as the record of what was built.
 
 ## 1. Why
 
