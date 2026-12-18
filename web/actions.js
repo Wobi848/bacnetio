@@ -28,6 +28,7 @@ import { switchAiAccess, switchAiProposals } from "./ai-access-actions.js";
 import { declineProposal, openProposal } from "./ai-proposal-actions.js";
 import { shownProposal } from "./ai-access.js";
 import { activityActions, showAiActivity } from "./activity-actions.js";
+import { messagesActions } from "./messages-actions.js";
 import { captureRequest } from "./capture-actions.js";
 import { openChangeMany, writeMany } from "./change-many-actions.js";
 import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
@@ -48,6 +49,7 @@ export const actions = {
   "use-route-adapter": useRouteAdapter,
   "use-searched-adapter": useSearchedAdapter,
   ...activityActions,
+  ...messagesActions,
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
   find: () => {
     forgetDeviceReads();

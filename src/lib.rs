@@ -19,6 +19,7 @@ pub mod interfaces;
 pub mod limits;
 pub mod log_buffer;
 pub mod mcp_bridge;
+pub mod messages;
 #[cfg(not(target_os = "android"))]
 pub mod mstp;
 pub mod object;

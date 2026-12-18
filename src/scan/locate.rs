@@ -115,7 +115,7 @@ pub async fn ask_again(client: &Client, instance: u32) {
         .activity()
         .who_is_not_awaited(who_is_text(instance), sent.is_ok());
     if let Err(reason) = sent {
-        eprintln!("Warning: cannot ask device {instance} again: {reason}");
+        crate::messages::notice!("Warning: cannot ask device {instance} again: {reason}");
     }
 }
 

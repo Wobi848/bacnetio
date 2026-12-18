@@ -19,6 +19,7 @@ mod logs;
 mod mcp;
 mod mcp_answers;
 mod mcp_tools;
+mod messages;
 mod narrowing;
 mod object_lists;
 mod plugin_folder;
@@ -186,6 +187,7 @@ pub fn router(state: Shared) -> Router {
         .route("/api/who-has", post(commands::who_has))
         .route("/api/events", get(commands::events))
         .route("/api/traffic", get(traffic::traffic))
+        .route("/api/messages", get(messages::messages))
         .route("/api/site/points", get(site::points))
         .route("/api/sites", get(site::list))
         .route("/api/sites/open", post(site::open))
@@ -304,6 +306,9 @@ pub async fn serve(
         }
         return Ok(());
     }
+    if let Some(dir) = &data_dir {
+        crate::messages::global().keep_in(dir);
+    }
     let mut state = match &data_dir {
         Some(dir) => AppState::with_data_dir(dir.clone())?,
         None => AppState::default(),
@@ -322,7 +327,7 @@ pub async fn serve(
     }
     state.web_address = Some(address);
     let url = local_url(address);
-    println!("bacnetio is running at {url}");
+    crate::messages::announce!("bacnetio is running at {url}");
     println!("Close this window to quit.");
     let mut app = router(Arc::new(state));
     if let Some(open) = open

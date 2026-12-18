@@ -159,7 +159,7 @@ impl Client {
         }
         let last = self.known.get(device)?;
         if let Err(reason) = known::restore(&self.inner, &last).await {
-            eprintln!("Warning: device {device} is not known again: {reason}");
+            crate::messages::notice!("Warning: device {device} is not known again: {reason}");
         }
         self.inner.get_device(device).await
     }

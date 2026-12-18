@@ -256,7 +256,7 @@ fn save_backup(state: &AppState) {
     let path = dir.join(BACKUP_FILE);
     let written = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, csv));
     if let Err(reason) = written {
-        eprintln!(
+        crate::messages::notice!(
             "Warning: cannot save the recording to {}: {reason}",
             path.display()
         );

@@ -20,6 +20,7 @@ import { loadTrunk } from "./mstp-actions.js";
 import { loadSc } from "./sc-actions.js";
 import { loadAiAccess } from "./ai-access-actions.js";
 import { resumeActivity, startActivity } from "./activity-actions.js";
+import { openMessagesFromAddress, pollMessages } from "./messages-actions.js";
 import { loadCapture } from "./capture-actions.js";
 import { checkForUpdate } from "./update.js";
 import { areaOfHash, go, refreshHeld, render, state, toast } from "./store.js";
@@ -185,6 +186,8 @@ async function start() {
   await loadPlugins();
   render();
   resumeActivity();
+  openMessagesFromAddress();
+  pollMessages();
   try {
     await loadAdapters({ ip: memory.adapterIp });
     state.scan = await api.scan();

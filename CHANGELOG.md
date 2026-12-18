@@ -6,6 +6,7 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- **Messages**: a second view of the drawer beside the activity (*Messages*, also from the address `#messages`) lists what BACnetIO tells you besides its pages: where it listens, notes and warnings such as a write log that cannot be saved, with *Copy* and *Save as file*. The same lines are kept in `bacnetio.log` in the data folder (cut at 1 MB, the older one is `bacnetio.log.1`). A warning you have not seen yet shows as a small *● Messages* mark in the status bar. New route `GET /api/messages`; a note of a command run in a terminal still appears there too.
 - A website, https://wobi848.github.io/bacnetio/, with screenshots and downloads; a list of what BACnetIO was tried with ([docs/tested-with.md](docs/tested-with.md)) and a *Field report* issue form for your own results.
 - A pre-release (such as `0.8.0-beta.1`) is told when the full release of its numbers is out. Pre-releases themselves are never offered.
 - AI access: `read_device` narrows the points to an object type, a part of the name or the ones in alarm, fault, overridden or out of service, and pages through them with `offset`; before, the points after the first 500 could not be listed. `request_log` pages through the whole log with `offset` and `limit`, also only its problems.

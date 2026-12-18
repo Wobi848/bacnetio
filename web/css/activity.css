@@ -12,7 +12,7 @@
 .act-resize:focus-visible { outline: none; }
 
 .act-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px 4px; background: var(--panel-head); }
-.act-head h2 { margin-right: auto; font-size: 15px; font-weight: 700; }
+.act-views { display: flex; gap: 6px; margin-right: auto; }
 .act-head select { max-width: 220px; }
 .act-head button[aria-pressed="true"] { font-weight: 700; }
 .act-now { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; padding: 4px 20px 8px; background: var(--panel-head); border-bottom: 1px solid var(--line-strong); font-size: 12px; color: var(--muted); }
@@ -54,11 +54,24 @@
   .activity { position: fixed; inset: 0; z-index: 35; height: auto; border-top: 0; box-shadow: none; }
   .act-resize { display: none; }
   .act-head, .act-now, .act-paused, .act-empty { padding-left: 12px; padding-right: 12px; }
-  .act-head h2 { flex: 1 0 100%; }
+  .act-views { flex: 1 0 100%; }
   .act-head select { flex: 1 1 100%; max-width: none; }
   .act-cols { display: none; }
   .act-line { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 12px; }
   .act-asked { grid-row: 2; grid-column: 1 / -1; white-space: normal; }
   .act-result { grid-row: 3; grid-column: 1 / -1; }
   .act-took { grid-row: 1; grid-column: 4; }
+}
+
+/* the Messages view: time, level, the line */
+.msg-line { display: grid; grid-template-columns: 92px 72px minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 3px 20px; border-bottom: 1px solid var(--hair); }
+.msg-time { font-family: var(--mono); color: var(--muted); }
+.msg-level { color: var(--muted); }
+.msg-text { overflow-wrap: anywhere; user-select: text; }
+.msg-line.warning { background: var(--warn-soft); }
+.msg-line.warning .msg-level { color: var(--warn); font-weight: 650; }
+.msg-line.error { background: var(--err-soft); }
+.msg-line.error .msg-level { color: var(--err); font-weight: 650; }
+@media (max-width: 999px) {
+  .msg-line { grid-template-columns: auto auto minmax(0, 1fr); gap: 2px 10px; padding: 6px 12px; }
 }

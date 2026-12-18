@@ -984,6 +984,28 @@ asks again from the beginning when `run` changes, so a restart is never missed.
 - Requests a search sends to each address of a subnet and the BBMD tables are not listed; the
   capture has them.
 
+
+### Messages
+
+What bacnetio tells the person besides the answers of its pages (docs/concept-app-window.md
+section 9.5): where it listens, notes and warnings such as a write log that cannot be saved. The
+server keeps the last 500 lines in memory and appends each to `bacnetio.log` in the data folder (cut
+at 1 MB, the older one is `bacnetio.log.1`). Reading only; nothing is written to a device.
+
+`GET /api/messages?after=<n>` answers the lines after `n`, the `next` of the previous answer
+(without `after`, every line kept). An `after` beyond the last line is from before a restart of the
+server: the answer then holds every line kept. `run` identifies this start of the server; the page
+asks again from the beginning when it changes.
+
+```json
+{ "run": 1765000000000, "next": 7,
+  "entries": [{ "id": 7, "at": 1765000000123, "level": "warning",
+                "text": "Warning: cannot save the write log: disk full" }] }
+```
+
+- `level`: `info`, `warning` or `error`, as the line starts ("Warning: ...", "Error: ...").
+- `text`: in English, as the server words it.
+
 ## Capture for Wireshark
 
 BACnetIO's own BACnet traffic, captured on request (docs/concept-toolbox.md part 3). Each answer
