@@ -82,6 +82,13 @@ fn show(
     }
     if default(&default_browser(system, url)).is_err() {
         crate::messages::announce!("Open {url} in your browser.");
+        // a program without a console has nobody to read the line above
+        #[cfg(windows)]
+        crate::dialog::tell(&crate::tray_text::text(
+            crate::tray_text::system_language(),
+            "tray.address",
+            &[("url", url)],
+        ));
     }
     false
 }

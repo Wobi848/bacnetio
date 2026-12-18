@@ -5,9 +5,9 @@ mod adapter_route;
 mod ai_access;
 mod ai_proposals;
 mod ai_reads;
+mod busy;
 mod capturing;
 mod commands;
-mod console;
 mod devices;
 mod exports;
 mod files;
@@ -59,9 +59,10 @@ use rust_embed::RustEmbed;
 use serde_json::json;
 use tokio::net::TcpListener;
 
+pub use busy::{Busy, busy};
 pub use running::{already_running, is_bacnetio};
 pub use session::{AppState, Shared};
-pub use window::Open;
+pub use window::{Open, open_page};
 
 pub const DEFAULT_PORT: u16 = 8081;
 
@@ -71,6 +72,11 @@ const MOST_SITE_BYTES: usize = 64 * 1024 * 1024;
 #[derive(RustEmbed)]
 #[folder = "web/"]
 struct Assets;
+
+/// A file of `web/` as the program carries it, as text.
+pub fn embedded_text(path: &str) -> Option<String> {
+    Assets::get(path).map(|file| String::from_utf8_lossy(&file.data).into_owned())
+}
 
 /// MS/TP over a serial port: Windows and Linux; Android has none (docs/concept-mstp.md).
 #[cfg(not(target_os = "android"))]
@@ -283,31 +289,52 @@ pub fn router(state: Shared) -> Router {
         .with_state(state)
 }
 
-/// Serves until the process ends. Takes the next free port if `port` is taken. The write log is
-/// kept in `data_dir`; without one, it lasts only as long as the process. Started to `open` the
-/// page while a bacnetio already serves `data_dir`, it opens that one and ends (running.rs); without
-/// a page to open it ends with a note, so two starts of the same folder never make two servers.
+/// How a program around the server (the tray icon on Windows) holds on to it
+/// (docs/concept-app-window.md section 9.4).
+pub struct Hosting {
+    /// Told once the server listens; never told when it does not start, or when another bacnetio
+    /// serves the folder already (the sender is dropped then).
+    pub started: std::sync::mpsc::Sender<Started>,
+    /// Ends the server gracefully: the write log, the notes of the running server and the BACnet
+    /// connection are finished before it returns.
+    pub stop: Arc<tokio::sync::Notify>,
+}
+
+/// What the program around the server needs of it.
+pub struct Started {
+    pub address: SocketAddr,
+    pub state: Shared,
+}
+
+/// Serves until the process ends, or until `hosting` asks to stop. Takes the next free port if
+/// `port` is taken. The write log is kept in `data_dir`; without one, it lasts only as long as the
+/// process. Started to `open` the page while a bacnetio already serves `data_dir`, it opens that
+/// one and ends (running.rs); without a page to open it ends with a note, so two starts of the same
+/// folder never make two servers.
 pub async fn serve(
     port: u16,
     open: Option<Open>,
     data_dir: Option<PathBuf>,
     loopback: bool,
+    hosting: Option<Hosting>,
 ) -> anyhow::Result<()> {
+    if let Some(dir) = &data_dir {
+        crate::messages::global().keep_in(dir);
+    }
     if let Some(dir) = &data_dir
         && let Some(running) = running::already_running(dir).await
     {
         let url = local_url(running);
         match open {
             Some(open) => {
-                println!("bacnetio is already running at {url}; opening it there.");
+                crate::messages::announce!(
+                    "bacnetio is already running at {url}; opening it there."
+                );
                 window::open_page(open, &url);
             }
-            None => println!("bacnetio is already running at {url}."),
+            None => crate::messages::announce!("bacnetio is already running at {url}."),
         }
         return Ok(());
-    }
-    if let Some(dir) = &data_dir {
-        crate::messages::global().keep_in(dir);
     }
     let mut state = match &data_dir {
         Some(dir) => AppState::with_data_dir(dir.clone())?,
@@ -328,16 +355,25 @@ pub async fn serve(
     state.web_address = Some(address);
     let url = local_url(address);
     crate::messages::announce!("bacnetio is running at {url}");
+    #[cfg(not(windows))]
     println!("Close this window to quit.");
-    let mut app = router(Arc::new(state));
-    if let Some(open) = open
-        && window::open_page(open, &url)
-    {
-        app = console::minimise_when_loaded(app);
+    let state = Arc::new(state);
+    let app = router(Arc::clone(&state));
+    if let Some(open) = open {
+        window::open_page(open, &url);
     }
-    let served = axum::serve(listener, app)
-        .await
-        .context("the web server stopped");
+    let stopped = match hosting {
+        Some(hosting) => {
+            // the receiver is gone only when the program around the server has ended
+            let _ = hosting.started.send(Started { address, state });
+            let stop = hosting.stop;
+            axum::serve(listener, app)
+                .with_graceful_shutdown(async move { stop.notified().await })
+                .await
+        }
+        None => axum::serve(listener, app).await,
+    };
+    let served = stopped.context("the web server stopped");
     if let Some(dir) = &data_dir {
         running::forget(dir);
     }

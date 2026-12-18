@@ -10,6 +10,8 @@ pub mod capture;
 pub mod commands;
 pub mod connection;
 pub mod diagnosis;
+#[cfg(windows)]
+pub mod dialog;
 pub mod ede;
 pub mod event_log;
 pub mod export;
@@ -52,6 +54,7 @@ pub mod single_read;
 pub mod storage;
 pub mod structure;
 pub mod table;
+pub mod tray_text;
 pub mod trend;
 pub mod type_properties;
 pub mod typed;

@@ -100,7 +100,7 @@ const scSimulator = await startScSimulator();
 
 /** Starts bacnetio on `port` with the data folder `dir` and waits until its API answers. */
 async function launch(port, dir) {
-  const started = spawn(bin, ["--web-port", String(port), "--no-browser", "--data-dir", dir, "--test-loopback"], { stdio: "ignore" });
+  const started = spawn(bin, ["--web-port", String(port), "--no-browser", "--no-tray", "--data-dir", dir, "--test-loopback"], { stdio: "ignore" });
   for (let attempt = 0; attempt < 100; attempt++) {
     try {
       await fetch(`http://127.0.0.1:${port}/api/info`);

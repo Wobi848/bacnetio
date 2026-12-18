@@ -191,3 +191,24 @@ The writing line follows section 5.
 | --- | --- | --- |
 | Android: phone, USB or Ethernet adapter (concept section 9) | Same interface; finds a device | |
 | French, Italian and Spanish: someone from the trade reviews `?lang=fr`, `?lang=it`, `?lang=es` | Terms are right; only then do they enter the menu | |
+
+## 11. Windows: the icon in the notification area
+
+Windows 10 and 11, the release `.exe` (concept-app-window.md section 9.9). These cannot be tried
+on Linux; the tests cover the messages, the question and the shutdown.
+
+| Check | Expected | Result |
+| --- | --- | --- |
+| A double click on the `.exe` | No console flashes; the app window opens; the icon is in the notification area (and in the list under ^); the tooltip names the address | |
+| The menu and a double click on the icon, in light and dark mode and at 150 % scaling | *Open BACnetIO*, *Show messages*, *Quit BACnetIO*; the double click opens the window; the menu is readable | |
+| *Show messages*; then force a warning (a data folder that cannot be written) | The window opens at the Messages view; the warning is listed and marked; the status bar shows *● Messages* until the view was open | |
+| *Quit BACnetIO* with nothing running | Quits at once; the port 47808 is free afterwards | |
+| *Quit BACnetIO* with a search, a recording, a capture and a held value running (one after the other) | The question names what runs; *No* is the default and leaves everything; *Yes* quits; the held value stays in the device; the port 47808 is free afterwards | |
+| The icon after Explorer restarts (end *Windows Explorer* in the task manager and start it again) | The icon comes back | |
+| `cmd.exe`, PowerShell and Windows Terminal: `bacnetio scan`, `read 19`, `--help`, `--version`, a redirect to a file, a pipe to `more`; a batch file with `start /wait` | Output in the terminal, the file complete, the pipe works; the prompt may return early (see the manual) | |
+| `bacnetio.exe mcp` started by a real AI program (Claude Desktop, VS Code), with no bacnetio running | The AI reads; an icon with the tooltip appears for the bacnetio it started, and *Quit* ends it | |
+| A second double click while it runs | The running window is brought to the front, no second one, no second icon | |
+| A start with Edge missing (Chrome, then the default browser), and with no data folder | The page opens as written in the manual; without a data folder only the Messages view keeps lines; if nothing opens, a message box names the address | |
+| A fatal start error (a data folder that cannot be written) | A message box with the text, and the line in `bacnetio.log` | |
+| The system language set to German, French, Italian and Spanish (French, Italian and Spanish by someone from the trade) | The menu, the question and the tooltip in that language | |
+| Windows Defender and SmartScreen on the first download | No stronger warning than for the console version | |
