@@ -649,7 +649,7 @@ Simulated devices to try BACnetIO without a plant:
 | `cargo run --example simulated_plant -- <IP>` | a device on that address (AHU-01) |
 | `cargo run --example simulated_controller -- <IP>` | a controller named by paths, about a hundred points |
 | `cargo run --example simulated_commands -- <IP>` | a controller whose outputs are held at several priorities |
-| `cargo run --example simulated_mstp -- [station]` | Linux: an MS/TP device on a pseudo-terminal |
+| `cargo run --example simulated_mstp -- [station] [--fault KIND]` | Linux: an MS/TP device on a pseudo-terminal, or a station that fails (below) |
 | `cargo run --example simulated_sc -- <folder> [port]` | a BACnet/SC hub on `wss://localhost:47443/` with a device |
 
 - The IP simulators have to run on another machine or network namespace than BACnetIO: two
@@ -661,7 +661,12 @@ Simulated devices to try BACnetIO without a plant:
   charts and recordings are not flat. The heating valve and supply fan of `simulated_plant` stay as
   they are, because tests write them.
 - `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
-  RS-485 adapter.
+  RS-485 adapter. With `--fault KIND` the station fails the way real ones do, and nothing of a
+  device is behind it: `wrong-baud` sends garbage at the trunk's speed (listening counts damaged
+  frames and names no station), `keeps-token` answers Poll For Master, takes the token and does not
+  pass it on (BACnetIO makes the token anew: *Token made anew* counts up), `no-answer` answers Poll
+  For Master and passes the token back but never answers a request (a reading ends with *no
+  answer*).
 - `simulated_sc` writes the certificate files BACnetIO needs into the folder: `ca.pem`,
   `bacnetio.pem`, `bacnetio.key`, and the same with the password `demo` in `bacnetio.p12` and
   `bacnetio-locked.key`.

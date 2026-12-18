@@ -138,6 +138,8 @@ search settings show them only with BACnet/IP chosen. Their rows in 3.3 get the 
   It prints the port's name (`/dev/pts/7`), and bacnetio opens it like an adapter. With this the
   browser tests run on CI (Linux). Windows has no pseudo-terminals; there the Rust tests cover
   the logic.
+  With `--fault wrong-baud|keeps-token|no-answer` it is a raw station that fails like a real
+  one (`tests/mstp_faults.rs`).
 - A real adapter and a real trunk only in the maintainer's field test. `docs/field-test.md` gets
   a section on MS/TP.
 

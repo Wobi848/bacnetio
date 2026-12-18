@@ -55,10 +55,7 @@ pub async fn join(args: &MstpArgs, port: &str) -> anyhow::Result<Connection> {
 /// Where bacnetio may join after listening, or why it must not.
 fn trunk_to_join(port: &str, heard: &Heard, station: Option<u8>) -> anyhow::Result<Trunk> {
     let Some(baud) = heard.baud else {
-        bail!(
-            "nothing was heard on {port}: check the cable, the port and the speed (--baud), and \
-             that the trunk is in use"
-        );
+        bail!("{}", nothing_clean(port, heard));
     };
     let station = station.or(heard.proposed_station).ok_or_else(|| {
         anyhow!("no free station address on the trunk: choose one with --station")
@@ -72,6 +69,28 @@ fn trunk_to_join(port: &str, heard: &Heard, station: Option<u8>) -> anyhow::Resu
         station,
         max_master: mstp::MAX_MASTER,
     })
+}
+
+/// Why no speed was found: octets came but no clean frames (as from a trunk at a speed that is
+/// not tried, or swapped wires), or nothing came.
+fn nothing_clean(port: &str, heard: &Heard) -> String {
+    let damaged: Vec<String> = heard
+        .trials
+        .iter()
+        .filter(|trial| trial.damaged > 0)
+        .map(|trial| trial.baud.to_string())
+        .collect();
+    if damaged.is_empty() {
+        return format!(
+            "nothing was heard on {port}: check the cable, the port and the speed (--baud), and \
+             that the trunk is in use"
+        );
+    }
+    format!(
+        "only damaged frames were heard on {port} at {} baud: possibly A and B swapped, no \
+         termination, or a speed BACnetIO does not try (--baud)",
+        damaged.join(", ")
+    )
 }
 
 fn station_list(stations: &[u8]) -> String {
