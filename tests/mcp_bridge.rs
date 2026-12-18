@@ -157,6 +157,8 @@ async fn the_bridge_forwards_to_the_running_bacnetio() {
     let server = Command::new(PROGRAM)
         .args([
             "--no-browser",
+            // no icon in the notification area: no test depends on a desktop
+            "--no-tray",
             "--web-port",
             &port.to_string(),
             "--data-dir",

@@ -120,7 +120,9 @@ impl AppState {
 /// warning, and the narrowed search then lists only what it finds.
 fn view_of(scan: Value) -> EarlierView {
     EarlierView::deserialize(scan).unwrap_or_else(|reason| {
-        eprintln!("Warning: the earlier search cannot be read and is not kept: {reason}");
+        crate::messages::notice!(
+            "Warning: the earlier search cannot be read and is not kept: {reason}"
+        );
         EarlierView::default()
     })
 }

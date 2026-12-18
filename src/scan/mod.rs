@@ -235,7 +235,9 @@ async fn keep_known(client: &Client, before: Vec<DiscoveredDevice>) {
             continue;
         }
         if let Err(reason) = client.restore(&device).await {
-            eprintln!("Warning: device {instance} is not known after the search: {reason}");
+            crate::messages::notice!(
+                "Warning: device {instance} is not known after the search: {reason}"
+            );
         }
     }
 }

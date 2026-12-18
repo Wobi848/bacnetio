@@ -18,6 +18,7 @@ import { viewSearch } from "./site-search.js";
 import { viewWatch } from "./watch.js";
 import { viewWorkspace } from "./workspace.js";
 import { activityHtml, newActivity, nowHtml, updateLines } from "./activity.js";
+import { messagesHtml, newMessages } from "./messages.js";
 import { measureCharts } from "./chart.js";
 import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
@@ -261,6 +262,8 @@ export const state = {
   recording: null,
   /** The activity drawer: the lines of the server's traffic, its filters and height (activity.js). */
   activity: newActivity(),
+  /** What bacnetio tells the person: its lines and which are seen (messages.js). */
+  messages: newMessages(),
   /** The capture for Wireshark: `{ running, frames, overflowed }` (capture.js). */
   capture: null,
   /** AI access: `{ on, may_propose, reading, calls, proposals, connect }` as GET /api/ai-access gives it (ai-access.js). */
@@ -328,8 +331,13 @@ export function renderActivity() {
   const host = document.getElementById("activity");
   host.hidden = !state.activity.open;
   host.setAttribute("aria-label", t("act.title"));
-  host.innerHTML = activityHtml(state);
+  host.innerHTML = state.activity.view === "messages" ? messagesHtml(state) : activityHtml(state);
   restore(kept);
+}
+
+/** The status bar alone, for what changes while the page stands still. */
+export function renderStatus() {
+  document.getElementById("status").innerHTML = statusHtml(state);
 }
 
 /** What the poll changes: the head's facts and, unless it stands still, the lines. */

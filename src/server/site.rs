@@ -436,7 +436,7 @@ impl AppState {
             && let Err(reason) = save(dir, site)
         {
             // the site memory is a convenience; working on goes on without it
-            eprintln!(
+            crate::messages::notice!(
                 "Warning: cannot save the site to {}: {reason}",
                 dir.display()
             );

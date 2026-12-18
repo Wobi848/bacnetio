@@ -28,7 +28,9 @@ words and writes only when you allow it.
 - **Plugins** that can only read ([docs/plugins.md](docs/plugins.md)).
 - **AI access over MCP**, off by default: an AI program reads; a write it can only propose, and only
   you confirm it in BACnetIO.
-- **Nothing to install** on Windows and Linux. In English, German, French, Italian and Spanish,
+- **Nothing to install** on Windows and Linux. On Windows an icon in the notification area instead of
+  a console window, with *Open*, *Show messages* and *Quit*; the commands print into the terminal
+  they are typed in (the terminal does not wait for them; see the manual). In English, German, French, Italian and Spanish,
   light and dark.
 
 ## Download

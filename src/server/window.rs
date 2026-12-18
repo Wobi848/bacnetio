@@ -57,7 +57,9 @@ pub fn open_page(open: Open, url: &str) -> bool {
         Open::Tab => Vec::new(),
     };
     if open == Open::Window && browsers.is_empty() {
-        println!("No browser for a window of its own found; using the default browser.");
+        crate::messages::announce!(
+            "No browser for a window of its own found; using the default browser."
+        );
     }
     show(system, &browsers, url, start_app_window, start_default)
 }
@@ -73,11 +75,24 @@ fn show(
     for browser in browsers {
         match app(&app_window(browser, url, WINDOW_SIZE)) {
             Ok(()) => return true,
-            Err(error) => println!("Cannot start {}: {error}", browser.display()),
+            Err(error) => {
+                crate::messages::announce!("Warning: cannot start {}: {error}", browser.display())
+            }
         }
     }
     if default(&default_browser(system, url)).is_err() {
-        println!("Open {url} in your browser.");
+        crate::messages::announce!("Open {url} in your browser.");
+        // a program without a console has nobody to read the line above
+        // (on its own thread: the box blocks until it is closed, and the server must serve meanwhile)
+        #[cfg(windows)]
+        {
+            let message = crate::tray_text::text(
+                crate::tray_text::system_language(),
+                "tray.address",
+                &[("url", url)],
+            );
+            std::thread::spawn(move || crate::dialog::tell(&message));
+        }
     }
     false
 }

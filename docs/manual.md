@@ -31,14 +31,29 @@ page in a window of its own, without address bar and tabs:
 - **Linux:** Google Chrome or Chromium (`google-chrome`, `chromium` or `chromium-browser` on the
   PATH).
 - **Otherwise** (none of them, macOS, or the browser does not start): a tab of the default browser;
-  the console says so.
+  the Messages view says so (see below).
 
 The window uses the browser's normal profile, so the settings stay as in a tab.
 
 - A second start opens the running BACnetIO again.
-- Closing the window leaves BACnetIO running; it quits when its console is closed.
-- Started by double click on Windows, the console is minimised to the taskbar once the window shows
-  the page.
+- Closing the window leaves BACnetIO running. **On Windows** there is no console window: BACnetIO
+  shows an icon in the notification area (possibly under the ^ arrow until you pin it), also when
+  an AI program started it with `bacnetio mcp`. The tooltip names the address. Double click on the
+  icon, or *Open BACnetIO* in its menu, opens the window again; *Show messages* opens it at the
+  Messages view; *Quit BACnetIO* ends the program. The menu is in the language of Windows. There is
+  no autostart; put a shortcut in the Startup folder if you want one.
+- *Quit BACnetIO* quits at once when nothing runs. When a search, a reading, a reading of object
+  lists, a recording or a capture runs, or when values written by BACnetIO are still held, it names
+  them and asks first; the button *No* is the default. Held values are not released by quitting;
+  they stay in the device until you release them in the page.
+- **Linux and macOS** keep the terminal: the program quits when its terminal is closed or with
+  Ctrl+C.
+- **Messages:** what BACnetIO tells you besides its pages (where it listens, notes and warnings such
+  as a write log that cannot be saved) is in the drawer of the status bar, in its second view
+  *Messages* beside *Activity*, newest at the bottom, with *Copy* and *Save as file*. A warning you
+  have not seen yet shows as a small *● Messages* mark in the status bar. The same lines are kept in
+  `bacnetio.log` in the data folder (cut at 1 MB; the older one is `bacnetio.log.1`), which also
+  holds an error before the page exists. On Linux and macOS they are printed in the terminal too.
 - A reload keeps the area, the search result, the open device and the search settings.
 - A changed adapter address, a VPN coming up or a cable plugged in shows without a restart.
 
@@ -674,6 +689,14 @@ too.
 A list that does not fit in one answer is read in parts (32 entries per ReadPropertyMultiple, one by
 one only without it); a device without ReadPropertyMultiple is read value by value. The output says
 when that happened.
+
+**On Windows**, `bacnetio.exe` is a program with a window, not a console program. A command typed in
+`cmd.exe`, PowerShell or Windows Terminal prints into that terminal, and redirects and pipes
+(`read 19 | more`, `scan --csv`, `> file.txt`) and the pipes of `mcp` work as before. But the
+terminal does not wait for the program: the prompt can return before the output is complete, and
+`%ERRORLEVEL%` is not the exit code. A batch file that uses what a command wrote on the next line
+must wait: `start /wait "" bacnetio read 19 --csv a.csv`; in PowerShell `bacnetio read 19 --csv
+a.csv | Out-Host`, or `Start-Process -Wait`.
 
 **`--csv`** is written as soon as the data is read, before the table is printed. When the console is
 gone (`bacnetio read 19 --csv points.csv | head`: the reader closed the pipe), the output ends there

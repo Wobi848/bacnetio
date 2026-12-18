@@ -8,6 +8,7 @@ import { t } from "./i18n.js";
 import { heardHtml, linkChoiceHtml, mstpActsHtml, mstpFieldsHtml, trunkHtml } from "./mstp.js";
 import { listRunRunning, listRunText } from "./list-scan.js";
 import { narrowGroupHtml } from "./narrowing.js";
+import { messagesChipHtml } from "./messages.js";
 import { hiddenNotesHtml } from "./notes.js";
 import { resizeHandle } from "./panels.js";
 import { pluginOfArea, pluginTabsHtml } from "./plugins.js";
@@ -266,5 +267,5 @@ export function statusHtml(state) {
   return `<span class="state"><span class="dot ${busy || listing ? "busy" : "on"}"></span>${h(activity(state))}</span>
     ${stop ? `<button type="button" class="quiet" data-act="${stop}"${stop === "lists-stop" && state.listRun.stopping ? " disabled" : ""}>${t("stop")}</button>` : ""}
     <span class="cut">${h(link)}</span>
-    <span class="chips"><button type="button" class="quiet" data-act="activity" aria-expanded="${state.activity.open}">${t("act.button")}</button>${hiddenNotesHtml(state)}${held}${recording}${captureChipHtml(state)}${aiProposalChipHtml(state)}${aiChipHtml(state)}</span>`;
+    <span class="chips"><button type="button" class="quiet" data-act="activity" aria-expanded="${state.activity.open}">${t("act.button")}</button>${hiddenNotesHtml(state)}${messagesChipHtml(state)}${held}${recording}${captureChipHtml(state)}${aiProposalChipHtml(state)}${aiChipHtml(state)}</span>`;
 }

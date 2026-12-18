@@ -3,6 +3,7 @@
 // server itself, and nothing here writes to the plant.
 
 import { api } from "./api.js";
+import { download } from "./download.js";
 import { t } from "./i18n.js";
 import { pluginOfWindow } from "./plugin-frames.js";
 import { render, state, toast } from "./store.js";
@@ -120,15 +121,6 @@ function setPriorityNames(id, names) {
   state.priorityNames[id] = Object.fromEntries(taken);
   render();
   return taken.length;
-}
-
-function download(name, text) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([String(text)], { type: "text/plain;charset=utf-8" }));
-  link.download = String(name).replace(/[\\/:*?"<>|]/g, "_");
-  link.click();
-  URL.revokeObjectURL(link.href);
-  return null;
 }
 
 const number = (value, what) => {

@@ -101,6 +101,12 @@ struct RequestView {
     source: &'static str,
 }
 
+impl ReadJob {
+    pub(super) fn is_running(&self) -> bool {
+        self.running
+    }
+}
+
 impl ReadView {
     fn new(job: &ReadJob) -> Self {
         let state = match (job.running, &job.error, job.started) {
