@@ -15,7 +15,9 @@ use super::recording::Sampler;
 use super::scanning::ScanView;
 use crate::address::{Address, Link};
 use crate::alarms;
-use crate::connection::{self, BACNET_PORT, Client, Connection, Endpoint, Trunk};
+#[cfg(not(target_os = "android"))]
+use crate::connection::Trunk;
+use crate::connection::{self, BACNET_PORT, Client, Connection, Endpoint};
 use crate::failure;
 use crate::interfaces::{self, Adapter};
 use crate::points::Point;
@@ -103,6 +105,7 @@ struct Open {
 #[derive(Clone, PartialEq)]
 enum Key {
     Ip(Ipv4Addr, u16, Option<SocketAddrV4>),
+    #[cfg(not(target_os = "android"))]
     Mstp(Trunk),
     /// The hubs of a BACnet/SC network.
     #[cfg(feature = "sc")]
@@ -361,6 +364,7 @@ impl AppState {
     }
 
     /// Leaves the MS/TP trunk, closing its port; the trunk it was on, if bacnetio was on one.
+    #[cfg(not(target_os = "android"))]
     pub(super) async fn leave(&self) -> anyhow::Result<Option<Trunk>> {
         self.close_where(|key| match key {
             Key::Mstp(trunk) => Some(trunk.clone()),
@@ -441,8 +445,6 @@ impl AppState {
             }),
             #[cfg(not(target_os = "android"))]
             Key::Mstp(trunk) => OpenLink::Mstp(trunk.clone(), Arc::clone(&open.connection.client)),
-            #[cfg(target_os = "android")]
-            Key::Mstp(_) => return None,
             #[cfg(feature = "sc")]
             Key::Sc(hubs) => OpenLink::Sc(hubs.clone(), Arc::clone(&open.connection.client)),
         })
@@ -452,6 +454,7 @@ impl AppState {
     /// default adapter is opened then.
     async fn link(&self) -> Link {
         match &*self.connection.lock().await {
+            #[cfg(not(target_os = "android"))]
             Some(Open {
                 key: Key::Mstp(_), ..
             }) => Link::Mstp,
@@ -464,6 +467,7 @@ impl AppState {
     }
 
     /// The trunk bacnetio is on, if it is on one.
+    #[cfg(not(target_os = "android"))]
     pub(super) async fn trunk(&self) -> Option<Trunk> {
         self.on_trunk(|trunk, _| trunk.clone()).await
     }
@@ -478,6 +482,7 @@ impl AppState {
     }
 
     /// What `read` takes from the trunk bacnetio is on and its connection, if it is on one.
+    #[cfg(not(target_os = "android"))]
     async fn on_trunk<T>(&self, read: impl FnOnce(&Trunk, &Connection) -> T) -> Option<T> {
         match &*self.connection.lock().await {
             Some(Open {

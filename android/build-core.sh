@@ -1,5 +1,6 @@
 #!/bin/sh
 # Builds bacnetio for Android (aarch64) and copies the binary to the path given as argument.
+# With --check instead of a path it only runs clippy for Android (CI's android-check).
 #
 # bacnet-transport 0.15.0 does not compile for Android: libc declares in6_pktinfo.ipi6_ifindex as
 # i32 there, u32 elsewhere. Until that is fixed upstream, this script builds from a copy of the
@@ -25,6 +26,12 @@ sed -i 's/Some(info\.ipi6_ifindex)))/Some(info.ipi6_ifindex as u32)))/' \
     "$work/vendor/bacnet-transport/src/udp_metadata_nix.rs"
 grep -q 'ipi6_ifindex as u32' "$work/vendor/bacnet-transport/src/udp_metadata_nix.rs"
 printf '\n[patch.crates-io]\nbacnet-transport = { path = "vendor/bacnet-transport" }\n' >> "$work/Cargo.toml"
+
+if [ "$destination" = "--check" ]; then
+    CARGO_TARGET_DIR="$target" cargo clippy --target aarch64-linux-android --bin bacnetio \
+        --manifest-path "$work/Cargo.toml" -- -D warnings >&2
+    exit
+fi
 
 CARGO_TARGET_DIR="$target" cargo build --release --target aarch64-linux-android \
     --manifest-path "$work/Cargo.toml" >&2
