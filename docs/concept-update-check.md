@@ -22,7 +22,8 @@ Asked for on 3 November 2026: bacnetio should say when a newer release is publis
 - TLS with rustls (the `ring` provider) and the root certificates of `webpki-roots`,
   so it works the same on Windows, Linux and Android without system libraries.
 - A version is newer when its numbers (`major.minor.patch`) are larger; anything else in the tag
-  (a pre-release such as `v0.2.0-rc1`) is not offered.
+  (a pre-release such as `v0.2.0-rc1`) is not offered. A running pre-release counts as older than
+  the release of its numbers: `0.8.0` is offered to `0.8.0-beta.1`.
 
 ## Privacy
 

@@ -286,6 +286,10 @@ On Linux the user must be in the group `dialout` once.
 
 Every platform: a plant whose devices talk through a hub over TLS, chosen under *Search settings*.
 
+**Experimental:** built after the standard (ASHRAE 135 Annex AB) and tried against a simulator, not
+yet on a real plant. Tell us how it goes on yours, in the
+[GitHub issues](https://github.com/Wobi848/bacnetio/issues).
+
 1. Enter the hub's address, and optionally a *Failover hub*.
 2. Choose the site's three files: its CA, BACnetIO's certificate and its key, as PEM, DER or one
    PKCS#12 file. Each is checked in words (valid until, not from this CA, key does not match,
