@@ -6,6 +6,7 @@ All notable changes for users of bacnetio.
 
 ### Added
 
+- A pre-release (such as `0.8.0-beta.1`) is told when the full release of its numbers is out. Pre-releases themselves are never offered.
 - AI access: `read_device` narrows the points to an object type, a part of the name or the ones in alarm, fault, overridden or out of service, and pages through them with `offset`; before, the points after the first 500 could not be listed. `request_log` pages through the whole log with `offset` and `limit`, also only its problems.
 - The activity and a device's request log say which requests the AI made (*by the AI*; `source` in `GET /api/traffic`). Before, a single read by the AI was logged as *by hand*.
 - MS/TP: **Max_Master** can be set where BACnetIO joins a trunk (1 to 127, at least its own address), filled in with what the stations poll up to where listening showed it. Listening also lists the free addresses. In the web API: `proposed_max_master` of `POST /api/mstp/listen` and `max_master` of `POST /api/mstp/search`.

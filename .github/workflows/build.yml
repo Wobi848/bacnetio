@@ -156,3 +156,6 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
+          # a tag such as v0.8.0-beta.1: never "Latest", which the download page and the update
+          # check ask for
+          prerelease: ${{ contains(github.ref_name, '-') }}
