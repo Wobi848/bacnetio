@@ -8,7 +8,7 @@ export default {
     assert.equal(await page.textContent("#next"), "Find devices");
     await searchInUi(page);
     const names = await page.$$eval(".row[data-device] .name", (cells) => cells.map((cell) => cell.textContent));
-    assert.deepEqual(names.sort(), ["AHU-01", "DDC4000_#21"]);
+    assert.deepEqual(names.sort(), ["AHU-01", "DDC_#21"]);
     assert.equal(await page.textContent(".tabs a[data-area=workspace] .n"), "2");
     // the area you are on is marked by a bar and a light ground, not filled like the next step
     const ground = (selector) => page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);

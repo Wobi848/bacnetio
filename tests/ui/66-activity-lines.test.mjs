@@ -18,7 +18,7 @@ export default {
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.copied = text; } } });
     });
     await searchInUi(page);
-    await openDevice(page, "DDC4000_#21");
+    await openDevice(page, "DDC_#21");
     await showSite(page);
     await page.keyboard.press("t");
     await page.waitForSelector("#activity .act-line");
@@ -28,20 +28,20 @@ export default {
 
     // who holds things up now, by name, by number and by address alone
     await page.waitForFunction(() => /nothing waiting/i.test(document.getElementById("activity-now").textContent));
-    waiting = [{ device: 21, name: "DDC4000_#21", count: 2 }, { device: 77, name: null, count: 1 }];
+    waiting = [{ device: 21, name: "DDC_#21", count: 2 }, { device: 77, name: null, count: 1 }];
     await page.waitForFunction(() => /3 waiting/.test(document.getElementById("activity-now").textContent));
-    assert.match(await page.textContent("#activity-now"), /DDC4000_#21 2 · .*77 1/);
+    assert.match(await page.textContent("#activity-now"), /DDC_#21 2 · .*77 1/);
 
     // a line copies itself, by key and from its menu
-    const line = page.locator("#activity .act-line:has-text('DDC4000_#21')").first();
+    const line = page.locator("#activity .act-line:has-text('DDC_#21')").first();
     await focusOn(page, line);
     await page.keyboard.press("Control+c");
-    await page.waitForFunction(() => window.copied?.includes("DDC4000_#21"));
-    assert.match(await page.evaluate(() => window.copied), /^\d\d:\d\d:\d\d\.\d{3} {2}By hand {2}DDC4000_#21 {2}\S+.* {2}(\d+ ms|\d+\.\d s) {2}ok$/);
+    await page.waitForFunction(() => window.copied?.includes("DDC_#21"));
+    assert.match(await page.evaluate(() => window.copied), /^\d\d:\d\d:\d\d\.\d{3} {2}By hand {2}DDC_#21 {2}\S+.* {2}(\d+ ms|\d+\.\d s) {2}ok$/);
     await page.evaluate(() => { window.copied = null; });
     await line.click({ button: "right" });
     await page.click(".context-menu >> text=Copy line");
-    await page.waitForFunction(() => window.copied?.includes("DDC4000_#21"));
+    await page.waitForFunction(() => window.copied?.includes("DDC_#21"));
 
     // the height by the arrow keys at the edge, and back by a double click
     const before = await height(page);
@@ -57,6 +57,6 @@ export default {
     // Enter on a line opens its device
     await focusOn(page, line);
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => document.querySelector(".pagehead h1")?.textContent.includes("DDC4000_#21"));
+    await page.waitForFunction(() => document.querySelector(".pagehead h1")?.textContent.includes("DDC_#21"));
   },
 };

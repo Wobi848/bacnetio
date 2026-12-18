@@ -9,15 +9,15 @@ Status: **approved and built**, 1.11.2026 (quality plan step 5 C). Decisions fro
 Today bacnetio is a row of pages: overview, devices, data points, recording, log. Browsing a plant
 means going back and forth between the device list and the point list, and nothing shows the plant
 as a whole: which points are faulty or overridden across all devices, what you still hold, where a
-name appears. The maintainer wants one workspace, as technicians know it from the K&P BACnet browser
+name appears. The maintainer wants one workspace, as technicians know it from another BACnet browser
 and YABE.
 
 ## 2. The workspace
 
 ```text
 ┌──────────────┬───────────────────────┬──────────────────────────────┬─────────────────────────┐
-│ bacnetio     │ ▾ BACnet/IP 192.168…  │ Search in DDC4000_#21  [CSV] │ 5101  Sollwert Aktuell  │
-│ [HOOC TAP0 ▾]│   ▾ DDC4000_#21  ●1 ●1│ Name        Type  Value State│ 0 °C   Fault  Alarm     │
+│ bacnetio     │ ▾ BACnet/IP 192.168…  │ Search in DDC_#21  [CSV] │ 5101  Sollwert Aktuell  │
+│ [HOOC TAP0 ▾]│   ▾ DDC_#21  ●1 ●1│ Name        Type  Value State│ 0 °C   Fault  Alarm     │
 │ ● 3 devices  │     ▸ SY_Datsi.01   4 │ 5101 Soll…  AV    0 °C  Fault│ Priority array          │
 │ [Search all] │     ▸ S337.01   ●1 12 │ 5102 Ist…   AV   21.4 °C     │ [1][2][3][4][5][6][7][8]│
 │──────────────│     ▸ By type     170 │ DV01 Pumpe  BV    active     │ [9]…           [16]     │

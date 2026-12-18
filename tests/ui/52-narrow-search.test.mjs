@@ -71,7 +71,7 @@ export default {
     await page.click(".search-settings [data-act=close-menu]");
     await searchAddress(page, `127.0.0.3:${SIM_PORT}`);
     await page.waitForFunction(() => document.querySelectorAll(".row[data-device]").length === 2 && !document.querySelector(".progress"), null, { timeout: 30000 });
-    assert.deepEqual(await listed(page), ["AHU-01", "DDC4000_#21"], "the second search added to the first");
+    assert.deepEqual(await listed(page), ["AHU-01", "DDC_#21"], "the second search added to the first");
     const controller = (await api("scan")).devices.find((device) => device.address === `127.0.0.3:${SIM_PORT}`);
     assert.equal(controller.objects.done, true, "the list was read in the search");
 

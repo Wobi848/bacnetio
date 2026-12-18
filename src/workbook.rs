@@ -163,7 +163,7 @@ mod tests {
         assert_eq!(first.chars().count(), 31);
         let second = sheet_name(long, std::slice::from_ref(&first));
         assert!(second.ends_with(" (2)") && second.chars().count() <= 31);
-        assert_eq!(sheet_name("DDC4000/#21", &[]), "DDC4000_#21");
+        assert_eq!(sheet_name("DDC/#21", &[]), "DDC_#21");
         assert_eq!(sheet_name("", &[]), "Sheet");
         assert_eq!(
             sheet_name("LÜFTUNG", &["Lüftung".to_string()]),

@@ -1,11 +1,11 @@
 ---
 name: field-data
-description: "Evaluate what the maintainer brings back from a real BACnet plant (screenshots, point list CSV, EDE file, request log, console output, error messages like \"abort reason=10\") against docs/field-test.md, find the cause of each problem and turn it into a fix with a simulator test. Use whenever the maintainer sends results from a site, a VPN session or another BACnet tool (K&P browser, YABE), or says something is slow, missing or wrong on a real device."
+description: "Evaluate what the maintainer brings back from a real BACnet plant (screenshots, point list CSV, EDE file, request log, console output, error messages like \"abort reason=10\") against docs/field-test.md, find the cause of each problem and turn it into a fix with a simulator test. Use whenever the maintainer sends results from a site, a VPN session or another BACnet tool (another BACnet browser, YABE), or says something is slow, missing or wrong on a real device."
 ---
 
 # Evaluating results from a real plant
 
-The maintainer tests on real plants (for example a Kieback&Peter DDC4000 over a HOOC VPN). The
+The maintainer tests on real plants (for example a DDC controller over a HOOC VPN). The
 data may hold real addresses and names: never copy them into the repo, tests, issues or commits.
 Use made-up names and the simulators instead.
 

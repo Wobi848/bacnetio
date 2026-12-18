@@ -14,7 +14,7 @@ export default {
     await page.click("[data-act=compare-menu]");
     await page.click("[data-act=compare-start]");
     await page.waitForSelector(".compare-choices");
-    await page.click(".compare-choices [data-act=compare-choose]:has-text('DDC4000')");
+    await page.click(".compare-choices [data-act=compare-choose]:has-text('DDC')");
     await page.waitForSelector(".compare-table", { timeout: 30000 });
     const all = await count(page, "all");
     assert.equal(await page.locator(".compare-table tbody tr").count(), all, "every row in the view All");

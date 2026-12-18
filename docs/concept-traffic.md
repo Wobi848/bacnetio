@@ -14,7 +14,7 @@ with its I-Am and of COV. The test is `ui/63-activity`.
 ## 1. Why
 
 The maintainer, on a site: "was genau passiert weiss niemand". The status bar says one thing,
-such as *Reading DDC4000_#21 …*. Behind it a reading sends hundreds of requests. A search waits for
+such as *Reading DDC_#21 …*. Behind it a reading sends hundreds of requests. A search waits for
 I-Am, a list run reads eight devices at once and live values poll every 2 s. When something is slow
 or stops, nobody sees which device does not answer, which request waits and what timed out.
 
@@ -39,13 +39,13 @@ browser. On the phone it covers the screen like the details.
 ┌ list … ───────────────────────────────────────────────────────────────────┐
 │                                                                           │
 ├─ Traffic ──────────── [All devices ▾] [Only problems] [Pause] [Clear] [×] ┤
-│ Now: 3 waiting · DDC4000_#21 2 · AHU-01 1          last minute: 412 ok · 3 timeouts │
-│ 14:02:11.204  DDC4000_#21  ReadPropertyMultiple AI 3–AI 9, 6 properties    38 ms  ok   │
+│ Now: 3 waiting · DDC_#21 2 · AHU-01 1          last minute: 412 ok · 3 timeouts │
+│ 14:02:11.204  DDC_#21  ReadPropertyMultiple AI 3–AI 9, 6 properties    38 ms  ok   │
 │ 14:02:11.199  AHU-01       ReadProperty AV 12 present-value         2000 ms  no answer, asked again (2 of 3) │
 │ 14:02:10.950  (search)     Who-Is 127.0.0.0/29                       —      3 I-Am     │
-│ 14:02:10.400  DDC4000_#21  WriteProperty BO 2 present-value @8      41 ms  ok   │
+│ 14:02:10.400  DDC_#21  WriteProperty BO 2 present-value @8      41 ms  ok   │
 ├───────────────────────────────────────────────────────────────────────────┤
-│ ● Reading DDC4000_#21 … 64 of 170   port 47809           ▲ Traffic (3 waiting) │
+│ ● Reading DDC_#21 … 64 of 170   port 47809           ▲ Traffic (3 waiting) │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 

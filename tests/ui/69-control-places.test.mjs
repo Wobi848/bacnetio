@@ -113,7 +113,7 @@ async function openDeviceListChecks(page) {
     const where = `at ${width} px`;
     await page.waitForSelector(".row[data-device]");
     await page.click(".row[data-device]:has-text('AHU-01')");
-    await page.click(".row[data-device]:has-text('DDC4000')", { modifiers: ["Control"] });
+    await page.click(".row[data-device]:has-text('DDC')", { modifiers: ["Control"] });
     assert.equal(await page.locator(".row[data-device].active").count(), 2, `Ctrl chooses several ${where}`);
     await page.click(".row[data-device]:has-text('AHU-01')");
     await page.click(".row[data-device]:has-text('AHU-01')", { button: "right" });

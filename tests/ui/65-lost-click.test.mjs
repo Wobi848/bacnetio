@@ -3,7 +3,7 @@ import { assert, open, searchByApi } from "./helpers.mjs";
 // The page draws itself anew at any time (web/redraw.js). A redraw between press and release of the
 // mouse would take the pressed element away, and the browser would drop the click.
 
-const DEVICE = "DDC4000_#21";
+const DEVICE = "DDC_#21";
 
 /**
  * Presses the mouse on the device's row and, while it is held, lets the page draw itself as a

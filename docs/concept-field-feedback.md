@@ -1,23 +1,23 @@
 # Concept: after the first field test
 
-The maintainer tested bacnetio on a K&P DDC4000 with 553 objects on 2 November 2026 (findings in
+The maintainer tested bacnetio on a DDC with 553 objects on 2 November 2026 (findings in
 `quality-plan.md`, step 7b). The small fixes are built. This concept covers the larger wishes. It is
 built only after the maintainer has read and approved it, one part at a time, in the order of
 section 7.
 
 ## 1. Plant groups that hold several points
 
-**Now:** the group is the object name without its last segment. K&P names such as
+**Now:** the group is the object name without its last segment. Vendor names such as
 `/31/001/00/00/P.01/CAI/b` give one group per point (`001/00/00/P.01/CAI` holding only `b`). Half the
 list is group heads, and the plant tree has hundreds of entries with a 1.
 
 **Then:** the depth of the groups adapts to the names. bacnetio tries the depths from deep to
 shallow and takes the deepest one at which a group holds at least three points on average. For the
-DDC4000 that is probably `001/00/00`; the rest of the path stays in the row's name
+DDC that is probably `001/00/00`; the rest of the path stays in the row's name
 (`P.01/CAI/b`), so nothing is lost. Devices whose names already group well keep their groups.
 
 The tree under *Plant* follows the same groups and can open one level further, so a technician
-who wants `P.01/CAI` alone still gets it. Tested with the K&P names from the field test and with
+who wants `P.01/CAI` alone still gets it. Tested with the vendor names from the field test and with
 the simulator's names.
 
 ## 2. Recording: COV or polling per point, and seeing that it measures

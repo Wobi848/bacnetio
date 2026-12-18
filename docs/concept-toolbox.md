@@ -1,4 +1,4 @@
-# Concept: five functions from the K&P comparison
+# Concept: five functions from the comparison with another browser
 
 Status: approved on 7 November 2026 with the recommendation to all four questions in section 8
 (branches `concept-toolbox`, `own-grouping`, `compare-devices`, `capture`, `change-many`). Built on 7 November 2026: all five parts.

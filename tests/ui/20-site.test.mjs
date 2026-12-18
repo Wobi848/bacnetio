@@ -68,7 +68,7 @@ export default {
     await page.click(".row.problem:has-text('Out of service')");
     await page.waitForSelector(".detail .big");
     assert.equal(await page.evaluate(() => location.hash), "#/workspace");
-    assert.match(await page.textContent(".pagehead h1"), /DDC4000/);
+    assert.match(await page.textContent(".pagehead h1"), /DDC/);
     // the search finds points on any device, and opens them
     await page.fill("#site-search", "heating valve");
     await page.waitForSelector(".row.problem:has-text('Heating valve')");

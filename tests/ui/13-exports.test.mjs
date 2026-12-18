@@ -17,7 +17,7 @@ export default {
     await searchInUi(page);
     const devices = await download(page, ".nextbar a[href='/api/devices.csv']");
     assert.match(devices.text, /AHU-01/);
-    assert.match(devices.text, /DDC4000_#21/);
+    assert.match(devices.text, /DDC_#21/);
     await openDevice(page, "AHU-01");
     const points = await download(page, ".nextbar a[href$='points.csv']");
     assert.equal(points.name, "device-1001.csv");
