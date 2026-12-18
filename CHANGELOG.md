@@ -16,6 +16,7 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- BACnet/SC is marked as experimental in the search settings and the manual: built after the standard (ASHRAE 135 Annex AB) and tried against a simulator, not yet on a real plant. Feedback is welcome in the GitHub issues.
 - A device behind a BACnet router shows its station address in the form of its network (IP:port, MS/TP station, else hex) instead of the MAC in hex, with network number and router apart in the device list and the device details; the MAC stays in the tooltip. A router on a trunk reads *MS/TP station 1*, and the tree heads its devices *Network 40 behind router …*. `GET /api/scan` has the station address as `station`.
 - The routers found stand in one line above the device list (*6 routers: network 42 (5), network 132 (1)*) instead of one line each; *Details* lists every router with its networks, and *Hide* puts the line into the status bar with the notes.
 - Reading a device asks as many objects per ReadPropertyMultiple as fit in one answer of the device, also where it says it segments, estimated from the properties asked; a size that got no answer is halved, and the size that worked is where the next reading of the device starts. A device with 480 octets and segmentation was read in 17.7 s before, mostly waiting for timeouts.
