@@ -564,7 +564,8 @@ Once a day BACnetIO asks GitHub whether a newer release is out and, if so, shows
 navigation pane. GitHub sees the computer's internet address, nothing else; BACnetIO never
 downloads or installs anything by itself. *Settings → Program → Look for new versions* switches the
 check off, and then
-BACnetIO does not go online at all. Without internet, as on most plants, nothing is shown.
+BACnetIO does not go online at all. Without internet, as on most plants, nothing is shown. A beta
+such as 0.8.0-beta.1 is told of the release of its numbers; betas themselves are never offered.
 
 ## Command line
 

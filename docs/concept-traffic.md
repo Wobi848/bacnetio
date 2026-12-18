@@ -2,7 +2,7 @@
 
 Date: 2026-12-06 · Status: **approved on 2026-12-06** with every recommendation of section 8 (branch `concept-traffic-drawer`)
 
-Built: steps 1 to 5. The ring in `src/activity.rs`, written by the `Client`, `GET /api/traffic`
+Built: steps 1 to 5. The ring keeps 5000 entries since the AI activity (docs/concept-ai-activity.md, section 6). The ring in `src/activity.rs`, written by the `Client`, `GET /api/traffic`
 (docs/api.md, *Activity*, with `run` to notice a restart of the server) and `request_log` without a
 device; the drawer *Activity* (`web/activity.js`, `web/activity-actions.js`): opened by the status
 bar, its button or the key `T`, resizable, remembered, the whole screen on a phone; the head with
@@ -133,8 +133,8 @@ Each step leaves everything working; step 1 alone already helps through the API.
 
 ## 7. Cost
 
-- Recording a request costs a few hundred bytes in memory and no extra traffic. 2000 entries stay
-  below 1 MB.
+- Recording a request costs a few hundred bytes in memory and no extra traffic. 5000 entries stay
+  at about 2.5 MB.
 - The page polls only while the drawer is open.
 
 ## 8. Decided (6 December 2026, the recommendations)
