@@ -5,10 +5,10 @@ Status: **approved** on 29 November 2026 with every recommendation of section 8,
 open. Follows decision 6 of
 [concept-design-2.md](concept-design-2.md).
 
-**Section 9 (no console on Windows, an icon in the notification area) is a proposal of
-17 December 2026**, branch `guardian/concept-tray`; nothing of it is built. If approved, it
-replaces decision 8.2 (b) and (c) on Windows only. Sections 1 to 8 stay as the record of what was
-built.
+**Section 9 (no console on Windows, an icon in the notification area) is approved** on
+18 December 2026 with every recommendation of 9.13, branch `guardian/tray-build`; it is built in the
+order of 9.12 and the hand check on Windows (step 7) is open. It replaces decision 8.2 (b) and (c)
+on Windows only. Sections 1 to 8 stay as the record of what was built.
 
 ## 1. Why
 
@@ -116,7 +116,7 @@ Host/Origin guard (`src/server/guard.rs`) sees the same origin `http://127.0.0.1
 | A tab in the own browser | the default | `--tab` | unit test |
 | Warning before closing while values are held | tab | tab and app window (same `beforeunload`) | `ui/15-leaving`; the app window checked by hand on Windows |
 | Settings kept in the browser | per browser | unchanged (same profile, same origin) | checked by hand: tab first, then app window |
-| Quit | close the console | close the console, now minimised in the taskbar (8.2 b) | by hand on Windows |
+| Quit | close the console | Linux and macOS: close the terminal; Windows: *Quit BACnetIO* (section 9) | by hand on Windows |
 
 docs/concept.md section 3.3 gets the rows "The start opens the interface in a window of its own"
 and "`--tab`". In section 4, the drawback "needs a browser tab on desktop" gets a pointer to this
@@ -180,6 +180,8 @@ As built (`src/server/window.rs`, `src/server/console.rs`):
    *Recommended: b now, c later as its own step if b is not enough.* Option b needs one small
    Windows call. It keeps the program's state visible (the console still shows its address and
    errors) and adds no route.
+   **Replaced on Windows by section 9** (18 December 2026): no console, an icon in the notification
+   area with *Quit BACnetIO*. On Linux and macOS the terminal stays as in (a).
 3. **Default for everyone, or a switch?** *Recommended: the app window by default, and `--tab`
    for whoever wants the tab.* The app window is what makes the first impression of a program, and
    one flag keeps the old way.
@@ -187,7 +189,27 @@ As built (`src/server/window.rs`, `src/server/console.rs`):
    can be checked here with Chromium. macOS only falls back to the default browser, since no one
    tests it.
 
-## 9. Proposal: no console on Windows, an icon in the notification area
+## 9. No console on Windows, an icon in the notification area
+
+**Built** on `guardian/tray-build`, in the order of 9.12 (steps 1 to 6); the Windows part is checked
+there with `cargo check` and `cargo clippy` for `x86_64-pc-windows-gnu` and built by the CI on
+Windows; step 7, the hand check of 9.9, is in `docs/field-test.md` section 11 and open. As built,
+where it differs from the text below:
+
+- **The texts of the tray** are in `web/lang/*.js` under `tray.*` as asked, and the program reads
+  them from the files it carries (`src/tray_text.rs`); the language is the one of the Windows user
+  interface (`GetUserDefaultUILanguage`).
+- **Measured (step 1):** `tray-icon` 0.28 (MIT or Apache-2.0) adds on Windows only crossbeam-channel,
+  crossbeam-utils, muda, dpi and keyboard-types to the tree; `windows-sys` is the version already
+  used. The size of the `.exe` could not be measured on Linux; the build of the pull request shows
+  it. `Cargo.lock` also lists the GTK crates, which the crate needs for Linux and which no build
+  here compiles.
+- *Open BACnetIO* is not set in bold: the menu library has no default item.
+- Without an icon (no desktop, the shell not running) the server still runs; the line *no icon in
+  the notification area* goes to the Messages view.
+- `--no-tray` is hidden and ignored elsewhere; the browser tests and `tests/mcp_bridge.rs` pass it.
+- The first line a second start prints ("already running ...") also goes to the log of the running
+  one, which shares the data folder.
 
 ### 9.1 Why
 
@@ -460,7 +482,7 @@ console, and the changed rows "Quit by closing the console" and the one of the m
 - README, Usage, and `docs/manual.md` lines 30 to 45 ("quits when its console is closed",
   "the console is minimised") are rewritten: icon, menu, Messages, quit. `docs/api.md` gets
   `GET /api/messages`, `tests/docs.rs` checks it. The `.exe` stays one file.
-- Concept 8.2 (b) and (c): marked as replaced on Windows when this is built.
+- Concept 8.2 (b) and (c): marked as replaced on Windows (done, see 8.2).
 
 ### 9.12 Order of building
 
@@ -479,7 +501,7 @@ console, and the changed rows "Quit by closing the console" and the one of the m
 Steps 2 and 5 (without the tray) are also useful alone; the order leaves everything working after
 each.
 
-### 9.13 Open for the decision
+### 9.13 Recommendations, approved on 18 December 2026
 
 1. **One `.exe` with attached console, or a second `bacnetio-cli.exe`?** *Recommended: one `.exe`
    with `AttachConsole`* (9.3). It keeps the one file, and the existing configuration of an AI

@@ -2,6 +2,7 @@
 // slow bus, and stopping and going on where it stopped. A device whose list did not come complete
 // answered the search all the same, so it is never called offline for that.
 
+import { chosenShown } from "./device-filter.js";
 import { h } from "./html.js";
 import { errorText, t } from "./i18n.js";
 
@@ -49,12 +50,14 @@ function pauseFieldHtml(id, state, disabled) {
  * The command above the device list: the object lists of all devices, or of the chosen one, read
  * in the background (concept-search-stages.md section 2.2).
  */
-export function listRunMenuHtml(state, devices) {
+export function listRunMenuHtml(state, devices, shown = devices) {
   const busy = state.scan.state === "running" || listRunRunning(state);
-  const chosen = state.chosenDevices.length;
+  const chosen = chosenShown(state).length;
+  const shownOnly = shown.length < devices.length ? `<button type="button" class="quiet" role="menuitem" data-act="lists-shown">${t("lists.shown", { n: shown.length })}</button>` : "";
   const menu = state.menu !== "lists" ? "" : `<div class="menu end list-run" role="menu">
     <p class="hint">${t("lists.hint")}</p>
     ${pauseFieldHtml("lists-pause", state, false)}
+    ${shownOnly}
     <button type="button" class="quiet" role="menuitem" data-act="lists-all">${t("lists.all", { n: devices.length })}</button>
     ${chosen ? `<button type="button" class="quiet" role="menuitem" data-act="lists-chosen">${t("lists.chosen", { n: chosen })}</button>` : ""}</div>`;
   return `<span class="menu-host"><button type="button" class="quiet" data-act="lists-menu" aria-haspopup="menu" aria-expanded="${state.menu === "lists"}"${busy ? " disabled" : ""}>${t("lists.read")}</button>${menu}</span>`;

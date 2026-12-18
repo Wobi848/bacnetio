@@ -2,6 +2,8 @@
 //! whether the object lists are read too. A search of device IDs, networks or one address adds
 //! what it finds to the site searched before; the devices it does not ask stay as they were.
 
+use std::collections::HashSet;
+
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -118,12 +120,23 @@ impl AppState {
 /// warning, and the narrowed search then lists only what it finds.
 fn view_of(scan: Value) -> EarlierView {
     EarlierView::deserialize(scan).unwrap_or_else(|reason| {
-        eprintln!("Warning: the earlier search cannot be read and is not kept: {reason}");
+        crate::messages::notice!(
+            "Warning: the earlier search cannot be read and is not kept: {reason}"
+        );
         EarlierView::default()
     })
 }
 
 impl Earlier {
+    /// The device IDs of the site before the search; none for the first search of a site.
+    pub(super) fn known_instances(&self) -> HashSet<u32> {
+        self.view
+            .devices
+            .iter()
+            .map(|device| device.instance)
+            .collect()
+    }
+
     /// The devices and the view of a narrowed search, with what was found before and not again.
     pub(super) fn add(self, found: Vec<Device>, view: ScanView) -> (Vec<Device>, ScanView) {
         let mut devices = added_to(self.devices, found, |device| device.instance);

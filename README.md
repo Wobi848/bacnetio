@@ -28,7 +28,9 @@ words and writes only when you allow it.
 - **Plugins** that can only read ([docs/plugins.md](docs/plugins.md)).
 - **AI access over MCP**, off by default: an AI program reads; a write it can only propose, and only
   you confirm it in BACnetIO.
-- **Nothing to install** on Windows and Linux. In English, German, French, Italian and Spanish,
+- **Nothing to install** on Windows and Linux. On Windows an icon in the notification area instead of
+  a console window, with *Open*, *Show messages* and *Quit*; the commands print into the terminal
+  they are typed in (the terminal does not wait for them; see the manual). In English, German, French, Italian and Spanish,
   light and dark.
 
 ## Download
@@ -136,7 +138,8 @@ Simulated devices in `examples/`:
 | `simulated_plant` | an air handling unit (AHU-01) |
 | `simulated_controller` | a controller with about a hundred points named by paths |
 | `simulated_commands` | outputs held at several priorities |
-| `simulated_mstp` | an MS/TP device on a pseudo-terminal (Linux) |
+| `simulated_mstp` | an MS/TP device on a pseudo-terminal (Linux); `--fault` makes it a failing station |
+| `simulated_site` | a whole site: about sixty devices, four routers, one network number named twice |
 | `simulated_sc` | a BACnet/SC hub with a device and its certificate files |
 
 How to start them: [docs/manual.md](docs/manual.md#simulators).

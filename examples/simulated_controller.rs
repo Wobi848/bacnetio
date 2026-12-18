@@ -36,7 +36,7 @@ fn path(part: &str, name: &str) -> String {
     format!("{PREFIX}/{part}/{name}")
 }
 
-fn state_texts(object: &mut dyn BACnetObject, texts: &[&str]) {
+pub(crate) fn state_texts(object: &mut dyn BACnetObject, texts: &[&str]) {
     for (index, text) in texts.iter().enumerate() {
         object
             .write_property(

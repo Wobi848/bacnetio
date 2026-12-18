@@ -159,7 +159,7 @@ impl AppState {
         let (entries, unreadable) = storage::load(&journal_file)
             .with_context(|| format!("cannot read {}", journal_file.display()))?;
         if unreadable > 0 {
-            eprintln!(
+            crate::messages::notice!(
                 "Note: {unreadable} line(s) of {} could not be read and were skipped.",
                 journal_file.display()
             );
@@ -167,14 +167,20 @@ impl AppState {
         let mut journal = Journal::default();
         entries.into_iter().for_each(|entry| journal.record(entry));
         let site = super::site::load(&data_dir).unwrap_or_else(|reason| {
-            eprintln!("Note: the remembered site could not be read and starts empty: {reason}");
+            crate::messages::notice!(
+                "Note: the remembered site could not be read and starts empty: {reason}"
+            );
             None
         });
         for problem in super::plugin_folder::finish_interrupted(&data_dir) {
-            eprintln!("Note: an interrupted plugin install could not be set right: {problem}");
+            crate::messages::notice!(
+                "Note: an interrupted plugin install could not be set right: {problem}"
+            );
         }
         for problem in super::plugin_folder::move_old_plugins(&data_dir) {
-            eprintln!("Note: an installed plugin could not be moved into its folder: {problem}");
+            crate::messages::notice!(
+                "Note: an installed plugin could not be moved into its folder: {problem}"
+            );
         }
         let state = AppState {
             ai: super::ai_access::AiAccess::load(&data_dir),
@@ -716,7 +722,9 @@ async fn keep_devices_known(state: Shared, client: Weak<Client>, link: Link) {
                     if let Some(row) = client.known_device(instance).await
                         && let Err(reason) = client.restore(&row).await
                     {
-                        eprintln!("Warning: device {instance} is not known again: {reason}");
+                        crate::messages::notice!(
+                            "Warning: device {instance} is not known again: {reason}"
+                        );
                     }
                 }
             }

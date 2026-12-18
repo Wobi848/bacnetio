@@ -487,3 +487,33 @@ async fn a_read_property_by_hand_is_checked_at_the_server() {
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(answer["error"], "search for devices first");
 }
+
+#[tokio::test]
+async fn the_messages_come_after_the_one_the_page_saw() {
+    bacnetio::messages::global().record(
+        1,
+        bacnetio::messages::Level::Warning,
+        "Warning: a line of the api test",
+    );
+    let (status, all) = call(Method::GET, "/api/messages", "").await;
+    assert_eq!(status, StatusCode::OK);
+    let ours = |body: &Value| {
+        body["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|line| line["text"] == "Warning: a line of the api test")
+            .count()
+    };
+    assert_eq!(ours(&all), 1);
+    let line = all["entries"].as_array().unwrap().last().unwrap();
+    assert!(line["id"].is_u64() && line["at"].is_u64() && line["level"].is_string());
+    let (_, later) = call(
+        Method::GET,
+        &format!("/api/messages?after={}", all["next"]),
+        "",
+    )
+    .await;
+    assert_eq!(ours(&later), 0);
+    assert_eq!(later["run"], all["run"]);
+}

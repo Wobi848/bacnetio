@@ -411,7 +411,7 @@ async fn journaled_as(
         && let Err(reason) = storage::append(path, &entry)
     {
         // the write itself happened; the log on disk is a safety net, so report and carry on
-        eprintln!(
+        crate::messages::notice!(
             "Warning: cannot save the write log to {}: {reason}",
             path.display()
         );
@@ -495,7 +495,7 @@ pub(super) fn record_command(
     if let Some(path) = &state.journal_file()
         && let Err(reason) = storage::append(path, &entry)
     {
-        eprintln!("Warning: cannot save the write log: {reason}");
+        crate::messages::notice!("Warning: cannot save the write log: {reason}");
     }
     crate::locked(&state.journal).record(entry);
 }

@@ -21,7 +21,10 @@ const UNSET = "minmax(60px, 1fr)";
  * width set with the details open holds with them closed.
  */
 const LAYOUTS = {
-  devices: [["(min-width: 561px)", ".rows .row.devices", ["name", "id", "address", "vendor", "objects"]]],
+  devices: [
+    ["(min-width: 561px)", ".rows:not(.no-network) .row.devices", ["name", "id", "network", "address", "vendor", "objects"]],
+    ["(min-width: 561px)", ".rows.no-network .row.devices", ["name", "id", "address", "vendor", "objects"]],
+  ],
   points: [
     ["(min-width: 761px)", ".rows:not(.no-desc) .row.points", ["name", "description", "id", "type", "value", "state"]],
     ["(min-width: 761px)", ".rows.no-desc .row.points", ["name", "id", "type", "value", "state"]],

@@ -225,7 +225,7 @@ fn keep_files(state: &AppState, hubs: &Hubs, remember_key: bool) {
         return;
     };
     if let Err(error) = sc_store::keep_hub(dir, hubs) {
-        eprintln!(
+        crate::messages::notice!(
             "Note: the SC hub could not be kept in {}: {error}",
             dir.display()
         );
@@ -239,7 +239,7 @@ fn keep_files(state: &AppState, hubs: &Hubs, remember_key: bool) {
         if let Some((name, pem)) = certificates.pem(line)
             && let Err(error) = sc_store::keep(dir, line, &name, &pem)
         {
-            eprintln!(
+            crate::messages::notice!(
                 "Note: the SC files could not be kept in {}: {error}",
                 dir.display()
             );
@@ -282,7 +282,9 @@ pub(super) fn restore(state: &AppState) {
                 certificates.choose(line, &name, pem, None);
             }
         }
-        Err(error) => eprintln!("Note: the kept SC files could not be read: {error}"),
+        Err(error) => {
+            crate::messages::notice!("Note: the kept SC files could not be read: {error}")
+        }
     }
 }
 

@@ -35,6 +35,8 @@ export const newActivity = () => ({
   clearedBefore: 0,
   /** The height the user dragged the drawer to, in pixels, or null for a third of the window. */
   height: null,
+  /** What the drawer shows: "activity" or "messages" (messages.js). */
+  view: "activity",
 });
 
 /**
@@ -258,6 +260,12 @@ function deviceOptions(state) {
   return `<option value="">${t("act.allDevices")}</option>${options.join("")}`;
 }
 
+/** The drawer's two views, Activity and Messages (messages.js), as buttons in its head. */
+export function viewTabsHtml(view) {
+  const tab = (name, label) => `<button type="button" class="quiet" data-act="drawer-view" data-view="${name}" aria-pressed="${view === name}">${t(label)}</button>`;
+  return `<div class="act-views" role="group" aria-label="${t("msg.views")}">${tab("activity", "act.title")}${tab("messages", "msg.title")}</div>`;
+}
+
 /** The whole drawer, or nothing while it is shut. */
 export function activityHtml(state) {
   const activity = state.activity;
@@ -265,7 +273,7 @@ export function activityHtml(state) {
   const paused = activity.frozen !== null;
   return `<div class="act-resize" id="resize-activity" role="separator" aria-orientation="horizontal" tabindex="0" title="${t("act.resize")}" aria-label="${t("act.resize")}"></div>
     <div class="act-head">
-      <h2>${t("act.title")}</h2>
+      ${viewTabsHtml("activity")}
       <select id="activity-device" aria-label="${t("act.deviceFilter")}">${deviceOptions(state)}</select>
       <button type="button" class="quiet" data-act="activity-problems" aria-pressed="${activity.onlyProblems}">${t("act.problems")}</button>
       <button type="button" class="quiet" data-act="activity-ai" aria-pressed="${activity.onlyAi}">${t("act.onlyAi")}</button>

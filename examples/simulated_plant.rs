@@ -41,7 +41,7 @@ const NOISE: f32 = 0.1;
 /// How often the temperatures move, so live values, COV and the recording have something to show.
 const MOVE_EVERY: Duration = Duration::from_secs(5);
 
-fn objects() -> Vec<Box<dyn BACnetObject>> {
+pub(crate) fn objects() -> Vec<Box<dyn BACnetObject>> {
     let celsius = EngineeringUnits::DEGREES_CELSIUS;
     let mut supply = AnalogInputObject::new(1, "Supply air temp", celsius).unwrap();
     supply.set_present_value(21.4);
@@ -364,7 +364,7 @@ fn moving_temperatures(minutes: f32) -> Vec<(u32, f32)> {
 
 /// The broadcast address a simulator bound to its own address may use: on loopback the address
 /// itself, elsewhere the limited broadcast.
-fn broadcast(interface: Ipv4Addr) -> Ipv4Addr {
+pub(crate) fn broadcast(interface: Ipv4Addr) -> Ipv4Addr {
     if interface.is_loopback() {
         interface
     } else {

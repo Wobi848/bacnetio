@@ -81,11 +81,11 @@ async function fetchTraffic() {
   return true;
 }
 
-async function pollActivity() {
+export async function pollActivity() {
   if (polling) return;
   polling = true;
   // out of view, nothing is asked; visibilitychange starts again
-  while (state.activity.open && !document.hidden) {
+  while (state.activity.open && state.activity.view === "activity" && !document.hidden) {
     try {
       const changed = await fetchTraffic();
       renderActivityLive(changed && state.activity.frozen === null);

@@ -1,3 +1,7 @@
+// Windows: a program of its own with an icon in the notification area, not a console program; the
+// commands attach to the console they were typed in (docs/concept-app-window.md section 9.3)
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -22,6 +26,8 @@ use mstp_cli::MstpArgs;
 
 mod console;
 mod mstp_cli;
+#[cfg(windows)]
+mod tray;
 mod write_cli;
 
 #[derive(Parser)]
@@ -47,6 +53,10 @@ struct Cli {
     /// Offer the loopback interface as an adapter, for the browser tests' simulated devices
     #[arg(long, hide = true)]
     test_loopback: bool,
+    /// Windows: no icon in the notification area; the server runs on the main thread (the browser
+    /// tests and CI use it, so that no test depends on a desktop)
+    #[arg(long, hide = true)]
+    no_tray: bool,
 }
 
 /// The networks of `scan --network`, parsed as one list; under this name clap takes the whole list
@@ -175,16 +185,36 @@ fn parse_range(text: &str) -> Result<(u32, u32), String> {
     Ok((from, to))
 }
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let cli = Cli::parse();
+fn main() -> anyhow::Result<()> {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => {
+            // the help and the errors of clap are printed to the terminal the program was typed in
+            console::attach_parent();
+            error.exit()
+        }
+    };
+    if cli.command.is_some() {
+        console::attach_parent();
+    }
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .context("cannot start the runtime")?;
+    #[cfg(windows)]
+    if cli.command.is_none() && !cli.no_tray {
+        return tray::run(runtime, tray::Start::of(cli));
+    }
+    runtime.block_on(run(cli))
+}
+
+async fn run(cli: Cli) -> anyhow::Result<()> {
     let open = cli.open();
     let data_dir = cli.data_dir.or_else(storage::default_dir);
     let Some(command) = cli.command else {
-        let served = server::serve(cli.web_port, open, data_dir, cli.test_loopback).await;
+        let served = server::serve(cli.web_port, open, data_dir, cli.test_loopback, None).await;
         if let Err(error) = &served {
-            eprintln!("Error: {}", failure::chain(error));
-            wait_for_enter();
+            bacnetio::messages::write_notice(format!("Error: {}", failure::chain(error)));
         }
         return served;
     };
@@ -230,15 +260,6 @@ async fn main() -> anyhow::Result<()> {
             let input = tokio::io::BufReader::new(tokio::io::stdin());
             mcp_bridge::run(cli.web_port, data_dir, input, tokio::io::stdout()).await
         }
-    }
-}
-
-/// Started by double-click on Windows, the window closes at once and an error would be unseen.
-fn wait_for_enter() {
-    if cfg!(windows) {
-        say!("Press Enter to close.");
-        // nothing to do if the console is gone
-        let _ = std::io::stdin().read_line(&mut String::new());
     }
 }
 
