@@ -111,16 +111,18 @@ async fn call(state: &Shared, params: &Value) -> Result<Value, RpcError> {
     if tool.proposes() && !state.ai.may_propose() {
         return Ok(tool_result(PROPOSALS_OFF.to_string(), true));
     }
-    let _reading = state
-        .ai
-        .begin(name, arguments.get("device").and_then(as_u32));
+    let reading = state.ai.begin(
+        &state.activity,
+        name,
+        arguments.get("device").and_then(as_u32),
+    );
+    let answer = by_ai(reading.id(), mcp_tools::call(state, tool, &arguments)).await;
+    reading.ended(answer.as_ref().err().map(|Failure(reason)| reason.as_str()));
     // arguments that do not fit come back as a result too (MCP 2025-06-18), so the AI corrects them
-    Ok(
-        match by_ai(mcp_tools::call(state, tool, &arguments)).await {
-            Ok(result) => tool_result(result.to_string(), false),
-            Err(Failure(reason)) => tool_result(reason, true),
-        },
-    )
+    Ok(match answer {
+        Ok(result) => tool_result(result.to_string(), false),
+        Err(Failure(reason)) => tool_result(reason, true),
+    })
 }
 
 fn invalid_params(message: impl ToString) -> RpcError {

@@ -103,15 +103,26 @@ server about twice a second; shut, it asks nothing.
 
 - The head says what waits now, per device (which one holds things up), and how the last minute
   went: requests *ok* and *problems*.
-- A line is one request to a device: time, device, service and what it asked, how long it took
-  (or has waited so far) and what came of it in words: *ok*, *no answer, asked again (2 of 3)* while
-  it still asks, else how it failed (see [When a request fails](#when-a-request-fails)). Problems
-  stand in red. What the AI asked over [AI access](#ai-access) ends with *by the AI*. A search shows
-  its Who-Is with the I-Am it brought, and COV notifications come as one line per device and minute. The last 2000 entries
-  (requests, searches, COV counts) are kept in memory, whether the drawer is open or not.
+- A line is one request to a device: time, who asked (*Source*), device, service and what it asked,
+  how long it took (or has waited so far) and what came of it in words: *ok*, *no answer, asked
+  again (2 of 3)* while it still asks, else how it failed (see [When a request fails](#when-a-request-fails)). Problems
+  stand in red. A search shows its Who-Is with the I-Am it brought, and COV notifications come as
+  one line per device and minute. The last 5000 entries (requests, searches, COV counts, the AI's
+  calls) are kept in memory, whether the drawer is open or not; once older ones were dropped, the
+  head says *Older requests are no longer kept*.
+- *Source* says who asked: *AI* for a call of the AI over [AI access](#ai-access), *By hand* for
+  what your click or key caused (also what runs on after it, such as a reading or a search), and
+  *Program* for what BACnetIO does on its own (asking known devices again, COV notifications).
+- A call of the AI is one row of its own in the colour of the AI chip: the tool (`read_property`)
+  with its name (*Read property*), how many requests it sent, how long the whole call took and what
+  came of it (*ok*, *error: …*, *partly: 3 of 40 failed*, *running* while it runs). Its requests
+  stand indented below it. A call with more than 5 requests is folded to its row; a click or
+  `Enter` on the row opens or folds it. A call with a failed request is open from the start, and
+  counts as a problem, so *Only problems* finds it.
 - A click on a line opens its device; the context menu and `Ctrl+C` copy the line for a message to
-  a colleague.
-- *All devices* chooses one device (preset to the open one); *Only problems* hides the rest;
+  a colleague, on a call of the AI the call with all its requests.
+- *All devices* chooses one device (preset to the open one); *Only problems* hides the rest; *Only
+  AI* shows only the AI's calls with their requests, and works together with the other two;
   *Pause* freezes the list while the counts go on; *Clear* empties it.
 - *Save as Wireshark file …* leads to the capture in *Settings*, which has every frame.
 
@@ -458,9 +469,16 @@ while the AI reads it says *AI: reading <device> …*. The same switch is the we
 /api/ai-access` ([api.md](api.md#ai-access)); it is switched on only in BACnetIO's page, off from
 anywhere. BACnetIO itself sends nothing anywhere, but what the
 AI program reads goes to that program's provider: on a site whose data must stay there, leave it
-off. Every call of the AI is
-listed for the session (time, tool, device) under *What the AI did* in the same group, the latest 20,
-newest first.
+off. *What the AI did* in the same group lists the AI's latest five calls, newest first, one line
+each (time, tool, device, what came of it, or what you decided about a proposal); *Show all in
+Activity* opens the [activity](#activity) with *Only AI* on, where every call stands with the
+requests it sent.
+
+What the AI reads also reaches the page: a value or a name it reads with `read_property` or
+`object` shows in the device's list (open or opened later), in *Site problems* and in the exports,
+as if BACnetIO had read it, and a whole object list it reads becomes the device's object list. The
+list is drawn anew when the AI's call ended; what you type, the field you are in and an open dialog
+stay. The time of the device's last reading in the title bar does not change for a single value.
 
 To connect an AI program, *Connect an AI program* shows the command for Claude Code (`claude mcp add
 bacnetio --
@@ -474,8 +492,8 @@ work as copied.
 One answer holds at most 500 points and 200 log entries. The AI gets the rest by itself: it narrows
 the points of a device to an object type, a part of the name or the ones in alarm, fault,
 overridden or out of service, and it pages through the points and through the request log or the
-activity, also only its problems. In the activity and in the request log of a device, what the AI
-asked says *by the AI*.
+activity, also only its problems. In the activity, what the AI asked has the source *AI*; in the
+request log of a device it says *by the AI*. The AI sees the source of every entry, yours included.
 
 ### The AI proposes a write
 

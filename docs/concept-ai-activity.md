@@ -1,8 +1,16 @@
 # Concept: what the AI does, visible in the GUI
 
-Date: 2026-12-15 · Status: **decided** (maintainer, 15 December 2026: section 7), to be built after release 0.7.1.
-Built so far: the source *AI* of an entry (`source: "ai"` in `GET /api/traffic`, `by_ai` in
-`src/activity/source.rs`), said in the line of the drawer; no column, heads or other sources yet.
+Date: 2026-12-15 · Status: **built** (decided by the maintainer on 15 December 2026, section 7;
+built on 18 December 2026 as decided, in the order of section 6).
+
+As built: the source is a task-local value (`src/activity/source.rs`): every route of the page runs
+*By hand* (a layer of the router), a call of the AI *AI* with its call's id, and the tasks a click
+or a call starts take it along (`carried`); what runs outside both is *Program*. A call is an entry
+of kind `ai_call` in the same ring (5000 entries); `calls` of `/api/ai-access` is read from it. The
+AI's reads go into the page through `src/server/ai_reads.rs`; the page takes them in when the AI
+access poll sees a call end. Beyond the concept: the drawer has a row of column titles (hidden on
+a phone), and *Older requests are no longer kept* stands in the drawer's head when the ring dropped
+entries (`dropped`), since a head always outlives its requests in the ring.
 
 ## 1. Why
 

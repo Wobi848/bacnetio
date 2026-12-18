@@ -37,7 +37,7 @@ export default {
     await focusOn(page, line);
     await page.keyboard.press("Control+c");
     await page.waitForFunction(() => window.copied?.includes("DDC4000_#21"));
-    assert.match(await page.evaluate(() => window.copied), /^\d\d:\d\d:\d\d\.\d{3} {2}DDC4000_#21 {2}\S+.* {2}(\d+ ms|\d+\.\d s) {2}ok$/);
+    assert.match(await page.evaluate(() => window.copied), /^\d\d:\d\d:\d\d\.\d{3} {2}By hand {2}DDC4000_#21 {2}\S+.* {2}(\d+ ms|\d+\.\d s) {2}ok$/);
     await page.evaluate(() => { window.copied = null; });
     await line.click({ button: "right" });
     await page.click(".context-menu >> text=Copy line");

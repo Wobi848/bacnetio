@@ -27,7 +27,7 @@ import { chooseCompare, openComparedPoint, readBoth, startCompare } from "./comp
 import { switchAiAccess, switchAiProposals } from "./ai-access-actions.js";
 import { declineProposal, openProposal } from "./ai-proposal-actions.js";
 import { shownProposal } from "./ai-access.js";
-import { activityActions } from "./activity-actions.js";
+import { activityActions, showAiActivity } from "./activity-actions.js";
 import { captureRequest } from "./capture-actions.js";
 import { openChangeMany, writeMany } from "./change-many-actions.js";
 import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
@@ -166,6 +166,7 @@ export const actions = {
   "many-stop": () => { state.changeMany.stopping = true; render(); },
   "many-close": () => { state.changeMany = null; render(); },
   "ai-switch": (element) => switchAiAccess(element.dataset.on === "true"),
+  "ai-show-activity": () => showAiActivity(),
   "ai-propose-switch": (element) => switchAiProposals(element.dataset.on === "true"),
   "ai-proposal-open": (element) => openProposal(Number(element.dataset.id)),
   "ai-proposal-decline": (element) => declineProposal(Number(element.dataset.id)),

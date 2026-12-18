@@ -15,11 +15,11 @@ use tokio::sync::Notify;
 use super::ApiError;
 use super::json::DeviceView;
 use super::session::{AppState, ScanStatus, Shared};
-use crate::failure;
 use crate::limits::{self, Limits};
 use crate::object_list::{self, Pace, Partial};
 use crate::observe::Event;
 use crate::scan::{self, ObjectList};
+use crate::{activity, failure};
 
 /// Longest pause between two requests: a bus that needs more is not usable.
 const MOST_PAUSE_MS: u64 = 10_000;
@@ -90,7 +90,13 @@ pub async fn start(
             return Err(ApiError::conflict("a search is already running"));
         }
         if let Some(claim) = claim(&state, device, request.pause_ms, None)? {
-            tokio::spawn(scan_list(Arc::clone(&state), device, client, pace, claim));
+            tokio::spawn(activity::carried(scan_list(
+                Arc::clone(&state),
+                device,
+                client,
+                pace,
+                claim,
+            )));
         }
     }
     Ok(progress(State(state), Path(device)).await)

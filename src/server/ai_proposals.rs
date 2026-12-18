@@ -296,8 +296,8 @@ impl Claim<'_> {
         let decision = outcome.word();
         if let Some((_, device)) = self.state.ai.proposals.decide(self.id, outcome) {
             self.state
-                .ai
-                .note_decision(self.kind.tool(), device, decision);
+                .activity
+                .decided(self.kind.tool(), device, decision);
         }
     }
 }
@@ -366,7 +366,7 @@ pub async fn decline(
 ) -> Result<StatusCode, ApiError> {
     from_the_page(&state, &headers, ONLY_THE_PAGE_DECIDES)?;
     let (kind, device) = state.ai.proposals.decline(id)?;
-    state.ai.note_decision(kind.tool(), device, "declined");
+    state.activity.decided(kind.tool(), device, "declined");
     Ok(StatusCode::NO_CONTENT)
 }
 

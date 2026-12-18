@@ -1,7 +1,7 @@
 //! Reading a device's points in the background: the interface starts it, then follows the object
 //! list and the values as they come in, with every request in the request log.
 
-use crate::activity;
+use crate::activity::{self, Source};
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Instant, SystemTime};
@@ -38,7 +38,8 @@ pub struct ReadJob {
     points: Vec<Point>,
     notes: Vec<ReadNote>,
     error: Option<String>,
-    requests: VecDeque<(Instant, Request)>,
+    /// Each with who asked for it.
+    requests: VecDeque<(Instant, Source, Request)>,
     /// Ends the running reading, which keeps the entries of the list it read.
     stop: Arc<Notify>,
     /// The running reading, for waiting until it kept them.
@@ -50,7 +51,8 @@ impl ReadJob {
         if self.requests.len() == LOGGED_REQUESTS {
             self.requests.pop_front();
         }
-        self.requests.push_back((Instant::now(), request));
+        self.requests
+            .push_back((Instant::now(), activity::source(), request));
     }
 
     fn take(&mut self, event: Event<'_>) {
@@ -95,6 +97,8 @@ struct RequestView {
     failed: Option<String>,
     /// The raw BACnet code of a failure.
     code: Option<String>,
+    /// Who asked: "ai", "hand" or "program".
+    source: &'static str,
 }
 
 impl ReadView {
@@ -118,7 +122,7 @@ impl ReadView {
             .or_else(|| {
                 job.requests
                     .front()
-                    .and_then(|(at, request)| at.checked_sub(request.took))
+                    .and_then(|(at, _, request)| at.checked_sub(request.took))
             })
             .unwrap_or_else(Instant::now);
         ReadView {
@@ -133,12 +137,13 @@ impl ReadView {
             requests: job
                 .requests
                 .iter()
-                .map(|(at, request)| RequestView {
+                .map(|(at, source, request)| RequestView {
                     at_ms: at.saturating_duration_since(started).as_millis() as u64,
                     what: request.what.clone(),
                     took_ms: request.took.as_millis() as u64,
                     failed: request.failed.clone(),
                     code: request.code.clone(),
+                    source: source.word(),
                 })
                 .collect(),
         }
