@@ -44,6 +44,7 @@ BACnetIO checks the package whole before it keeps anything, and refuses it in wo
 |---|---|
 | `manifest.json` at the top | *not a BACnetIO plugin: manifest.json is missing* |
 | the manifest follows the rules below, the entry is an `.html` file in the package | what is wrong with it |
+| an `icon`, if named, is an `.svg` file of the package of at most 32 KB | *the plugin's icon …* |
 | every path stays inside: no `..`, no absolute path, no drive letter, no `\`, no links | *the package holds a path outside itself: …* |
 | at most 8 MB packed, 32 MB unpacked, 500 files | *the package is too large: …* |
 | only `html`, `js`, `css`, `json`, `svg`, `png`, `jpg`, `jpeg`, `webp`, `woff2`, `txt`, `md`, `csv` | *a file of this type is not allowed: …* |
@@ -72,6 +73,27 @@ plugin's folder.
 | `api` | `1`, the plugin API below |
 | `description` | up to 300 characters, optional |
 | `entry` | a package's page, `index.html` when not given; not used in a single page |
+| `icon` | optional, a package only: the path of an `.svg` file in the package, at most 32 KB; without it, and in a single page, the puzzle piece shows |
+
+#### The icon
+
+BACnetIO shows the icon beside the plugin's name in the navigation pane and in *Settings →
+Extensions*, as large as its own icons (18 px). It does not show the picture as it is: it uses the
+file as a stencil and paints it in the colour of the text around it, so the icon follows light and
+dark, the current entry and the other states. Draw it for that:
+
+- **One colour**: only the shape counts, the file's own colours are not shown. Whatever is drawn
+  (fill or stroke, any colour) becomes the text colour; what is transparent stays empty.
+- `viewBox="0 0 24 24"`, strokes about `1.8` wide with round ends and joins to match BACnetIO's
+  own icons, no text (fonts are not available).
+- The file is never put into BACnetIO's page: a script in it or a reference to something outside
+  does nothing. If the file cannot be loaded as a picture, the puzzle piece shows.
+
+At install the file must be in the package, end in `.svg` and be at most 32 KB, else the package is
+refused (*the plugin's icon … is missing in the package*, *… must be an .svg file*, *… is larger
+than 32 KB*). `icon` is an addition to API 1, which stays `1`: an older BACnetIO does not know the
+field and ignores it (it does not refuse unknown fields), so the same package runs there with the
+puzzle piece, and plugins without the field load unchanged.
 
 The user installs it under *Settings → Extensions → Install extension …*. Once on, it has an
 entry in the navigation pane, and its page fills the work area. The page keeps running while the user is

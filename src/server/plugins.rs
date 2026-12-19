@@ -236,7 +236,8 @@ pub async fn page(
     Ok(serve(&dir, &id, &manifest.entry, policy)?.into_response())
 }
 
-/// A file of a plugin's package, only with the token, only while the plugin is on, only from
+/// A file of a plugin's package, only with the token, only while the plugin is on (its icon
+/// always), only from
 /// inside its folder. Without the token nothing is said, not even whether the plugin is there.
 pub async fn file(
     State(state): State<Shared>,
@@ -247,7 +248,12 @@ pub async fn file(
         return Err(ApiError::not_found("no such plugin file"));
     }
     let dir = folder(&state)?;
-    running(&dir, &id)?;
+    // the icon is also shown in the settings of a plugin that is switched off
+    let is_icon =
+        installed(&dir, &id).is_ok_and(|manifest| manifest.icon.as_deref() == Some(&path));
+    if !is_icon {
+        running(&dir, &id)?;
+    }
     let policy = policy(&state, &id, own_host(&headers));
     let served = serve(&dir, &id, &path, policy)?;
     // fonts and module scripts are fetched with CORS from the frame's opaque origin

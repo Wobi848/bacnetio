@@ -2,7 +2,7 @@
 // questions (plugin API version 1, docs/plugins.md). A plugin can only ask; it never reaches the
 // server itself, and nothing here writes to the plant.
 
-import { api } from "./api.js";
+import { api, pluginFileUrl } from "./api.js";
 import { download } from "./download.js";
 import { t } from "./i18n.js";
 import { pluginOfWindow } from "./plugin-frames.js";
@@ -19,9 +19,25 @@ const MARK_STATES = ["ok", "bad"];
 /** A priority's name sits under its number in a narrow cell. */
 const MOST_PRIORITY_NAME_CHARS = 24;
 
+/** The address of the plugin's icon file, for plugins that name one. */
+function withIcon(plugin) {
+  return plugin.icon ? { ...plugin, iconUrl: pluginFileUrl(plugin, plugin.icon) } : plugin;
+}
+
+/** An icon that cannot be loaded as a picture is dropped: the puzzle piece shows instead. */
+function probeIcon(plugin) {
+  const picture = new Image();
+  picture.onerror = () => {
+    plugin.iconFailed = true;
+    render();
+  };
+  picture.src = plugin.iconUrl;
+}
+
 export async function loadPlugins() {
   try {
-    state.plugins = await api.plugins();
+    state.plugins = (await api.plugins()).map(withIcon);
+    state.plugins.filter((plugin) => plugin.iconUrl).forEach(probeIcon);
   } catch (error) {
     // without a data folder (some tests) there are no plugins; anything else is said
     state.plugins = [];

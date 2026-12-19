@@ -2,6 +2,12 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- A plugin package may bring an icon of its own: `manifest.json` takes an optional `icon`, the path of an `.svg` file in the package (at most 32 KB, checked at install and refused in words). It shows in the navigation pane and in *Settings → Extensions* as a one-colour silhouette in the colour of the text around it, in light and dark; without one, or when it cannot be loaded, the puzzle piece stays. Plugin API stays 1; packages and installed plugins without the field load as before, and an older BACnetIO ignores it. `GET /api/plugins` has `icon` where one is named ([docs/plugins.md](docs/plugins.md)).
+
 ## v0.8.0 (18.12.2026)
 
 ### Added
