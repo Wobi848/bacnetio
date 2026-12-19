@@ -2,6 +2,15 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Changed
+
+- Command line: `scan`, `read`, `write` and `release` close their connection on every way out, also after an error and on Ctrl+C, so that on an MS/TP trunk bacnetio leaves the token ring in order. Ctrl+C ends the command with exit code 130 (a second one ends it at once); an interrupted `write` or `release` says that it is not known whether the device took the command, and nothing is retried or released. Closing waits at most 5 s.
+- A device a new search found behind another router, on another network or at another address is asked there once the library has forgotten it; before, the older address stayed. Several devices sharing one ID keep the one that was aimed at.
+- On MS/TP and routers, an answer from a network with no station address is no longer listed as a device (a read would have gone to every device on that network); the Messages view tells it as a warning.
+- The command line writes the CSV file of `read` and `scan` before the table.
+
 ## v0.8.0 (18.12.2026)
 
 ### Added
