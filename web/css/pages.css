@@ -167,6 +167,7 @@ label.button:hover { background: var(--accent-soft); border-color: var(--accent)
 .plugin-frame { flex: 1; width: 100%; height: 100%; border: 0; background: var(--bg); }
 .plugins { display: grid; gap: 12px; margin: 4px 0 12px; padding: 0; list-style: none; }
 .plugins .plugin { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.plugins .plugin-name { display: flex; align-items: center; gap: 8px; }
 .plugins .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .card > .acts, .card .strip .acts, .setting .strip .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 /* what a plugin found, beside the name or among the chips */

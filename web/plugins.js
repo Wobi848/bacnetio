@@ -9,6 +9,19 @@ import { settingHtml } from "./settings-layout.js";
 export const PLUGIN_AREA = "plugin/";
 const PLUGIN_ICON = '<svg class="nav-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4z"/></svg>';
 
+/** Characters that would end a quoted CSS url() early; `encodeURIComponent` leaves them. */
+const cssUrl = (url) => `url('${url.replace(/['()\\]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}')`;
+
+/**
+ * A plugin's icon: its own `.svg` as a mask over the text colour, so it is one colour that follows
+ * the theme, hover and the current entry. The file is never put into the page, so nothing in it
+ * runs. Without one, or when it did not load, the puzzle piece.
+ */
+export function pluginIconHtml(plugin) {
+  if (!plugin.iconUrl || plugin.iconFailed) return PLUGIN_ICON;
+  return `<span class="nav-i plugin-icon" style="--plugin-icon:${h(cssUrl(plugin.iconUrl))}" aria-hidden="true"></span>`;
+}
+
 export const isPluginArea = (area) => area.startsWith(PLUGIN_AREA);
 export const pluginOfArea = (state) => (isPluginArea(state.area) ? state.plugins.find((plugin) => `${PLUGIN_AREA}${plugin.id}` === state.area && plugin.on) : null);
 
@@ -17,7 +30,7 @@ export function pluginTabsHtml(state) {
   return state.plugins.filter((plugin) => plugin.on).map((plugin) => {
     const area = `${PLUGIN_AREA}${plugin.id}`;
     const current = state.area === area ? ' aria-current="page"' : "";
-    return `<a href="#/${area}" data-area="${area}"${current} title="${h(plugin.description || plugin.name)}">${PLUGIN_ICON}<span>${h(plugin.name)}</span></a>`;
+    return `<a href="#/${area}" data-area="${area}"${current} title="${h(plugin.description || plugin.name)}">${pluginIconHtml(plugin)}<span>${h(plugin.name)}</span></a>`;
   }).join("");
 }
 
@@ -30,7 +43,7 @@ export function viewPlugin(state) {
 }
 
 function pluginRow(state, plugin) {
-  const name = `<b>${h(plugin.name)}</b> <span class="sub mono">${h(plugin.version)}</span>`;
+  const name = `<span class="plugin-name">${pluginIconHtml(plugin)}<b>${h(plugin.name)}</b> <span class="sub mono">${h(plugin.version)}</span></span>`;
   return `<li class="plugin">${name}${plugin.description ? `<p class="hint">${h(plugin.description)}</p>` : ""}
     <span class="acts"><span class="seg"><button type="button" data-act="plugin-switch" data-id="${h(plugin.id)}" data-on="true" aria-pressed="${plugin.on}">${t("update.on")}</button><button type="button" data-act="plugin-switch" data-id="${h(plugin.id)}" data-on="false" aria-pressed="${!plugin.on}">${t("update.off")}</button></span>
     <button type="button" class="quiet" data-act="plugin-remove" data-id="${h(plugin.id)}">${t("plugins.remove")}</button></span></li>`;

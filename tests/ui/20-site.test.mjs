@@ -91,8 +91,9 @@ export default {
     assert.equal(cut, 0);
     await page.reload();
     await page.waitForSelector(".row.problem:has-text('Heating valve')");
-    await page.fill("#table-filter", "supply");
-    await page.waitForFunction(() => document.querySelectorAll(".row.problem:not(.head)").length === 1);
+    // just after the reload a redraw may replace the field while it is filled: fill it until it took
+    const filtered = page.waitForFunction(() => document.querySelectorAll(".row.problem:not(.head)").length === 1).then(() => true);
+    do await page.fill("#table-filter", "supply"); while (!(await Promise.race([filtered, page.waitForTimeout(1000)])));
     await page.fill("#table-filter", "");
     // sorted by name, last first: removing the first row removes that point, not the first added
     await page.click(".row.problem.head button[data-key=name]");
