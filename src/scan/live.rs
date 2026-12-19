@@ -22,6 +22,8 @@ pub(super) struct Live {
     /// Devices found by asking directly and made known to the client by us; the client then
     /// lists them like answers to Who-Is.
     added: BTreeSet<(u32, Address)>,
+    /// Devices and networks the search told of an answer without a station address, once each.
+    without_station: BTreeSet<(u32, u16)>,
 }
 
 impl Live {
@@ -34,6 +36,7 @@ impl Live {
             link,
             detailed: BTreeSet::new(),
             added: BTreeSet::new(),
+            without_station: BTreeSet::new(),
         }
     }
 
@@ -48,13 +51,24 @@ impl Live {
             if found.vendor_id == 0 && self.added.contains(&(instance, address)) {
                 continue;
             }
-            let remote = found.source_network.map(|network| RemoteStation {
-                network,
-                mac: found
-                    .source_address
-                    .map(|mac| mac.to_vec())
-                    .unwrap_or_default(),
-            });
+            // a network without a station is a broadcast on it: a read would go to every device
+            // there, so such an answer is no device to list or to ask
+            let remote = match (found.source_network, &found.source_address) {
+                (None, _) => None,
+                (Some(network), Some(mac)) if !mac.is_empty() => Some(RemoteStation {
+                    network,
+                    mac: mac.to_vec(),
+                }),
+                (Some(network), _) => {
+                    // every merge sees the answer again; one note per device and network
+                    if self.without_station.insert((instance, network)) {
+                        crate::messages::notice!(
+                            "Warning: device {instance} answered from network {network} without a station address; it is not listed"
+                        );
+                    }
+                    continue;
+                }
+            };
             match self.devices.iter_mut().find(|known| {
                 known.instance == instance && known.address == address && known.remote == remote
             }) {
@@ -169,5 +183,66 @@ impl Live {
             found: devices.len(),
             devices,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bacnet_client::discovery::DiscoveredDevice;
+    use bacnet_types::enums::{ObjectType, Segmentation};
+    use bacnet_types::{MacAddr, primitives::ObjectIdentifier};
+    use std::time::Instant;
+
+    fn answer(source: Option<(u16, &[u8])>) -> DiscoveredDevice {
+        answer_of(4020, source)
+    }
+
+    fn answer_of(instance: u32, source: Option<(u16, &[u8])>) -> DiscoveredDevice {
+        DiscoveredDevice {
+            object_identifier: ObjectIdentifier::new(ObjectType::DEVICE, instance).unwrap(),
+            mac_address: MacAddr::from_slice(&[10, 0, 0, 9, 0xBA, 0xC0]),
+            max_apdu_length: 480,
+            segmentation_supported: Segmentation::NONE,
+            max_segments_accepted: None,
+            vendor_id: 5,
+            last_seen: Instant::now(),
+            source_network: source.map(|(network, _)| network),
+            source_address: source.map(|(_, station)| MacAddr::from_slice(station)),
+        }
+    }
+
+    #[test]
+    fn an_answer_from_a_network_without_a_station_is_not_a_device() {
+        let mut live = Live::new(0, Link::Ip);
+        // an empty station is a broadcast on that network: a read would go to every device there
+        live.merge(vec![answer(Some((40, &[])))]);
+        assert!(live.devices.is_empty());
+    }
+
+    #[test]
+    fn an_answer_without_a_station_is_told_once_per_device_and_network() {
+        let mut live = Live::new(0, Link::Ip);
+        // every merge of a running search sees the same answers again
+        for _ in 0..3 {
+            live.merge(vec![
+                answer_of(4021, Some((40, &[]))),
+                answer_of(4021, Some((41, &[]))),
+            ]);
+        }
+        let told = crate::messages::global()
+            .since(0)
+            .entries
+            .iter()
+            .filter(|line| line.text.contains("device 4021 answered from network"))
+            .count();
+        assert_eq!(told, 2);
+    }
+
+    #[test]
+    fn answers_with_a_station_or_from_the_router_itself_are_devices() {
+        let mut live = Live::new(0, Link::Ip);
+        live.merge(vec![answer(Some((40, &[20]))), answer(None)]);
+        assert_eq!(live.devices.len(), 2);
     }
 }

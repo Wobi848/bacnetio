@@ -5,9 +5,12 @@
 mod common;
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use axum::http::Method;
 use axum::http::StatusCode;
+use bacnet_client::discovery::DiscoveredDevice;
+use bacnet_types::MacAddr;
 use bacnet_types::enums::{ObjectType, PropertyIdentifier, Segmentation};
 use bacnet_types::primitives::ObjectIdentifier;
 use bacnetio::limits::Limits;
@@ -187,4 +190,119 @@ async fn a_device_nobody_found_is_refused_in_words() {
         read["error"],
         "device 4999 is not known on this connection: search for it first"
     );
+}
+
+/// A row of the device list: device 4020 on `network` at `station`, behind the router at `router`.
+fn listed_behind(router: u16, network: u16, station: u8) -> DiscoveredDevice {
+    DiscoveredDevice {
+        object_identifier: ObjectIdentifier::new(ObjectType::DEVICE, 4020).unwrap(),
+        mac_address: MacAddr::from_slice(
+            &at(router)
+                .ip()
+                .octets()
+                .into_iter()
+                .chain(router.to_be_bytes())
+                .collect::<Vec<u8>>(),
+        ),
+        max_apdu_length: 480,
+        segmentation_supported: Segmentation::NONE,
+        max_segments_accepted: None,
+        vendor_id: 0,
+        last_seen: Instant::now(),
+        source_network: Some(network),
+        source_address: Some(MacAddr::from_slice(&[station])),
+    }
+}
+
+/// Where the client asks for device 4020 once the library has forgotten it.
+async fn asked_at(client: &bacnetio::waiting::Client) -> (Option<u16>, Vec<u8>) {
+    client.clear_devices().await;
+    let found = client.known_device(4020).await.unwrap();
+    (found.source_network, found.mac_address.to_vec())
+}
+
+/// A new search that finds a device behind another router, or on another network, replaces where
+/// the client asks for it once the library has forgotten the device.
+#[tokio::test]
+async fn a_device_found_anew_is_asked_where_the_newer_search_found_it() {
+    let connection = connect(48960).await;
+    let client = &connection.client;
+    client.know_listed(vec![listed_behind(48961, 40, 20)]);
+    assert_eq!(asked_at(client).await.0, Some(40));
+
+    let new = listed_behind(48962, 41, 30);
+    client.know_listed(vec![new.clone()]);
+    let (network, mac) = asked_at(client).await;
+
+    connection.close().await.unwrap();
+    assert_eq!((network, mac), (Some(41), new.mac_address.to_vec()));
+}
+
+/// The same while the library still holds the old row (it keeps rows for ten minutes): the client
+/// puts the newer finding in its place, not the old row over the newer finding.
+#[tokio::test]
+async fn a_device_found_anew_wins_over_the_row_the_library_still_holds() {
+    let connection = connect(48966).await;
+    let client = &connection.client;
+    client.know_listed(vec![listed_behind(48967, 40, 20)]);
+    assert_eq!(
+        client.known_device(4020).await.unwrap().source_network,
+        Some(40)
+    );
+
+    let new = listed_behind(48968, 41, 30);
+    client.know_listed(vec![new.clone()]);
+    let first = client.known_device(4020).await.unwrap();
+    let later = client.known_device(4020).await.unwrap();
+
+    connection.close().await.unwrap();
+    for found in [first, later] {
+        assert_eq!(found.source_network, Some(41));
+        assert_eq!(found.mac_address.to_vec(), new.mac_address.to_vec());
+    }
+}
+
+/// A device that left the list and comes back at the place the list gave before is a finding of
+/// its own: it is asked there again, though the client reached a newer row meanwhile.
+#[tokio::test]
+async fn a_device_that_left_the_list_and_came_back_is_asked_where_it_came_back() {
+    let connection = connect(48969).await;
+    let client = &connection.client;
+    client.know_listed(vec![listed_behind(48970, 40, 20)]);
+    // a newer finding of the library's own, at another place, which the unchanged list leaves be
+    let newer = listed_behind(48971, 41, 30);
+    client.restore(&newer).await.unwrap();
+    client.know_listed(vec![listed_behind(48970, 40, 20)]);
+    assert_eq!(
+        client.known_device(4020).await.unwrap().source_network,
+        Some(41)
+    );
+
+    client.know_listed(vec![]);
+    let back = listed_behind(48970, 40, 20);
+    client.know_listed(vec![back.clone()]);
+    let found = client.known_device(4020).await.unwrap();
+
+    connection.close().await.unwrap();
+    assert_eq!(found.source_network, Some(40));
+    assert_eq!(found.mac_address.to_vec(), back.mac_address.to_vec());
+}
+
+/// One ID listed twice: the row the client was aimed at stays whenever the list is told again,
+/// as long as the list has not changed.
+#[tokio::test]
+async fn one_id_listed_twice_stays_where_the_client_was_aimed() {
+    let connection = connect(48963).await;
+    let client = &connection.client;
+    let first = listed_behind(48964, 42, 18);
+    let second = listed_behind(48965, 42, 18);
+    client.know_listed(vec![first.clone(), second.clone()]);
+    assert_eq!(asked_at(client).await.1, first.mac_address.to_vec());
+    client.restore(&second).await.unwrap();
+
+    client.know_listed(vec![first, second.clone()]);
+    let (_, mac) = asked_at(client).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(mac, second.mac_address.to_vec());
 }

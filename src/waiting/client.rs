@@ -154,6 +154,16 @@ impl Client {
     /// the client last saw it: the library forgets a device ten minutes after its last I-Am.
     pub async fn known_device(&self, device: u32) -> Option<DiscoveredDevice> {
         if let Some(found) = self.inner.get_device(device).await {
+            if let Some(anew) = self.known.found_anew_over(&found) {
+                // the library still holds the older finding of the device
+                if let Err(reason) = self.restore(&anew).await {
+                    crate::messages::notice!(
+                        "Warning: device {device} is still asked at its former place: {reason}"
+                    );
+                    return Some(found);
+                }
+                return Some(anew);
+            }
             self.known.note(found.clone());
             return Some(found);
         }
@@ -188,14 +198,12 @@ impl Client {
         }
     }
 
-    /// Knows where `devices` are from the search or the site, unless the client noted a row of its
-    /// own for one of them. They go into the library's table at the first request to each, so a
-    /// device the table never held or lost is asked at that address, not by a Who-Is that a router
-    /// may not pass on (field test 15 December).
+    /// Knows where `devices` are from the search or the site. They go into the library's table at
+    /// the first request to each, so a device the table never held or lost is asked at that
+    /// address, not by a Who-Is that a router may not pass on (field test 15 December). A device
+    /// the list found anew wins over the row the client noted earlier, see [`Known::note_listed`].
     pub fn know_listed(&self, devices: Vec<DiscoveredDevice>) {
-        for device in devices {
-            self.known.note_new(device);
-        }
+        self.known.note_listed(devices);
     }
 
     /// Runs `request` with the values set for `device`, see [`ask_timed`], once the library's
@@ -470,5 +478,42 @@ impl Drop for Open<'_> {
         if let Some(id) = self.id {
             self.activity.stopped(id);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::Ipv4Addr;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use super::*;
+    use crate::connection::{self, Endpoint};
+
+    static ENDED: AtomicUsize = AtomicUsize::new(0);
+
+    /// The timer resolution an MS/TP client holds ends with the client, not before and not never.
+    #[tokio::test]
+    async fn the_timer_resolution_ends_with_the_client() {
+        let endpoint = Endpoint {
+            interface: Ipv4Addr::LOCALHOST,
+            broadcast: Ipv4Addr::LOCALHOST,
+            port: 48_980,
+            bbmd: None,
+        };
+        let connection = connection::open(&endpoint, Timings::default())
+            .await
+            .unwrap();
+        let mut client = Arc::into_inner(connection.client).unwrap();
+        let guard = TimerResolution::raised(
+            || true,
+            || {
+                ENDED.fetch_add(1, Ordering::SeqCst);
+            },
+        );
+        client = client.holding(guard);
+        assert_eq!(ENDED.load(Ordering::SeqCst), 0);
+        client.stop().await.unwrap();
+        drop(client);
+        assert_eq!(ENDED.load(Ordering::SeqCst), 1);
     }
 }
