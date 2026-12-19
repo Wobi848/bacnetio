@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 globalThis.document = { documentElement: {} };
 const { pluginIconHtml, pluginTabsHtml } = await import("../../web/plugins.js");
+const { withIcon } = await import("../../web/plugin-actions.js");
 
 const url = "/api/plugins/sample/files/0123abcd/icon.svg";
 
@@ -35,4 +36,10 @@ test("the navigation pane shows each plugin's own icon", () => {
   assert.equal(html.match(/class="nav-i plugin-icon"/g).length, 1);
   assert.equal(html.match(/<svg/g).length, 1);
   assert.ok(!html.includes(">C<"));
+});
+
+test("a path outside the package gives no icon, and no error that would take the other plugins", () => {
+  const plugin = { id: "a", files: "/api/plugins/a/files/0123abcd/" };
+  assert.equal(withIcon({ ...plugin, icon: "../icon.svg" }).iconUrl, undefined);
+  assert.equal(withIcon({ ...plugin, icon: "icon.svg" }).iconUrl, `${plugin.files}icon.svg`);
 });

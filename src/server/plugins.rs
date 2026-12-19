@@ -237,8 +237,8 @@ pub async fn page(
 }
 
 /// A file of a plugin's package, only with the token, only while the plugin is on (its icon
-/// always), only from
-/// inside its folder. Without the token nothing is said, not even whether the plugin is there.
+/// always), only from inside its folder. Without the token nothing is said, not even whether the
+/// plugin is there.
 pub async fn file(
     State(state): State<Shared>,
     UrlPath((id, token, path)): UrlPath<(String, String, String)>,

@@ -19,9 +19,15 @@ const MARK_STATES = ["ok", "bad"];
 /** A priority's name sits under its number in a narrow cell. */
 const MOST_PRIORITY_NAME_CHARS = 24;
 
-/** The address of the plugin's icon file, for plugins that name one. */
-function withIcon(plugin) {
-  return plugin.icon ? { ...plugin, iconUrl: pluginFileUrl(plugin, plugin.icon) } : plugin;
+/** The address of the plugin's icon file, for plugins that name one inside their package. */
+export function withIcon(plugin) {
+  if (!plugin.icon) return plugin;
+  try {
+    return { ...plugin, iconUrl: pluginFileUrl(plugin, plugin.icon) };
+  } catch {
+    // a manifest changed by hand after installing: the puzzle piece, and the other plugins stay
+    return plugin;
+  }
 }
 
 /** An icon that cannot be loaded as a picture is dropped: the puzzle piece shows instead. */

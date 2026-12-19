@@ -163,10 +163,11 @@ export default {
     const icon = ".tabs a[data-area='plugin/package'] .nav-i";
     assert.equal(await page.locator(`${icon}.plugin-icon`).count(), 1);
     assert.equal(await page.locator(".tabs a[data-area='plugin/package'] svg").count(), 0);
-    const colours = (selector) => page.locator(selector).evaluate((element) => {
-      const style = getComputedStyle(element);
+    // found and measured in one step: a redraw in between would leave an element without a style
+    const colours = (selector) => page.evaluate((found) => {
+      const style = getComputedStyle(document.querySelector(found));
       return { color: style.color, mask: style.getPropertyValue("mask-image") || style.getPropertyValue("-webkit-mask-image"), width: style.width, mark: style.backgroundColor };
-    });
+    }, selector);
     const active = await colours(icon);
     assert.match(active.mask, /\/api\/plugins\/package\/files\/[0-9a-f]{32}\/icon\.svg/);
     assert.equal(active.width, "18px");
