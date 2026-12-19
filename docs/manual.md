@@ -672,6 +672,13 @@ heard, and refuses a station that answered (`another device uses it`) or when no
 `--wait` is 5 s on MS/TP unless given. `--network` works on a trunk behind a router; `scan` prints
 no IP notes there.
 
+**Ctrl+C** ends a command at once, after it closed its connection (on an MS/TP trunk it leaves the
+token ring in order; closing waits at most 5 s). The exit code is 130. A second Ctrl+C ends the
+program without waiting. When `write` or `release` is interrupted on its way to the device, the
+message says that it is not known whether the device took the command; the write log records it
+the same way. Nothing is retried or released by itself: read the value to see. After any other end
+of a command, an error as well, the connection is closed too.
+
 **Over a VPN** Who-Is does not arrive (VPNs do not pass on broadcasts), and the adapter's own subnet
 is the VPN's, not the plant's. Choose the VPN adapter with `--interface` and give the plant's subnet
 with `--subnet`, or register at the plant's BBMD with `--bbmd`; opening a device by address works

@@ -22,9 +22,11 @@ use bacnetio::server::{self, Open};
 use bacnetio::waiting::Timings;
 use bacnetio::{export, present, storage, table};
 use clap::{Args, Parser, Subcommand};
+use closing::Interrupted;
 use console::say;
 use mstp_cli::MstpArgs;
 
+mod closing;
 mod console;
 mod mstp_cli;
 #[cfg(windows)]
@@ -206,7 +208,14 @@ fn main() -> anyhow::Result<()> {
     if cli.command.is_none() && !cli.no_tray {
         return tray::run(runtime, tray::Start::of(cli));
     }
-    runtime.block_on(run(cli))
+    let result = runtime.block_on(run(cli));
+    if let Err(error) = &result
+        && let Some(interrupted) = error.downcast_ref::<Interrupted>()
+    {
+        bacnetio::messages::write_notice(interrupted);
+        std::process::exit(closing::INTERRUPTED_EXIT_CODE);
+    }
+    result
 }
 
 async fn run(cli: Cli) -> anyhow::Result<()> {
@@ -289,8 +298,32 @@ async fn scan(
     subnet: Option<Subnet>,
     search: &Search,
 ) -> anyhow::Result<()> {
-    let (adapter, connection) = connect(network).await?;
-    let (sweep, targets) = match &adapter {
+    let adapter = choose_adapter(network)?;
+    closing::run(connect(network, adapter.as_ref()), async |connection| {
+        search_and_print(
+            connection,
+            network,
+            adapter.as_ref(),
+            no_sweep,
+            csv,
+            subnet,
+            search,
+        )
+        .await
+    })
+    .await
+}
+
+async fn search_and_print(
+    connection: &Connection,
+    network: &NetworkArgs,
+    adapter: Option<&Adapter>,
+    no_sweep: bool,
+    csv: Option<PathBuf>,
+    subnet: Option<Subnet>,
+    search: &Search,
+) -> anyhow::Result<()> {
+    let (sweep, targets) = match adapter {
         Some(adapter) => {
             diagnosis::plan_search_sweep(&search.reach, adapter, subnet, !no_sweep, network.port)
         }
@@ -325,7 +358,7 @@ async fn scan(
         );
     }
     // the notes speak of the IP network: its adapter, broadcasts and sweep
-    if let Some(adapter) = &adapter {
+    if let Some(adapter) = adapter {
         let context = diagnosis::Context {
             instances: search.instances,
             ..diagnosis::Context::new(sweep, adapter, connection.port_unavailable.clone())
@@ -340,7 +373,7 @@ async fn scan(
     if let Some(saved) = saved {
         say!("{saved}");
     }
-    connection.close().await
+    Ok(())
 }
 
 /// Where the search of `scan` goes, for the line before it starts.
@@ -361,37 +394,60 @@ async fn read(
     address: Option<Ipv4Addr>,
     csv: Option<PathBuf>,
 ) -> anyhow::Result<()> {
-    let (connection, instance) = locate(network, device, address).await?;
-    say!("Reading device {instance} ...\n");
-    let reading = points::read_device(&connection.client, instance).await?;
-    let saved = save_csv(
-        csv.as_deref(),
-        export::point_list_csv(instance, &reading.points),
-        "Point list",
-    )?;
-    print_points(&reading);
-    if let Some(saved) = saved {
-        say!("{saved}");
-    }
-    connection.close().await
+    let adapter = choose_adapter(network)?;
+    closing::run(connect(network, adapter.as_ref()), async |connection| {
+        let instance = locate(connection, network, device, address).await?;
+        say!("Reading device {instance} ...\n");
+        let reading = points::read_device(&connection.client, instance).await?;
+        let saved = save_csv(
+            csv.as_deref(),
+            export::point_list_csv(instance, &reading.points),
+            "Point list",
+        )?;
+        print_points(&reading);
+        if let Some(saved) = saved {
+            say!("{saved}");
+        }
+        Ok(())
+    })
+    .await
 }
 
-async fn find_device(target: &DeviceArgs) -> anyhow::Result<(Connection, u32)> {
-    locate(&target.network, Some(target.device), target.address).await
+/// Opens the connection of a command to the device of `target` and runs `work` with it and the
+/// device's ID; the connection is closed afterwards, see [`closing::run`].
+async fn with_device<T>(
+    target: &DeviceArgs,
+    work: impl AsyncFnOnce(&Connection, u32) -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
+    let adapter = choose_adapter(&target.network)?;
+    closing::run(
+        connect(&target.network, adapter.as_ref()),
+        async |connection| {
+            let instance = locate(
+                connection,
+                &target.network,
+                Some(target.device),
+                target.address,
+            )
+            .await?;
+            work(connection, instance).await
+        },
+    )
+    .await
 }
 
-/// Connects and finds the device, by Who-Is for its ID or by asking its address.
+/// Finds the device on the open connection, by Who-Is for its ID or by asking its address.
 async fn locate(
+    connection: &Connection,
     network: &NetworkArgs,
     device: Option<u32>,
     address: Option<Ipv4Addr>,
-) -> anyhow::Result<(Connection, u32)> {
-    let (_, connection) = connect(network).await?;
+) -> anyhow::Result<u32> {
     if let Some(reason) = &connection.port_unavailable {
         say!("Note: {}\n", diagnosis::port_note(reason));
     }
     let address = address.map(|ip| SocketAddrV4::new(ip, network.port));
-    let instance = scan::locate(
+    scan::locate(
         &connection.client,
         device,
         address.map(Into::into),
@@ -406,15 +462,14 @@ async fn locate(
             )
         }
         _ => error,
-    })?;
-    Ok((connection, instance))
+    })
 }
 
-/// Connects to the IP network, or to the MS/TP trunk with `--mstp`; only the IP network has an
-/// adapter.
-async fn connect(network: &NetworkArgs) -> anyhow::Result<(Option<Adapter>, Connection)> {
-    if let Some(port) = &network.mstp.mstp {
-        return Ok((None, mstp_cli::join(&network.mstp, port).await?));
+/// The network adapter of the IP network, and the line that says which one; none for an MS/TP
+/// trunk, which has none.
+fn choose_adapter(network: &NetworkArgs) -> anyhow::Result<Option<Adapter>> {
+    if network.mstp.mstp.is_some() {
+        return Ok(None);
     }
     let adapter = interfaces::choose(network.interface, false)
         .map_err(|error| anyhow!("{error}; see: bacnetio interfaces"))?;
@@ -424,6 +479,15 @@ async fn connect(network: &NetworkArgs) -> anyhow::Result<(Option<Adapter>, Conn
         adapter.ip,
         adapter.prefix_len
     );
+    Ok(Some(adapter))
+}
+
+/// Connects to the MS/TP trunk with `--mstp`, else to the IP network through `adapter`.
+async fn connect(network: &NetworkArgs, adapter: Option<&Adapter>) -> anyhow::Result<Connection> {
+    let (Some(adapter), None) = (adapter, &network.mstp.mstp) else {
+        let port = network.mstp.mstp.as_deref().context("no network adapter")?;
+        return mstp_cli::join(&network.mstp, port).await;
+    };
     let endpoint = Endpoint {
         interface: adapter.ip,
         broadcast: adapter.broadcast(),
@@ -434,7 +498,7 @@ async fn connect(network: &NetworkArgs) -> anyhow::Result<(Option<Adapter>, Conn
     if let Some(bbmd) = network.bbmd {
         say!("Registered as foreign device at BBMD {bbmd}");
     }
-    Ok((Some(adapter), connection))
+    Ok(connection)
 }
 
 /// Writes the CSV file, if one was asked for, and returns the line that says so. Called before

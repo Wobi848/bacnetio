@@ -4,6 +4,7 @@
 
 mod common;
 
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -120,4 +121,34 @@ fn the_mstp_options_do_not_mix_with_the_ip_ones() {
             .unwrap();
         assert!(!output.status.success(), "{arguments:?} was not refused");
     }
+}
+
+/// Ctrl+C while the command waits: it leaves the ring in words and ends with the exit code of an
+/// interrupted command, not with the abrupt end of a process that had no handler.
+#[test]
+fn ctrl_c_ends_the_command_with_130_after_closing() {
+    let trunk = Trunk::start();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_bacnetio"))
+        .args(["read", "9999", "--mstp", &trunk.0.terminal, "--wait", "30"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    // the trunk is joined once the line says so; the command then looks for device 9999
+    loop {
+        let line = lines.next().expect("the command ended early").unwrap();
+        if line.contains("Joining as station") {
+            break;
+        }
+    }
+    // SAFETY: the process id is the child's, which has not been waited for
+    unsafe { libc::kill(child.id() as i32, libc::SIGINT) };
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(output.status.code(), Some(130), "{}", failure(&output));
+    assert!(
+        failure(&output).contains("Interrupted"),
+        "{}",
+        failure(&output)
+    );
 }
