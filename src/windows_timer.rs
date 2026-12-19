@@ -32,7 +32,7 @@ impl TimerResolution {
 
     /// Raises with `begin`; `end` undoes it on drop, only when `begin` succeeded.
     #[cfg_attr(not(any(windows, test)), allow(dead_code))]
-    fn raised(begin: fn() -> bool, end: fn()) -> Self {
+    pub(crate) fn raised(begin: fn() -> bool, end: fn()) -> Self {
         Self {
             end: begin().then_some(end),
         }
