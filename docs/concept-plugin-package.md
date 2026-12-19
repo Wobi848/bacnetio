@@ -57,6 +57,7 @@ fails:
 | a ZIP with `manifest.json` at the top | *not a bacnetio plugin: manifest.json is missing* |
 | manifest: id, name, version, an `api` bacnetio knows, the entry file present | as today for the HTML file |
 | no path out of the folder (`../`, absolute, drive letters, links) | *the package holds a path outside itself: …* |
+| an `icon`, if the manifest names one, is an `.svg` file in the package of at most 32 KB | *the plugin's icon … is missing in the package / must be an .svg file / is larger than 32 KB* |
 | at most 8 MB packed, 32 MB unpacked, 500 files | *the package is too large: …* |
 | only file types the page can use (html, js, css, json, svg, png, jpg, jpeg, webp, woff2, txt, md, csv) | *a file of this type is not allowed: …* |
 
@@ -81,6 +82,22 @@ One addition to API 1, which old plugins do not notice:
 | Question | Answer |
 |---|---|
 | `ask("file", path)` | the text of a file of the plugin's own package, such as `texts/de.json` |
+
+### An icon of its own
+
+`manifest.json` takes an optional `icon`, the path of an `.svg` in the package (a package only; a
+single page keeps the puzzle piece). Plugin API stays `1`: the field is new, and `Manifest` in
+earlier versions does not refuse unknown fields, so an older bacnetio ignores it.
+
+- The navigation pane and *Settings → Extensions* show it at the size of the built-in icons as a CSS
+  `mask-image` over `currentColor`: one colour in the text's colour, light and dark, current and
+  hover as the built-in ones. The file is only a picture for the browser, never markup in
+  bacnetio's page, so its scripts and outside references have no effect.
+- The main page sets no content security policy, so none is widened. The file is served as the
+  other files (token, `nosniff`, the folder policy), and also while the plugin is switched off, as
+  the settings still list it then.
+- Not loadable (a file that is no picture): the puzzle piece, decided in the page by trying the
+  picture once.
 
 ### Old plugins
 

@@ -11,6 +11,8 @@ pub const MANIFEST_FILE: &str = "manifest.json";
 /// Unpacked, a package may be larger than packed, but not without end (a ZIP bomb).
 pub const MOST_UNPACKED_BYTES: u64 = 32 * 1024 * 1024;
 pub const MOST_FILES: usize = 500;
+/// An icon is a small silhouette; more is a picture that does not belong there.
+pub const MOST_ICON_BYTES: usize = 32 * 1024;
 
 /// The file types a page can use, with the type they are served as; nothing else is taken.
 const FILE_TYPES: &[(&str, &str)] = &[
@@ -123,7 +125,30 @@ fn unpack(bytes: &[u8]) -> Result<Package, String> {
             manifest.entry
         ));
     }
+    check_icon(&manifest, &files)?;
     Ok(Package { manifest, files })
+}
+
+/// The icon the manifest names: a small `.svg` file inside the package.
+fn check_icon(manifest: &Manifest, files: &[(String, Vec<u8>)]) -> Result<(), String> {
+    let Some(icon) = &manifest.icon else {
+        return Ok(());
+    };
+    check_path(icon)?;
+    if !icon.to_ascii_lowercase().ends_with(".svg") {
+        return Err(format!("the plugin's icon {icon} must be an .svg file"));
+    }
+    let (_, content) = files
+        .iter()
+        .find(|(name, _)| name == icon)
+        .ok_or_else(|| format!("the plugin's icon {icon} is missing in the package"))?;
+    if content.len() > MOST_ICON_BYTES {
+        return Err(format!(
+            "the plugin's icon {icon} is larger than {} KB",
+            MOST_ICON_BYTES / 1024
+        ));
+    }
+    Ok(())
 }
 
 /// The names of a package so far, as Windows sees them: big and small letters are the same, and a

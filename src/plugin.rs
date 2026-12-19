@@ -28,6 +28,10 @@ pub struct Manifest {
     /// The page of the package the frame opens.
     #[serde(default = "default_entry")]
     pub entry: String,
+    /// An `.svg` file of the package shown beside the name; absent: the puzzle piece. Older
+    /// versions of bacnetio do not know the field and ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
 }
 
 fn default_entry() -> String {
@@ -45,9 +49,11 @@ pub fn manifest(page: &str) -> Result<Manifest, String> {
         .ok_or("not a bacnetio plugin: the description is not closed")?
         + start;
     let manifest = described(&page[start..end])?;
-    // a single page is kept as the entry of its folder, whatever its description says
+    // a single page is kept as the entry of its folder, whatever its description says, and has
+    // no files beside it to take an icon from
     Ok(Manifest {
         entry: default_entry(),
+        icon: None,
         ..manifest
     })
 }
@@ -132,6 +138,20 @@ mod tests {
         assert_eq!(found.id, "check");
         assert_eq!(found.name, "Site check");
         assert_eq!(found.description, "Checks");
+    }
+
+    #[test]
+    fn a_single_page_has_no_icon_and_older_descriptions_load() {
+        let found = manifest(&page(
+            r#"{"id":"x","name":"n","version":"1","api":1,"icon":"icon.svg"}"#,
+        ))
+        .unwrap();
+        assert_eq!(found.icon, None);
+        let package = described(r#"{"id":"x","name":"n","version":"1","api":1}"#).unwrap();
+        assert_eq!(package.icon, None);
+        assert!(!serde_json::to_string(&package).unwrap().contains("icon"));
+        let named = described(r#"{"id":"x","name":"n","version":"1","api":1,"icon":"i.svg"}"#);
+        assert_eq!(named.unwrap().icon.as_deref(), Some("i.svg"));
     }
 
     #[test]
