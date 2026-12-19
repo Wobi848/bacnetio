@@ -83,24 +83,39 @@ async fn change(
     })
     .await;
     match (work, sending.get()) {
-        (Err(error), Some((device, priority))) if error.is::<Interrupted>() => {
-            let unknown = format!(
-                "Interrupted while the command was on its way to device {device}: it is not known whether the device took it. Nothing was retried or released; read the value to see."
-            );
-            let entry = Entry {
-                time: SystemTime::now(),
-                device,
-                address: None,
-                object,
-                priority,
-                action,
-                error: Some(unknown.clone()),
-                proposed_by_ai: false,
-            };
-            save_entry(data_dir, &entry)?;
-            Err(Interrupted(unknown).into())
-        }
+        (Err(error), Some((device, priority))) if error.is::<Interrupted>() => Err(
+            interrupted_on_the_way(device, object, priority, action, data_dir),
+        ),
         (outcome, _) => outcome,
+    }
+}
+
+/// An interrupt while the command was on its way to the device: the journal says it is not known
+/// whether the device took it, and so does the error returned: the command is not done. A journal
+/// that cannot be written is told in its place.
+fn interrupted_on_the_way(
+    device: u32,
+    object: ObjectIdentifier,
+    priority: Option<u8>,
+    action: Action,
+    data_dir: Option<&Path>,
+) -> anyhow::Error {
+    let unknown = format!(
+        "Interrupted while the command was on its way to device {device}: it is not known whether the device took it. Nothing was retried or released; read the value to see."
+    );
+    let entry = Entry {
+        time: SystemTime::now(),
+        device,
+        address: None,
+        object,
+        priority,
+        action,
+        error: Some(unknown.clone()),
+        proposed_by_ai: false,
+    };
+    match save_entry(data_dir, &entry) {
+        Ok(()) => Interrupted(unknown).into(),
+        Err(not_saved) => not_saved,
     }
 }
 
@@ -144,4 +159,36 @@ async fn report(
     );
     let detail = object::read_object(client, device, object).await;
     say!("Present value now: {}", present::value_text(&detail.point));
+}
+
+#[cfg(test)]
+mod tests {
+    use bacnet_types::enums::ObjectType;
+
+    use super::*;
+
+    #[test]
+    fn an_interrupted_write_says_it_is_not_known_whether_the_device_took_it() {
+        let folder =
+            std::env::temp_dir().join(format!("bacnetio-write-cli-{}", std::process::id()));
+        let object = ObjectIdentifier::new(ObjectType::ANALOG_OUTPUT, 3).unwrap();
+        let error = interrupted_on_the_way(7, object, Some(8), Action::Release, Some(&folder));
+
+        assert!(error.is::<Interrupted>());
+        assert!(
+            error
+                .to_string()
+                .contains("not known whether the device took it")
+        );
+        let (entries, _) = storage::load(&folder.join(JOURNAL_FILE)).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].device, 7);
+        assert!(
+            entries[0]
+                .error
+                .as_ref()
+                .is_some_and(|text| text.contains("not known whether the device took it"))
+        );
+    }
 }

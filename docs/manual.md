@@ -673,7 +673,8 @@ heard, and refuses a station that answered (`another device uses it`) or when no
 no IP notes there.
 
 **Ctrl+C** ends a command at once, after it closed its connection (on an MS/TP trunk it leaves the
-token ring in order; closing waits at most 5 s). The exit code is 130. A second Ctrl+C ends the
+token ring in order; closing waits at most 5 s). Ctrl+C while the trunk is being joined lets the
+join finish first, so that the connection can be closed, not dropped half open. The exit code is 130. A second Ctrl+C ends the
 program without waiting. When `write` or `release` is interrupted on its way to the device, the
 message says that it is not known whether the device took the command; the write log records it
 the same way. Nothing is retried or released by itself: read the value to see. After any other end

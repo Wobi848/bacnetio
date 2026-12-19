@@ -154,6 +154,10 @@ impl Client {
     /// the client last saw it: the library forgets a device ten minutes after its last I-Am.
     pub async fn known_device(&self, device: u32) -> Option<DiscoveredDevice> {
         if let Some(found) = self.inner.get_device(device).await {
+            if let Some(anew) = self.known.found_anew_over(&found) {
+                // the library still holds the older finding of the device
+                return self.restore(&anew).await.ok().and(Some(anew));
+            }
             self.known.note(found.clone());
             return Some(found);
         }

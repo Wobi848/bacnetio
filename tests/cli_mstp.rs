@@ -123,32 +123,69 @@ fn the_mstp_options_do_not_mix_with_the_ip_ones() {
     }
 }
 
-/// Ctrl+C while the command waits: it leaves the ring in words and ends with the exit code of an
-/// interrupted command, not with the abrupt end of a process that had no handler.
-#[test]
-fn ctrl_c_ends_the_command_with_130_after_closing() {
-    let trunk = Trunk::start();
+/// Starts `arguments` on the trunk, sends Ctrl+C as soon as a line of its output has `moment`, and
+/// returns what the command left.
+fn interrupt_at(trunk: &Trunk, arguments: &[&str], moment: &str) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_bacnetio"))
-        .args(["read", "9999", "--mstp", &trunk.0.terminal, "--wait", "30"])
+        .args(arguments)
+        .args(["--mstp", &trunk.0.terminal, "--wait", "30"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-    // the trunk is joined once the line says so; the command then looks for device 9999
     loop {
         let line = lines.next().expect("the command ended early").unwrap();
-        if line.contains("Joining as station") {
+        if line.contains(moment) {
             break;
         }
     }
     // SAFETY: the process id is the child's, which has not been waited for
     unsafe { libc::kill(child.id() as i32, libc::SIGINT) };
-    let output = child.wait_with_output().unwrap();
-    assert_eq!(output.status.code(), Some(130), "{}", failure(&output));
+    child.wait_with_output().unwrap()
+}
+
+/// The command ended as an interrupted one does, in words, and its station has left the ring: a
+/// new command listens to the trunk and finds no station of its own address any more.
+fn assert_left_the_ring(trunk: &Trunk, output: &Output) {
+    assert_eq!(output.status.code(), Some(130), "{}", failure(output));
     assert!(
-        failure(&output).contains("Interrupted"),
+        failure(output).contains("Interrupted"),
+        "{}",
+        failure(output)
+    );
+    assert!(
+        !failure(output).contains("did not close"),
+        "{}",
+        failure(output)
+    );
+    let next = trunk.run(&["scan", "--station", "6"]);
+    let text = stdout(&next);
+    assert!(next.status.success(), "{text}{}", failure(&next));
+    assert!(
+        text.contains("stations 5. Joining as station 6."),
+        "station 6 was still on the trunk: {text}"
+    );
+}
+
+/// Ctrl+C while the trunk is being joined: the join is let finish and the connection closed, not
+/// dropped half open.
+#[test]
+fn ctrl_c_while_joining_leaves_the_ring() {
+    let trunk = Trunk::start();
+    let output = interrupt_at(&trunk, &["scan", "--station", "6"], "Joining as station");
+    assert!(
+        failure(&output).contains("finishing the join"),
         "{}",
         failure(&output)
     );
+    assert_left_the_ring(&trunk, &output);
+}
+
+/// Ctrl+C during the search: the command ends with 130 and its station has left the ring.
+#[test]
+fn ctrl_c_during_the_search_leaves_the_ring() {
+    let trunk = Trunk::start();
+    let output = interrupt_at(&trunk, &["scan", "--station", "6"], "Searching");
+    assert_left_the_ring(&trunk, &output);
 }

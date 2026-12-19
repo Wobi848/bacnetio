@@ -12,6 +12,13 @@ pub const INTERRUPTED_EXIT_CODE: i32 = 130;
 /// How long closing may take; a trunk or a socket that does not let go must not hold the command.
 const CLOSE_WITHIN: Duration = Duration::from_secs(5);
 
+/// What the whole of closing may take beyond the wait for requests, for the port to let go.
+const CLOSE_GRACE: Duration = Duration::from_secs(1);
+
+/// How long a join that Ctrl+C interrupted may still take to end. Dropping it midway would leave a
+/// half-open connection, a station the ring has taken in that nobody answers for.
+const JOIN_WITHIN: Duration = Duration::from_secs(30);
+
 /// A command that Ctrl+C ended. The text is what the person is told.
 #[derive(Debug)]
 pub struct Interrupted(pub String);
@@ -31,34 +38,66 @@ impl std::fmt::Display for Interrupted {
 impl std::error::Error for Interrupted {}
 
 /// Connects, runs `work` with the connection and closes it, whatever becomes of the work. Ctrl+C
-/// ends the work with [`Interrupted`]; a second Ctrl+C ends the program at once.
+/// ends the work with [`Interrupted`], and a join under way is let finish and then closed; a
+/// second Ctrl+C ends the program at once.
 pub async fn run<T>(
     connecting: impl Future<Output = anyhow::Result<Connection>>,
     work: impl AsyncFnOnce(&Connection) -> anyhow::Result<T>,
 ) -> anyhow::Result<T> {
-    run_until(connecting, work, first_ctrl_c()).await
+    run_until(
+        connecting,
+        work,
+        first_ctrl_c(),
+        Limits {
+            join: JOIN_WITHIN,
+            close: CLOSE_WITHIN,
+        },
+    )
+    .await
+}
+
+struct Limits {
+    join: Duration,
+    close: Duration,
 }
 
 async fn run_until<T>(
     connecting: impl Future<Output = anyhow::Result<Connection>>,
     work: impl AsyncFnOnce(&Connection) -> anyhow::Result<T>,
     stop: impl Future<Output = ()>,
+    limits: Limits,
 ) -> anyhow::Result<T> {
-    tokio::pin!(stop);
-    let connection = tokio::select! {
-        connection = connecting => connection?,
-        () = &mut stop => return Err(Interrupted::plainly().into()),
+    tokio::pin!(connecting, stop);
+    let (connection, interrupted_joining) = tokio::select! {
+        connection = &mut connecting => (connection?, false),
+        () = &mut stop => {
+            bacnetio::messages::write_notice(
+                "Interrupted while joining: finishing the join to leave cleanly (Ctrl+C again ends at once).",
+            );
+            match tokio::time::timeout(limits.join, &mut connecting).await {
+                Ok(connection) => (connection?, true),
+                Err(_) => return Err(Interrupted::plainly().into()),
+            }
+        }
     };
-    let outcome = tokio::select! {
-        outcome = work(&connection) => outcome,
-        () = &mut stop => Err(Interrupted::plainly().into()),
+    let outcome = if interrupted_joining {
+        Err(Interrupted::plainly().into())
+    } else {
+        tokio::select! {
+            outcome = work(&connection) => outcome,
+            () = &mut stop => Err(Interrupted::plainly().into()),
+        }
     };
     // the work is gone, so no request of it holds the client any longer
-    let closed =
-        match tokio::time::timeout(CLOSE_WITHIN, connection.close_when_idle(CLOSE_WITHIN)).await {
-            Ok(closed) => closed,
-            Err(_) => Err(anyhow::anyhow!("the connection did not close in time")),
-        };
+    let closed = match tokio::time::timeout(
+        limits.close + CLOSE_GRACE,
+        connection.close_when_idle(limits.close),
+    )
+    .await
+    {
+        Ok(closed) => closed,
+        Err(_) => Err(anyhow::anyhow!("the connection did not close in time")),
+    };
     match (outcome, closed) {
         (Ok(value), Ok(())) => Ok(value),
         (Ok(_), Err(error)) => Err(error),
@@ -102,6 +141,13 @@ mod tests {
         connection::open(&endpoint, Timings::default()).await
     }
 
+    fn limits() -> Limits {
+        Limits {
+            join: Duration::from_secs(5),
+            close: Duration::from_millis(300),
+        }
+    }
+
     /// Whether the UDP port is free again, as it is once the connection is closed.
     fn free(port: u16) -> bool {
         UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)).is_ok()
@@ -109,7 +155,13 @@ mod tests {
 
     #[tokio::test]
     async fn the_connection_is_closed_after_the_work() {
-        let result = run_until(connect(48_970), async |_| Ok(7), std::future::pending()).await;
+        let result = run_until(
+            connect(48_970),
+            async |_| Ok(7),
+            std::future::pending(),
+            limits(),
+        )
+        .await;
         assert_eq!(result.unwrap(), 7);
         assert!(free(48_970));
     }
@@ -120,6 +172,7 @@ mod tests {
             connect(48_971),
             async |_| anyhow::bail!("no such device"),
             std::future::pending(),
+            limits(),
         )
         .await;
         assert_eq!(result.unwrap_err().to_string(), "no such device");
@@ -139,9 +192,47 @@ mod tests {
             async {
                 let _ = interrupted.await;
             },
+            limits(),
         )
         .await;
         assert!(result.unwrap_err().is::<Interrupted>());
         assert!(free(48_972));
+    }
+
+    #[tokio::test]
+    async fn an_interrupt_while_joining_lets_the_join_finish_and_closes_it() {
+        let joining = async {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            connect(48_973).await
+        };
+        let result: anyhow::Result<()> = run_until(
+            joining,
+            async |_| panic!("no work after an interrupt"),
+            std::future::ready(()),
+            limits(),
+        )
+        .await;
+        assert!(result.unwrap_err().is::<Interrupted>());
+        assert!(free(48_973));
+    }
+
+    #[tokio::test]
+    async fn closing_ends_within_its_limit_when_the_connection_does_not_let_go() {
+        let started = std::time::Instant::now();
+        let result: anyhow::Result<()> = run_until(
+            connect(48_974),
+            async |connection| {
+                // a request that never ends keeps the client held
+                let held = std::sync::Arc::clone(&connection.client);
+                std::mem::forget(held);
+                anyhow::bail!("no such device")
+            },
+            std::future::pending(),
+            limits(),
+        )
+        .await;
+        assert!(started.elapsed() < Duration::from_secs(2));
+        // what the work failed with is told, not the closing
+        assert_eq!(result.unwrap_err().to_string(), "no such device");
     }
 }

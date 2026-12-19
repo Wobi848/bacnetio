@@ -222,21 +222,70 @@ async fn asked_at(client: &bacnetio::waiting::Client) -> (Option<u16>, Vec<u8>) 
 }
 
 /// A new search that finds a device behind another router, or on another network, replaces where
-/// the client asks for it; the old row must not win once the library has forgotten the device.
+/// the client asks for it once the library has forgotten the device.
 #[tokio::test]
 async fn a_device_found_anew_is_asked_where_the_newer_search_found_it() {
     let connection = connect(48960).await;
     let client = &connection.client;
-    let old = listed_behind(48961, 40, 20);
-    let new = listed_behind(48962, 41, 30);
-    client.know_listed(vec![old.clone()]);
+    client.know_listed(vec![listed_behind(48961, 40, 20)]);
     assert_eq!(asked_at(client).await.0, Some(40));
 
+    let new = listed_behind(48962, 41, 30);
     client.know_listed(vec![new.clone()]);
     let (network, mac) = asked_at(client).await;
 
     connection.close().await.unwrap();
     assert_eq!((network, mac), (Some(41), new.mac_address.to_vec()));
+}
+
+/// The same while the library still holds the old row (it keeps rows for ten minutes): the client
+/// puts the newer finding in its place, not the old row over the newer finding.
+#[tokio::test]
+async fn a_device_found_anew_wins_over_the_row_the_library_still_holds() {
+    let connection = connect(48966).await;
+    let client = &connection.client;
+    client.know_listed(vec![listed_behind(48967, 40, 20)]);
+    assert_eq!(
+        client.known_device(4020).await.unwrap().source_network,
+        Some(40)
+    );
+
+    let new = listed_behind(48968, 41, 30);
+    client.know_listed(vec![new.clone()]);
+    let first = client.known_device(4020).await.unwrap();
+    let later = client.known_device(4020).await.unwrap();
+
+    connection.close().await.unwrap();
+    for found in [first, later] {
+        assert_eq!(found.source_network, Some(41));
+        assert_eq!(found.mac_address.to_vec(), new.mac_address.to_vec());
+    }
+}
+
+/// A device that left the list and comes back at the place the list gave before is a finding of
+/// its own: it is asked there again, though the client reached a newer row meanwhile.
+#[tokio::test]
+async fn a_device_that_left_the_list_and_came_back_is_asked_where_it_came_back() {
+    let connection = connect(48969).await;
+    let client = &connection.client;
+    client.know_listed(vec![listed_behind(48970, 40, 20)]);
+    // a newer finding of the library's own, at another place, which the unchanged list leaves be
+    let newer = listed_behind(48971, 41, 30);
+    client.restore(&newer).await.unwrap();
+    client.know_listed(vec![listed_behind(48970, 40, 20)]);
+    assert_eq!(
+        client.known_device(4020).await.unwrap().source_network,
+        Some(41)
+    );
+
+    client.know_listed(vec![]);
+    let back = listed_behind(48970, 40, 20);
+    client.know_listed(vec![back.clone()]);
+    let found = client.known_device(4020).await.unwrap();
+
+    connection.close().await.unwrap();
+    assert_eq!(found.source_network, Some(40));
+    assert_eq!(found.mac_address.to_vec(), back.mac_address.to_vec());
 }
 
 /// One ID listed twice: the row the client was aimed at stays whenever the list is told again,
