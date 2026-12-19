@@ -4,5 +4,6 @@
   "version": "1.0.0",
   "api": 1,
   "description": "A plugin in several files",
-  "entry": "index.html"
+  "entry": "index.html",
+  "icon": "icon.svg"
 }

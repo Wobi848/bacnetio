@@ -1199,8 +1199,9 @@ data folder, each in its own folder `plugins/<id>/` with its `manifest.json`, it
 folder`. Plugins kept by an earlier version as `plugins/<id>.bacnetio-plugin.html` move into their
 folder at the start, with their store and on/off state.
 
-- `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "entry": "index.html", "on": true, "files": "/api/plugins/check/files/<token>/" }]`,
-  by name. `files` is where the plugin's files are served; its token is new at each start and only
+- `GET /api/plugins`: `[{ "id": "check", "name": "Site check", "version": "1.0.0", "api": 1, "description": "…", "entry": "index.html", "icon": "icon.svg", "on": true, "files": "/api/plugins/check/files/<token>/" }]`,
+  by name. `icon` is there only when the package names one (an `.svg` of the package, served under
+  `files` also while the plugin is off). `files` is where the plugin's files are served; its token is new at each start and only
   given here, to BACnetIO's own page.
 - `POST /api/plugins` with the plugin file as the body, up to 8 MB: a package (a ZIP, told by its
   first bytes) or a single page. Checked whole before anything is kept (docs/plugins.md lists the
@@ -1208,7 +1209,7 @@ folder at the start, with their store and on/off state.
   switched on, answers the plugin as above. `400` with the reason when it is not a plugin BACnetIO
   can run (`not a bacnetio plugin: manifest.json is missing`, `the package holds a path outside
   itself: ../x.js`, `the package is too large: more than 32 MB unpacked`, `a file of this type is
-  not allowed: run.exe`, a wrong description, another API version). `409` when the id is taken:
+  not allowed: run.exe`, `the plugin's icon icon.svg is larger than 32 KB`, a wrong description, another API version). `409` when the id is taken:
   `{ "error": "plugin Site check 1.0.0 is installed already", "plugin": { …the new one… } }`.
   `POST /api/plugins?replace=true` replaces it; a refused package leaves the old one as it was.
 - `POST /api/plugins/{id}/switch` `{ "on": false }`: switch off or on.

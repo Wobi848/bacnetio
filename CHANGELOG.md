@@ -2,12 +2,16 @@
 
 All notable changes for users of bacnetio.
 
-## Unreleased
+## v0.8.1 (19.12.2026)
+
+### Added
+
+- A plugin package may bring an icon of its own: `manifest.json` takes an optional `icon`, the path of an `.svg` file in the package (at most 32 KB, checked at install and refused in words). It shows in the navigation pane and in *Settings → Extensions* as a one-colour silhouette in the colour of the text around it, in light and dark; without one, or when it cannot be loaded, the puzzle piece stays. Plugin API stays 1; packages and installed plugins without the field load as before, and an older BACnetIO ignores it. `GET /api/plugins` has `icon` where one is named ([docs/plugins.md](docs/plugins.md)).
 
 ### Changed
 
 - Command line: `scan`, `read`, `write` and `release` close their connection on every way out, also after an error and on Ctrl+C, so that on an MS/TP trunk bacnetio leaves the token ring in order. Ctrl+C ends the command with exit code 130 (a second one ends it at once); an interrupted `write` or `release` says that it is not known whether the device took the command, and nothing is retried or released. Ctrl+C while the trunk is still being joined lets the join finish and closes it at once, instead of dropping a half-open connection. Closing waits at most 5 s.
-- A device a new search found behind another router, on another network or at another address is asked there once the library has forgotten it; before, the older address stayed. This holds while the library still has the older row, too. Several devices sharing one ID keep the one that was aimed at; a device that left the device list and came back counts as found anew.
+- A device that a new search found behind another router, on another network or at another address is asked there from then on; before, requests could still go to the older address. Several devices sharing one ID keep the one that was aimed at.
 - On MS/TP and routers, an answer from a network with no station address is no longer listed as a device (a read would have gone to every device on that network); the Messages view tells it as a warning, once per device and network for a search.
 - The command line writes the CSV file of `read` and `scan` before the table.
 

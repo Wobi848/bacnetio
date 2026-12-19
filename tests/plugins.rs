@@ -814,3 +814,81 @@ async fn an_opaque_origin_reads_plugin_files_only_with_the_token() {
     }
     assert!(dir.join("plugins/pack/page.js").exists());
 }
+
+/// A package whose manifest names an icon, with these files beside the page.
+fn package_with_icon(icon: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
+    let manifest = format!(
+        r#"{{"id":"pack","name":"Package plugin","version":"2.0.0","api":1,"icon":"{icon}"}}"#
+    );
+    let mut all: Vec<(&str, &[u8])> = vec![
+        ("manifest.json", manifest.as_bytes()),
+        ("index.html", b"<p>page</p>"),
+    ];
+    all.extend_from_slice(files);
+    package(&all)
+}
+
+#[tokio::test]
+async fn a_package_may_bring_an_icon_and_a_bad_one_is_refused_in_words() {
+    let app = app("icon");
+    let refused = |bytes: Vec<u8>| {
+        let app = app.clone();
+        async move {
+            let (status, body, _) = call(&app, Method::POST, "/api/plugins", bytes).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+            body["error"].as_str().unwrap().to_string()
+        }
+    };
+    assert_eq!(
+        refused(package_with_icon("icon.svg", &[])).await,
+        "the plugin's icon icon.svg is missing in the package"
+    );
+    assert_eq!(
+        refused(package_with_icon("icon.png", &[("icon.png", b"x")])).await,
+        "the plugin's icon icon.png must be an .svg file"
+    );
+    assert_eq!(
+        refused(package_with_icon("../icon.svg", &[])).await,
+        "the package holds a path outside itself: ../icon.svg"
+    );
+    let big = vec![b' '; 32 * 1024 + 1];
+    assert_eq!(
+        refused(package_with_icon("icon.svg", &[("icon.svg", &big)])).await,
+        "the plugin's icon icon.svg is larger than 32 KB"
+    );
+    // nothing of the refused packages was kept
+    let (_, list, _) = call(&app, Method::GET, "/api/plugins", "").await;
+    assert_eq!(list.as_array().unwrap().len(), 0);
+
+    let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"/>";
+    let ok = package_with_icon("img/icon.svg", &[("img/icon.svg", svg)]);
+    let (status, plugin, _) = call(&app, Method::POST, "/api/plugins", ok).await;
+    assert_eq!(status, StatusCode::OK, "{plugin}");
+    assert_eq!(plugin["icon"], "img/icon.svg");
+
+    // served as a picture, also while the plugin is switched off (the settings show it then)
+    let files = files_of(&app, "pack").await;
+    let (_, _, _) = call(
+        &app,
+        Method::POST,
+        "/api/plugins/pack/switch",
+        r#"{"on":false}"#,
+    )
+    .await;
+    let (status, _, headers) =
+        call_with(&app, Method::GET, &format!("{files}img/icon.svg"), "", &[]).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "image/svg+xml");
+    let (status, _, _) = call(&app, Method::GET, &format!("{files}index.html"), "").await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    // a package without an icon, and a single page, say none
+    let (_, plugin, _) = call(
+        &app,
+        Method::POST,
+        "/api/plugins?replace=true",
+        package_with("a.js", b"x"),
+    )
+    .await;
+    assert!(plugin.get("icon").is_none(), "{plugin}");
+}

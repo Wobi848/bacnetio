@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32 } from "node:zlib";
@@ -155,5 +156,51 @@ export default {
     assert.equal(await packaged.locator("#text").textContent(), "Hello from a file");
     assert.equal(await packaged.locator("#outside").textContent(), "not a file of the plugin: ../../info");
     assert.equal(await packaged.locator("#server").textContent(), "blocked");
+
+    // its icon: a mask over the text colour, never the file's markup in the page, so its script is
+    // dead; it takes the colours of the built-in icons, and the puzzle piece stays for a plugin
+    // without one and for an icon that does not load
+    const icon = ".tabs a[data-area='plugin/package'] .nav-i";
+    assert.equal(await page.locator(`${icon}.plugin-icon`).count(), 1);
+    assert.equal(await page.locator(".tabs a[data-area='plugin/package'] svg").count(), 0);
+    // found and measured in one step: a redraw in between would leave an element without a style
+    const colours = (selector) => page.evaluate((found) => {
+      const style = getComputedStyle(document.querySelector(found));
+      return { color: style.color, mask: style.getPropertyValue("mask-image") || style.getPropertyValue("-webkit-mask-image"), width: style.width, mark: style.backgroundColor };
+    }, selector);
+    const active = await colours(icon);
+    assert.match(active.mask, /\/api\/plugins\/package\/files\/[0-9a-f]{32}\/icon\.svg/);
+    assert.equal(active.width, "18px");
+    assert.equal(active.mark, active.color);
+    assert.equal(await page.evaluate(() => window.__iconRan), undefined);
+    const accent = await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--accent)"; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; });
+    assert.equal(active.color, accent, "the current entry is in the accent as the built-in ones");
+    await page.click(".tabs a[data-area=workspace]");
+    await page.hover(icon);
+    const resting = await colours(icon);
+    assert.equal(resting.mark, resting.color);
+    assert.notEqual(resting.color, active.color);
+    assert.equal(resting.color, (await colours(".tabs a[data-area=log] .nav-i")).color);
+    await page.evaluate(() => localStorage.setItem("bacnetio.theme", "dark"));
+    await page.reload();
+    await page.waitForSelector(icon);
+    const dark = await colours(icon);
+    assert.equal(dark.mark, dark.color);
+    assert.notEqual(dark.color, resting.color);
+    assert.equal(dark.color, (await colours(".tabs a[data-area=log] .nav-i")).color);
+    await page.click("a.settings-link");
+    await page.waitForSelector(".plugins .plugin:has-text('Package plugin') .plugin-icon");
+
+    // an icon that is no picture: the puzzle piece
+    const broken = mkdtempSync(join(tmpdir(), "bacnetio-icon-"));
+    writeFileSync(join(broken, "manifest.json"), JSON.stringify({ id: "broken-icon", name: "Broken icon", version: "1", api: 1, icon: "icon.svg" }));
+    writeFileSync(join(broken, "index.html"), "<p>x</p>");
+    writeFileSync(join(broken, "icon.svg"), "this is not a picture");
+    await page.setInputFiles("#plugin-file", { name: "broken.bacnetio-plugin", mimeType: "application/zip", buffer: zipped(broken) });
+    await page.waitForSelector(".tabs a[data-area='plugin/broken-icon'] svg.nav-i");
+    assert.equal(await page.locator(".tabs a[data-area='plugin/broken-icon'] .plugin-icon").count(), 0);
+    // a single page has none: the puzzle piece
+    await page.setInputFiles("#plugin-file", PLUGIN);
+    await page.waitForSelector(".tabs a[data-area='plugin/test'] svg.nav-i");
   },
 };

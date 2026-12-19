@@ -498,7 +498,8 @@ takes its devices off the screen too.
 - **Extensions** (*Settings → Extensions*): plugins installed from one file each, a package
   `….bacnetio-plugin` or a single page `….bacnetio-plugin.html`. A file that is no safe plugin is
   refused with the reason, before anything is kept; installing one that is there already asks first,
-  and an update that fails leaves the old one working. Each gets a page in the navigation pane and
+  and an update that fails leaves the old one working. Each gets a page in the navigation pane (with
+  its own icon in the colour of the text if its package brings one, else a puzzle piece) and
   can mark devices and points in the lists. A plugin reads only, it can never write to the plant.
   Its files are served under a key that changes with every start, so no other web page can read
   them; a page left open while BACnetIO restarts needs a reload for its extensions. Writing one:
