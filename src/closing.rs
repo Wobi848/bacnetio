@@ -75,7 +75,12 @@ async fn run_until<T>(
                 "Interrupted while joining: finishing the join to leave cleanly (Ctrl+C again ends at once).",
             );
             match tokio::time::timeout(limits.join, &mut connecting).await {
-                Ok(connection) => (connection?, true),
+                Ok(Ok(connection)) => (connection, true),
+                // the join failed or did not end: there is no connection to close
+                Ok(Err(not_joined)) => {
+                    bacnetio::messages::write_notice(format!("Warning: {not_joined:#}"));
+                    return Err(Interrupted::plainly().into());
+                }
                 Err(_) => return Err(Interrupted::plainly().into()),
             }
         }

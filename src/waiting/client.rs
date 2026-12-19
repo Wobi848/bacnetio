@@ -156,7 +156,13 @@ impl Client {
         if let Some(found) = self.inner.get_device(device).await {
             if let Some(anew) = self.known.found_anew_over(&found) {
                 // the library still holds the older finding of the device
-                return self.restore(&anew).await.ok().and(Some(anew));
+                if let Err(reason) = self.restore(&anew).await {
+                    crate::messages::notice!(
+                        "Warning: device {device} is still asked at its former place: {reason}"
+                    );
+                    return Some(found);
+                }
+                return Some(anew);
             }
             self.known.note(found.clone());
             return Some(found);

@@ -92,7 +92,7 @@ async fn change(
 
 /// An interrupt while the command was on its way to the device: the journal says it is not known
 /// whether the device took it, and so does the error returned: the command is not done. A journal
-/// that cannot be written is told in its place.
+/// that cannot be written is told beside it.
 fn interrupted_on_the_way(
     device: u32,
     object: ObjectIdentifier,
@@ -115,7 +115,7 @@ fn interrupted_on_the_way(
     };
     match save_entry(data_dir, &entry) {
         Ok(()) => Interrupted(unknown).into(),
-        Err(not_saved) => not_saved,
+        Err(not_saved) => Interrupted(format!("{unknown} Also, {not_saved:#}.")).into(),
     }
 }
 
@@ -190,5 +190,22 @@ mod tests {
                 .as_ref()
                 .is_some_and(|text| text.contains("not known whether the device took it"))
         );
+    }
+
+    #[test]
+    fn a_log_that_cannot_be_written_does_not_hide_that_the_outcome_is_not_known() {
+        let file = std::env::temp_dir().join(format!("bacnetio-no-folder-{}", std::process::id()));
+        std::fs::write(&file, "a file where the folder should be").unwrap();
+        let object = ObjectIdentifier::new(ObjectType::ANALOG_OUTPUT, 3).unwrap();
+        let error = interrupted_on_the_way(7, object, Some(8), Action::Release, Some(&file));
+        std::fs::remove_file(&file).unwrap();
+
+        assert!(error.is::<Interrupted>());
+        let text = error.to_string();
+        assert!(
+            text.contains("not known whether the device took it"),
+            "{text}"
+        );
+        assert!(text.contains("cannot save the write log"), "{text}");
     }
 }
