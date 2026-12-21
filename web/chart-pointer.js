@@ -1,6 +1,6 @@
 // The pointer on charts: the crosshair, and zooming a compare chart by drawing a span.
 
-import { compareTime, hideCompareCrosshair, hideCrosshair, showCompareCrosshair, showCrosshair } from "./chart.js";
+import { compareTime, hideAllCrosshairs, hideCompareCrosshair, hideCrosshair, showCompareCrosshair, showCrosshair } from "./chart.js";
 import { t } from "./i18n.js";
 import { render, state } from "./store.js";
 
@@ -19,9 +19,20 @@ function drawZoom(event) {
   zoom.setAttribute("width", (right - left) * scale);
 }
 
+/** Ends a drag without zooming: the finger left, or the browser took the touch to scroll the page. */
+function endDrag() {
+  dragFrom = null;
+  for (const zoom of document.querySelectorAll(".chart .zoom")) zoom.hidden = true;
+}
+
 document.addEventListener("pointerdown", (event) => {
-  const chart = event.target.closest(".chart.compare");
-  if (!chart) return;
+  const chart = event.target.closest(".chart");
+  // a finger has no hovering: a tap shows the value at that place, a tap elsewhere hides it
+  if (event.pointerType !== "mouse") {
+    hideAllCrosshairs();
+    if (chart) showAt(event);
+  }
+  if (!chart?.matches(".compare")) return;
   dragFrom = compareTime(chart, event.clientX);
   dragX = event.clientX;
 });
@@ -39,15 +50,23 @@ document.addEventListener("pointerup", (event) => {
   render();
 });
 
+document.addEventListener("pointercancel", endDrag);
+
+/** The readout at the pointer, in a compare chart for all of them at once. */
+function showAt(event) {
+  if (event.target.closest(".chart.compare")) showCompareCrosshair(event, t("rec.noAnswer"));
+  else showCrosshair(event, t("rec.noAnswer"));
+}
+
 document.addEventListener("pointermove", (event) => {
   state.onChart = Boolean(event.target.closest(".chart"));
   if (!state.onChart) return;
-  if (event.target.closest(".chart.compare")) {
-    showCompareCrosshair(event, t("rec.noAnswer"));
-    if (dragFrom !== null) drawZoom(event);
-  } else showCrosshair(event, t("rec.noAnswer"));
+  showAt(event);
+  if (dragFrom !== null && event.target.closest(".chart.compare")) drawZoom(event);
 });
 document.addEventListener("pointerout", (event) => {
+  // the value a finger asked for stays when the finger lifts
+  if (event.pointerType !== "mouse") return;
   if (event.target.closest(".chart") && !event.relatedTarget?.closest?.(".chart")) {
     state.onChart = false;
     if (event.target.closest(".chart.compare")) hideCompareCrosshair();

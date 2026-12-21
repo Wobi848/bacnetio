@@ -112,7 +112,14 @@
 
 /* the phone's details fill the window: no edge to set them apart from */
 @media (max-width: 999px) {
-  .detail.open { border-left: 0; }
+  /* from 441 px the rule above would keep the 440 px of a tablet: the phone's details fill the window */
+  .detail.open { inset: 0; width: auto; border-left: 0; }
+}
+
+/* the status bar of a phone breaks into lines, so that every chip can be reached */
+@media (max-width: 999px) {
+  .status { flex-wrap: wrap; row-gap: 4px; padding: 6px 12px; overflow: visible; }
+  .status .chips { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; }
 }
 
 /* ---------------------------------------------------------------- Sidebar (wide windows) */
@@ -179,4 +186,17 @@
   /* the border to drag gets a strip of its own at the list's right edge, so the list's scroll bar
      sits left of it and the two are never grabbed for one another */
   .workspace:has(> .detail:not(.shut)) > .listwrap { padding-right: 7px; }
+}
+
+/* ---------------------------------------------------------------- Touch */
+
+/* a finger needs 40 px to hit: buttons, chips that act, and tick boxes grow, the desktop stays as it is */
+@media (pointer: coarse) {
+  button:not(.chip, .node, .plain), a.button, a.quiet, button.chip { min-height: 40px; }
+  .node .chip { min-height: 0; }
+  .status button, .status .chips .chip, .rec-mode .seg button, .rec-meta > button, button.chip.removable, .toolbar .filters button.quiet { height: 40px; }
+  :root body input[type=checkbox] { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; width: 40px; height: 40px; margin: 0; background: transparent; cursor: pointer; }
+  :root body input[type=checkbox]::before { content: ""; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--accent-ink); font: 700 15px/18px system-ui, sans-serif; text-align: center; }
+  :root body input[type=checkbox]:checked::before { content: "✓"; border-color: var(--accent); background: var(--accent); }
+  :root body input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }
 }

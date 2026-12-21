@@ -26,7 +26,9 @@ const inList = () => document.activeElement === document.body || document.active
  * workspace. When there is no step left, the app asks whether to leave and warns of held values.
  */
 window.bacnetioBack = () => {
-  if (closeTopmost()) render();
+  // a context menu (long press) goes first; Esc keeps its meaning in the drawer's fields, the back key does not
+  if (state.contextMenu) closeContextMenu();
+  else if (closeTopmost(undefined, true)) render();
   else if (state.area === "workspace" && state.device !== null) showSite();
   else if (state.area !== "workspace") enter("workspace");
   else return JSON.stringify({ stepped: false, held: state.held.length });

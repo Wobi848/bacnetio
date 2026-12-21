@@ -120,7 +120,7 @@ function inputHtml(state, object, stateTexts) {
   if (MULTISTATE.includes(object.type)) {
     return `<label>${t("newState")}<input id="new-value" class="mono" inputmode="numeric" value="${h(draft ?? object.value.replace(/^state /, ""))}"></label>`;
   }
-  return `<label>${t("newValue")}${object.units ? ` (${h(object.units)})` : ""}<input id="new-value" class="mono" inputmode="decimal" value="${h(draft ?? valueWord(split(object)[0]))}"></label>`;
+  return `<label>${t("newValue")}${object.units ? ` (${h(object.units)})` : ""}<input id="new-value" class="mono" value="${h(draft ?? valueWord(split(object)[0]))}"></label>`;
 }
 
 /** A write or release that would not act asks first. */

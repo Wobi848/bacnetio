@@ -50,7 +50,7 @@ function locateMenu(state) {
   if (state.menu !== "locate") return "";
   return `<div class="menu dialog end" role="dialog" aria-label="${t("locate.label")}">
     <h3>${t("locate.label")}</h3><p class="hint">${t("locate.hint")}</p>
-    <input id="locate-address" class="mono" placeholder="192.168.10.20" inputmode="decimal" value="${h(state.settings.locate)}">
+    <input id="locate-address" class="mono" placeholder="192.168.10.20" value="${h(state.settings.locate)}">
     <p class="hint">${t("locate.routedHint")}</p>
     <label class="row"><span>${t("net")}</span><input id="locate-network" class="mono" inputmode="numeric" placeholder="2" value="${h(state.settings.locateNetwork)}"></label>
     <label class="row"><span>MAC</span><input id="locate-mac" class="mono" placeholder="12" value="${h(state.settings.locateMac)}"></label>

@@ -13,6 +13,11 @@ const REGIONS = "#side, #nextbar, #work, #activity, #status, #dialog";
 const likeness = (element) => JSON.stringify([element.tagName, element.getAttribute("href"), Object.entries(element.dataset).sort()]);
 const alikeIn = (region, like) => [...region.querySelectorAll("*")].filter((element) => likeness(element) === like);
 
+/** Focuses a field only where a keyboard is at hand: on a touch screen the on-screen keyboard would cover the dialog. */
+export function focusWithKeyboard(id) {
+  if (matchMedia("(pointer: fine)").matches) document.getElementById(id)?.focus();
+}
+
 /**
  * Where the focused element is, to find it again after the redraw; null when there is none to keep.
  * `subject` is what the page about to be replaced was drawn about.

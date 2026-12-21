@@ -229,10 +229,16 @@ async function start() {
 start();
 
 // a chart is drawn for its width: a wider or narrower window draws the page again
+// only a change of width: the on-screen keyboard changes the height alone and must not redraw
 let resizing = 0;
+let drawnWidth = window.innerWidth;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(resizing);
-  resizing = requestAnimationFrame(() => render());
+  resizing = requestAnimationFrame(() => {
+    if (window.innerWidth === drawnWidth) return;
+    drawnWidth = window.innerWidth;
+    render();
+  });
 });
 
 // Settings offers the backgrounds of the theme shown; theme.js, listening first, has switched it
