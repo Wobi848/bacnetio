@@ -14,7 +14,10 @@ shows it, then a test against it.
 - `simulated_sc.rs`: a BACnet/SC hub with SC-AHU (5001) on it and the site's certificate files
   written into a folder (docs/concept-sc.md); the browser tests choose those files
 - `simulated_site.rs`: ~60 devices on consecutive addresses, four routers (Router-A is the BBMD),
-  network 42 named by two routers; `tests/simulated_site.rs` starts it in the test process
+  network 42 named by two routers; the devices behind the routers are library devices with points
+  (`tests/common/routed_station.rs`, behind the relay of the slow and lossy links: a slow trunk
+  behind Router-B, one station losing every eighth request, device IDs answered twice);
+  `tests/simulated_site.rs` starts it in the test process
 - `simulated_mstp.rs`: a device on a pseudo-terminal; `--fault wrong-baud|keeps-token|no-answer`
   makes it a raw station that fails like a real one (`tests/mstp_faults.rs`, started through
   `tests/common/pty_trunk.rs`)
