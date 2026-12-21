@@ -2,6 +2,12 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Changed
+
+- MS/TP: when the USB adapter is pulled out while BACnetIO is on the trunk, BACnetIO says so. The navigation pane shows *The adapter on … is gone* instead of the timing, with one button *Listen to the trunk again* (it opens the search settings on MS/TP; BACnetIO still joins a trunk only after listening). Requests fail at once with the reason instead of "no answer", the log gets an entry, and the dead port is closed so the adapter has its name again when plugged in. Held values stay held and say that releasing them needs the trunk; a running recording shows gaps and goes on once you joined the trunk again. `GET /api/mstp/trunk` has a new field `adapter_lost` (`timing` is `null` then); the other fields are unchanged. Only a failed read of the serial port counts: where a system fails only on writing, nothing is noticed ([concept](docs/concept-mstp.md)).
+
 ## v0.8.1 (19.12.2026)
 
 ### Added

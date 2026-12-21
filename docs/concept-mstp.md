@@ -127,6 +127,7 @@ New rows for `docs/concept.md` section 3.3. No existing function moves or goes a
 | Log entry for joining and leaving | *Written* log | `storage.rs` |
 | Devices with MAC instead of IP | table of the site, device details, CSV | `scan.rs`, `ui/13-exports` |
 | Whether bacnetio answers the token in time, with the counts | navigation pane head, below the trunk | `mstp.rs`, `tests/mstp.rs`, `web/ui.test.js`, `ui/38-mstp-join` |
+| Say that the adapter was pulled out, close the dead port, offer the way back | navigation pane head, instead of the timing | `tests/mstp_unplugged.rs`, `web/trunk-lost.test.js`, `ui/77-mstp-unplugged` |
 
 For the functions that stay IP-only (BBMD, foreign device, *Device by IP …*, port, sweep), the
 search settings show them only with BACnet/IP chosen. Their rows in 3.3 get the note "BACnet/IP".
@@ -276,6 +277,37 @@ Tests: the guard's begin and end without Windows (`src/windows_timer.rs`), the t
 on an in-memory trunk (`tests/mstp.rs`), the counts in the sidebar (`web/ui.test.js`,
 `ui/38-mstp-join`). Windows itself is checked by `cargo check` and `cargo clippy` for
 `x86_64-pc-windows-gnu` and by CI on Windows; the timing only on a real trunk.
+
+## The adapter is pulled out
+
+A USB adapter can be pulled out while bacnetio is on the trunk, or the computer's USB port can
+reset. The library then ends its MAC loop at the first failed read (or the end of file, three empty
+reads in a row), counts it in `serial_read_errors` and refuses every send; requests would only fail
+with "no answer", and the page would go on saying that bacnetio answers in time.
+
+1. The server looks at that count every half second while it is on a trunk (a count in the
+   library, no request on the trunk; also with no page open), and at every ask of the trunk.
+2. At the first failed read it ends the connection: the dead port is closed, so that the adapter
+   has its name again when it is plugged in (under another name too: the ports are looked up anew),
+   and the log gets an entry ("The adapter on … is gone"). It never joins again by itself.
+3. `GET /api/mstp/trunk` still names the trunk, with `adapter_lost: true` and `timing: null`, until
+   the way back is taken or bacnetio joins a connection again. Requests fail at once with
+   "the adapter on … is gone: plug it in, then listen to the trunk and join it again", in the
+   search and in values held. What was heard before is forgotten: joining needs listening again.
+4. The navigation pane says that the adapter is gone instead of the timing, with one button
+   *Listen to the trunk again*: it clears the loss and opens the search settings on MS/TP, with
+   the ports looked up anew. Joining is the next step of the user, as always.
+5. Values held stay listed as held (they are in the plant): releasing them needs the trunk again,
+   and the pane says so.
+6. A running recording goes on and records a gap (no value) every round, and continues once
+   bacnetio joined the same trunk again.
+7. The page sees the loss with its existing poll of the trunk (every 5 s; nothing is asked while
+   the page is out of view), and draws only on the change.
+
+Not tried: a real adapter, Windows (there the system's error may differ; only a failed read
+counts, so a port that fails only on writing is not noticed) and a computer that slept (the adapter
+usually comes back with the same name and the port stays open, or the read fails and the above
+applies).
 
 ## Decided (7 November 2026)
 
