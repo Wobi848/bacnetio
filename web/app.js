@@ -144,8 +144,13 @@ document.addEventListener("mousedown", (event) => {
   state.contextMenu = null;
   pressRow(event);
   if (menuOpen && !event.target.closest(".row[data-device], .row[data-point]")) render();
-  // the redraw has replaced the list: the focus, which makes the chosen rows accent-filled, goes back to it
-  setTimeout(() => document.querySelector(".rows[data-list]")?.focus({ preventScroll: true }));
+  // the redraw has replaced the list: the focus, which makes the chosen rows accent-filled, goes back to it;
+  // unless the person went on to another field in the meantime, which keeps what it has
+  setTimeout(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.closest(".rows")) return;
+    document.querySelector(".rows[data-list]")?.focus({ preventScroll: true });
+  });
 });
 
 document.addEventListener("submit", (event) => {

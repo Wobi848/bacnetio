@@ -2,6 +2,12 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Fixed
+
+- Clicking a row and at once another field (such as the filter) no longer lets the list take the focus back, so that what you type goes to the field.
+
 ## v0.8.1 (19.12.2026)
 
 ### Added

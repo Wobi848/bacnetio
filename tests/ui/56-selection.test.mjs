@@ -133,6 +133,14 @@ export default {
       { timeout: 5000 },
     );
     assert.notEqual(await fillOf(page, ".rows .row.active >> nth=0"), accentFill);
+    // a press on a row gives the focus back to the list in a task of its own; a field the person
+    // went on to before that task ran (a busy page runs input before timers) keeps the focus
+    await page.evaluate(() => {
+      document.querySelector(".rows .row[data-point]").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+      document.getElementById("filter").focus();
+    });
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "filter", "a pending press must not take the focus from the field");
     await page.click(rowAt(0), { modifiers: ["Control"] });
     await page.keyboard.press("Escape");
     assert.equal(await chosen(page), 0);
