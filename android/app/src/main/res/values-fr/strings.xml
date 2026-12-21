@@ -5,9 +5,14 @@
     <string name="channel">BACnetIO en marche</string>
     <string name="stop">Arrêter</string>
     <string name="starting">BACnetIO démarre …</string>
-    <string name="failed">BACnetIO ne démarre pas. Voir bacnetio.log dans les données de l’app.</string>
+    <string name="failed">BACnetIO ne démarre pas. La fin de son journal :</string>
     <string name="saved">Enregistré dans Téléchargements : %1$s</string>
     <string name="save_failed">Échec de l’enregistrement : %1$s</string>
+    <string name="no_file_app">Aucune application de cet appareil ne permet de choisir un fichier.</string>
+    <string name="battery_title">Enregistrer avec l’écran éteint ?</string>
+    <string name="battery_text">Android coupe le réseau quelque temps après l’extinction de l’écran, et l’enregistrement a alors des trous. Autoriser BACnetIO à continuer en arrière-plan ? Il consomme plus de batterie pendant l’enregistrement.</string>
+    <string name="battery_allow">Autoriser</string>
+    <string name="battery_not_now">Pas maintenant</string>
     <string name="leave_title">Quitter BACnetIO ?</string>
     <string name="leave_text">BACnetIO continue en arrière-plan, les enregistrements aussi. Arrêter le termine.</string>
     <string name="leave">Quitter</string>

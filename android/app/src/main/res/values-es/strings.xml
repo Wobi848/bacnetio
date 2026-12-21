@@ -5,9 +5,14 @@
     <string name="channel">BACnetIO en marcha</string>
     <string name="stop">Terminar</string>
     <string name="starting">BACnetIO se está iniciando …</string>
-    <string name="failed">BACnetIO no se inicia. Ver bacnetio.log en los datos de la app.</string>
+    <string name="failed">BACnetIO no se inicia. El final de su registro:</string>
     <string name="saved">Guardado en Descargas: %1$s</string>
     <string name="save_failed">No se pudo guardar: %1$s</string>
+    <string name="no_file_app">Ninguna aplicación de este dispositivo permite elegir un archivo.</string>
+    <string name="battery_title">¿Grabar con la pantalla apagada?</string>
+    <string name="battery_text">Android corta la red un rato después de apagarse la pantalla, y la grabación queda entonces con huecos. ¿Permitir que BACnetIO siga en segundo plano? Gasta más batería mientras graba.</string>
+    <string name="battery_allow">Permitir</string>
+    <string name="battery_not_now">Ahora no</string>
     <string name="leave_title">¿Salir de BACnetIO?</string>
     <string name="leave_text">BACnetIO sigue en segundo plano, las grabaciones también. Terminar lo cierra.</string>
     <string name="leave">Salir</string>

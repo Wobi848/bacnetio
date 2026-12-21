@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- web/icon.svg in one colour: Android draws a notification icon from its shape alone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <group>
+        <path android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeColor="#ffffff"
+            android:pathData="M9,9 L23,23 M23,9 L9,23" />
+        <path android:fillColor="#ffffff"
+            android:pathData="M12.8,3.6a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0 M12.8,28.4a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0 M0.4,16a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0 M25.2,16a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0" />
+    </group>
+</vector>

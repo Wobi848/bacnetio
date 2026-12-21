@@ -5,9 +5,14 @@
     <string name="channel">BACnetIO running</string>
     <string name="stop">Stop</string>
     <string name="starting">BACnetIO is starting …</string>
-    <string name="failed">BACnetIO does not start. See bacnetio.log in the app data.</string>
+    <string name="failed">BACnetIO does not start. The end of its log:</string>
     <string name="saved">Saved in Downloads: %1$s</string>
     <string name="save_failed">Could not save: %1$s</string>
+    <string name="no_file_app">No app on this device can choose a file.</string>
+    <string name="battery_title">Record with the screen off?</string>
+    <string name="battery_text">Android cuts the network a while after the screen goes off, and the recording then has gaps. Allow BACnetIO to go on in the background? It uses more battery while it records.</string>
+    <string name="battery_allow">Allow</string>
+    <string name="battery_not_now">Not now</string>
     <string name="leave_title">Leave BACnetIO?</string>
     <string name="leave_text">BACnetIO keeps running in the background, so recordings go on. Stop ends it.</string>
     <string name="leave">Leave</string>

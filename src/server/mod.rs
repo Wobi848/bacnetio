@@ -116,6 +116,7 @@ pub fn router(state: Shared) -> Router {
     let object = "/api/devices/{device}/objects/{type}/{instance}";
     Router::new()
         .route("/api/info", get(info))
+        .route("/api/busy", get(busy::route))
         .route("/api/update", get(update))
         .route("/api/adapters", get(scanning::adapters))
         .route("/api/adapters/route", get(adapter_route::route))
@@ -360,6 +361,13 @@ pub async fn serve(
     #[cfg(not(windows))]
     println!("Close this window to quit.");
     let state = Arc::new(state);
+    #[cfg(target_os = "android")]
+    {
+        let state = Arc::clone(&state);
+        tokio::spawn(crate::android_network::follow(async move || {
+            state.open_interface().await
+        }));
+    }
     let app = router(Arc::clone(&state));
     let stopped = match hosting {
         Some(hosting) => {

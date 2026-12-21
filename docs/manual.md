@@ -323,6 +323,8 @@ of *failed*.
 ## MS/TP
 
 Windows and Linux, with a USB RS-485 adapter on an MS/TP trunk, chosen under *Search settings*.
+The list of ports follows what is plugged in while the settings are open; an adapter just plugged in
+is chosen.
 
 1. BACnetIO first **listens**, sending nothing: the trunk's speed, the stations on it, the free
    addresses and one proposed for BACnetIO.

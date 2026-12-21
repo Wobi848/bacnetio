@@ -17,8 +17,9 @@ import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
 import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
+import { printPage } from "./print.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
-import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
+import { recordHere, recordingRequest, removeRecorded, setRecordMode, startRecording } from "./recording-actions.js";
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
@@ -186,7 +187,7 @@ export const actions = {
   "capture-stop": () => captureRequest("stop"),
   "capture-clear": () => captureRequest("clear"),
   "print-open": () => openPrint(),
-  "print-now": () => window.print(),
+  "print-now": () => printPage(),
   "print-close": () => { state.printing = false; render(); },
   "compare-menu": () => { state.menu = state.menu === "compare" ? null : "compare"; render(); },
   "view-menu": () => { state.menu = state.menu === "view" ? null : "view"; render(); },
@@ -394,7 +395,7 @@ export const actions = {
   },
   "rec-zoom-out": () => { state.recZoom = null; render(); },
   "rec-clear": () => recordingRequest(() => api.recordClear()),
-  "rec-start": () => recordingRequest(() => api.recordStart(state.recordInterval)),
+  "rec-start": () => startRecording(state.recordInterval),
   "rec-stop": () => recordingRequest(() => api.recordStop()),
   language: (element) => { setLanguage(element.dataset.code); render(); },
   theme: (element) => { setTheme(element.dataset.theme); render(); },

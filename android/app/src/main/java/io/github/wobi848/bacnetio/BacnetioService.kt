@@ -1,16 +1,17 @@
 package io.github.wobi848.bacnetio
 
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.os.IBinder
-import android.os.PowerManager
 import android.util.Log
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -24,26 +25,37 @@ import kotlin.concurrent.thread
  * notification that starts the program (libbacnetio.so) and starts it again after it ended.
  */
 class BacnetioService : Service() {
-    private lateinit var wakeLock: PowerManager.WakeLock
-    private lateinit var multicastLock: WifiManager.MulticastLock
+    private lateinit var awake: Awake
+    private lateinit var networks: NetworkHandles
     @Volatile private var process: Process? = null
     @Volatile private var stopping = false
 
     override fun onCreate() {
         super.onCreate()
         startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bacnetio:run")
-            .apply { acquire() }
-        // without it Wi-Fi drops the broadcast answers to Who-Is
-        multicastLock = (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager)
-            .createMulticastLock("bacnetio")
-            .apply {
-                setReferenceCounted(false)
-                acquire()
-            }
-        webPort = choosePort()
-        thread(name = "bacnetio") { supervise() }
+        awake = Awake(this).apply { keep(true) }
+        networks = NetworkHandles(this).apply { start() }
+        thread(name = "bacnetio") {
+            webPort = choosePort()
+            supervise()
+        }
+        thread(name = "awake") { stayAwakeWhileNeeded() }
+    }
+
+    /** Awake while the app is in front or something runs, such as a recording; the battery's otherwise. */
+    private fun stayAwakeWhileNeeded() {
+        while (!stopping) {
+            Thread.sleep(AWAKE_CHECK_MS)
+            // no answer says nothing: stays as it is
+            val needed = inFront || (busy() ?: continue)
+            if (!stopping) awake.keep(needed)
+        }
+    }
+
+    /** Whether something runs that sleep would interrupt; null without an answer. */
+    private fun busy(): Boolean? {
+        val runs = JSONObject(ask("/api/busy") ?: return null)
+        return listOf("search", "reading", "object_lists", "recording", "capture").any { runs.optBoolean(it) }
     }
 
     /**
@@ -51,14 +63,21 @@ class BacnetioService : Service() {
      * app holds it. The page keeps its settings per port, so the port changes as seldom as possible.
      */
     private fun choosePort(): Int {
-        val kept = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
-        val port = kept.getInt(PORT_KEY, PREFERRED_PORT)
-        if (isFree(port)) return port
+        val port = keptPort()
+        // a bacnetio that was just stopped may still hold it for a moment
+        repeat(PORT_TRIES) {
+            if (isFree(port)) return port
+            Thread.sleep(250)
+        }
         val other = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
         Log.i(TAG, "port $port is taken, using $other")
-        kept.edit().putInt(PORT_KEY, other).apply()
+        preferences().edit().putInt(PORT_KEY, other).apply()
         return other
     }
+
+    private fun preferences() = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+
+    private fun keptPort() = preferences().getInt(PORT_KEY, PREFERRED_PORT)
 
     private fun isFree(port: Int): Boolean = try {
         ServerSocket(port, 1, InetAddress.getLoopbackAddress()).close()
@@ -68,15 +87,20 @@ class BacnetioService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) stopSelf()
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            // without bacnetio the page is dead: it closes too, as with Stop in the app
+            getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
+        } else awake.keep(true)
         return START_STICKY
     }
 
     override fun onDestroy() {
         stopping = true
+        webPort = NO_PORT
         process?.destroy()
-        multicastLock.release()
-        wakeLock.release()
+        networks.stop()
+        awake.keep(false)
         super.onDestroy()
     }
 
@@ -96,7 +120,7 @@ class BacnetioService : Service() {
     }
 
     private fun start(): Process {
-        val log = File(filesDir, "bacnetio.log")
+        val log = logFile(this)
         if (log.length() > LOG_MAX) log.renameTo(File(filesDir, "bacnetio.log.1"))
         return ProcessBuilder(
             File(applicationInfo.nativeLibraryDir, "libbacnetio.so").path,
@@ -106,6 +130,7 @@ class BacnetioService : Service() {
         ).apply {
             // an app may not write to Android's /data/local/tmp
             environment()["TMPDIR"] = cacheDir.path
+            environment()["BACNETIO_NETWORKS"] = networks.file.path
             redirectErrorStream(true)
             redirectOutput(ProcessBuilder.Redirect.appendTo(log))
         }.start()
@@ -113,8 +138,9 @@ class BacnetioService : Service() {
 
     private fun notification(): Notification {
         val manager = getSystemService(NotificationManager::class.java)
+        val texts = PageLanguage.texts(this)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, texts.getString(R.string.channel), NotificationManager.IMPORTANCE_LOW)
         )
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
@@ -123,11 +149,11 @@ class BacnetioService : Service() {
             this, 1, Intent(this, BacnetioService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE
         )
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle(getString(R.string.running))
-            .setContentText(getString(R.string.running_text))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(texts.getString(R.string.running))
+            .setContentText(texts.getString(R.string.running_text))
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
+            .addAction(Notification.Action.Builder(null, texts.getString(R.string.stop), stop).build())
             .setOngoing(true)
             .build()
     }
@@ -136,23 +162,34 @@ class BacnetioService : Service() {
         private const val PREFERRED_PORT = 8081
         private const val PREFERENCES = "bacnetio"
         private const val PORT_KEY = "webPort"
+        private const val PORT_TRIES = 12
         const val ACTION_STOP = "io.github.wobi848.bacnetio.STOP"
         private const val CHANNEL = "run"
         private const val TAG = "bacnetio"
+        private const val AWAKE_CHECK_MS = 30_000L
         private const val LOG_MAX = 1024 * 1024L
 
-        /** Where the page is served; chosen when the service starts. */
-        @Volatile var webPort = PREFERRED_PORT
+        private const val NO_PORT = 0
+
+        /** Where the page is served; chosen when the service starts, [NO_PORT] until then. */
+        @Volatile var webPort = NO_PORT
             private set
 
+        fun logFile(context: Context) = File(context.filesDir, "bacnetio.log")
+
+        /** Is the app on the screen? */
+        @Volatile var inFront = false
+
         /** Does bacnetio answer yet, and not some other program on the port? */
-        fun reachable(): Boolean = try {
-            val connection = URL("http://127.0.0.1:$webPort/api/info").openConnection() as HttpURLConnection
+        fun reachable(): Boolean = ask("/api/info")?.contains("\"version\"") == true
+
+        private fun ask(path: String): String? = if (webPort == NO_PORT) null else try {
+            val connection = URL("http://127.0.0.1:$webPort$path").openConnection() as HttpURLConnection
             connection.connectTimeout = 500
             connection.readTimeout = 1000
-            connection.responseCode == 200 && connection.inputStream.use { it.reader().readText() }.contains("\"version\"")
+            if (connection.responseCode == 200) connection.inputStream.use { it.reader().readText() } else null
         } catch (e: IOException) {
-            false
+            null
         }
     }
 }

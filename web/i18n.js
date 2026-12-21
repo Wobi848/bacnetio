@@ -220,7 +220,13 @@ const resolve = (choice) => (LANGUAGE_FILES[choice] ? choice : systemLanguage() 
 
 let choice = previewed() ?? stored() ?? "auto";
 let language = resolve(choice);
-document.documentElement.lang = language;
+showLanguage();
+
+/** The page says its language, and the Android app's own dialogs follow it (android/…/MainActivity.kt). */
+function showLanguage() {
+  document.documentElement.lang = language;
+  globalThis.bacnetioAndroid?.language(language);
+}
 
 const file = () => LANGUAGE_FILES[language];
 
@@ -233,7 +239,7 @@ export const languageChoice = () => (LANGUAGE_FILES[choice] ? choice : "auto");
 export function setLanguage(code) {
   choice = code;
   language = resolve(code);
-  document.documentElement.lang = language;
+  showLanguage();
   try {
     localStorage.setItem(STORAGE_KEY, code);
   } catch {

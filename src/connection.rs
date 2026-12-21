@@ -256,7 +256,14 @@ async fn start(
         })),
         None => builder,
     };
-    builder.build_any().await
+    #[cfg(target_os = "android")]
+    let network = crate::android_network::InNetwork::of(endpoint.interface);
+    let client = builder.build_any().await;
+    #[cfg(target_os = "android")]
+    if let Some(network) = network {
+        network.take_sockets();
+    }
+    client
 }
 
 /// Waits until the BBMD has accepted the registration, so the first Who-Is reaches its subnet.

@@ -24,7 +24,7 @@ Not yet tried on real equipment, or not reported:
 | What | Connection | System | Date or version | Real or simulator |
 |------|------------|--------|-----------------|-------------------|
 | Hub and device (`simulated_sc`) | BACnet/SC | Linux | current development | simulator |
-| Android app | as on a phone | Android | current development | not tried on a real device yet |
+| Android app | BACnet/IP over Wi-Fi: open a device by address, read, write and release, exports | Android 15 emulator | 0.8.1, 21 Dec 2026 | emulator against `simulated_plant`; not tried on a real device yet |
 | The other simulated devices in [`examples/`](../examples) | BACnet/IP, MS/TP | Linux | current development | simulator |
 
 ## Add your result

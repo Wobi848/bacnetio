@@ -450,6 +450,16 @@ impl AppState {
         })
     }
 
+    /// The adapter's address of the open BACnet/IP connection.
+    #[cfg(target_os = "android")]
+    pub(super) async fn open_interface(&self) -> Option<Ipv4Addr> {
+        match self.connection.lock().await.as_ref()?.key {
+            Key::Ip(interface, ..) => Some(interface),
+            #[cfg(feature = "sc")]
+            Key::Sc(_) => None,
+        }
+    }
+
     /// The kind of link bacnetio is on; BACnet/IP also when no connection is open, as one on the
     /// default adapter is opened then.
     async fn link(&self) -> Link {

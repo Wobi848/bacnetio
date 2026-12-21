@@ -12,6 +12,8 @@ import { AREAS, render, state } from "./store.js";
 import { showDetails } from "./object-actions.js";
 import { closeMenu, closeTopmost, enter, openPrint, showDevice, showSite } from "./navigation.js";
 import { FIELDS } from "./fields.js";
+import { errorText } from "./i18n.js";
+import { printPage } from "./print.js";
 import { inWidget, widgetKey } from "./widget-keys.js";
 
 const PAGE_ROWS = 10;
@@ -20,6 +22,9 @@ const MOVE_KEYS = { ArrowDown: 1, ArrowUp: -1, PageDown: PAGE_ROWS, PageUp: -PAG
 const typing = () => document.activeElement?.matches?.("input, select, textarea");
 /** Whether the keys belong to the list: nothing else, such as a button, has the focus. */
 const inList = () => document.activeElement === document.body || document.activeElement?.matches?.(".rows");
+
+/** An error of the server in the page's language, for the app's own messages. */
+window.bacnetioErrorText = errorText;
 
 /**
  * The Android back key: one step back, from the details to the device to the device list to the
@@ -89,7 +94,7 @@ document.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "p" && state.area === "workspace" && state.device && state.points && !state.printing) {
     event.preventDefault();
     openPrint();
-    window.print();
+    printPage();
     return;
   }
   // as in a desktop program: Ctrl+F goes to the search of the list on screen

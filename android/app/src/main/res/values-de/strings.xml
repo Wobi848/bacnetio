@@ -5,9 +5,14 @@
     <string name="channel">BACnetIO läuft</string>
     <string name="stop">Beenden</string>
     <string name="starting">BACnetIO startet …</string>
-    <string name="failed">BACnetIO startet nicht. Siehe bacnetio.log in den App-Daten.</string>
+    <string name="failed">BACnetIO startet nicht. Das Ende des Protokolls:</string>
     <string name="saved">In Downloads gespeichert: %1$s</string>
     <string name="save_failed">Speichern fehlgeschlagen: %1$s</string>
+    <string name="no_file_app">Keine App auf diesem Gerät kann eine Datei auswählen.</string>
+    <string name="battery_title">Mit ausgeschaltetem Bildschirm aufzeichnen?</string>
+    <string name="battery_text">Android trennt das Netzwerk eine Weile nach dem Ausschalten des Bildschirms, die Aufzeichnung hat dann Lücken. Darf BACnetIO im Hintergrund weiterlaufen? Während der Aufzeichnung braucht es mehr Akku.</string>
+    <string name="battery_allow">Erlauben</string>
+    <string name="battery_not_now">Nicht jetzt</string>
     <string name="leave_title">BACnetIO verlassen?</string>
     <string name="leave_text">BACnetIO läuft im Hintergrund weiter, Aufzeichnungen laufen weiter. Beenden schliesst es ganz.</string>
     <string name="leave">Verlassen</string>
