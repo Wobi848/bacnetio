@@ -17,6 +17,19 @@ export function linkChoiceHtml(state) {
   return `<dt><span id="link-label">${t("link.title")}</span></dt><dd><span class="seg" role="group" aria-labelledby="link-label">${choices}</span></dd>`;
 }
 
+/**
+ * The port to choose once the list `before` became `now`: a USB adapter chosen stays, else one just
+ * plugged in is meant; without either the chosen port, or the first (USB first).
+ */
+export function portToChoose(before, now, chosen) {
+  const still = now.find((port) => port.name === chosen);
+  if (still?.usb) return chosen;
+  const pluggedIn = now.find((port) => port.usb && !before.some((old) => old.name === port.name));
+  // the first list says nothing about what was plugged in
+  if (before.length && pluggedIn) return pluggedIn.name;
+  return (still ?? now[0])?.name ?? "";
+}
+
 function portField(mstp) {
   if (mstp.ports === null) return `<span class="hint">${t("mstp.portsLoading")}</span>`;
   if (!mstp.ports.length) {
