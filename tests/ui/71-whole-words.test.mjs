@@ -44,12 +44,17 @@ export default {
     };
     // found and clicked in one step: $eval would click a button a redraw has replaced meanwhile
     const press = (selector) => page.evaluate((target) => document.querySelector(target).click(), selector);
+    // The page is loaded once per language (the language is read when the page starts) and moves
+    // between the areas by its address after that: WebKit sometimes never finishes one of the 50
+    // loads that one load per language and width made, whatever the server does.
+    const goTo = (area) => page.evaluate((hash) => { location.hash = hash; }, `#/${area}`);
     for (const language of LANGUAGES) {
       await page.evaluate((lang) => localStorage.setItem("bacnetio.language", lang), language);
+      await load(page, `${base}/?${language}#/workspace`);
       for (const width of WIDTHS) {
         // the device is opened on a wide window, where its row in the tree is to be had
         await page.setViewportSize({ width: 1500, height: 900 });
-        await load(page, `${base}/?${language}-${width}#/workspace`);
+        await goTo("workspace");
         await openDevice(page, "AHU-01");
         await page.setViewportSize({ width, height: 800 });
         for (const key of keys) {
@@ -68,7 +73,10 @@ export default {
         await press("#search-settings");
         await page.waitForSelector(".search-settings .facts");
         await check(`${language}, ${width} px, search settings`);
-        await load(page, `${base}/?${language}-${width}-help#/help`);
+        // without a load the dialog would stay over the next width
+        await page.click(".search-settings [data-act=close-menu]");
+        await page.waitForSelector(".search-settings", { state: "detached" });
+        await goTo("help");
         await page.waitForSelector(".side-card", { state: "attached" });
         await check(`${language}, ${width} px, help`);
       }
