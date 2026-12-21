@@ -106,6 +106,20 @@ export async function leaveTrunk() {
   render();
 }
 
+/**
+ * The way back after the adapter was pulled out: to listening, with the ports looked up anew, as
+ * the adapter may come back under another name. Joining is the next step, never taken here.
+ */
+export async function listenAgainAfterLoss() {
+  await leaveTrunk();
+  const mstp = state.mstp;
+  mstp.heard = null;
+  state.link = "mstp";
+  state.menu = "network";
+  await loadSerialPorts();
+  document.querySelector("[data-act=mstp-listen]")?.focus();
+}
+
 /** Whether bacnetio is on a trunk, also after a reload of the page: MS/TP is chosen then. */
 export async function loadTrunk() {
   const trunk = await api.mstpTrunk().catch((error) => {
@@ -142,6 +156,8 @@ function pollTrunk() {
         await new Promise((done) => setTimeout(done, TRUNK_POLL_MS));
         const before = state.mstp.trunk;
         if (!before) break;
+        // out of view, nothing is asked
+        if (document.hidden) continue;
         let now;
         try {
           now = await api.mstpTrunk();
@@ -154,8 +170,14 @@ function pollTrunk() {
         // left or joined anew meanwhile: that answer is out of date
         if (state.mstp.trunk !== before) continue;
         state.mstp.trunk = now;
-        if (sameTrunk(before, now)) renderTokenTiming();
-        else render();
+        if (sameTrunk(before, now)) {
+          if (!now?.adapter_lost) renderTokenTiming();
+          continue;
+        }
+        // the adapter was pulled out, or the trunk changed: the list of devices is no longer
+        // connected, or connected anew
+        await refreshConnected();
+        render();
       }
     } finally {
       // a drawing that throws must not leave the poll marked as running for good
@@ -165,7 +187,7 @@ function pollTrunk() {
 }
 
 const sameTrunk = (one, other) =>
-  Boolean(one && other) && ["port", "baud", "station", "max_master"].every((key) => one[key] === other[key]);
+  Boolean(one && other) && ["port", "baud", "station", "max_master", "adapter_lost"].every((key) => one[key] === other[key]);
 
 /** Only the counts are drawn again: the focus, a value being typed and an open dialog stay. */
 function renderTokenTiming() {

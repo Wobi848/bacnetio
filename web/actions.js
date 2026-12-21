@@ -19,7 +19,7 @@ import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOt
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
 import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
-import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
+import { chooseLink, leaveTrunk, listenAgainAfterLoss, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
 import { jumpToGroup, toggleSettingsFold } from "./settings-layout.js";
@@ -77,6 +77,7 @@ export const actions = {
     if (state.held.length) { state.mstp.leaving = true; render(); } else leaveTrunk();
   },
   "mstp-leave-anyway": () => leaveTrunk(),
+  "mstp-way-back": () => listenAgainAfterLoss(),
   "sc-open": (el) => openScFile(el.dataset.line),
   "sc-search": () => { forgetDeviceReads(); searchOnSc(); },
   "sc-leave": () => {

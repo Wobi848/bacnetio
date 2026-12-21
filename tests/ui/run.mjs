@@ -71,6 +71,7 @@ async function startMstpSimulator() {
   return started;
 }
 const mstpSimulator = await startMstpSimulator();
+const sharedTerminal = process.env.BACNETIO_TEST_SERIAL;
 
 /**
  * The BACnet/SC hub with its device (docs/concept-sc.md): it writes its certificate files into a
@@ -147,7 +148,10 @@ const browser = await browserType.launch();
 let failed = 0;
 let port = Number(process.env.BACNETIO_TEST_PORT) || 18400;
 for (const test of tests.filter((candidate) => candidate.name.includes(filter) || candidate.file.includes(filter))) {
+  // a test that pulls the adapter out gets a trunk of its own, so that the others keep theirs
+  const ownTrunk = test.ownTrunk && mstpSimulator ? await startMstpSimulator() : null;
   const server = await startServer(port++);
+  if (ownTrunk) process.env.BACNETIO_TEST_SERIAL = sharedTerminal;
   const context = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true, locale: "en-US" });
   // the look for a new version would go to GitHub: tests stay offline, with nothing newer
   await context.route("**/api/update", (route) => route.fulfill({ json: { current: "0.1.0", latest: null, newer: false } }));
@@ -174,7 +178,7 @@ for (const test of tests.filter((candidate) => candidate.name.includes(filter) |
       return other;
     };
     try {
-      await test.run({ page, api: server.api, base: server.base, context, restart: server.restart, another });
+      await test.run({ page, api: server.api, base: server.base, context, restart: server.restart, another, unplug: () => ownTrunk?.kill() });
     } finally {
       for (const other of others) other.stop();
     }
@@ -192,6 +196,7 @@ for (const test of tests.filter((candidate) => candidate.name.includes(filter) |
     await context.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
     await context.close();
     server.stop();
+    ownTrunk?.kill();
   }
 }
 await browser.close();
