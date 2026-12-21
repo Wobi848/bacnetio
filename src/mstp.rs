@@ -345,6 +345,17 @@ pub fn token_timing(client: &crate::connection::Client) -> Option<TokenTiming> {
     Some(TokenTiming::of(&diagnostics.snapshot(), dedicated_thread))
 }
 
+/// Whether the serial line of the client's trunk is gone, as when the USB adapter is pulled out:
+/// the transport ends its MAC loop at the first failed read, counts it and refuses every send
+/// (bacnet-transport, `serial_read_errors`). Only a read error tells so on every system; where
+/// only a write fails, the MAC loop goes on and so does this answer. `false` off a trunk.
+pub fn adapter_lost(client: &crate::connection::Client) -> bool {
+    let AnyTransport::Mstp(transport) = client.transport() else {
+        return false;
+    };
+    transport.diagnostics().snapshot().serial_read_errors > 0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

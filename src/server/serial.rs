@@ -197,22 +197,35 @@ fn spawn_search(state: Shared, scope: String, client: Arc<Client>, search: Searc
     });
 }
 
-/// The trunk bacnetio is on and how it keeps the token ring's timing.
+/// The trunk bacnetio is on and how it keeps the token ring's timing; or the trunk whose adapter
+/// was pulled out.
 #[derive(Serialize)]
 pub struct OnTrunk {
     #[serde(flatten)]
     trunk: Trunk,
+    /// `null` once the adapter is gone: there is no ring to keep the timing of.
     timing: Option<TokenTiming>,
+    /// The adapter was pulled out (or the serial line ended): bacnetio is no longer on the trunk,
+    /// and joining it again needs listening first.
+    adapter_lost: bool,
 }
 
-/// The trunk bacnetio is on, or `null`.
+/// The trunk bacnetio is on, or the one it lost with its adapter, or `null`.
 pub async fn trunk(State(state): State<Shared>) -> Json<Option<OnTrunk>> {
-    Json(
-        state
-            .trunk_timing()
-            .await
-            .map(|(trunk, timing)| OnTrunk { trunk, timing }),
-    )
+    // the watcher looks every half second; an ask in between need not wait for it
+    state.retire_lost_adapter().await;
+    if let Some((trunk, timing)) = state.trunk_timing().await {
+        return Json(Some(OnTrunk {
+            trunk,
+            timing,
+            adapter_lost: false,
+        }));
+    }
+    Json(state.lost_trunk().map(|trunk| OnTrunk {
+        trunk,
+        timing: None,
+        adapter_lost: true,
+    }))
 }
 
 /// Leaves the trunk and closes its port; nothing to do when bacnetio is on none.
@@ -225,6 +238,17 @@ pub async fn leave(State(state): State<Shared>) -> Result<StatusCode, ApiError> 
         log_trunk(&state, &trunk, "Left");
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// The loss of the adapter goes into the log like the joining did.
+pub(super) fn log_adapter_lost(state: &Shared, trunk: &Trunk) {
+    let trunk_itself = ObjectIdentifier::new(ObjectType::DEVICE, WILDCARD_INSTANCE)
+        .expect("wildcard instance is valid");
+    let text = format!(
+        "The adapter on {} is gone: bacnetio lost the MS/TP trunk it had joined as station {}",
+        trunk.port, trunk.station
+    );
+    record_command(state, WILDCARD_INSTANCE, trunk_itself, text, None);
 }
 
 /// Joining a trunk takes part in its timing, so it is logged like a command, under no device.

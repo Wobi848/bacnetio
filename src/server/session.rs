@@ -72,6 +72,10 @@ pub struct AppState {
     /// (docs/concept-mstp.md).
     #[cfg(not(target_os = "android"))]
     pub(super) heard: Mutex<Option<(String, crate::mstp::Heard)>>,
+    /// The trunk whose adapter was pulled out, until bacnetio is on a connection again or the page
+    /// went the way back (docs/concept-mstp.md, "The adapter is pulled out").
+    #[cfg(not(target_os = "android"))]
+    lost_trunk: Mutex<Option<Trunk>>,
     /// The certificates of the BACnet/SC site chosen in the search settings (docs/concept-sc.md).
     #[cfg(feature = "sc")]
     pub(super) sc: Mutex<crate::sc_certificates::Certificates>,
@@ -205,10 +209,19 @@ impl AppState {
             Some(open) => Arc::clone(&open.connection.client),
             // with devices listed, from memory or a connection since closed, there is no search to
             // start from nothing: the site needs its connection
-            None if !crate::locked(&self.devices).is_empty() => {
-                return Err(ApiError::conflict(NOT_CONNECTED));
+            None => {
+                #[cfg(not(target_os = "android"))]
+                if let Some(trunk) = self.lost_trunk() {
+                    return Err(ApiError::conflict(adapter_gone(&trunk)));
+                }
+                return Err(ApiError::conflict(
+                    if crate::locked(&self.devices).is_empty() {
+                        "search for devices first"
+                    } else {
+                        NOT_CONNECTED
+                    },
+                ));
             }
-            None => return Err(ApiError::conflict("search for devices first")),
         };
         self.tell_listed(&client);
         Ok(client)
@@ -316,6 +329,12 @@ impl AppState {
         device: u32,
         address: Option<Address>,
     ) -> Result<Arc<Client>, ApiError> {
+        #[cfg(not(target_os = "android"))]
+        if matches!(address, None | Some(Address::Mstp(_)))
+            && let Some(trunk) = self.lost_trunk()
+        {
+            return Err(ApiError::conflict(adapter_gone(&trunk)));
+        }
         // a value held over a trunk is released over that trunk: bacnetio joins one only after
         // listening, never by itself (docs/concept-mstp.md); the same for an SC network
         if let Some(reason) = other_link(device, address, self.link().await) {
@@ -366,11 +385,50 @@ impl AppState {
     /// Leaves the MS/TP trunk, closing its port; the trunk it was on, if bacnetio was on one.
     #[cfg(not(target_os = "android"))]
     pub(super) async fn leave(&self) -> anyhow::Result<Option<Trunk>> {
+        // the way back from a pulled adapter: its port was closed when it was missed
+        *crate::locked(&self.lost_trunk) = None;
         self.close_where(|key| match key {
             Key::Mstp(trunk) => Some(trunk.clone()),
             _ => None,
         })
         .await
+    }
+
+    /// The trunk whose adapter was pulled out, while bacnetio is on no connection since.
+    pub(super) fn lost_trunk(&self) -> Option<Trunk> {
+        crate::locked(&self.lost_trunk).clone()
+    }
+
+    /// Ends the connection to the trunk when its adapter is gone: the page and requests say so
+    /// from then on, the log gets an entry and the dead port is closed, so that the adapter has
+    /// its name again when it is plugged in. Never joins again: listening comes first
+    /// (docs/concept-mstp.md). Returns whether it ended one now.
+    pub(super) async fn retire_lost_adapter(self: &Arc<Self>) -> bool {
+        let open = {
+            let mut current = self.connection.lock().await;
+            let lost = matches!(
+                &*current,
+                Some(Open { key: Key::Mstp(_), connection }) if crate::mstp::adapter_lost(&connection.client)
+            );
+            let Some(open) = current.take_if(|_| lost) else {
+                return false;
+            };
+            if let Key::Mstp(trunk) = &open.key {
+                *crate::locked(&self.lost_trunk) = Some(trunk.clone());
+                *crate::locked(&self.heard) = None;
+                super::serial::log_adapter_lost(self, trunk);
+            }
+            open
+        };
+        // requests under way fail by themselves; closing must not hold the next ones back
+        tokio::spawn(async move {
+            if let Err(error) = open.connection.close_when_idle(REQUESTS_END_WAIT).await {
+                crate::messages::notice!(
+                    "Warning: cannot close the serial port of the lost adapter: {error:#}"
+                );
+            }
+        });
+        true
     }
 
     /// Joins the hub of a BACnet/SC network, or stays on it when already there.
@@ -557,6 +615,16 @@ impl AppState {
             Arc::clone(&connection.client),
             connection.port_unavailable.clone(),
         );
+        #[cfg(not(target_os = "android"))]
+        {
+            *crate::locked(&self.lost_trunk) = None;
+            if matches!(key, Key::Mstp(_)) {
+                tokio::spawn(watch_adapter(
+                    Arc::clone(self),
+                    Arc::downgrade(&connection.client),
+                ));
+            }
+        }
         *current = Some(Open { key, connection });
         Ok(found)
     }
@@ -757,6 +825,32 @@ impl Renewal {
             Renewal::AtAddress(device.address)
         }
     }
+}
+
+/// How often the adapter of a trunk is looked at: a count in the transport, no request.
+#[cfg(not(target_os = "android"))]
+const ADAPTER_CHECK_EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Looks at the adapter of the trunk bacnetio joined until it is pulled out or the connection
+/// ends, so the loss is noticed with no page open and no request under way. Holds the client only
+/// weakly, so that closing it is not held back.
+#[cfg(not(target_os = "android"))]
+async fn watch_adapter(state: Shared, client: Weak<Client>) {
+    loop {
+        tokio::time::sleep(ADAPTER_CHECK_EVERY).await;
+        if client.strong_count() == 0 || state.retire_lost_adapter().await {
+            return;
+        }
+    }
+}
+
+/// Why nothing can be asked on a trunk whose adapter was pulled out, and the way back.
+#[cfg(not(target_os = "android"))]
+pub(super) fn adapter_gone(trunk: &Trunk) -> String {
+    format!(
+        "the adapter on {} is gone: plug it in, then listen to the trunk and join it again",
+        trunk.port
+    )
 }
 
 /// A device neither the client nor the list knows on the connection open now.

@@ -214,6 +214,9 @@ async fn sample_forever(state: Shared, interval: Duration) {
     loop {
         ticks.tick().await;
         let Ok(client) = state.client().await else {
+            if state.lost_trunk().is_some() {
+                record_gap(&state);
+            }
             continue;
         };
         let points = crate::locked(&state.recording).points_with_mode();
@@ -244,6 +247,18 @@ async fn sample_forever(state: Shared, interval: Duration) {
             saved = Instant::now();
         }
     }
+}
+
+/// A round with no value for any point, while the adapter of the trunk is pulled out: the chart
+/// shows the gap, and the recording goes on once bacnetio joined the trunk again.
+fn record_gap(state: &AppState) {
+    let mut recording = crate::locked(&state.recording);
+    let round: Vec<_> = recording
+        .points_with_mode()
+        .into_iter()
+        .map(|(point, _)| (point, None))
+        .collect();
+    recording.record(SystemTime::now(), &round);
 }
 
 /// Writes the recording to the data folder, so a crash or an empty battery loses at most a
