@@ -113,9 +113,11 @@ mod tests {
         let logged = logged.into_inner().unwrap();
         assert_eq!(logged.len(), 1);
         assert!(logged[0].took >= Duration::from_millis(30));
+        // a busy machine may wait longer than asked
+        let waited = logged[0].took.as_secs_f64();
         assert_eq!(
-            logged[0].failed.as_deref(),
-            Some("no answer (after 2 tries, 0.0 s)")
+            logged[0].failed,
+            Some(format!("no answer (after 2 tries, {waited:.1} s)"))
         );
         assert_eq!(logged[0].code.as_deref(), Some("BACnet abort: reason=10"));
     }
