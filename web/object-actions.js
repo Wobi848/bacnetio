@@ -224,7 +224,8 @@ async function change(request, done) {
   }
   await refreshHeld();
   // the device refused because the slot is not what the page showed: show what it holds now
-  if (conflict) await readObjectAgain(state.object.type, state.object.instance);
+  // (the object may be closed by now: bacnetio started again, or the person went elsewhere)
+  if (conflict && state.object) await readObjectAgain(state.object.type, state.object.instance);
   render();
   loadSitePoints();
 }

@@ -966,11 +966,14 @@ answer or the value is not a number. Binary values are 0 and 1, multi-state valu
 number. All write requests below answer with this same object. `count` is how many samples the
 point holds. `GET /api/recording?since=1793534400000` answers only the samples after that time
 (milliseconds since 1970), so a page that has the earlier ones does not fetch hours of values every
-two seconds; it adds them to its own and asks for everything when `count` does not fit.
+two seconds. A slow device's sample comes later than newer ones of other devices, so the page asks
+from half a minute back, adds what it does not hold and asks for everything when `count` does not
+fit.
 `save_error` is why the last save to the data folder failed (disk full, folder read-only), until a
 save works again; `null` otherwise. The recording goes on in memory. Samples never run back in
-time: when the computer's clock is set back, the times go on from the last one. `stop` adds a
-`null` sample to every point, so the time until the next start is a gap.
+time: when the computer's clock is set back, the times go on from the last one. `start` after
+a `stop` adds a `null` sample right after the last value of every point, so the time in between is a
+gap.
 
 - `POST /api/recording/points` `{ "device": 1001, "type": 1, "instance": 1 }`: add a point; name
   and unit are read from the device once. `409` when 32 points are recorded already.

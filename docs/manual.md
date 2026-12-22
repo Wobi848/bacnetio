@@ -544,8 +544,9 @@ the shortcut out. Nothing changes on a computer, and the mouse keeps its tooltip
   line cut off by a crash is left out; the rest is kept. On Android, where the folder cannot be
   reached, this page is the way to the values.
   A device that does not answer leaves gaps in its own points only; the others go on at their
-  interval. *Stop* ends the line there, so the time until the next start is a gap and no line is
-  drawn across it. When the clock of the computer is set back, the times go on from the last one
+  interval. On an MS/TP bus the devices are read one after the other, so there a silent device
+  holds up those on its bus. The time between *Stop* and the next start is a gap, no line is drawn
+  across it. When the clock of the computer is set back, the times go on from the last one
   and never run back, so chart and CSV keep their order. When the values cannot be saved (disk
   full, data folder read-only), the page says so with the reason; the recording goes on in memory,
   so export the CSV before closing BACnetIO. Eight hours of 20 points at 1 s are drawn from a few

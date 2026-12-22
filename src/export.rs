@@ -390,7 +390,9 @@ fn sheet_row<S: AsRef<str>>(fields: &[S]) -> String {
         .map(|field| {
             let field = field.as_ref();
             let formula = field.starts_with(['=', '@', '\t', '\r'])
-                || (field.starts_with(['+', '-']) && field.parse::<f64>().is_err());
+                || (field.len() > 1
+                    && field.starts_with(['+', '-'])
+                    && field.parse::<f64>().is_err());
             if formula {
                 format!("'{field}")
             } else {
@@ -502,7 +504,7 @@ mod tests {
         }
         assert_eq!(
             table.csv(),
-            "\u{FEFF}Name;Value\r\n'=1+1;-4.5\r\n'+cmd;+3\r\n'-2+3;1e-5\r\n'@SUM(A1);'-\r\n'\tx;Zone\r\nSupply air;21.4\r\n"
+            "\u{FEFF}Name;Value\r\n'=1+1;-4.5\r\n'+cmd;+3\r\n'-2+3;1e-5\r\n'@SUM(A1);-\r\n'\tx;Zone\r\nSupply air;21.4\r\n"
         );
     }
 

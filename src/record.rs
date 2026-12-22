@@ -48,6 +48,18 @@ pub struct Series {
     pub cov_refused: bool,
 }
 
+impl Series {
+    /// Adds a sample; the oldest goes once the series is full.
+    fn push(&mut self, time: SystemTime, value: Option<f64>) {
+        if self.samples.len() >= MAX_SAMPLES {
+            self.samples.pop_front();
+        }
+        // a reading that took longer than the next one must not put its time before it
+        let time = self.samples.back().map_or(time, |last| time.max(last.time));
+        self.samples.push_back(Sample { time, value });
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Recording {
     series: Vec<Series>,
@@ -177,33 +189,20 @@ impl Recording {
             let Some(index) = self.position(point.device, point.object) else {
                 continue;
             };
-            let samples = &mut self.series[index].samples;
-            if samples.len() >= MAX_SAMPLES {
-                samples.pop_front();
-            }
-            // a reading that took longer than the next one must not put its time before it
-            let time = samples.back().map_or(time, |last| time.max(last.time));
-            samples.push_back(Sample {
-                time,
-                value: *value,
-            });
+            self.series[index].push(time, *value);
         }
     }
 
-    /// Ends the measuring: every point gets a value-less sample, so that the chart shows the time
-    /// until the next start as a gap and does not draw a line across it. Nothing when no value
-    /// was measured.
-    pub fn end_run(&mut self, wall: SystemTime, now: Instant) {
-        if self.series.iter().all(|series| series.samples.is_empty()) {
-            return;
+    /// Begins measuring again after a stop: right after its last value every point gets a sample
+    /// without one, so that the chart shows the time in between as a gap and draws no line across.
+    /// Marked at the start and not at the stop: a recording that ended has no empty last row.
+    pub fn begin_run(&mut self) {
+        for series in &mut self.series {
+            let last = series.samples.back().filter(|last| last.value.is_some());
+            if let Some(time) = last.map(|last| last.time + Duration::from_millis(1)) {
+                series.push(time, None);
+            }
         }
-        let time = self.stamp(wall, now);
-        let values: Vec<_> = self
-            .points()
-            .into_iter()
-            .map(|point| (point, None))
-            .collect();
-        self.record(time, &values);
     }
 
     pub fn clear_samples(&mut self) {

@@ -160,26 +160,27 @@ fn clearing_forgets_the_set_back_clock() {
 }
 
 #[test]
-fn a_stop_leaves_a_gap_and_a_stopped_recording_nothing() {
+fn a_start_after_a_stop_leaves_a_gap_and_the_first_start_nothing() {
     let mut recording = Recording::default();
     recording.add(point(0)).unwrap();
     let noon = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
-    recording.end_run(noon, Instant::now());
+    recording.begin_run();
     assert!(
         recording.series()[0].samples.is_empty(),
         "nothing was measured, so nothing is marked"
     );
     recording.record(noon, &[(point(0), Some(21.0))]);
-    recording.end_run(noon + Duration::from_secs(5), Instant::now());
-    let values: Vec<_> = recording.series()[0]
+    recording.begin_run();
+    recording.begin_run();
+    let samples: Vec<_> = recording.series()[0]
         .samples
         .iter()
-        .map(|sample| sample.value)
+        .map(|sample| (sample.time, sample.value))
         .collect();
     assert_eq!(
-        values,
-        [Some(21.0), None],
-        "the value, then no value until the next start"
+        samples,
+        [(noon, Some(21.0)), (noon + Duration::from_millis(1), None)],
+        "one gap right after the last value"
     );
 }
 
@@ -205,6 +206,44 @@ async fn analog_device(instance: u32, name: &str, port: u16) -> BACnetServer<Bip
     simulated_device(instance, name, port, Segmentation::NONE, objects).await
 }
 
+/// A session that found the devices at `ports` and records the input of each.
+async fn recording_session(
+    folder: &std::path::Path,
+    own_port: u16,
+    devices: &[(u32, u16)],
+) -> Arc<AppState> {
+    let mut state = AppState::with_data_dir(folder.to_path_buf()).unwrap();
+    state.loopback = true;
+    let state = Arc::new(state);
+    for (device, port) in devices {
+        let body = json!({"interface": "127.0.0.1", "port": own_port, "address": format!("127.0.0.1:{port}")});
+        let (status, answer) = call(
+            &state,
+            Method::POST,
+            "/api/devices/locate",
+            &body.to_string(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let body = json!({"device": device, "type": 0, "instance": 1});
+        let (status, answer) = call(
+            &state,
+            Method::POST,
+            "/api/recording/points",
+            &body.to_string(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    }
+    state
+}
+
+async fn start(state: &Arc<AppState>, interval_s: u64) {
+    let body = json!({ "interval_s": interval_s }).to_string();
+    let (status, answer) = call(state, Method::POST, "/api/recording/start", &body).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+}
+
 async fn samples_of(state: &Arc<AppState>, device: u32) -> Vec<serde_json::Value> {
     let (_, recording) = call(state, Method::GET, "/api/recording", "").await;
     let point = recording["points"]
@@ -219,41 +258,10 @@ async fn samples_of(state: &Arc<AppState>, device: u32) -> Vec<serde_json::Value
 #[tokio::test]
 async fn a_device_that_goes_off_does_not_slow_the_recording_of_the_others() {
     let folder = std::env::temp_dir().join(format!("bacnetio-everyday-off-{}", std::process::id()));
-    let mut state = AppState::with_data_dir(folder.clone()).unwrap();
-    state.loopback = true;
-    let state = Arc::new(state);
     let _alive = analog_device(4501, "Alive room", 49_311).await;
     let mut going = analog_device(4502, "Going room", 49_312).await;
-    for port in [49_311, 49_312] {
-        let body = json!({"interface": "127.0.0.1", "port": 49_310, "address": format!("127.0.0.1:{port}")});
-        let (status, answer) = call(
-            &state,
-            Method::POST,
-            "/api/devices/locate",
-            &body.to_string(),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK, "{answer}");
-    }
-    for device in [4501, 4502] {
-        let body = json!({"device": device, "type": 0, "instance": 1});
-        let (status, answer) = call(
-            &state,
-            Method::POST,
-            "/api/recording/points",
-            &body.to_string(),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK, "{answer}");
-    }
-    let (status, answer) = call(
-        &state,
-        Method::POST,
-        "/api/recording/start",
-        r#"{"interval_s":1}"#,
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
+    let state = recording_session(&folder, 49_310, &[(4501, 49_311), (4502, 49_312)]).await;
+    start(&state, 1).await;
     tokio::time::sleep(Duration::from_secs(3)).await;
     going.stop().await.unwrap();
     let before = samples_of(&state, 4501).await.len();
@@ -272,6 +280,28 @@ async fn a_device_that_goes_off_does_not_slow_the_recording_of_the_others() {
         "the device that went off shows as a gap"
     );
     let _ = std::fs::remove_dir_all(folder);
+}
+
+/// The next round may be an hour away: what the first one brought must not wait for it.
+#[tokio::test]
+async fn the_first_round_is_on_disk_as_soon_as_every_device_was_read() {
+    let folder =
+        std::env::temp_dir().join(format!("bacnetio-everyday-first-{}", std::process::id()));
+    let _one = analog_device(4503, "Room one", 49_314).await;
+    let _two = analog_device(4504, "Room two", 49_315).await;
+    let state = recording_session(&folder, 49_313, &[(4503, 49_314), (4504, 49_315)]).await;
+    start(&state, 3600).await;
+    let mut saved = String::new();
+    for _ in 0..50 {
+        saved = std::fs::read_to_string(folder.join("recording-utc.csv")).unwrap_or_default();
+        if saved.contains(";21;21") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    call(&state, Method::POST, "/api/recording/stop", "").await;
+    let _ = std::fs::remove_dir_all(folder);
+    assert!(saved.contains(";21;21"), "both values are saved: {saved:?}");
 }
 
 #[tokio::test]

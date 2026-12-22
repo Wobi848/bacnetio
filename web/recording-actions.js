@@ -2,7 +2,7 @@
 
 import { api } from "./api.js";
 import { t } from "./i18n.js";
-import { mergedRecording, newestSample } from "./recording-merge.js";
+import { askAfter, mergedRecording } from "./recording-merge.js";
 import { recordingKey } from "./recording.js";
 import { render, renderWhenSafe, state, toast } from "./store.js";
 
@@ -98,9 +98,9 @@ export function takeRecording(recording) {
 
 /** The recording; with what the page holds already, only the samples after them are fetched. */
 async function recordingNow() {
-  const newest = newestSample(state.recording);
-  if (newest === null) return api.recording();
-  return mergedRecording(state.recording, await api.recording(newest)) ?? api.recording();
+  const after = askAfter(state.recording);
+  if (after === null) return api.recording();
+  return mergedRecording(state.recording, await api.recording(after)) ?? api.recording();
 }
 
 /** Keeps the recording fresh while its page is open or it runs (status bar). */

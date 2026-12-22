@@ -11,8 +11,8 @@ const LIVE_POLL_MS = 5000;
 /** Rows read per round: more than a screen holds, few enough for a small controller. */
 const MOST_ROWS = 64;
 let running = false;
-/** A round in which no row was read says so once; it says so again only after a round that read. */
-let toldSilent = false;
+/** The device said to be silent; said again only after a round that read, or for another device. */
+let toldSilent = null;
 
 function rowsOnScreen() {
   const list = document.querySelector(".rows[data-list=points]")?.getBoundingClientRect();
@@ -31,6 +31,7 @@ export async function toggleLiveList() {
   render();
   if (!state.liveList || running) return;
   running = true;
+  toldSilent = null;
   while (state.liveList && state.device) {
     const objects = rowsOnScreen().map(([type, instance]) => ({ type, instance }));
     const device = state.device.instance;
@@ -44,8 +45,8 @@ export async function toggleLiveList() {
             if (known) takeReading(known, point);
           }
           const silent = fresh.length > 0 && fresh.every((point) => point.error);
-          if (silent && !toldSilent) toast(t("live.silent"), true);
-          toldSilent = silent;
+          if (silent && toldSilent !== device) toast(t("live.silent"), true);
+          toldSilent = silent ? device : null;
           if (!selectInUse() && !state.onChart) render();
         }
       } catch (error) {
