@@ -1,4 +1,4 @@
-import { assert, focusOn, open, openFold, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openFold } from "./helpers.mjs";
 
 // The overview's next step searches; devices fill in with names, the sidebar counts them.
 export default {
@@ -6,7 +6,12 @@ export default {
   async run({ page, base }) {
     await open(page, base);
     assert.equal(await page.textContent("#next"), "Find devices");
-    await searchInUi(page);
+    // the empty device list offers the same next step in its own place, and it starts the search
+    await page.click(".tabs a[data-area=workspace]");
+    assert.equal(await page.textContent("#devices-list .empty [data-act=find]"), "Find devices");
+    assert.equal(await page.textContent("#next"), "Find devices", "the button at the top right stays");
+    await page.click("#devices-list .empty [data-act=find]");
+    await page.waitForFunction(() => document.querySelectorAll(".row[data-device]").length === 2 && !document.querySelector(".progress"), null, { timeout: 30000 });
     const names = await page.$$eval(".row[data-device] .name", (cells) => cells.map((cell) => cell.textContent));
     assert.deepEqual(names.sort(), ["AHU-01", "DDC_#21"]);
     assert.equal(await page.textContent(".tabs a[data-area=workspace] .n"), "2");

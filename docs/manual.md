@@ -209,7 +209,7 @@ the same MAC behind two routers are two devices.
 ### Filtering the device list
 
 The field *Search devices* finds words in name, vendor, model, device ID and address. Beside it,
-*Filters* opens a panel; each filter set stands as a chip above the list, which removes it, and
+*Filters* opens a panel (title on top, *Reset filters* and *Close* always in view); each filter set stands as a chip above the list, which removes it, and
 *Reset filters* clears the filters and the search text. Filters act at once and never send anything
 to the plant.
 
@@ -400,8 +400,9 @@ The point list:
 
 The list has a head row that stays at the top (name, description, *Instance*, type, value, state);
 a click on a head sorts by it, as in the device list. Every second row is shaded. Units are shown
-as symbols where there is one (°, m³/h, Pa, %, kW …), their full name is the tooltip and in the
-details. A multi-state value reads as its state text with the number, *None (1)*, or *3 (no
+as symbols where there is one (°, m³/h, Pa, %, kW …); the tooltip and the details add the name in
+the interface's language for the units common in building automation (*% (Prozent)*), and for any
+other unit the symbol alone (the English BACnet name only where there is no symbol). A multi-state value reads as its state text with the number, *None (1)*, or *3 (no
 state text)* where the device gave none. A state is shown only as a chip: *Alarm*, *Fault*,
 *Overridden*, *Out of service*. A cut description shows in
 full in its tooltip, and in the chosen row while the list is worked by key.
