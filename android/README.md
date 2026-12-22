@@ -20,6 +20,12 @@ Copy `app-debug.apk` to the phone, open it and allow installing from this source
 - A crash of bacnetio does not take the app down, the service
   starts it again. The log is `bacnetio.log` in the app data.
 
+## Check in the emulator
+
+`node tests/android/run.mjs <apk>` installs an APK on a virtual phone of its own and checks start, a
+device, the file picker, exports, printing, Back, Stop, a killed process and the screen off. Not
+in CI; see [tests/android/README.md](../tests/android/README.md). Run it before a release.
+
 ## Build
 
 Needs the Android SDK with NDK 28.2 and the Rust target `aarch64-linux-android`

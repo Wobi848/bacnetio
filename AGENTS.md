@@ -36,6 +36,8 @@ commands, paths or rules they name change.
   `cargo clippy --all-targets -- -D warnings`, `cargo clippy --no-default-features -- -D warnings`
   (the build without BACnet/SC), `node --test tests/web/*.test.js`
   and the browser tests in `tests/ui/` (see its README) in Chromium, Firefox and WebKit.
+  A change in `android/`: also `node tests/android/run.mjs <apk>` (emulator, not in CI, see its
+  README), and before every release.
   CI also runs clippy for Android (`android-check`, needs the NDK): code that only exists on
   desktops (serial ports, MS/TP, the tray) must be left out there with `cfg`.
 - Say what could not be checked (real devices, real networks, other browsers).

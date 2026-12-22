@@ -34,6 +34,9 @@ release. The steps below, with these differences:
 
 ## Steps
 
+0. Before the branch: check the Android app in the emulator, `node tests/android/run.mjs <apk>` (see
+   `tests/android/README.md`; not in CI). Build the APK with `android/gradlew assembleDebug`; every
+   line must be green, otherwise no release.
 1. Branch `release-vX.Y.Z` from `origin/main`:
    - `Cargo.toml`: `version = "X.Y.Z"`; `cargo build` updates `Cargo.lock`. The Android version
      follows from it (`android/app/build.gradle.kts`).
