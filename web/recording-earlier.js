@@ -4,11 +4,14 @@
 import { h } from "./html.js";
 import { currentLocale, t } from "./i18n.js";
 
+/** So many values, in words. */
+export const countText = (count) => (count === 1 ? t("rec.sampleOne") : t("rec.samplesCount", { count }));
+
 const when = (milliseconds) => new Date(milliseconds).toLocaleString(currentLocale());
 
 function rangeText(earlier) {
   const points = earlier.points === 1 ? t("rec.pointOne") : t("rec.points", { n: earlier.points });
-  return t("rec.earlierRange", { from: when(earlier.from_ms), to: when(earlier.to_ms), values: t("rec.samplesCount", { count: earlier.rows }), points });
+  return t("rec.earlierRange", { from: when(earlier.from_ms), to: when(earlier.to_ms), values: countText(earlier.rows), points });
 }
 
 function questionHtml(earlier) {

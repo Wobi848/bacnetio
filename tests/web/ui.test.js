@@ -9,7 +9,7 @@ const chartModule = await import("../../web/chart.js");
 const { axisTexts, linePath, scale } = chartModule;
 const { viewRecording } = await import("../../web/recording.js");
 const { deviceDetailHtml, viewDevices } = await import("../../web/devices.js");
-const { chooseAdapter, deviceMaker, multiStateWord, stateWord, takeReading, unitTitle } = await import("../../web/format.js");
+const { chooseAdapter, deviceMaker, deviceName, multiStateWord, stateWord, takeReading, unitTitle } = await import("../../web/format.js");
 const { groupByObjectType, groupPoints } = await import("../../web/grouping.js");
 const { shownGroups, viewPoints } = await import("../../web/points.js");
 const { nextSort, sortRows } = await import("../../web/sorting.js");
@@ -779,4 +779,11 @@ test("MS/TP: the addresses nobody answered from are shown as ranges", async () =
   assert.equal(freeAddresses([1, 2], 127), "0, 3–127");
   assert.equal(freeAddresses([5], 7), "0–4, 6–7");
   assert.equal(freeAddresses([0, 1], 1), "");
+});
+
+test("a device whose name is only spaces is called by its ID", () => {
+  setLanguage("en");
+  assert.equal(deviceName({ instance: 1001, name: "  " }), "Device 1001");
+  assert.equal(deviceName({ instance: 1001, name: null }), "Device 1001");
+  assert.equal(deviceName({ instance: 1001, name: "AHU 1" }), "AHU 1");
 });

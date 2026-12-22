@@ -475,7 +475,7 @@ impl Point {
     fn apply(&mut self, property: PropertyIdentifier, value: PropertyValue) {
         match (property, value) {
             (PropertyIdentifier::OBJECT_NAME, PropertyValue::CharacterString(text)) => {
-                self.name = Some(text)
+                self.name = Some(text).filter(|name| !name.trim().is_empty())
             }
             (PropertyIdentifier::DESCRIPTION, PropertyValue::CharacterString(text)) => {
                 self.description = Some(text)
@@ -573,6 +573,18 @@ mod tests {
 
     fn analog_input(instance: u32) -> Point {
         Point::new(ObjectIdentifier::new(ObjectType::ANALOG_INPUT, instance).unwrap())
+    }
+
+    /// A row showing only spaces could not be told from an empty one: such an object is called by
+    /// its type and instance, as one without a name.
+    #[test]
+    fn a_name_of_spaces_is_no_name() {
+        let mut point = Point::new(ObjectIdentifier::new(ObjectType::ANALOG_INPUT, 1).unwrap());
+        let text = |text: &str| PropertyValue::CharacterString(text.to_string());
+        point.apply(PropertyIdentifier::OBJECT_NAME, text("  \u{a0} "));
+        assert_eq!(point.name, None);
+        point.apply(PropertyIdentifier::OBJECT_NAME, text(" Pump "));
+        assert_eq!(point.name.as_deref(), Some(" Pump "));
     }
 
     #[test]

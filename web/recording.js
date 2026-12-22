@@ -3,7 +3,7 @@
 import { byUnit, extent, figures, inWindow } from "./analysis.js";
 import { chartHtml, compareChartHtml, numberText, valueLabel } from "./chart.js";
 import { exportFilesMenu } from "./menu-html.js";
-import { earlierStrips } from "./recording-earlier.js";
+import { countText, earlierStrips } from "./recording-earlier.js";
 import { h, tipAttributes } from "./html.js";
 import { currentLocale, objectText, t } from "./i18n.js";
 
@@ -136,7 +136,7 @@ function stateHtml(recording, points) {
   const count = Math.max(...points.map((point) => point.samples.length));
   const pointCount = points.length === 1 ? t("rec.pointOne") : t("rec.points", { n: points.length });
   const word = recording.running ? t("rec.running") : t("rec.stopped");
-  return `<span class="state rec-state"><span class="dot${recording.running ? " on" : ""}"></span>${h(`${word} · ${pointCount} · ${t("rec.samplesCount", { count })}`)}</span>`;
+  return `<span class="state rec-state"><span class="dot${recording.running ? " on" : ""}"></span>${h(`${word} · ${pointCount} · ${countText(count)}`)}</span>`;
 }
 
 export function viewRecording(state) {

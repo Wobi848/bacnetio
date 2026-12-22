@@ -77,6 +77,7 @@ All notable changes for users of bacnetio.
 - **Everything that opens a device works from the keyboard.** The results of the site search, the problems and the watch list can be reached with `Tab` and opened with `Enter` or `Space`; before, only the mouse opened them.
 - **The keyboard focus is no longer lost.** A list with no row chosen shows a focus ring; after *Find devices*, or `Enter` on a device, the focus goes to the list that takes its place (before: to the top of the page); the *Watch* and *Record* switches of a point keep the focus when pressed.
 - **Marked text stays marked.** Text marked with the mouse to copy it (in the details, for instance) was taken from under the hand by the next redraw of a poll or of live values; such a redraw now waits until the marking is gone, at most 15 seconds.
+- An object or device whose name is only spaces is called by its type and instance (*Analog input 2*), as one without a name; its row looked empty.
 - **A second window follows the language and the look** chosen in the first, without a reload.
 - **Choices hold where the browser keeps no storage** (full, or blocked in a private window): the theme, the accent colour, the background and *Look for a new version* took no effect at all there; now they hold until the page is reloaded.
 - **Typed search settings are kept** when the page is loaded again, also when no search was started from them.
