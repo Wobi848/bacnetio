@@ -346,6 +346,9 @@ list read is kept with the site; a site opened from memory asks for the list at 
 The interface, the request log, the AI access and the command line name a failure the same way:
 
 - *no answer (after 2 tries, 4.0 s)*: nothing came back. Where only the fact matters, *no answer*.
+  A write, release or change of a property that gets no answer says *it is not known whether the
+  device took the change*: the device may have taken it and lost the answer, so read the point
+  again before writing a second time.
 - *refused by the device (reject: …)* or *(abort: …)*: the device turned the request down as a
   whole, for example a service it does not have. An *abort: buffer overflow* reads the same also
   where BACnetIO's own BACnet library gave up on an answer too large for it.
@@ -445,7 +448,9 @@ The point list:
 - *View ▾* beside *Object types ▾*: *Group the list by* plant part or object type (kept in this
   browser), *Own pattern …* (the site's own grouping), *Open all groups*, *Close all groups*,
   *Choose several* and *Read priorities*;
-- one property changed at many points at once, behind the unlock.
+- one property changed at many points at once, behind the unlock. The points are written one after
+  the other; *Stop* ends after the point being written, and a device that does not answer ends the
+  change at once (the rest is *not tried*).
 
 The list has a head row that stays at the top (name, description, *Instance*, type, value, state);
 a click on a head sorts by it, as in the device list. Every second row is shaded. Units are shown
@@ -539,7 +544,9 @@ Buttons show what a click does: the one next step is blue (the accent), tools ar
 a button that writes to a device (*Write value*, *Release*, *Set the clock* and the like) is orange,
 and the final click that deletes something kept (*Remove for good*, clearing the capture) is red.
 The button that only asks first, such as *Change value …* or *Release* beside another system's
-value, is not orange.
+value, is not orange. A double click on a button that writes writes once. *Release* of a slot you
+hold reads the slot first: if another window or system wrote over it meanwhile, nothing is released
+and the page shows what the slot holds now.
 
 **Held by you** lists:
 

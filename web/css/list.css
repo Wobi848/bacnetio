@@ -42,7 +42,7 @@
 .split.single { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .listwrap { position: relative; container-type: inline-size; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--line); background: var(--surface); }
 .strips { display: grid; gap: 8px; padding: 12px 20px; }
-.strip { padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; font-size: 13px; background: var(--warn-soft); color: var(--text); }
+.strip { overflow-wrap: anywhere; padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; font-size: 13px; background: var(--warn-soft); color: var(--text); }
 .strip.note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .strip.note .note-line { flex: 1 1 24em; min-width: 0; }
 .strip.note .note-acts { display: flex; gap: 8px; }
@@ -394,6 +394,7 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .many-table th, .many-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
 .many-table thead th { position: sticky; top: 0; background: var(--sunken); font-size: 12px; }
 .many-table tr.left-out td { color: var(--muted); }
+.many-table td, .many-panel .ask { overflow-wrap: anywhere; }
 .many-panel .acts, .many-panel .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* a long label in a narrow panel, as German at 1366 px, wraps instead of running out of it */
 .detail .open-points { display: block; width: 100%; margin: 4px 0 14px; }

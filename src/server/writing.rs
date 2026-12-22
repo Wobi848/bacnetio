@@ -394,7 +394,13 @@ async fn journaled_as(
         .filter(|found| found.source_network.is_none())
         .and_then(|found| Address::from_mac(crate::connection::link(&client), &found.mac_address));
     let result = write::perform(&client, device, object, priority, &action).await;
-    let error = result.err().map(|error| failure::words(&error));
+    let error = result.err().map(|error| {
+        if action.changes_a_value() {
+            failure::change_words(&error)
+        } else {
+            failure::words(&error)
+        }
+    });
     if error.is_none() {
         crate::locked(&state.watch).forget_report(device, object);
     }

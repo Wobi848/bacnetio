@@ -44,7 +44,9 @@ values written and not released. The Android app keeps the device awake while so
 A request that failed is named the same way in every answer (`error`, `failed`, `result`, the
 journal):
 
-- `no answer (after 2 tries, 4.0 s)`, or `no answer` where the tries are not told
+- `no answer (after 2 tries, 4.0 s)`, or `no answer` where the tries are not told; a write,
+  release or property change without an answer reads `no answer: it is not known whether the
+  device took the change`
 - `refused by the device (reject: unrecognized service)`, `refused by the device (abort:
   segmentation not supported)`
 - `error from the device: property / unknown-property` (error class and code)

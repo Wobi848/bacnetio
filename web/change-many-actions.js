@@ -30,7 +30,7 @@ export function openChangeMany() {
     toast(t("many.most", { n: MOST_POINTS }));
     return;
   }
-  state.changeMany = { kind: "value", value: "", priority: state.writePriority ?? 8, phase: "edit", results: {}, stopping: false };
+  state.changeMany = { kind: "value", value: "", priority: state.writePriority ?? 8, phase: "edit", results: {}, stopping: false, silent: false };
   render();
 }
 
@@ -42,13 +42,14 @@ function writeOne(device, point, many) {
   return api.writeProperty(device, point.type, point.instance, { property_id: change.property, data_type: change.dataType, value: many.value });
 }
 
-/** Writes one point after the other; Stop ends after the point being written. */
+/** Writes one point after the other; Stop ends after the point being written, and a device that does not answer ends it too. */
 export async function writeMany() {
   const many = state.changeMany;
   const device = state.device.instance;
   const chosen = devicePoints().filter((point) => state.selected.includes(pointKey(point)));
   const targets = toWrite(plan(many.kind, chosen, many.value)).map((row) => row.point);
   many.phase = "writing";
+  many.total = targets.length;
   for (const point of targets) {
     if (many.stopping || state.changeMany !== many) break;
     const key = pointKey(point);
@@ -59,13 +60,25 @@ export async function writeMany() {
       many.results[key] = { state: "done" };
     } catch (error) {
       many.results[key] = { state: "failed", reason: error.message };
+      // every other point would wait for the same silence
+      if (error.silent) many.silent = true;
     }
+    if (many.silent) break;
   }
   // closed meanwhile (bacnetio started again): the new process is not asked about it
   if (state.changeMany !== many) return;
   many.phase = "done";
   render();
+  rememberDescriptions(many, chosen);
   await refreshAfter(device, targets);
+}
+
+/** The list keeps the description it read; after a change it must be the written one, or the next change is judged against the old. */
+function rememberDescriptions(many, chosen) {
+  if (many.kind !== "description") return;
+  for (const point of chosen) {
+    if (many.results[pointKey(point)]?.state === "done") point.description = many.value.trim();
+  }
 }
 
 /** What the change left: the values in the list, what you hold, the log. */
