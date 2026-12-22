@@ -417,6 +417,12 @@ yet on a real plant. Tell us how it goes on yours, in the
 The files are kept for the next start, the key readable only for you; *Settings → Tools → BACnet/SC
 key* forgets it again.
 
+On Android, a hub in the plant's own Wi-Fi is meant to be reached also while mobile data is on and
+the Wi-Fi has no internet: BACnetIO first dials the hub over the network Android prefers, and when
+that does not answer, in each other network of the phone, and uses the one that worked first the
+next time and when the connection drops. If the hub answers but refuses (certificate, name), it does
+not try further. This is built and checked for the Android build, but not yet tried on a phone.
+
 ## A device and its points
 
 A device's title bar names the device, the time of the last reading and its address (the number of

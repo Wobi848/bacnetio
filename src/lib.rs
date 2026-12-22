@@ -6,6 +6,8 @@ mod adapter_descriptions;
 pub mod address;
 pub mod alarms;
 #[cfg(target_os = "android")]
+mod android_hub_dial;
+#[cfg(target_os = "android")]
 mod android_network;
 pub mod bbmd;
 pub mod capture;
@@ -20,6 +22,7 @@ pub mod event_log;
 pub mod export;
 pub mod failure;
 pub mod file_object;
+pub mod hub_networks;
 pub mod interfaces;
 pub mod limits;
 pub mod log_buffer;
