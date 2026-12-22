@@ -36,6 +36,11 @@ test("guides name only buttons and guides that exist, and lead only to known pla
   for (const label of Object.values(TARGETS)) assert.ok(label in LANGUAGE_FILES.en.texts, label);
 });
 
+test("a button that counts leaves no gap where its number stands", () => {
+  assert.equal(helpText("{btn:dfilter.exportShown}"), "<b>Only the … shown devices</b>");
+  assert.equal(helpText("{btn:lists.shown}"), "<b>Of the shown devices (…)</b>");
+});
+
 test("a guide shows the buttons by the words of the interface", () => {
   setLanguage("de");
   assert.equal(helpText("{btn:side.searchSettings} öffnen, siehe {guide:vpn}"),
