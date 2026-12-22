@@ -56,7 +56,7 @@ export default {
     intro: "Die Datenpunkte eines Geräts stehen in einer Liste, nach Anlageteil gruppiert, wo die Namen Pfade sind, sonst nach Art. Der gewählte Punkt steht daneben, mit seinem Wert live, wer ihn hält und allen Eigenschaften.",
     steps: [
       "Das Gerät in der Liste wählen und {btn:dev.openPoints} drücken. BACnetIO liest seine Punkte und zeigt, wie weit es ist.",
-      "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}, oder mit {btn:filter.types}. Strg+F springt in die Suche.",
+      "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}, oder mit {btn:filter.types}.{keys: Strg+F springt in die Suche.}",
       "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und unter {btn:act.technical} stehen alle Eigenschaften des Objekts.",
       "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} und {btn:dev.details} stehen in der Titelleiste. {btn:view.label} über der Liste enthält die Gruppierung, {btn:groups.open}, {btn:groups.close}, {btn:many.select} und {btn:winners.read}.",
     ],
@@ -119,7 +119,7 @@ export default {
     title: "Werte im Blick behalten",
     intro: "Die Merkliste zeigt Punkte mehrerer Geräte zusammen, mit ihren Werten live.",
     steps: [
-      "In {btn:tab.devices} einen Punkt wählen und {btn:act.watch} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.watchAll} drücken.",
+      "In {btn:tab.devices} einen Punkt wählen und {btn:act.watch} drücken, oder mehrere {pick} wählen und {btn:many.watchAll} drücken.",
       "Im Navigationsbereich {btn:tab.watch} öffnen: Die Werte folgen live.",
       "Eine Zeile wählen, um den Punkt in seinem Gerät zu öffnen.",
     ],
@@ -131,7 +131,7 @@ export default {
     title: "Werte aufzeichnen",
     intro: "Eine Aufzeichnung misst gewählte Werte in einem Intervall oder bei jeder Änderung, als Kurven und als CSV oder Excel. Sie wird jede Minute gesichert und übersteht einen Neustart.",
     steps: [
-      "Einen Punkt wählen und in seinen Details {btn:act.record} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.recordAll} drücken.",
+      "Einen Punkt wählen und in seinen Details {btn:act.record} drücken, oder mehrere {pick} wählen und {btn:many.recordAll} drücken.",
       "{btn:tab.recording} öffnen, unter {btn:rec.interval} das Intervall wählen und {btn:rec.start} drücken.",
       "Die Kurven einzeln oder zusammen ansehen und in einen Zeitraum hineinzoomen.",
       "Die Werte mit {btn:rec.export} oder {btn:xlsx.recExport} speichern.",

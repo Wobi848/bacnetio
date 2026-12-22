@@ -57,7 +57,7 @@ export default {
     intro: "Les points de données d'un appareil sont dans une liste, groupés par partie d'installation quand les noms sont des chemins, sinon par type. Le point choisi s'affiche à côté avec sa valeur en direct, qui le maintient et toutes ses propriétés.",
     steps: [
       "Choisissez l'appareil dans la liste et appuyez sur {btn:dev.openPoints}. BACnetIO lit ses points et indique l'avancement.",
-      "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}, ou avec {btn:filter.types}. Ctrl+F va à la recherche.",
+      "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}, ou avec {btn:filter.types}.{keys: Ctrl+F va à la recherche.}",
       "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet sont sous {btn:act.technical}.",
       "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} et {btn:dev.details} sont dans la barre de titre. {btn:view.label} au-dessus de la liste contient le regroupement, {btn:groups.open}, {btn:groups.close}, {btn:many.select} et {btn:winners.read}.",
     ],
@@ -120,7 +120,7 @@ export default {
     title: "Garder un œil sur des valeurs",
     intro: "La liste de suivi montre ensemble des points de plusieurs appareils, avec leurs valeurs en direct.",
     steps: [
-      "Choisissez un point dans {btn:tab.devices} et appuyez sur {btn:act.watch}, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.watchAll}.",
+      "Choisissez un point dans {btn:tab.devices} et appuyez sur {btn:act.watch}, ou choisissez-en plusieurs {pick} et appuyez sur {btn:many.watchAll}.",
       "Ouvrez {btn:tab.watch} dans le volet de navigation : les valeurs suivent en direct.",
       "Choisissez une ligne pour ouvrir le point dans son appareil.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Enregistrer des valeurs",
     intro: "Un enregistrement mesure les valeurs choisies à intervalle régulier ou à chaque changement, en graphiques et en CSV ou Excel. Il est sauvegardé chaque minute et survit à un redémarrage.",
     steps: [
-      "Choisissez un point et appuyez sur {btn:act.record} dans ses détails, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.recordAll}.",
+      "Choisissez un point et appuyez sur {btn:act.record} dans ses détails, ou choisissez-en plusieurs {pick} et appuyez sur {btn:many.recordAll}.",
       "Ouvrez {btn:tab.recording}, choisissez l'intervalle sous {btn:rec.interval} et appuyez sur {btn:rec.start}.",
       "Regardez les graphiques, un par un ou ensemble, et zoomez sur une période.",
       "Enregistrez les valeurs avec {btn:rec.export} ou {btn:xlsx.recExport}.",

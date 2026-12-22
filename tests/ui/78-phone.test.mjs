@@ -1,4 +1,4 @@
-import { assert, open, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
 
 // What a phone and the Android app need (docs/manual.md, "On a phone"): devices chosen with a box
 // each, so that their object lists can be read without Ctrl and Shift; words given by a tap; and
@@ -26,16 +26,37 @@ export default {
     await page.click("[data-act=select-toggle]");
     assert.equal(await page.locator(".row.devices input.pick").count(), 0, "the boxes go away again");
 
-    // a tap on words that were only a tooltip shows them
-    await page.evaluate(() => {
-      const chip = document.createElement("span");
-      chip.id = "tip-probe";
-      chip.className = "chip err";
-      chip.dataset.tip = "timeout · abort";
-      chip.textContent = "failed";
-      document.body.append(chip);
+    // back to the site from a point list with the boxes on: the device list has none, a tap opens
+    await page.setViewportSize({ width: 1400, height: 800 }); // the tree to open a device from
+    await openDevice(page, "AHU-01");
+    await page.click("[data-act=view-menu]");
+    await page.click("[data-act=select-toggle]");
+    await page.click("[data-act=tree-site]");
+    await page.waitForSelector(".row[data-device]");
+    assert.equal(await page.locator(".row.devices input.pick").count(), 0, "no boxes left over from the point list");
+
+    // a mark of an extension in a device row: the mouse still chooses the row, and the tip is only for a tap
+    const probe = () => page.evaluate(() => {
+      const mark = document.createElement("span");
+      mark.id = "tip-probe";
+      mark.className = "chip err";
+      mark.dataset.tip = "timeout · abort";
+      mark.textContent = "failed";
+      document.querySelectorAll(".row[data-device] .name")[1].append(mark);
     });
-    await page.click("#tip-probe");
+    await probe();
+    // the press redraws the row, so the click is made by the mouse at the mark's place
+    const mark = await page.locator("#tip-probe").boundingBox();
+    await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    assert.equal(await page.locator(".row.devices.active").count(), 1, "a click on the mark chooses its row");
+    assert.equal(await page.locator(".row.devices.active").getAttribute("data-device"), await page.locator(".row[data-device]").nth(1).getAttribute("data-device"));
+    assert.ok(!(await page.textContent("#toast")).includes("timeout"), "the mouse has the tooltip, no toast");
+
+    // a tap (a screen that cannot hover) on words that were only a tooltip shows them
+    await page.evaluate(() => { window.matchMedia = (query) => ({ matches: query.includes("hover: none"), addEventListener() {} }); });
+    await probe();
+    const tap = await page.locator("#tip-probe").boundingBox();
+    await page.mouse.click(tap.x + tap.width / 2, tap.y + tap.height / 2);
     assert.equal(await page.textContent("#toast"), "timeout · abort");
 
     // the app: /api/info says there is no AI access and no serial port; it is not a computer

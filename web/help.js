@@ -45,9 +45,15 @@ export const TARGETS = {
 
 const words = () => HELP_FILES[currentLanguage()];
 
-/** A guide's text with the interface's own names of buttons and fields, and other guides' titles. */
-export function helpText(text) {
+/**
+ * A guide's text with the interface's own names of buttons and fields, and other guides' titles.
+ * `{pick}` is the way to choose several (Ctrl + click, or the boxes where there is no Ctrl key) and
+ * `{keys:...}` stands only where there is a keyboard.
+ */
+export function helpText(text, android = false) {
   return h(text)
+    .replace(/\{pick\}/g, h(t(android ? "help.pick.touch" : "help.pick.keys")))
+    .replace(/\{keys:([^}]*)\}/g, android ? "" : "$1")
     .replace(/\{btn:([\w.]+)\}/g, (_, key) => `<b>${h(t(key))}</b>`)
     .replace(/\{guide:(\w+)\}/g, (_, id) => `«${h(words()[id].title)}»`);
 }
@@ -70,15 +76,15 @@ function listHtml(state, chosen) {
   }).join("");
 }
 
-function guideHtml(guide) {
+function guideHtml(guide, android) {
   const text = words()[guide.id];
-  const steps = text.steps ? `<ol class="help-steps">${text.steps.map((step) => `<li>${helpText(step)}</li>`).join("")}</ol>` : "";
-  const causes = text.causes ? `<h3>${t("help.causes")}</h3><ul class="help-causes">${text.causes.map((cause) => `<li>${helpText(cause)}</li>`).join("")}</ul>` : "";
+  const steps = text.steps ? `<ol class="help-steps">${text.steps.map((step) => `<li>${helpText(step, android)}</li>`).join("")}</ol>` : "";
+  const causes = text.causes ? `<h3>${t("help.causes")}</h3><ul class="help-causes">${text.causes.map((cause) => `<li>${helpText(cause, android)}</li>`).join("")}</ul>` : "";
   const target = guide.target ? `<div class="acts"><button type="button" data-act="help-go" data-target="${guide.target}">${t(TARGETS[guide.target])}</button></div>` : "";
   const keys = guide.id === "keys" ? keysHtml() : "";
   return `<article class="card help-guide" id="help-guide" aria-labelledby="help-guide-title">
     <h2 id="help-guide-title">${h(text.title)}</h2>
-    <p>${helpText(text.intro)}</p>${steps}${keys}${target}${causes}</article>`;
+    <p>${helpText(text.intro, android)}</p>${steps}${keys}${target}${causes}</article>`;
 }
 
 export function viewHelp(state) {
@@ -90,7 +96,7 @@ export function viewHelp(state) {
     next: null,
     html: `<div class="page"><div class="help">
       <nav class="card help-list" aria-label="${t("help.guides")}">${listHtml(state, guide.id)}</nav>
-      ${guideHtml(guide)}
+      ${guideHtml(guide, state.android)}
     </div></div>`,
   };
 }

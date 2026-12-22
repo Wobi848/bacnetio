@@ -131,7 +131,7 @@ fn hub_failure(hub: &str, error: &str) -> String {
         format!("the name of the hub at {hub} is not known: check the address")
     } else if error.contains("tcp-dial failure") {
         format!(
-            "no hub answers at {hub}: check the address and that this computer reaches it (VPN, \
+            "no hub answers at {hub}: check the address and that this computer or phone reaches it (VPN, \
              firewall, port)"
         )
     } else if error.contains("not valid for name") {

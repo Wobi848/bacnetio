@@ -35,6 +35,7 @@ export function showSite() {
   state.node = null;
   state.selectedDevice = null;
   state.chosenDevices = [];
+  state.selecting = false;
   saveMemory(state);
   go("workspace");
 }

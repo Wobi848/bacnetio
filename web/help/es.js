@@ -57,7 +57,7 @@ export default {
     intro: "Los puntos de datos de un dispositivo están en una lista, agrupados por parte de la instalación cuando los nombres son rutas, si no por tipo. El punto elegido aparece al lado con su valor en vivo, quién lo mantiene y todas sus propiedades.",
     steps: [
       "Elija el dispositivo en la lista y pulse {btn:dev.openPoints}. BACnetIO lee sus puntos y muestra cuánto lleva.",
-      "Encuentre puntos con {btn:filter}, o muestre solo algunos con las vistas, como {btn:view.faults} o {btn:view.overridden}, o con {btn:filter.types}. Ctrl+F va a la búsqueda.",
+      "Encuentre puntos con {btn:filter}, o muestre solo algunos con las vistas, como {btn:view.faults} o {btn:view.overridden}, o con {btn:filter.types}.{keys: Ctrl+F va a la búsqueda.}",
       "Elija un punto: su valor se actualiza en vivo, sus prioridades muestran quién lo mantiene, y en {btn:act.technical} están todas las propiedades del objeto.",
       "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} y {btn:dev.details} están en la barra de título. {btn:view.label} encima de la lista contiene la agrupación, {btn:groups.open}, {btn:groups.close}, {btn:many.select} y {btn:winners.read}.",
     ],
@@ -120,7 +120,7 @@ export default {
     title: "Vigilar valores",
     intro: "La lista de seguimiento muestra juntos puntos de varios dispositivos, con sus valores en vivo.",
     steps: [
-      "Elija un punto en {btn:tab.devices} y pulse {btn:act.watch}, o elija varios con Ctrl + clic y pulse {btn:many.watchAll}.",
+      "Elija un punto en {btn:tab.devices} y pulse {btn:act.watch}, o elija varios {pick} y pulse {btn:many.watchAll}.",
       "Abra {btn:tab.watch} en el panel de navegación: los valores se actualizan en vivo.",
       "Elija una fila para abrir el punto en su dispositivo.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Registrar valores",
     intro: "Un registro mide los valores elegidos a intervalos o en cada cambio, como gráficos y como CSV o Excel. Se guarda cada minuto y sobrevive a un reinicio.",
     steps: [
-      "Elija un punto y pulse {btn:act.record} en sus detalles, o elija varios con Ctrl + clic y pulse {btn:many.recordAll}.",
+      "Elija un punto y pulse {btn:act.record} en sus detalles, o elija varios {pick} y pulse {btn:many.recordAll}.",
       "Abra {btn:tab.recording}, elija el intervalo en {btn:rec.interval} y pulse {btn:rec.start}.",
       "Mire los gráficos, uno a uno o juntos, y amplíe un periodo.",
       "Guarde los valores con {btn:rec.export} o {btn:xlsx.recExport}.",

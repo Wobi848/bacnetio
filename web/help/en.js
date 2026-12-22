@@ -57,7 +57,7 @@ export default {
     intro: "A device's data points stand in a list, grouped by plant part where the names are paths, otherwise by kind. The chosen point stands beside it with its value live, who holds it and every property.",
     steps: [
       "Choose the device in the list and press {btn:dev.openPoints}. BACnetIO reads its points and shows how far it is.",
-      "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}, or with {btn:filter.types}. Ctrl+F goes to the search.",
+      "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}, or with {btn:filter.types}.{keys: Ctrl+F goes to the search.}",
       "Choose a point: its value follows live, its priorities show who holds it, and every property of the object stands under {btn:act.technical}.",
       "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} and {btn:dev.details} stand in the title bar. {btn:view.label} above the list holds the grouping, {btn:groups.open}, {btn:groups.close}, {btn:many.select} and {btn:winners.read}.",
     ],
@@ -120,7 +120,7 @@ export default {
     title: "Keep an eye on values",
     intro: "The watch list shows points of several devices together, with their values live.",
     steps: [
-      "Choose a point in {btn:tab.devices} and press {btn:act.watch}, or choose several with Ctrl + click and press {btn:many.watchAll}.",
+      "Choose a point in {btn:tab.devices} and press {btn:act.watch}, or choose several {pick} and press {btn:many.watchAll}.",
       "Open {btn:tab.watch} in the navigation pane: the values follow live.",
       "Choose a row to open the point in its device.",
     ],
@@ -132,7 +132,7 @@ export default {
     title: "Record values",
     intro: "A recording measures chosen values at an interval or on every change, as charts and as CSV or Excel. It is backed up every minute and survives a restart.",
     steps: [
-      "Choose a point and press {btn:act.record} in its details, or choose several with Ctrl + click and press {btn:many.recordAll}.",
+      "Choose a point and press {btn:act.record} in its details, or choose several {pick} and press {btn:many.recordAll}.",
       "Open {btn:tab.recording}, choose the interval under {btn:rec.interval} and press {btn:rec.start}.",
       "Look at the charts, one by one or together, and zoom into a time.",
       "Save the values with {btn:rec.export} or {btn:xlsx.recExport}.",

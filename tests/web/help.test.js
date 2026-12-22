@@ -29,7 +29,7 @@ test("guides name only buttons and guides that exist, and lead only to known pla
     for (const text of Object.values(guides).flatMap(texts)) {
       for (const [, key] of text.matchAll(/\{btn:([\w.]+)\}/g)) assert.ok(key in LANGUAGE_FILES.en.texts, `${language}: ${key}`);
       for (const [, id] of text.matchAll(/\{guide:(\w+)\}/g)) assert.ok(id in guides, `${language}: ${id}`);
-      assert.doesNotMatch(text.replace(/\{(btn|guide):[\w.]+\}/g, ""), /[{}]/, `${language}: ${text}`);
+      assert.doesNotMatch(text.replace(/\{(btn|guide):[\w.]+\}|\{pick\}|\{keys:[^}]*\}/g, ""), /[{}]/, `${language}: ${text}`);
     }
   }
   for (const guide of GUIDES.filter((one) => one.target)) assert.ok(TARGETS[guide.target], guide.id);

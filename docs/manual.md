@@ -457,8 +457,9 @@ their object lists. This is the way to choose several devices by touch, where th
 or `Shift`.
 
 In the Android app the settings and the help leave out what a phone cannot use: AI access, the
-keyboard shortcuts and the guides on AI access, MS/TP and the keys (`GET /api/info` says `ai: false`
-and `mstp: false`). Nothing changes on a computer.
+keyboard shortcuts, the *Only AI* filter of the activity and the guides on AI access, MS/TP and the keys (`GET /api/info` says `ai: false`
+and `mstp: false`). The guides that name `Ctrl + click` or `Ctrl+F` name the boxes of *Choose several* instead, and leave
+the shortcut out. Nothing changes on a computer, and the mouse keeps its tooltips and its clicks on marks in rows.
 
 ## Site problems, watch list, recording
 

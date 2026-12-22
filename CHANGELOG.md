@@ -10,10 +10,14 @@ All notable changes for users of bacnetio.
 - Words that were only a tooltip (why a request failed, what an extension found, what differs in a comparison, why a COV was refused) also show when tapped, as a message at the bottom. The mouse keeps its tooltip.
 - `GET /api/info` has `ai` (whether AI access exists) and `android` (whether this is the Android app); an older page or server without them is taken as a computer.
 
+### Fixed
+
+- Going back to the site from a point list with the boxes on no longer leaves the boxes in the device list, where a tap would tick instead of open. Italian *Choose several* is worded for devices as well as points.
+
 ### Changed
 
-- Android app: the settings no longer show AI access (it has none there) or the keyboard shortcuts, and the help leaves out the guides on AI access, MS/TP and the keys. Nothing changes on a computer.
-- Words that said *this computer* now say *this device* (or *this computer or phone* where the device could be taken for a BACnet device), the firewall hint no longer names Windows, and the message when copying fails no longer says only a secure address helps; in all five languages.
+- Android app: the settings no longer show AI access (it has none there) or the keyboard shortcuts, the activity has no *Only AI* filter, and the help leaves out the guides on AI access, MS/TP and the keys; the other guides name the boxes of *Choose several* instead of `Ctrl + click` and leave out `Ctrl+F`. Nothing changes on a computer.
+- Words that said *this computer* now say *this device* (or *this computer or phone* where the device could be taken for a BACnet device, also in the texts on the SC key and the hub that cannot be reached), the firewall hint no longer names Windows, and the message when copying fails no longer says only a secure address helps; in all five languages.
 
 ## v0.8.1 (19.12.2026)
 
