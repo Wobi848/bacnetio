@@ -16,6 +16,7 @@ cargo build --all-targets
 npm i -D playwright && npx playwright install chromium firefox webkit   # once
 node tests/ui/run.mjs            # all
 node tests/ui/run.mjs layout     # only tests with "layout" in their name or file name
+BACNETIO_TEST_PART=1/2 node tests/ui/run.mjs   # every second test; 2/2 runs the others (as CI does)
 ```
 
 Playwright already installed elsewhere: `PLAYWRIGHT=/path/to/node_modules/playwright`.

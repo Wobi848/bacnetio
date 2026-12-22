@@ -6,6 +6,7 @@
 //
 // Needs Playwright (`npm i -D playwright && npx playwright install chromium`) or the path to an
 // existing package in PLAYWRIGHT. Other browser: BACNETIO_TEST_BROWSER=firefox or webkit.
+// BACNETIO_TEST_PART=1/2 runs only the first of two parts, so that they can run side by side.
 
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -40,6 +41,11 @@ for (const file of [bin, ...SIMULATORS.map(([example]) => path.join(root, `targe
 }
 
 const filter = process.argv[2] || "";
+const [part, parts] = (process.env.BACNETIO_TEST_PART || "1/1").split("/").map(Number);
+if (!(part >= 1 && part <= parts)) {
+  console.error(`BACNETIO_TEST_PART is "${process.env.BACNETIO_TEST_PART}": it must be like 1/2`);
+  process.exit(2);
+}
 const tests = [];
 for (const file of fs.readdirSync(here).filter((name) => name.endsWith(".test.mjs")).sort()) {
   const module = await import(path.join(here, file));
@@ -147,7 +153,10 @@ async function startServer(port) {
 const browser = await browserType.launch();
 let failed = 0;
 let port = Number(process.env.BACNETIO_TEST_PORT) || 18400;
-for (const test of tests.filter((candidate) => candidate.name.includes(filter) || candidate.file.includes(filter))) {
+const chosen = tests
+  .filter((candidate) => candidate.name.includes(filter) || candidate.file.includes(filter))
+  .filter((_, index) => index % parts === part - 1);
+for (const test of chosen) {
   // a test that pulls the adapter out gets a trunk of its own, so that the others keep theirs
   const ownTrunk = test.ownTrunk && mstpSimulator ? await startMstpSimulator() : null;
   const server = await startServer(port++);
