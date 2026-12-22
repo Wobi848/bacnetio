@@ -101,6 +101,31 @@ export default {
     await page.click(".menu.device-filters [data-act=device-filters-reset]");
     await page.keyboard.press("Escape");
 
+    // the panel's title stands above its first group, and its foot buttons stay in the window while the groups scroll
+    const original = page.viewportSize();
+    for (const [width, height] of [[1366, 800], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.click("[data-act=filters-menu]");
+      const layout = await page.evaluate(() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const title = box(".menu.device-filters h3");
+        const first = box(".menu.device-filters .filter-group");
+        const foot = box(".menu.device-filters .row.end");
+        return { titleBottom: title.bottom, titleLeft: title.left, firstTop: first.top, firstLeft: first.left, footBottom: foot.bottom, footTop: foot.top, window: innerHeight };
+      });
+      const where = `at ${width}x${height}`;
+      assert.ok(layout.titleBottom <= layout.firstTop + 1, `the title stands above the first group ${where}`);
+      assert.ok(Math.abs(layout.titleLeft - layout.firstLeft) <= 2, `the title and the first group start at the same edge ${where}`);
+      assert.ok(layout.footBottom <= layout.window && layout.footTop >= 0, `the foot buttons are inside the window ${where}`);
+      await page.keyboard.press("Escape");
+    }
+    await page.setViewportSize(original);
+    // the words of a tick are plain words, only addresses are set in the monospace face
+    await page.click("[data-act=filters-menu]");
+    const family = (selector) => page.locator(selector).evaluate((element) => getComputedStyle(element).fontFamily);
+    assert.notEqual(await family(".device-filters input[data-value=answers] ~ span"), await family(".device-filters #filter-address"), "a state word is no address");
+    await page.keyboard.press("Escape");
+
     // a half-typed address is refused by the server: its words stand in the panel, and the list keeps every device
     await page.click("[data-act=filters-menu]");
     await page.fill("#filter-address", "192.168.");

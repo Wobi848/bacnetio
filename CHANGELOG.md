@@ -2,6 +2,14 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Changed
+
+- The *Filters* panel of the device list has its title above the groups, and its buttons *Reset filters* and *Close* stay in view while the groups scroll; the words of the ticks are set in plain type, only addresses stay monospaced. No filter was removed or renamed.
+- The unit's name in a point's details follows the interface's language ("% (Prozent)"). It is kept for the units common in building automation; any other unit shows its symbol alone, and the English BACnet name only where it has no symbol. The API field `units_name` is unchanged.
+- The empty device list ("Not searched yet") has the button *Find devices*, as the other empty pages have theirs.
+
 ## v0.8.1 (19.12.2026)
 
 ### Added

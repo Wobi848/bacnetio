@@ -9,7 +9,7 @@ const chartModule = await import("../../web/chart.js");
 const { axisTexts, linePath, scale } = chartModule;
 const { viewRecording } = await import("../../web/recording.js");
 const { deviceDetailHtml, viewDevices } = await import("../../web/devices.js");
-const { chooseAdapter, deviceMaker, multiStateWord, stateWord, takeReading } = await import("../../web/format.js");
+const { chooseAdapter, deviceMaker, multiStateWord, stateWord, takeReading, unitTitle } = await import("../../web/format.js");
 const { groupByObjectType, groupPoints } = await import("../../web/grouping.js");
 const { shownGroups, viewPoints } = await import("../../web/points.js");
 const { nextSort, sortRows } = await import("../../web/sorting.js");
@@ -30,6 +30,17 @@ const baseState = () => ({
   selectedPoint: null, object: null, pointNotes: [], error: null, writeUnlocked: false, asking: false,
 });
 const point = (type, instance, name, extra = {}) => ({ type, instance, name, description: "", value: "1", units: null, status: "", state_texts: [], error: null, ...extra });
+
+test("a unit's name follows the language; an unnamed unit shows its symbol, one without a symbol its English name", () => {
+  const percent = { units: "%", units_name: "percent" };
+  assert.equal(unitTitle(percent), "% (percent)");
+  setLanguage("de");
+  assert.equal(unitTitle(percent), "% (Prozent)");
+  assert.equal(unitTitle({ units: "m³/h", units_name: "cubic meters per hour" }), "m³/h (Kubikmeter pro Stunde)");
+  assert.equal(unitTitle({ units: "°", units_name: "degrees angular" }), "°", "no German name kept: the symbol alone, not English");
+  assert.equal(unitTitle({ units: "btus per pound", units_name: "btus per pound" }), "btus per pound", "no symbol: the BACnet name");
+  setLanguage("en");
+});
 
 test("texts fill placeholders and follow the language", () => {
   setLanguage("en");
@@ -330,7 +341,7 @@ test("every language has every text, note, error and object type", () => {
   const sameKeys = (part, reference) => {
     const expected = Object.keys(reference).sort();
     for (const [language, file] of Object.entries(LANGUAGE_FILES)) {
-      if (language === "en" && !["texts", "objectTypes", "noteLines"].includes(part)) continue;
+      if (language === "en" && !["texts", "objectTypes", "noteLines", "unitNames"].includes(part)) continue;
       const keys = Object.keys(file[part]).sort();
       assert.deepEqual(expected.filter((key) => !keys.includes(key)), [], `${part} missing in ${language}`);
       assert.deepEqual(keys.filter((key) => !expected.includes(key)), [], `${part} only in ${language}`);
@@ -339,6 +350,7 @@ test("every language has every text, note, error and object type", () => {
   // English notes and errors come from the server; German has them all
   sameKeys("texts", LANGUAGE_FILES.en.texts);
   sameKeys("objectTypes", LANGUAGE_FILES.en.objectTypes);
+  sameKeys("unitNames", LANGUAGE_FILES.en.unitNames);
   sameKeys("notes", LANGUAGE_FILES.de.notes);
   sameKeys("errors", LANGUAGE_FILES.de.errors);
   sameKeys("noteLines", LANGUAGE_FILES.en.noteLines);

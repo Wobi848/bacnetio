@@ -307,6 +307,9 @@ export const propertyValueText = (text) =>
 /** "Analog value" for a type number, or the number where no language names it. */
 export const objectTypeName = (type) => file().objectTypes[type] ?? en.objectTypes[type] ?? String(type);
 
+/** A unit's name from the server's `units_name` ("percent") in the current language, or "" where none is kept. */
+export const unitName = (name) => file().unitNames?.[name] ?? "";
+
 /** Every object type of the standard, to choose one from. */
 export const objectTypeNumbers = Object.keys(en.objectTypes).map(Number);
 

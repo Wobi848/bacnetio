@@ -127,7 +127,7 @@ function rowHtml(state, device, marks, withNetwork) {
 
 function emptyHtml(state) {
   const scan = state.scan;
-  if (scan.state === "idle") return `<div class="empty"><h2>${t("dev.idleTitle")}</h2><p>${t("start.lead")}</p></div>`;
+  if (scan.state === "idle") return `<div class="empty"><h2>${t("dev.idleTitle")}</h2><p>${t("start.lead")}</p><button type="button" data-act="find">${t("find")}</button></div>`;
   if (scan.state === "running") return `<div class="empty"><p>${t("phase.whoIs")} …</p></div>`;
   if (scan.state === "failed") return "";
   return `<div class="empty"><h2>${t("empty.title")}</h2><p>${t("empty.searched", { network: `<span class="mono">${h(searchScope(state))}</span>` })}</p>
