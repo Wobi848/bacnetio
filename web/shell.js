@@ -252,9 +252,10 @@ export function readingText(progress) {
   return t("device.reading");
 }
 
-/** bacnetio ended: said clearly and for as long as it lasts, not as a toast that is gone in seconds. */
+/** bacnetio ended or hangs: said clearly and for as long as it lasts, not as a toast that is gone in seconds. */
 export function outageHtml(state) {
   if (!state.outside.ended) return "";
+  if (state.outside.stuck) return `<strong>${t("outage.stuckTitle")}</strong> ${t("outage.stuckLead")}`;
   return `<strong>${t("outage.title")}</strong> ${t("outage.lead")}`;
 }
 
