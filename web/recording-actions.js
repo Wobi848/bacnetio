@@ -38,6 +38,14 @@ export function removeRecorded(key) {
   recordingRequest(() => api.recordRemove(point.device, point.type, point.instance));
 }
 
+/** Takes in a recording read from the server; draws anew only when it differs from the one shown. */
+export function takeRecording(recording) {
+  if (JSON.stringify(recording) === JSON.stringify(state.recording)) return;
+  state.recording = recording;
+  // a chart under the pointer stays as it is; the next change draws it
+  if (!(state.area === "recording" && state.onChart)) render();
+}
+
 /** Keeps the recording fresh while its page is open or it runs (status bar). */
 export async function pollRecording() {
   if (state.area === "recording" || state.recording?.running) {

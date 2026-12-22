@@ -106,10 +106,14 @@ export async function groupSite(name, pattern) {
   await loadSites();
 }
 
+/** The kept sites, the one shown first, then the latest. */
+export async function fetchSites() {
+  return (await api.sites()).sort((one, other) => Number(other.open) - Number(one.open));
+}
+
 export async function loadSites() {
   try {
-    // the site shown first, then the latest
-    state.sites = (await api.sites()).sort((one, other) => Number(other.open) - Number(one.open));
+    state.sites = await fetchSites();
   } catch (error) {
     toast(error.message, true);
   }

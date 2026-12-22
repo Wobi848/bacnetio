@@ -33,9 +33,10 @@ export default {
     await page.waitForSelector(".slot-row.mine", { timeout: 15000 });
     // closed with the value still held: the trunk is left with the program
     await restart();
-    // the page still shows the trunk; searching again finds bacnetio on none and asks to listen
-    assert.equal(await page.locator(".side-trunk").count(), 1);
-    await page.click("[data-act=find] >> visible=true");
+    // the page notices the new process by itself and drops the trunk of the old one; searching
+    // again finds bacnetio on none and asks to listen
+    await page.waitForSelector(".side-trunk", { state: "detached", timeout: 15000 });
+    await page.click("#search-settings");
     await page.waitForSelector(".search-settings #mstp-port");
     assert.equal(await page.getAttribute("#link-mstp", "aria-pressed"), "true");
     assert.equal(await page.locator(".side-trunk").count(), 0);

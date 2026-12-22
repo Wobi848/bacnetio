@@ -8,7 +8,10 @@ import { copyText } from "./clipboard.js";
 import { download } from "./download.js";
 import { t } from "./i18n.js";
 import { linesText, markSeen, takeMessages } from "./messages.js";
-import { renderActivity, renderStatus, state } from "./store.js";
+import { followOutside } from "./outside-actions.js";
+import { answered, missed } from "./outside.js";
+import { renderActivity, renderOutage, renderStatus, state, toast } from "./store.js";
+import { checkForUpdate, updateCheckDue } from "./update.js";
 
 const POLL_MS = 3000;
 export const MESSAGES_HASH = "#messages";
@@ -18,12 +21,34 @@ let polling = false;
 
 const inView = () => state.activity.open && state.activity.view === "messages";
 
+/** One question; asks again from the beginning when bacnetio was started anew (its `run` differs). */
 async function fetchMessages() {
   const messages = state.messages;
   const before = messages.next;
-  const answer = await api.messages(before);
-  if (!takeMessages(messages, answer)) takeMessages(messages, await api.messages(0));
-  return messages.next !== before;
+  let answer = await api.messages(before);
+  const restarted = !takeMessages(messages, answer);
+  if (restarted) {
+    answer = await api.messages(0);
+    takeMessages(messages, answer);
+  }
+  return { answer, restarted, changed: restarted || messages.next !== before };
+}
+
+/** No answer: one is a hiccup, several in a row say that bacnetio ended and what is shown is old. */
+function noAnswer() {
+  if (missed(state.outside)) renderOutage();
+}
+
+/** An answer: the messages, whether bacnetio is back, what changed outside the page, the daily check. */
+async function takeAnswer({ answer, restarted, changed }) {
+  const { back, due } = answered(state.outside, answer.changes);
+  if (back) renderOutage();
+  if (inView()) markSeen(state.messages);
+  if (changed) renderStatus();
+  if (changed && inView()) renderActivity();
+  await followOutside({ due, restarted });
+  // a page left open for days asks again; the check keeps to once a day itself
+  if (updateCheckDue()) checkForUpdate();
 }
 
 /** Asks for the messages while the page is in view; called once at the start of the page. */
@@ -31,14 +56,13 @@ export async function pollMessages() {
   if (polling) return;
   polling = true;
   while (!document.hidden) {
+    let result = null;
     try {
-      const changed = await fetchMessages();
-      if (inView()) markSeen(state.messages);
-      if (changed) renderStatus();
-      if (changed && inView()) renderActivity();
+      result = await fetchMessages();
     } catch {
-      // bacnetio was closed; the next round tries again
+      noAnswer();
     }
+    if (result) await takeAnswer(result).catch((error) => toast(error.message, true));
     await new Promise((done) => setTimeout(done, POLL_MS));
   }
   polling = false;

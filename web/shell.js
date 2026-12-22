@@ -13,7 +13,7 @@ import { hiddenNotesHtml } from "./notes.js";
 import { resizeHandle } from "./panels.js";
 import { pluginOfArea, pluginTabsHtml } from "./plugins.js";
 import { hubHost, linkState, scActsHtml, scFieldsHtml, scNetworkHtml } from "./sc.js";
-import { siteProblems } from "./problems.js";
+import { problemCount } from "./problems.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { treeHtml } from "./tree.js";
 import { explanationsButtonHtml, hintHtml } from "./search-folds.js";
@@ -34,7 +34,7 @@ const HELP_ICON = ICON('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5
 function badge(state, area) {
   if (area === "workspace") return `<span class="n">${state.scan.devices?.length || ""}</span>`;
   // a count that means a problem in the warning colour, as the held values (SidebarNav)
-  if (area === "problems") return `<span class="n warn">${siteProblems(state).length || ""}</span>`;
+  if (area === "problems") return `<span class="n warn">${problemCount(state) || ""}</span>`;
   if (area === "watch") return `<span class="n">${state.watch.length || ""}</span>`;
   if (area === "recording") return `<span class="n">${state.recording?.running ? "●" : ""}</span>`;
   if (area === "log") return `<span class="n warn">${state.held.length || ""}</span>`;
@@ -249,6 +249,12 @@ export function readingText(progress) {
   if (progress?.phase === "values") return t("read.values", { read: progress.read, total: progress.total });
   if (progress?.phase === "limits") return t("read.limits");
   return t("device.reading");
+}
+
+/** bacnetio ended: said clearly and for as long as it lasts, not as a toast that is gone in seconds. */
+export function outageHtml(state) {
+  if (!state.outside.ended) return "";
+  return `<strong>${t("outage.title")}</strong> ${t("outage.lead")}`;
 }
 
 export function statusHtml(state) {

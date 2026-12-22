@@ -2,6 +2,16 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- An open page follows what changes outside it. When BACnetIO ends, a notice above the page says that it is not running and that the values shown are old, until it answers again (one missed answer is not yet an end). When BACnetIO is started again, the page loads devices, trunk, SC network, recording, held values and sites anew and keeps the area, the open device where it is still known, filters and typed text. Alarm messages, held values, the log, the recording and the list of sites changed in a second window or by the AI access show by themselves within seconds; the count at *Problems* includes the alarm messages. `GET /api/messages` answers `changes` (counters, see [docs/api.md](docs/api.md)); older pages ignore it.
+
+### Fixed
+
+- A page left open for days asks for a new version again once a day (before, only when it was loaded), still only while *Look for new versions* is on.
+
 ## v0.8.1 (19.12.2026)
 
 ### Added

@@ -44,6 +44,8 @@ pub struct AppState {
     pub(super) read_times: Mutex<HashMap<u32, u64>>,
     /// Alarm messages received, the last [`KEPT_EVENTS`].
     pub(super) events: Mutex<VecDeque<EventView>>,
+    /// How many alarm messages came since the start; the kept ones are capped, this is not.
+    pub(super) events_received: std::sync::atomic::AtomicU64,
     /// The site remembered on disk, shown until a new search (site.rs).
     pub(super) site: Mutex<Option<super::site::Site>>,
     /// Readings running in the background or finished, with their request logs.
@@ -648,6 +650,9 @@ async fn follow_events(state: Shared, mut events: broadcast::Receiver<ReceivedEv
                     kept.pop_front();
                 }
                 kept.push_back(view);
+                state
+                    .events_received
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
             // missed some under load; the device's alarm list still has them
             Err(broadcast::error::RecvError::Lagged(_)) => {}

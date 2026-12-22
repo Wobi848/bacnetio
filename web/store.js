@@ -8,6 +8,7 @@ import { rememberFocus, restoreFocus } from "./focus.js";
 import { viewHelp } from "./help.js";
 import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
+import { newOutside } from "./outside.js";
 import { putOff } from "./redraw.js";
 import { isPluginArea, pluginDialogHtml, viewPlugin } from "./plugins.js";
 import { viewProblems } from "./problems.js";
@@ -24,7 +25,7 @@ import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
 import { fitViews } from "./view-fit.js";
 import { followRoute } from "./adapter-route.js";
-import { nextbarHtml, searchDialog, sideHtml, statusHtml } from "./shell.js";
+import { nextbarHtml, outageHtml, searchDialog, sideHtml, statusHtml } from "./shell.js";
 
 /** The areas in the order of their keys 1 to 6; the sites are reached from the top of the sidebar,
  * the help from its foot and with the key ?. */
@@ -122,6 +123,8 @@ export const state = {
   sitePoints: {},
   /** Alarm messages devices sent by themselves. */
   events: [],
+  /** Whether bacnetio answers, and what the last answer said had changed outside the page (outside.js). */
+  outside: newOutside(),
   /** The point list groups by "plant" part or by object "type" (View ▾ → Group the list by). */
   groupBy: "plant",
   /** Devices whose plant parts the tree shows without their being open. */
@@ -340,6 +343,13 @@ export function renderStatus() {
   document.getElementById("status").innerHTML = statusHtml(state);
 }
 
+/** The notice above the page while bacnetio does not answer. */
+export function renderOutage() {
+  const host = document.getElementById("outage");
+  host.hidden = !state.outside.ended;
+  host.innerHTML = outageHtml(state);
+}
+
 /** What the poll changes: the head's facts and, unless it stands still, the lines. */
 export function renderActivityLive(withLines) {
   // new lines move the others: they wait like a redraw of the page
@@ -363,6 +373,7 @@ export function render() {
   document.getElementById("work").innerHTML = view.html;
   document.body.classList.toggle("printing", Boolean(view.printing));
   document.getElementById("status").innerHTML = statusHtml(state);
+  renderOutage();
   renderActivity();
   document.getElementById("dialog").innerHTML = searchDialog(state) + leaveHtml(state) + pluginDialogHtml(state) + contextMenuHtml(state);
   document.title = `${view.title} · BACnetIO`;

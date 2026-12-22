@@ -56,6 +56,15 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
   holds an error before the page exists. On Linux and macOS they are printed in the terminal too.
 - A reload keeps the area, the search result, the open device and the search settings.
 - A changed adapter address, a VPN coming up or a cable plugged in shows without a restart.
+- **A page left open follows what happens outside it.** When BACnetIO ends (closed, crashed,
+  killed), a red notice above the page says that it is not running and that what is shown is old;
+  it stays until BACnetIO answers again, and one missed answer is not yet an end. When BACnetIO is
+  started again, the page loads everything anew and stays where it is: the same area, the open device
+  if the new start still knows it, the filters and what you were typing. Alarm messages devices send
+  by themselves, values held, the log, the recording and the sites changed in a second window (or
+  by an AI program after your confirmation) show in the first one within seconds, also the count at
+  *Problems*. A page in a background tab or a minimised window asks for nothing and catches up when it
+  is in view again.
 
 | Flag | Effect |
 |------|--------|
@@ -620,7 +629,7 @@ Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another po
 
 ## New versions
 
-Once a day BACnetIO asks GitHub whether a newer release is out and, if so, shows a link to it in the
+Once a day (also in a page left open for days) BACnetIO asks GitHub whether a newer release is out and, if so, shows a link to it in the
 navigation pane. GitHub sees the computer's internet address, nothing else; BACnetIO never
 downloads or installs anything by itself. *Settings → Program → Look for new versions* switches the
 check off, and then

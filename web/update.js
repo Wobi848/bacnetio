@@ -25,6 +25,15 @@ function lastResult() {
   }
 }
 
+/** Whether the kept answer is missing, from another version or a day old, and the user lets the page ask. */
+export function updateCheckDue() {
+  if (!updateCheckOn() || !state.version) return false;
+  const kept = lastResult();
+  return !kept || kept.current !== state.version || Date.now() - kept.at >= DAY_MS;
+}
+
+let asking = false;
+
 /** Asks the server unless a check of the last day by this version is kept, or `now` is set by the user. */
 export async function checkForUpdate(now = false) {
   if (!updateCheckOn()) return;
@@ -35,6 +44,8 @@ export async function checkForUpdate(now = false) {
     render();
     return;
   }
+  if (asking) return;
+  asking = true;
   state.update = { ...state.update, checking: true };
   render();
   try {
@@ -43,6 +54,7 @@ export async function checkForUpdate(now = false) {
   } catch (error) {
     state.update = { at: Date.now(), current: state.version, error: error.message };
   }
+  asking = false;
   keep(RESULT_KEY, JSON.stringify(state.update));
   render();
 }

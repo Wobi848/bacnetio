@@ -1045,6 +1045,25 @@ asks again from the beginning when it changes.
 - `level`: `info`, `warning` or `error`, as the line starts ("Warning: ...", "Error: ...").
 - `text`: in English, as the server words it.
 
+### Changes
+
+The answer also holds `changes`, one cheap set of counters that tells a page what changed outside
+it (a second window, a device's alarm, an AI program's confirmed write), so that the poll that runs
+anyway keeps it current; the page asks again only for the part whose value differs from the last
+answer, and loads everything again when `run` changes (a new start of the server).
+
+```json
+"changes": { "events": 3, "log": 12, "held": 2, "recording": 1234567890, "sites": 987654321 }
+```
+
+- `events`: alarm messages received since the start (`GET /api/events`).
+- `log`: entries of the write log (`GET /api/log`); `held`: values held (`GET /api/held`).
+- `recording`: changes with the recording's points, modes, running or stopped and cleared samples,
+  not with each sample (`GET /api/recording`).
+- `sites`: changes when a site is kept, changed, forgotten or shown (`GET /api/sites`).
+
+Only the change of a number means something; its size does not.
+
 ## Capture for Wireshark
 
 BACnetIO's own BACnet traffic, captured on request (docs/concept-toolbox.md part 3). Each answer
