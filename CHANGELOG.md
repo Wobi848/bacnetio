@@ -8,6 +8,10 @@ All notable changes for users of bacnetio.
 
 - **Two devices with one device ID are told again, also behind routers.** The BACnet client keeps one address per ID and drops the other device's answer to the broadcast, so a search could list one device and say nothing. It now takes every answer in, also a burst of them, and the note `duplicate_id` names the ID and every place it answers from: devices on the local network, devices behind one router (network and MAC), and devices behind two routers with the same network number and station. Its code and fields (`instance`, `addresses`) stay; a device behind a router is written `router → network:MAC` (*10.0.0.5 → 132:03*). The text is in all five languages. A device that moved to another address between two searches is still no duplicate, and the device aimed at is still the one that is read.
 
+### Added
+
+- The simulated site (`examples/simulated_site.rs`) gives the devices behind its routers real points (room temperature, a setpoint with a priority array, a fan command, an operating mode with state texts, served by devices of the BACnet library with 480 octets and no segmentation), a slow trunk with a station that loses requests in a fixed pattern behind Router-B, and device IDs answered twice (4194303 and an ordinary one); `tests/simulated_site.rs` reads, writes and releases through it.
+
 ## v0.8.1 (19.12.2026)
 
 ### Added
