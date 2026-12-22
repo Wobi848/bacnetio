@@ -27,7 +27,9 @@ import kotlin.concurrent.thread
 class BacnetioService : Service() {
     private lateinit var awake: Awake
     private lateinit var networks: NetworkHandles
-    @Volatile private var process: Process? = null
+    /** Guards [process] and [stopping] together: a bacnetio started while the service stops would stay. */
+    private val turn = Any()
+    private var process: Process? = null
     @Volatile private var stopping = false
 
     override fun onCreate() {
@@ -36,8 +38,9 @@ class BacnetioService : Service() {
         awake = Awake(this).apply { keep(true) }
         networks = NetworkHandles(this).apply { start() }
         thread(name = "bacnetio") {
-            webPort = choosePort()
-            supervise()
+            val port = choosePort()
+            synchronized(turn) { if (!stopping) webPort = port }
+            supervise(port)
         }
         thread(name = "awake") { stayAwakeWhileNeeded() }
     }
@@ -101,9 +104,11 @@ class BacnetioService : Service() {
     }
 
     override fun onDestroy() {
-        stopping = true
-        webPort = NO_PORT
-        process?.destroy()
+        synchronized(turn) {
+            stopping = true
+            webPort = NO_PORT
+            process?.destroy()
+        }
         networks.stop()
         awake.keep(false)
         super.onDestroy()
@@ -111,26 +116,27 @@ class BacnetioService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun supervise() {
-        while (!stopping) {
+    private fun supervise(port: Int) {
+        while (true) {
             val started = System.currentTimeMillis()
-            val running = start()
-            process = running
+            val running = synchronized(turn) {
+                if (stopping) return
+                start(port).also { process = it }
+            }
             val code = running.waitFor()
-            process = null
             Log.i(TAG, "bacnetio ended with $code")
             // crashed right away again: do not spin
             if (System.currentTimeMillis() - started < 5000) Thread.sleep(5000)
         }
     }
 
-    private fun start(): Process {
+    private fun start(port: Int): Process {
         val log = logFile(this)
         if (log.length() > LOG_MAX) log.renameTo(File(filesDir, "bacnetio.log.1"))
         return ProcessBuilder(
             File(applicationInfo.nativeLibraryDir, "libbacnetio.so").path,
             "--no-browser",
-            "--web-port", webPort.toString(),
+            "--web-port", port.toString(),
             "--data-dir", File(filesDir, "data").path,
         ).apply {
             // an app may not write to Android's /data/local/tmp

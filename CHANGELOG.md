@@ -24,6 +24,7 @@ All notable changes for users of bacnetio.
 - Android: *Stop* in the notification also closes the app; before, the page stayed without BACnetIO behind it, and opening the app again did not start it.
 - Android: the app comes back when Android ends the page for lack of memory, and a running recording goes on.
 - Android: the port of the page, and with it the settings kept in the page, stays the same when BACnetIO is started again right after *Stop*.
+- Android: *Stop* right after the start ends BACnetIO too; before, it could go on unseen, and the app opened next did not start.
 - Android: BACnetIO sends through the adapter chosen in the search settings. Before, Android sent everything over the network it prefers: with mobile data on, a plant's Wi-Fi without internet was never asked and the search found nothing. When Wi-Fi was lost and comes back, the open connection goes on in it.
 - Android: the app's own dialogs, messages and the notification use the language chosen in the page; a failed export says why, in that language; when BACnetIO does not start, the page shows the end of its log.
 - Android: an export that fails leaves no empty file in Downloads; the notification has the BACnetIO icon instead of a black disc.
