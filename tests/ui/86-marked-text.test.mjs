@@ -24,6 +24,19 @@ export default {
     });
     assert.equal(kept.replaced, false, "the redraw waits");
     assert.equal(kept.text, marked, "the marking stays");
+    // pressing Ctrl for Ctrl+C, or the right button for the menu with Copy, is not letting go of it
+    for (const press of [() => page.keyboard.down("Control"), () => page.mouse.down({ button: "right" })]) {
+      await press();
+      const still = await page.evaluate(async () => {
+        const { render } = await import("./store.js");
+        setTimeout(render);
+        await new Promise((done) => setTimeout(done, 300));
+        return window.getSelection().toString();
+      });
+      assert.equal(still, marked, "the marking stays until it is copied");
+    }
+    await page.mouse.up({ button: "right" });
+    await page.keyboard.up("Control");
     // the person lets go of the marking: what waited is drawn
     await page.evaluate(() => window.getSelection().removeAllRanges());
     await page.waitForFunction(() => !document.querySelector(".detail dd[data-sentinel]"));

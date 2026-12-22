@@ -195,7 +195,9 @@ in the network of the chosen adapter; an SC hub has no adapter to choose, so:
 The order, the shares of time, the choice of the handle and which failures lead on are plain
 functions (`src/hub_networks.rs`) with tests off Android. The part that talks to Android
 (`src/android_hub_dial.rs`) is checked by the Android build (`android/build-core.sh --check`) but
-has not been tried on a phone or a real plant.
+was tried in the emulator on 22 December 2026: with mobile data preferred and the hub reachable only
+over a Wi-Fi without internet, the search found the hub's device, and after the Wi-Fi was switched
+off and on the connection came back by itself. It has not been tried on a real phone or in a plant.
 
 ## Keys and certificates
 
