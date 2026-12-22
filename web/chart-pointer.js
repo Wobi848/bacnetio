@@ -9,6 +9,8 @@ let dragFrom = null;
 let dragX = 0;
 /** A finger is down on a chart: only then does its movement show values. */
 let touching = false;
+/** The value a finger asked for: the chart's selector and the place across it, 0 to 1. */
+let tapped = null;
 
 function drawZoom(event) {
   const svg = event.target.closest(".chart.compare").querySelector("svg");
@@ -30,9 +32,10 @@ function endDrag() {
 document.addEventListener("pointerdown", (event) => {
   const chart = event.target.closest(".chart");
   // a finger has no hovering: a tap shows the value at that place, a tap elsewhere hides it
-  // the shown value holds the page still (state.onChart) until the next tap elsewhere or a scroll
+  // only the finger on the chart holds the page still (state.onChart): live values go on once it lifts
   if (event.pointerType !== "mouse") {
     hideAllCrosshairs();
+    tapped = null;
     touching = Boolean(chart);
     state.onChart = touching;
     if (chart) showAt(event);
@@ -43,7 +46,11 @@ document.addEventListener("pointerdown", (event) => {
 });
 
 document.addEventListener("pointerup", (event) => {
-  touching = false;
+  if (touching) {
+    touching = false;
+    state.onChart = false;
+    tapped = placeOn(event);
+  }
   if (dragFrom === null) return;
   const chart = event.target.closest(".chart.compare");
   const from = dragFrom;
@@ -51,6 +58,8 @@ document.addEventListener("pointerup", (event) => {
   // a click is not a span
   if (!chart || Math.abs(event.clientX - dragX) < 8) return;
   const to = compareTime(chart, event.clientX);
+  // another span is shown now: the place means another time
+  tapped = null;
   state.recZoom = { from: Math.min(from, to), to: Math.max(from, to) };
   state.onChart = false;
   render();
@@ -59,11 +68,33 @@ document.addEventListener("pointerup", (event) => {
 document.addEventListener("pointercancel", (event) => {
   endDrag();
   touching = false;
+  tapped = null;
   // the browser took the touch to scroll: no value stays and the page may redraw again
   if (event.pointerType === "mouse") return;
   hideAllCrosshairs();
   state.onChart = false;
 });
+
+/** Which chart the finger left, and where across it; null beside a chart. */
+function placeOn(event) {
+  const chart = event.target.closest(".chart");
+  if (!chart) return null;
+  const { chart: single, compare } = chart.dataset;
+  const { left, width } = chart.querySelector("svg").getBoundingClientRect();
+  return {
+    selector: compare === undefined ? `.chart[data-chart="${CSS.escape(single)}"]` : `.chart[data-compare="${CSS.escape(compare)}"]`,
+    across: (event.clientX - left) / width,
+  };
+}
+
+/** A redraw replaced the chart: the value the finger asked for shows again at its place. */
+function showTapped() {
+  const svg = tapped && document.querySelector(`${tapped.selector} svg`);
+  if (!svg) return;
+  const { left, width } = svg.getBoundingClientRect();
+  showAt({ target: svg, clientX: left + tapped.across * width });
+}
+new MutationObserver(showTapped).observe(document.getElementById("work"), { childList: true });
 
 /** The readout at the pointer, in a compare chart for all of them at once. */
 function showAt(event) {

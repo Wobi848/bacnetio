@@ -68,7 +68,9 @@ export default {
       const entries = await phone.$$eval(".context-menu button.plain", (buttons) => buttons.map((button) => button.getBoundingClientRect().height));
       assert.ok(entries.every((height) => height >= 39.5), `context menu entries ${entries}`);
       await phone.keyboard.press("Escape");
-      const head = await box(phone, ".side .head-toggle");
+      // a redraw may replace it between finding and measuring
+      await phone.waitForFunction(() => document.querySelector(".side .head-toggle")?.getBoundingClientRect().height > 0);
+      const head = await phone.evaluate(() => ({ height: document.querySelector(".side .head-toggle").getBoundingClientRect().height }));
       assert.ok(head.height >= 39.5, `head toggle ${head.height} px`);
       await phone.evaluate(() => { location.hash = "#/sites"; });
       await phone.waitForSelector("label.button");
@@ -85,14 +87,20 @@ export default {
       await phone.waitForSelector(".detail .chart svg", { timeout: 15000 });
       assert.equal(await phone.evaluate(() => getComputedStyle(document.querySelector(".chart")).touchAction), "pan-y");
       await touch(phone, ".detail .chart svg", "pointerdown", 0.5);
+      assert.equal(await onChart(phone), true, "the page waits while the finger is on the chart");
       await touch(phone, ".detail .chart svg", "pointerup", 0.5);
       await touch(phone, ".detail .chart svg", "pointerout", 0.5);
       assert.match(await phone.textContent(".detail .chart .tip"), /\d/);
       assert.equal(await phone.isVisible(".detail .chart .tip"), true, "stays when the finger lifts");
-      assert.equal(await onChart(phone), true, "the page waits while the value is shown");
+      assert.equal(await onChart(phone), false, "live values go on once the finger lifts");
+      const read = await phone.textContent(".detail .chart .tip");
+      await redraw(phone);
+      assert.equal(await phone.isVisible(".detail .chart .tip"), true, "a redraw keeps the value");
+      assert.equal(await phone.textContent(".detail .chart .tip"), read);
       await phone.evaluate(() => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", pointerId: 7 })));
       assert.equal(await phone.isVisible(".detail .chart .tip"), false, "a tap elsewhere hides it");
-      assert.equal(await onChart(phone), false, "a tap elsewhere lets the page redraw");
+      await redraw(phone);
+      assert.equal(await phone.isVisible(".detail .chart .tip"), false, "and a redraw does not bring it back");
       // a scroll: the browser cancels the touch after a first move; no readout, no frozen page
       await touch(phone, ".detail .chart svg", "pointerdown", 0.3);
       await touch(phone, ".detail .chart svg", "pointermove", 0.3);
