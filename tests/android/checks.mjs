@@ -225,7 +225,8 @@ export const CHECKS = [
   {
     name: "no FATAL EXCEPTION in the log",
     async run({ phone }) {
-      const fatal = phone.sh("logcat -d").split("\n").filter((line) => line.includes("FATAL EXCEPTION"));
+      // Android's own uiautomator, which this check uses to see the system's dialogs, can crash too
+      const fatal = phone.sh("logcat -d").split("\n").filter((line) => /FATAL EXCEPTION(?!: UiAutomation)/.test(line));
       if (fatal.length) throw new Error(fatal.slice(0, 3).join("\n"));
     },
   },
