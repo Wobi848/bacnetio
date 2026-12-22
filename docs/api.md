@@ -991,7 +991,7 @@ points of the file (a point removed, then *Start recording*). Nothing is resumed
 stays empty and stopped until the person starts it. At most 5 earlier recordings are kept; beyond
 that the oldest (the lowest `id`) go. A file that cannot be read as a recording (saved by another
 program, say) is set aside as `recording-unreadable-<number>.csv`, 5 at most as well, and is not
-listed. If a file cannot be set aside the backup is not written (a warning in the console) and the
+listed. If a file cannot be set aside the backup is not written (a warning in the Messages view and in `bacnetio.log`) and the
 file is left as it is. A line cut off by a crash is left out and the rest is read; lines may end
 with a line feed alone. *Clear values* (`POST /api/recording/clear`) deletes the backup of the
 cleared values, but no earlier recording.

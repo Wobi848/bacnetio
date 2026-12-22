@@ -3,8 +3,9 @@
 Field visit 3 November 2026: seven Danfoss NovoCon behind a router on MS/TP network 132 all
 answered as device 4194303. The maintainer gave them new IDs one by one. Since then (branch
 `duplicate-ids`) a search starts afresh and a write goes to the address the details show
-(`scan::aim_at`). Everything else still goes by the ID alone. This concept is about the rest.
-Shown to the maintainer; not built (see *Decision*).
+(`scan::aim_at`). Since 22 December 2026 the search tells of every shared ID, and every request by
+an ID goes to one device, the first listed row (see *Decision*). Working with each of the devices
+that share an ID, which this concept describes, is not built.
 
 ## Why it matters
 

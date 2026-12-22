@@ -123,7 +123,7 @@ Before the first search the head with the site, the adapter and the site search 
 it folds it. The status bar breaks into lines, so every chip can be reached. The Android back key
 steps back one thing at a time: an open context menu, then the Activity drawer (also with a field of
 it focused, where `Esc` leaves it open), the details, the device. On a touch screen buttons, removable
-chips, tick boxes and menu entries are at least 40 px high; the search settings do not open the keyboard by
+chips, tick boxes, menu entries, file buttons and the head of the sidebar are at least 40 px high; the search settings do not open the keyboard by
 themselves; a tap on a chart shows the value at that place until the next tap elsewhere, a sideways drag zooms a chart that zooms
 with the mouse, and a vertical drag scrolls the page.
 

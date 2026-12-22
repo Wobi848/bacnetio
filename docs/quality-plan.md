@@ -249,6 +249,7 @@ Open, in the maintainer's words where it helps. The larger ones are planned in
       already changed (*unknown-object*) until bacnetio was restarted.
 - [x] A search starts with an empty device table; a write goes to the address shown in the
       details (`scan::aim_at`), not to whichever device with that ID the client heard first.
+      Since 22 December 2026 reads go there too ([concept](concept-duplicate-ids.md)).
 - Decided 5 November: **duplicate IDs are not worked with throughout.** A shared ID is a fault in
       the plant; bacnetio names it and helps to give new IDs. The plan for working with them stays
       in `docs/concept-duplicate-ids.md` in case it is ever needed.
