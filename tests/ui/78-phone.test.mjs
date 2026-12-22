@@ -37,26 +37,37 @@ export default {
 
     // a mark of an extension in a device row: the mouse still chooses the row, and the tip is only for a tap
     const probe = () => page.evaluate(() => {
+      document.getElementById("tip-probe")?.remove();
       const mark = document.createElement("span");
       mark.id = "tip-probe";
       mark.className = "chip err";
       mark.dataset.tip = "timeout · abort";
       mark.textContent = "failed";
       document.querySelectorAll(".row[data-device] .name")[1].append(mark);
+      const { x, y, width, height } = mark.getBoundingClientRect();
+      window.pressed = null;
+      document.addEventListener("pointerdown", (event) => { window.pressed = event.target.id; }, { capture: true, once: true });
+      return { x: x + width / 2, y: y + height / 2 };
     });
-    await probe();
-    // the press redraws the row, so the click is made by the mouse at the mark's place
-    const mark = await page.locator("#tip-probe").boundingBox();
-    await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    // the press redraws the row, so the click is made by the mouse at the mark's place; a redraw of
+    // the page before the press takes the mark away, which is no part of the page: then once more
+    const clickMark = async () => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await page.waitForFunction(() => document.querySelectorAll(".row[data-device] .name").length > 1);
+        const { x, y } = await probe();
+        await page.mouse.click(x, y);
+        if (await page.evaluate(() => window.pressed) === "tip-probe") return;
+      }
+      assert.fail("the mark was gone at each of five clicks");
+    };
+    await clickMark();
     assert.equal(await page.locator(".row.devices.active").count(), 1, "a click on the mark chooses its row");
     assert.equal(await page.locator(".row.devices.active").getAttribute("data-device"), await page.locator(".row[data-device]").nth(1).getAttribute("data-device"));
     assert.ok(!(await page.textContent("#toast")).includes("timeout"), "the mouse has the tooltip, no toast");
 
     // a tap (a screen that cannot hover) on words that were only a tooltip shows them
     await page.evaluate(() => { window.matchMedia = (query) => ({ matches: query.includes("hover: none"), addEventListener() {} }); });
-    await probe();
-    const tap = await page.locator("#tip-probe").boundingBox();
-    await page.mouse.click(tap.x + tap.width / 2, tap.y + tap.height / 2);
+    await clickMark();
     assert.equal(await page.textContent("#toast"), "timeout · abort");
 
     // the app: /api/info says there is no AI access and no serial port; it is not a computer
