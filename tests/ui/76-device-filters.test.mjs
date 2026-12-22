@@ -101,6 +101,53 @@ export default {
     await page.click(".menu.device-filters [data-act=device-filters-reset]");
     await page.keyboard.press("Escape");
 
+    // the panel's title stands above its first group, and its foot buttons stay in the window while the groups scroll
+    const original = page.viewportSize();
+    for (const [width, height] of [[1366, 800], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.click("[data-act=filters-menu]");
+      const layout = await page.evaluate(() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const title = box(".menu.device-filters h3");
+        const first = box(".menu.device-filters .filter-group");
+        const foot = box(".menu.device-filters .row.end");
+        return { titleBottom: title.bottom, titleLeft: title.left, firstTop: first.top, firstLeft: first.left, footBottom: foot.bottom, footTop: foot.top, window: innerHeight };
+      });
+      const where = `at ${width}x${height}`;
+      assert.ok(layout.titleBottom <= layout.firstTop + 1, `the title stands above the first group ${where}`);
+      assert.ok(Math.abs(layout.titleLeft - layout.firstLeft) <= 2, `the title and the first group start at the same edge ${where}`);
+      assert.ok(layout.footBottom <= layout.window && layout.footTop >= 0, `the foot buttons are inside the window ${where}`);
+      await page.keyboard.press("Escape");
+    }
+    // too low for all groups: they scroll in one column between the title and the foot buttons, and
+    // a tick further down leaves them where they were
+    await page.setViewportSize({ width: 1366, height: 340 });
+    await page.click("[data-act=filters-menu]");
+    const low = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(`.menu.device-filters ${selector}`).getBoundingClientRect();
+      const panel = document.querySelector(".menu.device-filters").getBoundingClientRect();
+      const body = document.querySelector(".menu.device-filters .filter-body");
+      return { panel, title: box("h3"), body: box(".filter-body"), foot: box(".row.end"), scrolls: body.scrollHeight > body.clientHeight };
+    });
+    assert.ok(low.scrolls, "the groups scroll in a low window");
+    assert.ok(low.title.bottom <= low.body.top + 1 && low.body.bottom <= low.foot.top + 1, `one column: ${JSON.stringify(low)}`);
+    assert.ok(low.foot.right <= low.panel.right && low.foot.bottom <= low.panel.bottom, `the foot buttons are inside the panel: ${JSON.stringify(low)}`);
+    const alarmTick = "input[data-filter=state][data-value=alarm]";
+    await page.locator(alarmTick).scrollIntoViewIfNeeded();
+    const scrolled = await page.$eval(".filter-body", (body) => body.scrollTop);
+    assert.ok(scrolled > 0, "the last ticks are further down");
+    await page.check(alarmTick);
+    await page.waitForFunction(() => document.querySelector(".toolbar .filters"));
+    assert.equal(await page.$eval(".filter-body", (body) => body.scrollTop), scrolled, "a tick keeps the scroll position");
+    await page.uncheck(alarmTick);
+    await page.keyboard.press("Escape");
+    await page.setViewportSize(original);
+    // the words of a tick are plain words, only addresses are set in the monospace face
+    await page.click("[data-act=filters-menu]");
+    const family = (selector) => page.locator(selector).evaluate((element) => getComputedStyle(element).fontFamily);
+    assert.notEqual(await family(".device-filters input[data-value=answers] ~ span"), await family(".device-filters #filter-address"), "a state word is no address");
+    await page.keyboard.press("Escape");
+
     // a half-typed address is refused by the server: its words stand in the panel, and the list keeps every device
     await page.click("[data-act=filters-menu]");
     await page.fill("#filter-address", "192.168.");

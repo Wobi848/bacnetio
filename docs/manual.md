@@ -56,6 +56,20 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
   holds an error before the page exists. On Linux and macOS they are printed in the terminal too.
 - A reload keeps the area, the search result, the open device and the search settings.
 - A changed adapter address, a VPN coming up or a cable plugged in shows without a restart.
+- **A page left open follows what happens outside it.** When BACnetIO ends (closed, crashed,
+  killed), a red notice above the page says that it is not running and that what is shown is old;
+  it stays until BACnetIO answers again, and one missed answer is not yet an end. When BACnetIO is
+  started again, the page loads everything anew and stays where it is: the same area, the open device
+  if the new start still knows it, the filters, open menus and what you were typing. What rested on
+  the old start closes: the unlock for changes, every question about writing, releasing or leaving,
+  a change of many points (a running one ends and says how many points it wrote) and the open point; the values on the page keep the time they were read, and nothing is asked of the plant until
+  you ask. If another window shows another site, the page shows that site too, once its search is over. Alarm messages devices send
+  by themselves, values held, the log, the recording and the sites changed in a second window (or
+  by an AI program after your confirmation) show in the first one within seconds, also the count at
+  *Problems*. A page in a background tab or a minimised window asks for nothing and catches up when it
+  is in view again. A redraw caused from outside waits while a list field is open (or was touched a moment ago) or the
+  pointer is on a chart. *Release* in the list of held values goes to the value it stands at; one already released
+  in another window is told, and nothing else is released instead.
 
 | Flag | Effect |
 |------|--------|
@@ -85,7 +99,7 @@ The layout:
   360 px), or focus the edge with Tab and use the left and right arrow keys; a double click
   returns to the automatic width. The width is kept in this browser. Texts in the details wrap
   instead of being cut, and no field runs out of the column. On a phone the details cover the list
-  as before, with *← Back*.
+  as before, with *← Back*; a phone in landscape (441 to 999 px) fills the window the same way.
   On the device list a chosen device shows *Open data points* below its name in its column (Enter or a
   double click do the same). Where the column does not stand beside the list (window narrower than 1200 px)
   a click only chooses; with one device chosen the title bar has *Device data* (its column with facts, alarms and commands) and *Open data points* left of *Search again*, which stays where it is.
@@ -105,6 +119,13 @@ too; in the dark theme it stays dark.
 
 On a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current area's
 name. The views of a point list become a select field there, and wherever their buttons do not fit.
+Before the first search the head with the site, the adapter and the site search stands open; a tap on
+it folds it. The status bar breaks into lines, so every chip can be reached. The Android back key
+steps back one thing at a time: an open context menu, then the Activity drawer (also with a field of
+it focused, where `Esc` leaves it open), the details, the device. On a touch screen buttons, removable
+chips, tick boxes and menu entries are at least 40 px high; the search settings do not open the keyboard by
+themselves; a tap on a chart shows the value at that place until the next tap elsewhere, a sideways drag zooms a chart that zooms
+with the mouse, and a vertical drag scrolls the page.
 
 ### Activity
 
@@ -195,6 +216,20 @@ What the search does:
 Notes above the list (port taken, firewall, self-assigned address, duplicate device ID …) are one
 line each: what happened and what to do.
 
+When two or more devices answer with one device ID, the note names the ID and every place it
+answers from (*Details*): the address, and for a device behind a router the router, the network and
+the station as the list writes it (*10.0.0.5 → 132:MS/TP 3*). The search tells of it whether the
+devices answered the broadcast, were found by asking each address, or sit behind one router or
+several. Both devices stay in the list, but BACnetIO works with **one device per ID**: the first row
+of the list (the lowest address). Every reading, live value, recording, object list and write by
+that ID goes to it, so a value you read and a value you write always belong to the same device;
+opening the other row opens that same device, and the note says which address it is. Give each
+device its own ID on the plant, then search again. A device that only took another address since the
+last search is no duplicate.
+
+One station of one network that two routers both reach (the same network number and station behind
+two routers) is not told as two devices: the note about a network behind several routers says it.
+
 All BACnet routers that answered share one line, each network with the number of routers that
 reach it (*6 routers: network 42 (5), network 132 (1)*); *Details* lists every router with its
 networks. When several routers name the same network, a warning of its own says so (*Network 42 is
@@ -209,7 +244,7 @@ the same MAC behind two routers are two devices.
 ### Filtering the device list
 
 The field *Search devices* finds words in name, vendor, model, device ID and address. Beside it,
-*Filters* opens a panel; each filter set stands as a chip above the list, which removes it, and
+*Filters* opens a panel (title on top, *Reset filters* and *Close* always in view); each filter set stands as a chip above the list, which removes it, and
 *Reset filters* clears the filters and the search text. Filters act at once and never send anything
 to the plant.
 
@@ -318,7 +353,9 @@ The interface, the request log, the AI access and the command line name a failur
   code, for example that the object does not have this property.
 
 The request log of a device keeps the raw code (such as *BACnet abort: reason=10*) in the tooltip
-of *failed*.
+of *failed*. Words that are otherwise only a tooltip (why a request failed, what an extension
+found, what differs in a comparison, why a COV was refused) also show when you tap them, as a
+short message at the bottom; the mouse keeps its tooltip.
 
 ## MS/TP
 
@@ -347,6 +384,15 @@ warning until BACnetIO leaves the trunk; to watch a change, leave the trunk and 
 | Token passes repeated | the next station did not take the token at the first pass |
 | Token made anew | the token was lost and BACnetIO made a new one: the ring broke, or BACnetIO is alone on the trunk |
 | Longest timer delay since joining | how late the system woke BACnetIO at most since it joined; about 1 ms is right, about 15 ms means the fine timer is missing |
+
+**If the adapter is pulled out** while BACnetIO is on the trunk, the navigation pane says *The adapter
+on … is gone* instead of the timing, within a few seconds, and the log has an entry. BACnetIO is
+then no longer on the trunk: requests fail at once with that reason, and the port is closed, so
+the adapter has its name again when you plug it in, also if it comes back under another name. The
+one button *Listen to the trunk again* opens the search settings on MS/TP with the ports looked
+up anew; BACnetIO never joins a trunk by itself, so listening and *Join the trunk and search*
+follow as the first time. Values you hold stay held, and releasing them needs the trunk again.
+The status bar says *MS/TP: adapter gone*, and *Search* leads to listening. A running recording goes on with gaps, also while you listen, and continues once you joined a trunk again; the last values before the loss are saved at once.
 
 On Windows BACnetIO holds the system timer at 1 ms while it is on a trunk, also with its window
 minimised, and gives it back when it leaves.
@@ -379,7 +425,10 @@ error, the count stands there too). The time of the last reading is that of the 
 after a restart, and turns into the warning colour with its age in minutes after five minutes;
 points remembered by an earlier version show none. The buttons from left to right:
 
-- *Read again* (`F5`) and *Live values* (a toggle: the rows on screen are read every 5 s);
+- *Read again* (`F5`) and *Live values* (a toggle: the rows on screen are read every 5 s, but only while
+  the page is in view: in another tab or a minimised window nothing is asked of the devices, in the
+  details of a point, the watch list and the live values alike, and it goes on when you come back; an
+  open point is read again at once then, so that its priorities are not as old as the time away);
 - *Compare ▾*: *Choose device …* compares with another device by point name; *Save reference* (then
   *New reference*) remembers all values to see later what changed;
 - *Export ▾*: under *Table* the tick *With priorities* (off; it reads the priority array of every
@@ -400,8 +449,9 @@ The point list:
 
 The list has a head row that stays at the top (name, description, *Instance*, type, value, state);
 a click on a head sorts by it, as in the device list. Every second row is shaded. Units are shown
-as symbols where there is one (°, m³/h, Pa, %, kW …), their full name is the tooltip and in the
-details. A multi-state value reads as its state text with the number, *None (1)*, or *3 (no
+as symbols where there is one (°, m³/h, Pa, %, kW …); the tooltip and the details add the name in
+the interface's language for the units common in building automation (*% (Prozent)*), and for any
+other unit the symbol alone (the English BACnet name only where there is no symbol). A multi-state value reads as its state text with the number, *None (1)*, or *3 (no
 state text)* where the device gave none. A state is shown only as a chip: *Alarm*, *Fault*,
 *Overridden*, *Out of service*. A cut description shows in
 full in its tooltip, and in the chosen row while the list is worked by key.
@@ -412,7 +462,7 @@ The chosen point beside the list: its value live (COV where offered), state text
 The device's own data (facts, alarms, request log, commands, BBMD tables, clock, device ID) open
 beside the points with a click on the device in the navigation pane, with *Device data* in the title bar or
 from the context menu, and close with *Device data* again, *Close* (on a phone *← Back*) or Esc. The clock can be set to
-this computer's time. A click on the row of the device that is already open only shows its data
+the time of this computer or phone. A click on the row of the device that is already open only shows its data
 again: the list keeps its place and several chosen rows stay chosen.
 
 A jump to a point of the device that is already open (from *Site problems*, the watch list, the
@@ -451,12 +501,34 @@ still goes through the write dialog.
 *Watch* and *Record* stand in the details; for several chosen points as *Watch all* and *Record
 all*. *View ▾ → Choose several* turns on tick boxes.
 
+The device list has the same boxes: *Choose several* in the title bar puts a box on each device,
+and above the list stand the count, *All in view*, *None* and *Of the selected devices (n)* to read
+their object lists. This is the way to choose several devices by touch, where there is no `Ctrl`
+or `Shift`.
+
+In the Android app the settings and the help leave out what a phone cannot use: AI access, the
+keyboard shortcuts, the *Only AI* filter of the activity and the guides on AI access, MS/TP and the keys (`GET /api/info` says `ai: false`
+and `mstp: false`). The guides that name `Ctrl + click` or `Ctrl+F` name the boxes of *Choose several* instead, and leave
+the shortcut out. Nothing changes on a computer, and the mouse keeps its tooltips and its clicks on marks in rows.
+
 ## Site problems, watch list, recording
 
 - **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
   read, and devices whose object list is incomplete or not read.
 - **Watch list**: points across devices with their values live.
-- **Recording**: chosen values every 5 s to 1 min as charts and CSV, backed up every minute.
+- **Recording**: chosen values every 5 s to 1 min as charts and CSV, backed up every minute (and
+  when you stop it or at its first round). After a restart or a crash BACnetIO does not go on
+  recording: it reads the plant again only when you press *Start recording*. The values of the
+  earlier recording show at the top of the page with the time they cover and how many values of
+  how many points they hold, with *Export CSV* (the same file the page exports) and *Discard these
+  values …*, which asks once more. A new recording does not overwrite them: they stay under their
+  own name in the data folder until you discard them, at most the 5 newest (older ones are
+  deleted when another is kept); the same goes for the values of points you removed from the
+  recording before starting it again. A file BACnetIO cannot read as a recording is kept under
+  another name, not deleted. *Clear values* deletes the values on the page and their backup, but
+  not the earlier recordings. A
+  line cut off by a crash is left out; the rest is kept. On Android, where the folder cannot be
+  reached, this page is the way to the values.
 
 ## Writing and held values
 
@@ -511,6 +583,8 @@ The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build ste
 uses is in [api.md](api.md).
 
 ## AI access
+
+Not in the Android app.
 
 An AI program on this computer (Claude Desktop, Claude Code and others that speak the Model Context
 Protocol, MCP) can read what BACnetIO reads: devices, points, values, alarms, logs. It asks BACnetIO
@@ -622,7 +696,7 @@ Add `--web-port` or `--data-dir` to the arguments if BACnetIO runs on another po
 
 ## New versions
 
-Once a day BACnetIO asks GitHub whether a newer release is out and, if so, shows a link to it in the
+Once a day (also in a page left open for days) BACnetIO asks GitHub whether a newer release is out and, if so, shows a link to it in the
 navigation pane. GitHub sees the computer's internet address, nothing else; BACnetIO never
 downloads or installs anything by itself. *Settings → Program → Look for new versions* switches the
 check off, and then

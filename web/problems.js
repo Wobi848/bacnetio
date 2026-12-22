@@ -31,6 +31,9 @@ export function siteProblems(state) {
   return rows.sort((first, second) => first.severity - second.severity);
 }
 
+/** What the Problems tab counts: the problems on the site and the alarm messages devices sent. */
+export const problemCount = (state) => siteProblems(state).length + state.events.length;
+
 const PROBLEM_COLUMNS = {
   device: ({ device }) => deviceName(device),
   name: ({ point, offline }) => (point ? point.name || objectText(point) : offline),

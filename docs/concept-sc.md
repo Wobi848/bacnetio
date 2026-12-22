@@ -136,7 +136,7 @@ When the connection fails, the reason in words, not a TLS error code:
 
 | What happens | What bacnetio says |
 | --- | --- |
-| Name or address of the hub not found, nothing answers | "No hub answers at this address: check the address and that this computer reaches it (VPN, firewall, port 443)." |
+| Name or address of the hub not found, nothing answers | "No hub answers at this address: check the address and that this computer or phone reaches it (VPN, firewall, port 443)." |
 | The hub's certificate is not from this site's CA | "The hub's certificate is not signed by the site CA you chose: wrong CA file, or not the hub of this site." |
 | The hub refuses bacnetio's certificate | "The hub refuses bacnetio's certificate: it is not from this site's CA, has run out, or the hub does not admit it yet." |
 | Certificate expired or not yet valid | "bacnetio's certificate is valid from … to …: ask the integrator for a new one." |

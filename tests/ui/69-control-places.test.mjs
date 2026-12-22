@@ -14,6 +14,8 @@ async function inMenu(page, place, opener, inside) {
   await inside();
   if (await page.$(menu)) await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector(".menu.exports"));
+  // and stays there when the page draws anew
+  await page.evaluate(async () => (await import("/store.js")).render());
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.act), opener, `${opener}: the focus returns to its button`);
 }
 

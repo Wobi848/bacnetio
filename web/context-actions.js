@@ -1,6 +1,7 @@
 // What the context menu holds for each place it opens at, and what its entries do. Every entry is
 // also reachable without the menu (a button, a key); the menu is a shortcut.
 
+import { focusBack } from "./focus.js";
 import { actions } from "./actions.js";
 import { activityLineItems } from "./activity-actions.js";
 import { changeChosen } from "./change-many-actions.js";
@@ -22,7 +23,7 @@ import { render, state } from "./store.js";
  */
 function returnFocus(from) {
   const row = from ? document.getElementById(from) : null;
-  (row ?? document.querySelector(".rows[data-list]"))?.focus();
+  focusBack(row ?? document.querySelector(".rows[data-list]"));
 }
 
 export function openContextMenu(x, y, items) {

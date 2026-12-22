@@ -21,3 +21,6 @@ export function marked(text, words) {
 }
 
 export const h = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/** The attributes that give an element its tooltip and make a tap show the same words (tip.js). */
+export const tipAttributes = (text) => `title="${h(text)}" data-tip="${h(text)}"`;

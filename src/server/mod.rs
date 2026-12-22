@@ -27,6 +27,7 @@ mod plugin_folder;
 mod plugins;
 mod reading;
 mod recording;
+mod recording_earlier;
 mod references;
 mod remembered;
 mod running;
@@ -68,7 +69,7 @@ pub use window::{Open, open_page};
 pub const DEFAULT_PORT: u16 = 8081;
 
 /// A site file brought back in: large sites have tens of thousands of points.
-const MOST_SITE_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const MOST_SITE_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(RustEmbed)]
 #[folder = "web/"]
@@ -265,6 +266,15 @@ pub fn router(state: Shared) -> Router {
         .route("/api/recording/stop", post(recording::stop))
         .route("/api/recording/clear", post(recording::clear))
         .route("/api/recording.csv", get(recording::csv))
+        .route("/api/recording/earlier", get(recording_earlier::list))
+        .route(
+            "/api/recording/earlier/{id}/csv",
+            get(recording_earlier::csv),
+        )
+        .route(
+            "/api/recording/earlier/{id}/discard",
+            post(recording_earlier::discard),
+        )
         .route("/api/capture", get(capturing::state))
         .route("/api/capture/start", post(capturing::start))
         .route("/api/capture/stop", post(capturing::stop))
@@ -401,13 +411,21 @@ fn local_url(address: SocketAddr) -> String {
 
 /// The version, for the About line.
 async fn info() -> Json<serde_json::Value> {
-    Json(json!({
+    Json(about())
+}
+
+fn about() -> serde_json::Value {
+    json!({
         "version": env!("CARGO_PKG_VERSION"),
         // MS/TP over a serial port (docs/concept-mstp.md): not on Android
         "mstp": cfg!(not(target_os = "android")),
+        // AI access (docs/concept-ai.md): not on Android, where no AI program can reach the endpoint
+        "ai": cfg!(not(target_os = "android")),
+        // the app on a phone: no keyboard shortcuts, wording for a device in the hand
+        "android": cfg!(target_os = "android"),
         // BACnet/SC: left out of a build without the feature `sc`
         "sc": cfg!(feature = "sc"),
-    }))
+    })
 }
 
 /// The newest release on GitHub and whether it is newer than this one; asked only by the page,
@@ -485,6 +503,11 @@ impl ApiError {
         Self::new(StatusCode::BAD_GATEWAY, message)
     }
 
+    /// The body is bigger than the route takes.
+    pub fn too_large(message: impl ToString) -> Self {
+        Self::new(StatusCode::PAYLOAD_TOO_LARGE, message)
+    }
+
     pub fn internal(message: impl ToString) -> Self {
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, message)
     }
@@ -493,5 +516,20 @@ impl ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         (self.status, Json(json!({ "error": self.message }))).into_response()
+    }
+}
+
+#[cfg(test)]
+mod info_tests {
+    use super::about;
+
+    /// The page leaves out what a phone cannot use by these fields (web/app.js).
+    #[test]
+    fn info_says_whether_ai_access_and_a_desktop_exist() {
+        let info = about();
+        let android = cfg!(target_os = "android");
+        assert_eq!(info["android"], android);
+        assert_eq!(info["ai"], !android, "AI access is left out on Android");
+        assert_eq!(info["mstp"], !android);
     }
 }

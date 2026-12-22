@@ -3,6 +3,7 @@
 
 import { api } from "./api.js";
 import { pointKey, takeReading } from "./format.js";
+import { selectInUse } from "./redraw.js";
 import { render, state, toast } from "./store.js";
 
 const LIVE_POLL_MS = 5000;
@@ -30,7 +31,7 @@ export async function toggleLiveList() {
   while (state.liveList && state.device) {
     const objects = rowsOnScreen().map(([type, instance]) => ({ type, instance }));
     const device = state.device.instance;
-    if (objects.length && state.area === "workspace" && !state.reading) {
+    if (objects.length && state.area === "workspace" && !state.reading && !document.hidden) {
       try {
         const fresh = await api.liveValues(device, objects);
         if (state.device?.instance === device && state.points) {
@@ -39,7 +40,7 @@ export async function toggleLiveList() {
             const known = byKey.get(pointKey(point));
             if (known) takeReading(known, point);
           }
-          if (!document.activeElement?.matches?.("select") && !state.onChart) render();
+          if (!selectInUse() && !state.onChart) render();
         }
       } catch (error) {
         state.liveList = false;

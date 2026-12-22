@@ -78,7 +78,7 @@ const ERROR_PATTERNS = [
   [/^the BBMD at (\S+) does not answer.*$/, "bbmdSilent"],
   [/^the BBMD at (\S+) did not answer the registration within (\d+) s$/, "bbmdLate"],
   [/^the name of the hub at (\S+) is not known: check the address$/, "scHubUnknown"],
-  [/^no hub answers at (\S+): check the address and that this computer reaches it \(VPN, firewall, port\)$/, "scNoHub"],
+  [/^no hub answers at (\S+): check the address and that this computer(?: or phone)? reaches it \(VPN, firewall, port\)$/, "scNoHub"],
   [/^the certificate of the hub at (\S+) is made out to another name: use the hub's name as the integrator gives it$/, "scHubName"],
   [/^the hub's certificate is not signed by the site CA you chose: wrong CA file, or not the hub of this site$/, "scHubCa"],
   [/^the hub refuses bacnetio's certificate: it is not from this site's CA, has run out, or the hub does not admit it yet$/, "scOwnRefused"],
@@ -113,6 +113,7 @@ const ERROR_PATTERNS = [
   [/^give a name to ask for$/, "noName"],
   [/^cannot tell which kind of value this schedule takes$/, "scheduleKind"],
   [/^this is not a bacnetio site file$/, "notSiteFile"],
+  [/^the site file is too large: more than (\d+) MB$/, "fileTooLarge"],
   [/^read the devices' points first$/, "readAllFirst"],
   [/^bacnetio has no data folder to save to$/, "noDataFolder"],
   [/^no site named (.*)$/, "noSite"],
@@ -312,6 +313,9 @@ export const propertyValueText = (text) =>
 
 /** "Analog value" for a type number, or the number where no language names it. */
 export const objectTypeName = (type) => file().objectTypes[type] ?? en.objectTypes[type] ?? String(type);
+
+/** A unit's name from the server's `units_name` ("percent") in the current language, or "" where none is kept. */
+export const unitName = (name) => file().unitNames?.[name] ?? "";
 
 /** Every object type of the standard, to choose one from. */
 export const objectTypeNumbers = Object.keys(en.objectTypes).map(Number);

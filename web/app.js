@@ -15,7 +15,7 @@ import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-
 import { selectPoint, showDetails } from "./object-actions.js";
 import { clickDevice, clickPoint } from "./selection-actions.js";
 import { installPluginBridge, loadPlugins, pluginsMayAsk } from "./plugin-actions.js";
-import { pollRecording } from "./recording-actions.js";
+import { loadEarlier, pollRecording } from "./recording-actions.js";
 import { loadTrunk, watchSerialPorts } from "./mstp-actions.js";
 import { loadSc } from "./sc-actions.js";
 import { loadAiAccess } from "./ai-access-actions.js";
@@ -23,6 +23,7 @@ import { resumeActivity, startActivity } from "./activity-actions.js";
 import { openMessagesFromAddress, pollMessages } from "./messages-actions.js";
 import { loadCapture } from "./capture-actions.js";
 import { checkForUpdate } from "./update.js";
+import { showTip } from "./tip.js";
 import { areaOfHash, go, refreshHeld, render, state, toast } from "./store.js";
 import { pollWatch } from "./watch-actions.js";
 import { enter, openFound, showDevice } from "./navigation.js";
@@ -97,6 +98,9 @@ document.addEventListener("click", (event) => {
   }
   const element = target.closest("[data-act]");
   if (element) { actions[element.dataset.act]?.(element); return; }
+  // the mouse has the tooltip and keeps its click: a mark in a row still chooses the row
+  const tip = touchOnly() ? target.closest("[data-tip]") : null;
+  if (tip) { showTip(tip); return; }
   const chip = target.closest("[data-area-go]");
   if (chip) { enter(chip.dataset.areaGo); return; }
   const found = target.closest(".row[data-open-device]");
@@ -114,7 +118,7 @@ document.addEventListener("contextmenu", (event) => {
 function pressRow(event) {
   const device = event.target.closest(".row[data-device]");
   const point = event.target.closest(".row[data-point]");
-  if (device && touchOnly()) { showDevice(Number(device.dataset.device)); return; }
+  if (device && touchOnly() && !state.selecting) { showDevice(Number(device.dataset.device)); return; }
   if (device) clickDevice(Number(device.dataset.device), event);
   else if (point) clickPoint(point.dataset.point, event);
   else return;
@@ -137,22 +141,32 @@ document.addEventListener("mousedown", (event) => {
   }
   if (!event.target.closest(".rows .row")) return;
   if (event.shiftKey) event.preventDefault();
-  if (event.target.closest("[data-act], input, button, a")) return;
+  // a tap on a mark shows its words (the click does) and does not open the row; the mouse chooses the row
+  const marks = touchOnly() ? ", [data-tip]" : "";
+  if (event.target.closest(`[data-act], input, button, a${marks}`)) return;
   // the redraw below also closes the menus, which the click that follows would no longer find to do
   const menuOpen = Boolean(state.menu || state.contextMenu);
   state.menu = null;
   state.contextMenu = null;
   pressRow(event);
   if (menuOpen && !event.target.closest(".row[data-device], .row[data-point]")) render();
-  // the redraw has replaced the list: the focus, which makes the chosen rows accent-filled, goes back to it
-  setTimeout(() => document.querySelector(".rows[data-list]")?.focus({ preventScroll: true }));
+  // the redraw has replaced the list: the focus, which makes the chosen rows accent-filled, goes back to it;
+  // unless the person went on to ANOTHER field in the meantime, which keeps what it has (a field that
+  // already had the focus when the row was pressed, and keeps it through a Shift+click, is not another)
+  const before = document.activeElement;
+  const sameAsBefore = (element) => element === before || Boolean(element.id && element.id === before?.id);
+  setTimeout(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.closest(".rows") && !sameAsBefore(active)) return;
+    document.querySelector(".rows[data-list]")?.focus({ preventScroll: true });
+  });
 });
 
 document.addEventListener("submit", (event) => {
   const form = event.target.closest(".site-rename");
   if (!form) return;
   event.preventDefault();
-  renameSite(state.sites[Number(form.dataset.index)].name, state.siteTitle);
+  renameSite(form.dataset.name, state.siteTitle);
 });
 
 window.addEventListener("hashchange", () => {
@@ -215,13 +229,17 @@ async function start() {
       state.version = info.version;
       state.mstpAvailable = Boolean(info.mstp);
       state.scAvailable = Boolean(info.sc);
+      // a server before 0.8.2 says nothing: AI access is there, and it is not the app
+      state.aiAvailable = info.ai !== false;
+      state.android = info.android === true;
       return Promise.all([state.mstpAvailable ? loadTrunk() : null, state.scAvailable ? loadSc() : null]);
     }),
   ]).catch((error) => { state.error = error.message; });
   render();
+  loadEarlier();
   pollRecording();
   loadCapture();
-  loadAiAccess();
+  if (state.aiAvailable) loadAiAccess();
   watchAdapters();
   if (state.mstpAvailable) watchSerialPorts();
   checkForUpdate();
@@ -230,10 +248,20 @@ async function start() {
 start();
 
 // a chart is drawn for its width: a wider or narrower window draws the page again
+// with a finger only a change of width: the on-screen keyboard changes the height alone and must not
+// redraw; on a desktop a lower window draws again, for a menu is as high as the window
 let resizing = 0;
+let drawnWidth = window.innerWidth;
+let drawnHeight = window.innerHeight;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(resizing);
-  resizing = requestAnimationFrame(() => render());
+  resizing = requestAnimationFrame(() => {
+    const heightMatters = !matchMedia("(pointer: coarse)").matches;
+    if (window.innerWidth === drawnWidth && (!heightMatters || window.innerHeight === drawnHeight)) return;
+    drawnWidth = window.innerWidth;
+    drawnHeight = window.innerHeight;
+    render();
+  });
 });
 
 // Settings offers the backgrounds of the theme shown; theme.js, listening first, has switched it

@@ -10,17 +10,19 @@ import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingle
 import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
+import { focusWithKeyboard } from "./focus.js";
+import { headOpen } from "./shell.js";
 import { deviceExpanded } from "./tree.js";
 import { toggleLiveList } from "./live-list.js";
 import { deviceDataShown } from "./points-bar.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
-import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
+import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOneHeld, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { printPage } from "./print.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
-import { recordHere, recordingRequest, removeRecorded, setRecordMode, startRecording } from "./recording-actions.js";
-import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
+import { clearValues, discardEarlier, recordHere, recordingRequest, removeRecorded, setRecordMode, startRecording } from "./recording-actions.js";
+import { chooseLink, leaveTrunk, listenAgainAfterLoss, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
 import { jumpToGroup, toggleSettingsFold } from "./settings-layout.js";
@@ -34,7 +36,7 @@ import { activityActions, showAiActivity } from "./activity-actions.js";
 import { messagesActions } from "./messages-actions.js";
 import { captureRequest } from "./capture-actions.js";
 import { openChangeMany, writeMany } from "./change-many-actions.js";
-import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
+import { pickGroup, pickNone, pickShown, recordChosen, showDeviceData, togglePicked, togglePickedDevice, toggleSelecting, watchChosen } from "./selection-actions.js";
 import { nextSort } from "./sorting.js";
 import { checkForUpdate, setUpdateCheck } from "./update.js";
 import { noTableFilter, TABLE_FILTERS } from "./table-filter.js";
@@ -57,14 +59,16 @@ export const actions = {
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
   find: () => {
     forgetDeviceReads();
-    if (state.link === "mstp" && state.mstp.trunk) searchTrunkAgain();
+    // a trunk whose adapter is gone cannot be searched: the way back is listening
+    if (state.link === "mstp" && state.mstp.trunk?.adapter_lost) listenAgainAfterLoss();
+    else if (state.link === "mstp" && state.mstp.trunk) searchTrunkAgain();
     // on an SC network a new search goes through its hub again
     else if (state.link === "sc" && state.sc.view?.hub) searchOnSc();
     else find();
   },
   locate: () => locate(),
-  network: () => { state.menu = state.menu === "network" ? null : "network"; render(); document.getElementById("subnet")?.focus(); },
-  "locate-menu": () => { state.menu = state.menu === "locate" ? null : "locate"; render(); document.getElementById("locate-address")?.focus(); },
+  network: () => { state.menu = state.menu === "network" ? null : "network"; render(); focusWithKeyboard("subnet"); },
+  "locate-menu": () => { state.menu = state.menu === "locate" ? null : "locate"; render(); focusWithKeyboard("locate-address"); },
   "close-menu": () => closeMenu(),
   "search-fold": (element) => { toggleFold(state, element); render(); },
   explanations: () => { toggleExplanations(state); render(); },
@@ -78,6 +82,7 @@ export const actions = {
     if (state.held.length) { state.mstp.leaving = true; render(); } else leaveTrunk();
   },
   "mstp-leave-anyway": () => leaveTrunk(),
+  "mstp-way-back": () => listenAgainAfterLoss(),
   "sc-open": (el) => openScFile(el.dataset.line),
   "sc-search": () => { forgetDeviceReads(); searchOnSc(); },
   "sc-leave": () => {
@@ -85,7 +90,7 @@ export const actions = {
   },
   "sc-leave-anyway": () => leaveSc(),
   "sc-forget-key": () => forgetScKey(),
-  "toggle-head": () => { state.headOpen = !state.headOpen; render(); },
+  "toggle-head": () => { state.headOpen = !headOpen(state); render(); },
   // the adapter is chosen in the search settings: open them with the choice in focus
   "focus-adapter": () => {
     state.menu = "network";
@@ -162,7 +167,8 @@ export const actions = {
   "compare-open": (element) => openComparedPoint(Number(element.dataset.device), element.dataset.key),
   "select-toggle": () => toggleSelecting(),
   "pick-point": (element) => togglePicked(element.dataset.key),
-  "pick-shown": () => chooseAllShown(),
+  "pick-device": (element) => togglePickedDevice(Number(element.dataset.device)),
+  "pick-shown": () => pickShown(),
   "pick-group": (element) => pickGroup(element.dataset.group),
   "pick-none": () => pickNone(),
   "many-open": () => openChangeMany(),
@@ -248,11 +254,11 @@ export const actions = {
   "property-edit": (element) => editProperty(element.dataset.property),
   "property-cancel": () => { state.editProperty = null; render(); },
   "property-write": () => writeProperty(),
-  "site-open": (element) => { state.menu = null; forgetDeviceReads(); openSite(state.sites[Number(element.dataset.index)].name); },
-  "site-ask-delete": (element) => { state.deletingSite = Number(element.dataset.index); render(); },
-  "site-delete": () => deleteSite(state.sites[state.deletingSite].name),
+  "site-open": (element) => { state.menu = null; openSite(element.dataset.name); },
+  "site-ask-delete": (element) => { state.deletingSite = element.dataset.name; render(); },
+  "site-delete": () => deleteSite(state.deletingSite),
   "site-keep": () => { state.deletingSite = null; render(); },
-  "site-rename": (element) => startRename(Number(element.dataset.index)),
+  "site-rename": (element) => startRename(element.dataset.name),
   // the site field: the known sites to switch to, fetched again while it opens
   "site-menu": () => {
     state.menu = state.menu === "sites" ? null : "sites";
@@ -265,8 +271,8 @@ export const actions = {
     state.menu = null;
     go("sites");
     await loadSites();
-    const index = state.sites.findIndex((site) => site.open && !siteName(site));
-    if (index >= 0) startRename(index);
+    const unnamed = state.sites.find((site) => site.open && !siteName(site));
+    if (unnamed) startRename(unnamed.name);
   },
   "site-rename-cancel": () => { state.renamingSite = null; render(); },
   // a new site starts with a search; the network form says where
@@ -371,7 +377,7 @@ export const actions = {
   release: (element) => releaseHere(Number(element.dataset.priority)),
   "release-other": (element) => releaseOther(Number(element.dataset.priority)),
   "save-file": () => saveFile(),
-  "release-held": (element) => releaseHeld([state.held[Number(element.dataset.index)]]),
+  "release-held": (element) => releaseOneHeld(element.dataset.held),
   "release-all": () => releaseHeld([...state.held]),
   technical: () => showTechnical(),
   "set-clock": () => setClock(),
@@ -394,9 +400,12 @@ export const actions = {
     render();
   },
   "rec-zoom-out": () => { state.recZoom = null; render(); },
-  "rec-clear": () => recordingRequest(() => api.recordClear()),
+  "rec-clear": () => clearValues(),
   "rec-start": () => startRecording(state.recordInterval),
   "rec-stop": () => recordingRequest(() => api.recordStop()),
+  "rec-earlier-ask": (element) => { state.earlierAsking = Number(element.dataset.id); render(); },
+  "rec-earlier-keep": () => { state.earlierAsking = null; render(); },
+  "rec-earlier-discard": (element) => discardEarlier(Number(element.dataset.id)),
   language: (element) => { setLanguage(element.dataset.code); render(); },
   theme: (element) => { setTheme(element.dataset.theme); render(); },
   "update-check": (element) => setUpdateCheck(element.dataset.on === "true"),

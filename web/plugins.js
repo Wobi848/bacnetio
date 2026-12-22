@@ -2,7 +2,7 @@
 // sidebar, a plugin's page and the marks plugins put on devices and objects.
 
 import { priorityName } from "./format.js";
-import { h } from "./html.js";
+import { h, tipAttributes } from "./html.js";
 import { t } from "./i18n.js";
 import { settingHtml } from "./settings-layout.js";
 
@@ -76,7 +76,7 @@ export function pluginMarksHtml(state, device, type = null, instance = null) {
       .filter((mark) => mark.device === device && (type === null ? mark.type === undefined : mark.type === type && mark.instance === instance))
       .map((mark) => ({ plugin, mark })));
   return shown.map(({ plugin, mark }) =>
-    `<span class="chip mark${mark.state ? ` ${mark.state}` : ""}" title="${h(plugin.name)}: ${h(mark.text)}">${h(mark.label ?? plugin.name)}</span>`).join("");
+    `<span class="chip mark${mark.state ? ` ${mark.state}` : ""}" ${tipAttributes(`${plugin.name}: ${mark.text}`)}>${h(mark.label ?? plugin.name)}</span>`).join("");
 }
 
 /** A priority's name: a plugin's (a standard's use of it) before BACnet's own, and which plugin gave it. */

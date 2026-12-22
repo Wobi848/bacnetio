@@ -38,7 +38,7 @@ pub struct Table {
 }
 
 impl Table {
-    fn new<S: AsRef<str>>(columns: &[S]) -> Self {
+    pub(crate) fn new<S: AsRef<str>>(columns: &[S]) -> Self {
         Table {
             columns: columns
                 .iter()
@@ -319,6 +319,46 @@ pub(crate) fn date_time_text(time: SystemTime, offset_minutes: i32) -> String {
         of_day % 3600 / 60,
         of_day % 60
     )
+}
+
+/// "2026-11-01 09:30:00" read as UTC, in seconds since 1970; the other way round of
+/// `date_time_text` with offset 0. `None` for anything else, also for a time before 1970.
+pub(crate) fn parse_utc_date_time(text: &str) -> Option<u64> {
+    let (date, time) = text.split_once(' ')?;
+    let number = |part: Option<&str>| part?.parse::<i64>().ok();
+    let mut date = date.split('-');
+    let (year, month, day) = (
+        number(date.next()),
+        number(date.next()),
+        number(date.next()),
+    );
+    let mut time = time.split(':');
+    let (hour, minute, second) = (
+        number(time.next()),
+        number(time.next()),
+        number(time.next()),
+    );
+    let (year, month, day) = (year?, month?, day?);
+    let (hour, minute, second) = (hour?, minute?, second?);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    if !(0..24).contains(&hour) || !(0..60).contains(&minute) || !(0..61).contains(&second) {
+        return None;
+    }
+    let seconds = days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second;
+    u64::try_from(seconds).ok()
+}
+
+/// Year, month, day to days since 1970-01-01 (Howard Hinnant's `days_from_civil`).
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let year = year - i64::from(month <= 2);
+    let era = year.div_euclid(400);
+    let year_of_era = year.rem_euclid(400);
+    let shifted_month = (month + 9) % 12;
+    let day_of_year = (153 * shifted_month + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    era * 146_097 + day_of_era - 719_468
 }
 
 /// Days since 1970-01-01 to year, month, day (Howard Hinnant's `civil_from_days`).

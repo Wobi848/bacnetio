@@ -3,7 +3,8 @@
 import { byUnit, extent, figures, inWindow } from "./analysis.js";
 import { chartHtml, compareChartHtml, numberText, valueLabel } from "./chart.js";
 import { exportFilesMenu } from "./menu-html.js";
-import { h } from "./html.js";
+import { earlierStrips } from "./recording-earlier.js";
+import { h, tipAttributes } from "./html.js";
 import { currentLocale, objectText, t } from "./i18n.js";
 
 export const INTERVALS = [5, 10, 30, 60];
@@ -18,10 +19,10 @@ export const recordingKey = (point) => `${point.device}:${point.type}:${point.in
 const FRESH_MS = 2500;
 
 /** Poll or COV for one point; a refused COV says so. */
-function modeHtml(point) {
+export function modeHtml(point) {
   const key = recordingKey(point);
   const button = (mode, label) => `<button type="button" data-act="rec-mode" data-key="${key}" data-mode="${mode}" aria-pressed="${point.mode === mode}">${t(label)}</button>`;
-  const refused = point.mode === "cov" && point.cov_refused ? `<span class="chip warn" title="${t("rec.covRefusedHint")}">${t("rec.covRefused")}</span>` : "";
+  const refused = point.mode === "cov" && point.cov_refused ? `<span class="chip warn" ${tipAttributes(t("rec.covRefusedHint"))}>${t("rec.covRefused")}</span>` : "";
   return `<span class="rec-mode"><span class="seg">${button("poll", "rec.poll")}${button("cov", "rec.cov")}</span>${refused}</span>`;
 }
 
@@ -144,7 +145,7 @@ export function viewRecording(state) {
       lead,
       next: null,
       // the same frame as the empty watch list and site problems
-      html: `<div class="split single"><section class="listwrap"><div class="rows"><div class="empty"><h2>${t("rec.emptyTitle")}</h2><span>${t("rec.emptyText")}</span><button type="button" data-act="go" data-area="workspace">${t("empty.openPoints")}</button></div></div></section></div>`,
+      html: `<div class="split single"><section class="listwrap">${earlierStrips(state)}<div class="rows"><div class="empty"><h2>${t("rec.emptyTitle")}</h2><span>${t("rec.emptyText")}</span><button type="button" data-act="go" data-area="workspace">${t("empty.openPoints")}</button></div></div></section></div>`,
     };
   }
   const intervals = INTERVALS.map((seconds) => `<button type="button" data-act="rec-interval" data-seconds="${seconds}" aria-pressed="${seconds === interval}">${t("rec.every", { seconds })}</button>`).join("");
@@ -161,10 +162,11 @@ export function viewRecording(state) {
     also: recording.running ? stop : null,
     bar: `<span class="bar-acts">${exportFilesMenu(state, { csv: `/api/recording.csv?offset_min=${offset}`, csvTitle: t("rec.export"), excel: "/api/recording.xlsx", excelTitle: t("xlsx.recExport"), what: t("tab.recording") })}</span>`,
     html: `<div class="split single"><section class="listwrap">
+      ${earlierStrips(state)}
       <div class="toolbar"><span class="sub">${t("rec.interval")}</span><span class="seg">${intervals}</span>
         <span class="seg">${views}</span><span class="seg">${windows}</span>${zoom}
         <div class="end">${stateHtml(recording, points)}
-          <button type="button" class="removes" data-act="rec-clear"${recording.running ? " disabled" : ""}>${t("rec.clear")}</button>
+          <button type="button" class="removes" data-act="rec-clear" title="${t("rec.clearHint")}"${recording.running ? " disabled" : ""}>${t("rec.clear")}</button>
 </div></div>
       ${recording.running ? "" : `<div class="strips"><div class="strip info">${t("rec.notStarted", { interval })}</div></div>`}
       <div class="page" data-keep="recording">${state.recView === "compare" ? `<div class="analysis">${compareHtml(state, points)}</div>` : `<div class="cards two">${points.map((point, index) => card(recording, point, index)).join("")}</div>`}</div></section></div>`,

@@ -4,7 +4,7 @@
 import { shownProposal } from "./ai-access.js";
 import { figures } from "./analysis.js";
 import { chartHtml, numberText } from "./chart.js";
-import { MULTISTATE, EVENT_LOG_TYPE, FILE_TYPE, RECORDABLE, TREND_TYPES, chips, errorStrip, has, isBinary, split, stateWord, valueHtml } from "./format.js";
+import { MULTISTATE, EVENT_LOG_TYPE, FILE_TYPE, RECORDABLE, TREND_TYPES, chips, errorStrip, has, isBinary, split, stateWord, unitTitle, valueHtml } from "./format.js";
 import { h } from "./html.js";
 import { currentLocale, errorText, eventStateText, objectText, statusText, t, valueWord } from "./i18n.js";
 import { priorityLabel } from "./plugins.js";
@@ -120,7 +120,7 @@ function inputHtml(state, object, stateTexts) {
   if (MULTISTATE.includes(object.type)) {
     return `<label>${t("newState")}<input id="new-value" class="mono" inputmode="numeric" value="${h(draft ?? object.value.replace(/^state /, ""))}"></label>`;
   }
-  return `<label>${t("newValue")}${object.units ? ` (${h(object.units)})` : ""}<input id="new-value" class="mono" inputmode="decimal" value="${h(draft ?? valueWord(split(object)[0]))}"></label>`;
+  return `<label>${t("newValue")}${object.units ? ` (${h(object.units)})` : ""}<input id="new-value" class="mono" value="${h(draft ?? valueWord(split(object)[0]))}"></label>`;
 }
 
 /** A write or release that would not act asks first. */
@@ -318,7 +318,7 @@ export function detailHtml(state) {
   const watch = RECORDABLE.includes(object.type) ? toggle(watched ? "watch-remove-here" : "watch-add", watched, t("act.watch"), t(watched ? "watch.remove" : "watch.add")) : "";
   const record = RECORDABLE.includes(object.type) ? toggle(recorded ? "rec-remove-here" : "rec-add", recorded, t("act.record"), t(recorded ? "rec.removeHere" : "rec.add")) : "";
   const facts = [[t("col.type"), objectText(object)], [t("description"), object.description || "–"], [t("status"), statusText(object.status)]];
-  if (object.units) facts.push([t("unit"), object.units_name && object.units_name !== object.units ? `${object.units} (${object.units_name})` : object.units]);
+  if (object.units) facts.push([t("unit"), unitTitle(object)]);
   if (object.error) facts.push([t("readProblem"), errorText(object.error)]);
   const value = isLog ? "" : `<div class="big">${valueHtml(object, stateTexts)}</div>`;
   const who = writable && object.commandable ? stackHtml(state, object, stateTexts) : "";

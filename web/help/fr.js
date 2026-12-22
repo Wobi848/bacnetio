@@ -6,14 +6,14 @@ export default {
     title: "Trouver les appareils",
     intro: "BACnetIO envoie un Who-Is et interroge aussi les adresses du réseau une par une, pour trouver même les appareils qui ne répondent pas à un Who-Is.",
     steps: [
-      "Raccordez cet ordinateur au réseau de l'installation.",
+      "Raccordez cet appareil au réseau de l'installation.",
       "Ouvrez {btn:side.searchSettings} dans le volet de navigation et choisissez l'{btn:adapter.title} qui mène à l'installation.",
       "Appuyez sur {btn:searchWithSettings}. Les appareils apparaissent dans la liste au fur et à mesure qu'ils répondent. Leurs listes d'objets sont lues à l'ouverture d'un appareil, ou pour tous les appareils avec {btn:lists.read} ; jusque-là, la colonne indique « non lue ».",
       "Choisissez un appareil : ses informations s'affichent à côté de la liste. {btn:dev.openPoints} lit ses points de données.",
     ],
     causes: [
       "Aucun appareil trouvé : vérifiez l'adaptateur réseau. Un portable avec Wi-Fi et câble en a deux. Si le sous-réseau ou le BBMD de l’installation est joignable par un autre, BACnetIO le signale, avec le bouton {btn:route.switch}.",
-      "Un pare-feu sur cet ordinateur peut bloquer BACnet (port UDP 47808). Sous Windows, autorisez BACnetIO quand il le demande au premier démarrage.",
+      "Un pare-feu sur cet appareil peut bloquer BACnet (port UDP 47808). Autorisez BACnetIO quand le système le demande au premier démarrage.",
       "L'installation utilise un autre port : saisissez-le sous {btn:port}.",
       "L'installation se trouve dans un autre sous-réseau : voir {guide:vpn}.",
       "Un seul appareil manque : {btn:locate.short} l'ouvre par son adresse.",
@@ -75,7 +75,7 @@ export default {
     intro: "Les points de données d'un appareil sont dans une liste, groupés par partie d'installation quand les noms sont des chemins, sinon par type. Le point choisi s'affiche à côté avec sa valeur en direct, qui le maintient et toutes ses propriétés.",
     steps: [
       "Choisissez l'appareil dans la liste et appuyez sur {btn:dev.openPoints}. BACnetIO lit ses points et indique l'avancement.",
-      "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}, ou avec {btn:filter.types}. Ctrl+F va à la recherche.",
+      "Trouvez des points avec {btn:filter}, ou n'en affichez qu'une partie avec les vues, comme {btn:view.faults} ou {btn:view.overridden}, ou avec {btn:filter.types}.{keys: Ctrl+F va à la recherche.}",
       "Choisissez un point : sa valeur suit en direct, ses priorités montrent qui le maintient, et toutes les propriétés de l'objet sont sous {btn:act.technical}.",
       "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} et {btn:dev.details} sont dans la barre de titre. {btn:view.label} au-dessus de la liste contient le regroupement, {btn:groups.open}, {btn:groups.close}, {btn:many.select} et {btn:winners.read}.",
     ],
@@ -128,7 +128,7 @@ export default {
       "Quand vous avez terminé, appuyez sur {btn:sc.leave} dans le volet de navigation.",
     ],
     causes: [
-      "Aucun hub ne répond : vérifiez l'adresse et que cet ordinateur atteint le hub (VPN, pare-feu, port).",
+      "Aucun hub ne répond : vérifiez l'adresse et que cet appareil atteint le hub (VPN, pare-feu, port).",
       "Le certificat du hub ne vient pas de la CA du site : le fichier CA n'est pas le bon, ou l'adresse n'est pas le hub de ce site.",
       "Le hub refuse le certificat de BACnetIO : il vient d'une autre CA, a expiré, ou le hub ne l'admet pas encore. Demandez à l'intégrateur.",
       "La clé ne correspond pas : le fichier de clé appartient à un autre certificat.",
@@ -138,7 +138,7 @@ export default {
     title: "Garder un œil sur des valeurs",
     intro: "La liste de suivi montre ensemble des points de plusieurs appareils, avec leurs valeurs en direct.",
     steps: [
-      "Choisissez un point dans {btn:tab.devices} et appuyez sur {btn:act.watch}, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.watchAll}.",
+      "Choisissez un point dans {btn:tab.devices} et appuyez sur {btn:act.watch}, ou choisissez-en plusieurs {pick} et appuyez sur {btn:many.watchAll}.",
       "Ouvrez {btn:tab.watch} dans le volet de navigation : les valeurs suivent en direct.",
       "Choisissez une ligne pour ouvrir le point dans son appareil.",
     ],
@@ -148,9 +148,9 @@ export default {
   },
   record: {
     title: "Enregistrer des valeurs",
-    intro: "Un enregistrement mesure les valeurs choisies à intervalle régulier ou à chaque changement, en graphiques et en CSV ou Excel. Il est sauvegardé chaque minute et survit à un redémarrage.",
+    intro: "Un enregistrement mesure les valeurs choisies à intervalle régulier ou à chaque changement, en graphiques et en CSV ou Excel. Il est sauvegardé chaque minute. Après un redémarrage, ses valeurs sont de nouveau proposées sur la page de l’enregistrement, à enregistrer en CSV ou à écarter ; l’enregistrement ne redémarre pas de lui-même.",
     steps: [
-      "Choisissez un point et appuyez sur {btn:act.record} dans ses détails, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.recordAll}.",
+      "Choisissez un point et appuyez sur {btn:act.record} dans ses détails, ou choisissez-en plusieurs {pick} et appuyez sur {btn:many.recordAll}.",
       "Ouvrez {btn:tab.recording}, choisissez l'intervalle sous {btn:rec.interval} et appuyez sur {btn:rec.start}.",
       "Regardez les graphiques, un par un ou ensemble, et zoomez sur une période.",
       "Enregistrez les valeurs avec {btn:rec.export} ou {btn:xlsx.recExport}.",

@@ -325,3 +325,12 @@ export function hideCrosshair(event) {
   chartElement.querySelector(".cross").classList.remove("on");
   chartElement.querySelector(".tip").hidden = true;
 }
+
+/** Hides the readout of every chart. */
+export function hideAllCrosshairs() {
+  for (const chartElement of document.querySelectorAll(".chart")) {
+    chartElement.querySelector(".cross")?.classList.remove("on");
+    const tip = chartElement.querySelector(".tip");
+    if (tip) tip.hidden = true;
+  }
+}

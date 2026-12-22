@@ -83,7 +83,7 @@ export function chooseGroup(groupKey) {
   if (keys.length) choosePoints(keys, keys[0], keys.at(-1));
 }
 
-export const pickNone = () => choosePoints([], null, null);
+export const pickNone = () => (state.device ? choosePoints([], null, null) : chooseDevices([], null, null));
 
 /** The boxes on each row, for choosing without Ctrl and Shift. */
 export function toggleSelecting() {
@@ -91,6 +91,16 @@ export function toggleSelecting() {
   state.menu = null;
   if (state.selecting) render();
   else pickNone();
+}
+
+/** *All in view* of the list on screen: every point or device the search and the filters let through. */
+export function pickShown() {
+  if (state.device) {
+    chooseAllShown();
+    return;
+  }
+  const keys = shownDeviceKeys();
+  chooseDevices(keys, keys[0] ?? null, keys.at(-1) ?? null);
 }
 
 /** The device list: the devices chosen, and the one whose details are shown. */
@@ -103,8 +113,17 @@ export function chooseDevices(instances, anchor, cursor = anchor) {
   render();
 }
 
+/** A click on a device's row: as for points, with the boxes on a click is a tick. */
 export function clickDevice(instance, event) {
-  const next = choose({ shown: shownDeviceKeys(), chosen: state.chosenDevices, anchor: state.deviceAnchor }, instance, modifiersOf(event));
+  const keys = modifiersOf(event);
+  if (state.selecting && !keys.range) keys.toggle = true;
+  const next = choose({ shown: shownDeviceKeys(), chosen: state.chosenDevices, anchor: state.deviceAnchor }, instance, keys);
+  chooseDevices(next.chosen, next.anchor, instance);
+}
+
+/** A device's box. */
+export function togglePickedDevice(instance) {
+  const next = choose({ shown: shownDeviceKeys(), chosen: state.chosenDevices, anchor: state.deviceAnchor }, instance, { toggle: true });
   chooseDevices(next.chosen, next.anchor, instance);
 }
 

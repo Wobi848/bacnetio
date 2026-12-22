@@ -276,7 +276,7 @@ export function activityHtml(state) {
       ${viewTabsHtml("activity")}
       <select id="activity-device" aria-label="${t("act.deviceFilter")}">${deviceOptions(state)}</select>
       <button type="button" class="quiet" data-act="activity-problems" aria-pressed="${activity.onlyProblems}">${t("act.problems")}</button>
-      <button type="button" class="quiet" data-act="activity-ai" aria-pressed="${activity.onlyAi}">${t("act.onlyAi")}</button>
+      ${state.aiAvailable ? `<button type="button" class="quiet" data-act="activity-ai" aria-pressed="${activity.onlyAi}">${t("act.onlyAi")}</button>` : ""}
       <button type="button" class="quiet" data-act="activity-pause" aria-pressed="${paused}">${t(paused ? "act.resume" : "act.pause")}</button>
       <button type="button" class="quiet" data-act="activity-clear">${t("act.clear")}</button>
       <a class="quiet" href="#/settings" data-area-go="settings">${t("act.save")}</a>

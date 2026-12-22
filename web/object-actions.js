@@ -5,6 +5,7 @@ import { proposalDone } from "./ai-access-actions.js";
 import { EVENT_LOG_TYPE, TREND_TYPES } from "./format.js";
 import { t, valueWord } from "./i18n.js";
 import { localClock } from "./device-actions.js";
+import { heldKey } from "./log.js";
 import { loadSitePoints } from "./site-actions.js";
 import { refreshHeld, render, state, toast } from "./store.js";
 
@@ -89,6 +90,7 @@ export async function selectPoint(key, fresh = false) {
     return;
   }
   if (type === SCHEDULE_TYPE || type === CALENDAR_TYPE) loadTimes(type, instance);
+  readAgainOnReturn();
   setTimeout(() => refreshObject(type, instance), OBJECT_POLL_MS);
   pollValue(type, instance);
 }
@@ -147,6 +149,11 @@ async function loadEventLog(type, instance) {
 /** The present value every 2 s: from the device's own reports where it sends them (COV). */
 async function pollValue(type, instance) {
   if (!showing(type, instance)) return;
+  // out of view nothing is asked; the next round does, once the page is back
+  if (document.hidden) {
+    setTimeout(() => pollValue(type, instance), VALUE_POLL_MS);
+    return;
+  }
   try {
     const live = await api.value(state.device.instance, type, instance, state.liveModes[`${state.device.instance}:${type}:${instance}`]);
     if (showing(type, instance)) {
@@ -167,10 +174,22 @@ async function pollValue(type, instance) {
   setTimeout(() => pollValue(type, instance), VALUE_POLL_MS);
 }
 
+// What was read before the page went out of view can be hours old, and a write asks about a higher
+// priority from it: read the point at once when the page is back, not with the next round.
+let watchingReturn = false;
+function readAgainOnReturn() {
+  if (watchingReturn) return;
+  watchingReturn = true;
+  document.addEventListener("visibilitychange", () => {
+    const { object } = state;
+    if (!document.hidden && object && showing(object.type, object.instance)) readObjectAgain(object.type, object.instance);
+  });
+}
+
 /** Reads the whole object now and then, for changes in the priority array by others. */
 async function refreshObject(type, instance) {
   if (!showing(type, instance)) return;
-  await readObjectAgain(type, instance);
+  if (!document.hidden) await readObjectAgain(type, instance);
   setTimeout(() => refreshObject(type, instance), OBJECT_POLL_MS);
 }
 
@@ -285,6 +304,18 @@ export async function releaseProposed(proposal) {
   return releaseHere(proposal.priority, false, proposal.id);
 }
 
+/** Releases the held value `key` names. One gone meanwhile (released in another window) is told, not replaced by its neighbour. */
+export async function releaseOneHeld(key) {
+  const entry = state.held.find((held) => heldKey(held) === key);
+  if (entry) {
+    await releaseHeld([entry]);
+    return;
+  }
+  toast(t("held.gone"), true);
+  await refreshHeld();
+  render();
+}
+
 export async function releaseHeld(entries) {
   let released = 0;
   for (const entry of entries) {
@@ -330,6 +361,10 @@ export async function showTechnical() {
 /** All properties again and again while they are shown, marking those that changed. */
 async function refreshProperties(type, instance) {
   if (!showing(type, instance) || !state.technical) return;
+  if (document.hidden) {
+    setTimeout(() => refreshProperties(type, instance), PROPERTY_POLL_MS);
+    return;
+  }
   try {
     const fresh = await api.properties(state.device.instance, type, instance);
     if (showing(type, instance) && state.technical) {

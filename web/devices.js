@@ -7,7 +7,7 @@ import { bbmdHtml } from "./bbmd.js";
 import { deviceCount, deviceMaker, deviceName, errorStrip, isRouted, linkText, stationText } from "./format.js";
 import { noteStripsHtml } from "./notes.js";
 import { searchRouteStripHtml } from "./adapter-route.js";
-import { h } from "./html.js";
+import { h, tipAttributes } from "./html.js";
 import { pluginMarksHtml } from "./plugins.js";
 import { menuHtml } from "./menu-html.js";
 import { currentLocale, errorText, eventStateText, objectText, t } from "./i18n.js";
@@ -50,7 +50,7 @@ function locateMenu(state) {
   if (state.menu !== "locate") return "";
   return `<div class="menu dialog end" role="dialog" aria-label="${t("locate.label")}">
     <h3>${t("locate.label")}</h3><p class="hint">${t("locate.hint")}</p>
-    <input id="locate-address" class="mono" placeholder="192.168.10.20" inputmode="decimal" value="${h(state.settings.locate)}">
+    <input id="locate-address" class="mono" placeholder="192.168.10.20" value="${h(state.settings.locate)}">
     <p class="hint">${t("locate.routedHint")}</p>
     <label class="row"><span>${t("net")}</span><input id="locate-network" class="mono" inputmode="numeric" placeholder="2" value="${h(state.settings.locateNetwork)}"></label>
     <label class="row"><span>MAC</span><input id="locate-mac" class="mono" placeholder="12" value="${h(state.settings.locateMac)}"></label>
@@ -78,7 +78,8 @@ function devicesBar(state, devices) {
   // where the column does not stand beside the list (below 1200 px, list.css) the way to it and the next step are here, left of Search again
   const chosen = devices.some((device) => device.instance === state.selectedDevice)
     ? `<button type="button" class="quiet device-data-bar" data-act="device-details">${t("dev.details")}</button><button type="button" class="open-points-bar" data-act="open-device" data-id="${state.selectedDevice}">${t("dev.openPoints")}</button>` : "";
-  const buttons = `${locate}${devices.length ? listRunMenuHtml(state, devices, shownDevices(state)) : ""}${devices.length ? exportMenu(state, searching) : ""}${chosen}`;
+  const select = devices.length ? `<button type="button" class="quiet" data-act="select-toggle" aria-pressed="${state.selecting}" title="${t("many.selectDevicesHint")}">${t("many.select")}</button>` : "";
+  const buttons = `${locate}${select}${devices.length ? listRunMenuHtml(state, devices, shownDevices(state)) : ""}${devices.length ? exportMenu(state, searching) : ""}${chosen}`;
   return buttons ? `<span class="bar-acts">${buttons}</span>` : "";
 }
 
@@ -116,18 +117,36 @@ function searchMarks(state, device, marks) {
   return (marks.new.has(device.instance) ? chip("new") : "") + (marks.found?.has(device.instance) ? chip("found") : "");
 }
 
+/** A row's box while choosing devices without Ctrl and Shift (a phone). */
+function pickBox(state, device) {
+  if (!state.selecting) return "";
+  return `<input type="checkbox" class="pick" data-act="pick-device" data-device="${device.instance}" aria-label="${h(t("many.pick", { name: deviceName(device) }))}"${state.chosenDevices.includes(device.instance) ? " checked" : ""}>`;
+}
+
+const listsBusy = (state) => state.scan.state === "running" || listRunRunning(state);
+
+/** While the boxes are on: how many devices are chosen, and the step that reads their object lists. */
+function pickBar(state) {
+  if (!state.selecting) return "";
+  const count = chosenShown(state).length;
+  return `<div class="filters pick-bar"><span class="chip">${t("many.selected", { n: count })}</span>
+    <button type="button" class="quiet" data-act="pick-shown">${t("many.pickShown")}</button>
+    <button type="button" class="quiet" data-act="pick-none"${count ? "" : " disabled"}>${t("many.pickNone")}</button>
+    <button type="button" data-act="lists-chosen"${count && !listsBusy(state) ? "" : " disabled"}>${t("lists.chosen", { n: count })}</button></div>`;
+}
+
 function rowHtml(state, device, marks, withNetwork) {
   const active = state.chosenDevices.includes(device.instance) ? " active" : "";
   const network = withNetwork ? `<span class="mono network">${isRouted(device) ? device.network : ""}</span>` : "";
   return `<div class="row devices${active}" data-device="${device.instance}" role="option" aria-selected="${Boolean(active)}">
-    <span class="name">${h(deviceName(device))}${searchMarks(state, device, marks)}${pluginMarksHtml(state, device.instance)}</span><span class="mono">#${device.instance}</span>
+    <span class="name">${pickBox(state, device)}${h(deviceName(device))}${searchMarks(state, device, marks)}${pluginMarksHtml(state, device.instance)}</span><span class="mono">#${device.instance}</span>
     ${network}${addressCell(device)}<span class="cut vendor">${h(deviceMaker(device) || t("unknownVendor"))}</span>
     <span class="mono objects"><span class="label">${t("col.objects")}: </span>${objectsCell(device, state.scan.state === "running")}</span></div>`;
 }
 
 function emptyHtml(state) {
   const scan = state.scan;
-  if (scan.state === "idle") return `<div class="empty"><h2>${t("dev.idleTitle")}</h2><p>${t("start.lead")}</p></div>`;
+  if (scan.state === "idle") return `<div class="empty"><h2>${t("dev.idleTitle")}</h2><p>${t("start.lead")}</p><button type="button" data-act="find">${t("find")}</button></div>`;
   if (scan.state === "running") return `<div class="empty"><p>${t("phase.whoIs")} …</p></div>`;
   if (scan.state === "failed") return "";
   return `<div class="empty"><h2>${t("empty.title")}</h2><p>${t("empty.searched", { network: `<span class="mono">${h(searchScope(state))}</span>` })}</p>
@@ -193,10 +212,10 @@ function alarmHtml(state, alarm) {
 }
 
 /** Every request of the device's last reading, with its time and outcome: where time goes. */
-function requestsHtml(requests) {
+export function requestsHtml(requests) {
   if (!requests.length) return `<p class="hint">${t("req.empty")}</p>`;
   const rows = requests.map((request) => `<dt class="mono">${(request.at_ms / 1000).toFixed(1)} s</dt>
-    <dd>${h(request.what)} · <span class="mono">${request.took_ms} ms</span>${request.failed ? ` <span class="chip err" title="${h([errorText(request.failed), request.code].filter(Boolean).join(" · "))}">${t("req.failed")}</span>` : ""}</dd>`).join("");
+    <dd>${h(request.what)} · <span class="mono">${request.took_ms} ms</span>${request.failed ? ` <span class="chip err" ${tipAttributes([errorText(request.failed), request.code].filter(Boolean).join(" · "))}>${t("req.failed")}</span>` : ""}</dd>`).join("");
   return `<h3>${t("req.title")}</h3><dl class="facts requests">${rows}</dl>`;
 }
 
@@ -244,7 +263,7 @@ export function deviceRowsText(devices) {
 function chosenDevicesHtml(state) {
   if (state.chosenDevices.length < 2) return "";
   return `<div class="dhead"><b>${t("dev.chosenMany", { n: state.chosenDevices.length })}</b></div>
-    <div class="actions"><button type="button" class="quiet" data-act="lists-chosen"${state.scan.state === "running" || listRunRunning(state) ? " disabled" : ""}>${t("lists.chosen", { n: chosenShown(state).length })}</button></div>`;
+    <div class="actions"><button type="button" class="quiet" data-act="lists-chosen"${listsBusy(state) ? " disabled" : ""}>${t("lists.chosen", { n: chosenShown(state).length })}</button></div>`;
 }
 
 export function deviceDetailHtml(state) {
@@ -313,7 +332,7 @@ export function viewDevices(state, also = null) {
     title: t("tab.devices"),
     lead,
     bar: devicesBar(state, all),
-    html: `<section class="listwrap">${listBorders()}${toolbar(state, also)}${lastSearchSwitchHtml(state)}${countHtml(state, devices.length)}${strips}<div id="devices-list" class="rows${withNetwork ? "" : " no-network"}" data-keep="devices" tabindex="0" role="listbox" data-list="devices">${rows}</div></section>
+    html: `<section class="listwrap">${listBorders()}${toolbar(state, also)}${lastSearchSwitchHtml(state)}${pickBar(state)}${countHtml(state, devices.length)}${strips}<div id="devices-list" class="rows${withNetwork ? "" : " no-network"}" data-keep="devices" tabindex="0" role="listbox" data-list="devices">${rows}</div></section>
       ${deviceDetailHtml(state)}`,
   };
 }

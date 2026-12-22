@@ -6,14 +6,14 @@ export default {
     title: "Find the devices",
     intro: "BACnetIO sends a Who-Is and also asks the addresses of the network one by one, so devices that do not answer a Who-Is are found too.",
     steps: [
-      "Connect this computer to the plant's network.",
+      "Connect this device to the plant's network.",
       "Open {btn:side.searchSettings} in the navigation pane and choose the {btn:adapter.title} that leads to the plant.",
       "Press {btn:searchWithSettings}. The devices appear in the list as they answer. Their object lists are read when a device is opened, or for all devices with {btn:lists.read}; until then the column says “not read”.",
       "Choose a device: its facts stand beside the list. {btn:dev.openPoints} reads its data points.",
     ],
     causes: [
       "No device found: check the network adapter. A laptop with Wi-Fi and a cable has two. If the plant subnet or BBMD is reached over another one, BACnetIO says so with the button {btn:route.switch}.",
-      "A firewall on this computer can block BACnet (UDP port 47808). On Windows, allow BACnetIO when it asks at the first start.",
+      "A firewall on this device can block BACnet (UDP port 47808). Allow BACnetIO when the system asks at the first start.",
       "The plant uses another port: enter it under {btn:port}.",
       "The plant lies in another subnet: see {guide:vpn}.",
       "A single device is missing: {btn:locate.short} opens it by its address.",
@@ -75,7 +75,7 @@ export default {
     intro: "A device's data points stand in a list, grouped by plant part where the names are paths, otherwise by kind. The chosen point stands beside it with its value live, who holds it and every property.",
     steps: [
       "Choose the device in the list and press {btn:dev.openPoints}. BACnetIO reads its points and shows how far it is.",
-      "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}, or with {btn:filter.types}. Ctrl+F goes to the search.",
+      "Find points with {btn:filter}, or show only some with the views, such as {btn:view.faults} or {btn:view.overridden}, or with {btn:filter.types}.{keys: Ctrl+F goes to the search.}",
       "Choose a point: its value follows live, its priorities show who holds it, and every property of the object stands under {btn:act.technical}.",
       "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} and {btn:dev.details} stand in the title bar. {btn:view.label} above the list holds the grouping, {btn:groups.open}, {btn:groups.close}, {btn:many.select} and {btn:winners.read}.",
     ],
@@ -128,7 +128,7 @@ export default {
       "When you are done, press {btn:sc.leave} in the navigation pane.",
     ],
     causes: [
-      "No hub answers: check the address and that this computer reaches the hub (VPN, firewall, port).",
+      "No hub answers: check the address and that this device reaches the hub (VPN, firewall, port).",
       "The hub's certificate is not from the site CA: the CA file is the wrong one, or the address is not the hub of this site.",
       "The hub refuses BACnetIO's certificate: it is from another CA, has run out, or the hub does not admit it yet. Ask the integrator.",
       "Key does not match: the key file belongs to another certificate.",
@@ -138,7 +138,7 @@ export default {
     title: "Keep an eye on values",
     intro: "The watch list shows points of several devices together, with their values live.",
     steps: [
-      "Choose a point in {btn:tab.devices} and press {btn:act.watch}, or choose several with Ctrl + click and press {btn:many.watchAll}.",
+      "Choose a point in {btn:tab.devices} and press {btn:act.watch}, or choose several {pick} and press {btn:many.watchAll}.",
       "Open {btn:tab.watch} in the navigation pane: the values follow live.",
       "Choose a row to open the point in its device.",
     ],
@@ -148,9 +148,9 @@ export default {
   },
   record: {
     title: "Record values",
-    intro: "A recording measures chosen values at an interval or on every change, as charts and as CSV or Excel. It is backed up every minute and survives a restart.",
+    intro: "A recording measures chosen values at an interval or on every change, as charts and as CSV or Excel. It is backed up every minute. After a restart its values are offered again on the recording page, to save as CSV or discard; the recording does not start again by itself.",
     steps: [
-      "Choose a point and press {btn:act.record} in its details, or choose several with Ctrl + click and press {btn:many.recordAll}.",
+      "Choose a point and press {btn:act.record} in its details, or choose several {pick} and press {btn:many.recordAll}.",
       "Open {btn:tab.recording}, choose the interval under {btn:rec.interval} and press {btn:rec.start}.",
       "Look at the charts, one by one or together, and zoom into a time.",
       "Save the values with {btn:rec.export} or {btn:xlsx.recExport}.",

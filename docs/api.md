@@ -24,9 +24,12 @@ from `web/`, this JSON API under `/api/` and, for AI programs, the MCP endpoint 
 
 ## Version
 
-`GET /api/info`: `{ "version": "0.1.0", "mstp": true, "sc": true }`. `mstp` says whether this
-BACnetIO can use MS/TP over a serial port (not the Android app), `sc` whether it was built with
-BACnet/SC (every release is).
+`GET /api/info`: `{ "version": "0.1.0", "mstp": true, "ai": true, "android": false, "sc": true }`.
+`mstp` says whether this BACnetIO can use MS/TP over a serial port (not the Android app), `ai`
+whether it has AI access (`docs/concept-ai.md`; not the Android app, whose page then leaves out its
+settings and guide), `android` whether this is the Android app (the page then shows no keyboard
+shortcuts), `sc` whether it was built with BACnet/SC (every release is). A page that finds `ai` or
+`android` missing (an older BACnetIO) takes it as a computer.
 
 `GET /api/update` asks GitHub for the newest release (docs/concept-update-check.md):
 `{ "current": "0.1.0", "latest": { "version": "0.2.0", "url": "https://github.com/…/releases/tag/v0.2.0" }, "newer": true }`.
@@ -142,8 +145,15 @@ send-by time, own frames that waited for a quiet line, token passes repeated, to
 after the token was lost, the longest delay of a timer wake since joining in ms, and whether the trunk runs on a
 thread of its own.
 
+`adapter_lost` is `false` while BACnetIO is on the trunk. It is `true` once the serial adapter was
+pulled out (the library's `serial_read_errors` went above 0): BACnetIO is then on no trunk, its
+port is closed, `timing` is `null`, the trunk's fields are the ones it had, the log has an entry
+and every request on the trunk answers `409` with "the adapter on … is gone: plug it in, then
+listen to the trunk and join it again". It stays so until `POST /api/mstp/leave` or a new
+connection; `POST /api/mstp/search` without listening again is refused (`409`).
+
 `POST /api/mstp/leave`: leaves the trunk and closes its port; logged like joining. `204`, also when
-BACnetIO is on no trunk.
+BACnetIO is on no trunk. After the adapter was pulled out it clears `adapter_lost` and logs nothing.
 
 Devices on a trunk have the `address` `MS/TP 5`. Written entries keep it as `mstp:5`; IP addresses
 stay as they were.
@@ -335,7 +345,10 @@ now.
   address found nothing; that search sends no broadcast, so it gives no `broadcast_blocked`,
   `broadcast_not_passed` or `some_only_direct`), `none_identified`, `broadcast_blocked`
   (`direct`), `broadcast_not_passed` (`direct`; the same on a VPN or other virtual adapter),
-  `some_only_direct` (`direct`, `total`), `duplicate_id` (`instance`, `addresses`),
+  `some_only_direct` (`direct`, `total`), `duplicate_id` (`instance`, `addresses`: every place the ID answers from, a device behind a
+  router as `router → network:station`, the station as the device list writes it, such as
+  `10.0.0.5 → 132:MS/TP 3`; `used`: the first of them, the one device every request by that ID
+  reaches),
   `refused` (`addresses`), `network_shared` (`network`, `count`, `routers`: several routers name the same network, its number
   is probably used twice), `silent_networks` (`networks`: a router reaches them, but no device
   there answered)
@@ -423,7 +436,7 @@ simply waits.
 
 - `state_texts`: texts of a multi-state object's states, from state 1 on; `value` already shows
   the text. Values from other calls still say `"state 2"`, so the UI looks the text up here.
-- `units_name`: the unit spelled out ("degrees angular"), where `units` is a symbol ("°")
+- `units_name`: the unit spelled out ("degrees angular"), where `units` is a symbol ("°"); always English, the interface translates the common ones itself
 - `state`: a multi-state object's present value as its number of state, from 1, so that a text such
   as "None" can be told from the number behind it; `null` for other objects
 - `binary_texts`: a binary object's inactive and active text, in this order; empty when it has none
@@ -606,7 +619,8 @@ count; empty or `null` groups by itself again); a new search of the same network
 `GET /api/sites` lists it as `grouping`.
 `POST /api/sites/delete` `{ "name": "…" }` forgets one; the site shown goes with its devices. `GET /api/site.json` downloads the remembered
 site as a file, `GET /api/site.json?name=…` a kept one, `POST /api/site.json` takes such a file
-back, keeps it and shows it; anything else gets `400`. Where another site of the same network is
+back, keeps it and shows it; anything else (a list, a cut-off file, another program's JSON) gets `400`
+with `{ "error": "this is not a bacnetio site file" }`, never the framework's plain text; a file over 64 MB gets `413` with `{ "error": "the site file is too large: more than 64 MB" }`. Where another site of the same network is
 kept already, the file is kept beside it as `10.0.0.0/24 (2)` and never replaces it; the same file
 brought in again (same `saved_ms`) replaces itself.
 
@@ -960,10 +974,39 @@ number. All write requests below answer with this same object.
 - `POST /api/recording/stop`: stop sampling; the samples stay.
 - `POST /api/recording/clear`: drop all samples, keep the points.
 - While sampling, the recording is also saved every minute to `recording-utc.csv` in the data
-  folder (times in UTC), so a crash or an empty battery loses at most a minute.
+  folder (times in UTC), so a crash or an empty battery loses at most a minute. The first round,
+  `stop` and `clear` save as well; a recording without values leaves no file. A file never holds
+  a half-written line: it is written aside and renamed.
 - `GET /api/recording.csv?offset_min=60`: CSV for Excel, one row per sampling round, one column
   per point. `offset_min` is the viewer's offset from UTC (`-new Date().getTimezoneOffset()`), so
   times are local.
+
+### Earlier recordings
+
+Values that were not saved or discarded are never deleted. When BACnetIO starts, the
+`recording-utc.csv` of the session before is set aside as `recording-earlier-<id>.csv` in the data
+folder (`id`: a number counting up with every recording set aside, not a time), so a new recording
+never overwrites it. The same happens in a session when the recording to save no longer holds the
+points of the file (a point removed, then *Start recording*). Nothing is resumed: the recording
+stays empty and stopped until the person starts it. At most 5 earlier recordings are kept; beyond
+that the oldest (the lowest `id`) go. A file that cannot be read as a recording (saved by another
+program, say) is set aside as `recording-unreadable-<number>.csv`, 5 at most as well, and is not
+listed. If a file cannot be set aside the backup is not written (a warning in the console) and the
+file is left as it is. A line cut off by a crash is left out and the rest is read; lines may end
+with a line feed alone. *Clear values* (`POST /api/recording/clear`) deletes the backup of the
+cleared values, but no earlier recording.
+
+- `GET /api/recording/earlier`: the earlier recordings, newest first; `[]` without a data folder.
+
+  ```json
+  [{ "id": 1, "from_ms": 1798000000000, "to_ms": 1798000020000, "rows": 3, "points": 1 }]
+  ```
+
+  `rows` are the sampling rounds, `points` the recorded points.
+- `GET /api/recording/earlier/{id}/csv?offset_min=60`: the same CSV as `/api/recording.csv`, with
+  the times at the viewer's offset. `404` for an `id` that is not listed.
+- `POST /api/recording/earlier/{id}/discard`: deletes it for good, answers the list that is left.
+  `404` for an `id` that is not listed. The page asks first.
 
 ## Activity
 
@@ -1048,6 +1091,25 @@ asks again from the beginning when it changes.
 
 - `level`: `info`, `warning` or `error`, as the line starts ("Warning: ...", "Error: ...").
 - `text`: in English, as the server words it.
+
+### Changes
+
+The answer also holds `changes`, one cheap set of counters that tells a page what changed outside
+it (a second window, a device's alarm, an AI program's confirmed write), so that the poll that runs
+anyway keeps it current; the page asks again only for the part whose value differs from the last
+answer, and loads everything again when `run` changes (a new start of the server).
+
+```json
+"changes": { "events": 3, "log": 12, "held": 2, "recording": 1234567890, "sites": 987654321 }
+```
+
+- `events`: alarm messages received since the start (`GET /api/events`).
+- `log`: entries of the write log (`GET /api/log`); `held`: values held (`GET /api/held`).
+- `recording`: changes with the recording's points, modes, running or stopped and cleared samples,
+  not with each sample (`GET /api/recording`).
+- `sites`: changes when a site is kept, changed, forgotten or shown (`GET /api/sites`).
+
+Only the change of a number means something; its size does not.
 
 ## Capture for Wireshark
 

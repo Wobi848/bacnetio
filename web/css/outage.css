@@ -1,0 +1,4 @@
+/* The notice while bacnetio does not answer: above everything, until it answers again. */
+.outage { padding: 8px 20px; background: var(--err); color: var(--err-ink); font-size: 14px; line-height: 1.4; }
+.outage[hidden] { display: none; }
+@media (max-width: 1199px) { .outage { padding: 8px 12px; } }

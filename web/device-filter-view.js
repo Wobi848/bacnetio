@@ -30,8 +30,9 @@ export function chipsHtml(state) {
   return `<div class="filters">${chips.join("")}<button type="button" class="quiet" data-act="device-filters-reset">${t("dfilter.reset")}</button></div>`;
 }
 
-const tick = (filter, value, label, count, checked) =>
-  `<label class="check"><input type="checkbox" data-act="device-filter-tick" data-filter="${filter}" data-value="${h(value)}"${checked ? " checked" : ""}><span class="mono cut">${h(label)}</span>${count === null ? "" : `<span class="n">${count}</span>`}</label>`;
+/** Only an address or a number is set in the monospace face; a state or a word is plain text. */
+const tick = (filter, value, label, count, checked, address = false) =>
+  `<label class="check"><input type="checkbox" data-act="device-filter-tick" data-filter="${filter}" data-value="${h(value)}"${checked ? " checked" : ""}><span class="${address ? "mono cut" : "cut"}">${h(label)}</span>${count === null ? "" : `<span class="n">${count}</span>`}</label>`;
 
 const group = (name, body) => `<fieldset class="filter-group"><legend>${t(name)}</legend>${body}</fieldset>`;
 
@@ -41,9 +42,9 @@ const field = (id, name, value, extra = "") =>
 function routedGroups(state, places) {
   if (!places.networks.length) return "";
   const { filters } = state;
-  const networks = places.networks.map(([number, count]) => tick("network", String(number), String(number), count, filters.network.includes(String(number)))).join("")
+  const networks = places.networks.map(([number, count]) => tick("network", String(number), String(number), count, filters.network.includes(String(number)), true)).join("")
     + (places.local ? tick("network", "local", t("dfilter.local"), places.local, filters.network.includes("local")) : "");
-  const routers = places.routers.map(([address, count]) => tick("router", address, address, count, filters.router.includes(address))).join("");
+  const routers = places.routers.map(([address, count]) => tick("router", address, address, count, filters.router.includes(address), true)).join("");
   return group("dfilter.network", networks) + group("dfilter.router", routers);
 }
 
@@ -61,6 +62,7 @@ function panelHtml(state) {
     ? group("dfilter.search", ["found", "new"].map((word) => tick("search", word, t(`dfilter.${word}`), null, filters.search.includes(word))).join("")) : "";
   return `<div class="menu dialog end device-filters" role="dialog" aria-label="${t("dfilter.button")}">
     <h3>${t("dfilter.button")}</h3>
+    <div class="filter-body" data-keep="device-filters">
     ${refused}
     ${routedGroups(state, placesOf(devices))}
     <label class="row"><span>${t("dfilter.vendor")}</span><input id="filter-vendor" list="filter-makers" value="${h(filters.vendor)}" autocomplete="off"></label>
@@ -70,6 +72,7 @@ function panelHtml(state) {
     ${field("filter-id-to", "dfilter.idTo", filters.idTo, ' inputmode="numeric"')}
     ${ticks("dfilter.state", ["answers", "silent", "read", "not_read", "alarm"])}${alarmNote}
     ${last}
+    </div>
     <div class="row end"><button type="button" class="quiet" data-act="device-filters-reset">${t("dfilter.reset")}</button><button type="button" data-act="close-menu">${t("close")}</button></div></div>`;
 }
 

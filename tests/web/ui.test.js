@@ -9,7 +9,7 @@ const chartModule = await import("../../web/chart.js");
 const { axisTexts, linePath, scale } = chartModule;
 const { viewRecording } = await import("../../web/recording.js");
 const { deviceDetailHtml, viewDevices } = await import("../../web/devices.js");
-const { chooseAdapter, deviceMaker, multiStateWord, stateWord, takeReading } = await import("../../web/format.js");
+const { chooseAdapter, deviceMaker, multiStateWord, stateWord, takeReading, unitTitle } = await import("../../web/format.js");
 const { groupByObjectType, groupPoints } = await import("../../web/grouping.js");
 const { shownGroups, viewPoints } = await import("../../web/points.js");
 const { nextSort, sortRows } = await import("../../web/sorting.js");
@@ -23,13 +23,25 @@ const baseState = () => ({
   activity: { open: false },
   readAt: {},
   recView: "cards", recWindow: null, recZoom: null, recColors: {}, allRows: false, pointTypes: [], pointSort: null, deviceSort: null, winners: {}, node: null, watch: [], sites: [], sitePoints: {}, treeOpen: {}, structure: {},
-  area: "devices", held: [], recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
+  area: "devices", held: [], earlier: [], earlierAsking: null, recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
   settings: { bbmd: "", port: "47808", locate: "", idFrom: "", idTo: "", subnet: "" }, adapter: { name: "Ethernet", ip: "10.0.0.2", prefix_len: 24 },
   bbmd: {}, bbmdReading: null, plugins: [], marks: {},
   deviceFilter: "", filters: noFilters(), lastView: "all", shown: null, exportShown: true, selectedDevice: null, chosenDevices: [], selected: [], deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,
   selectedPoint: null, object: null, pointNotes: [], error: null, writeUnlocked: false, asking: false,
 });
 const point = (type, instance, name, extra = {}) => ({ type, instance, name, description: "", value: "1", units: null, status: "", state_texts: [], error: null, ...extra });
+
+test("a unit's name follows the language; an unnamed unit shows its symbol, one without a symbol its English name", () => {
+  const percent = { units: "%", units_name: "percent" };
+  assert.equal(unitTitle(percent), "% (percent)");
+  assert.equal(unitTitle({ units: "°", units_name: "degrees angular" }), "° (degrees angular)", "in English the BACnet name is the interface's language");
+  setLanguage("de");
+  assert.equal(unitTitle(percent), "% (Prozent)");
+  assert.equal(unitTitle({ units: "m³/h", units_name: "cubic meters per hour" }), "m³/h (Kubikmeter pro Stunde)");
+  assert.equal(unitTitle({ units: "°", units_name: "degrees angular" }), "°", "no German name kept: the symbol alone, not English");
+  assert.equal(unitTitle({ units: "btus per pound", units_name: "btus per pound" }), "btus per pound", "no symbol: the BACnet name");
+  setLanguage("en");
+});
 
 test("texts fill placeholders and follow the language", () => {
   setLanguage("en");
@@ -104,6 +116,7 @@ test("known server errors are translated, unknown ones stay as they are", () => 
   assert.equal(errorText("cannot read it: no answer"), "cannot read it: keine Antwort");
   assert.equal(errorText("refused by the device (abort: buffer overflow)"), "vom Gerät abgewiesen (Abort: buffer overflow)");
   assert.equal(errorText("\"warm\" is not a number"), "„warm“ ist keine Zahl.");
+  assert.equal(errorText("the site file is too large: more than 64 MB"), "Die Datei ist grösser als 64 MB.");
   assert.equal(errorText("something new"), "something new");
   // write-log entries stored by older versions
   assert.equal(errorText("the device refused: BACnet error: property / unknown-object"), "Fehler vom Gerät: Es hat dieses Objekt nicht (unknown-object).");
@@ -330,7 +343,7 @@ test("every language has every text, note, error and object type", () => {
   const sameKeys = (part, reference) => {
     const expected = Object.keys(reference).sort();
     for (const [language, file] of Object.entries(LANGUAGE_FILES)) {
-      if (language === "en" && !["texts", "objectTypes", "noteLines"].includes(part)) continue;
+      if (language === "en" && !["texts", "objectTypes", "noteLines", "unitNames"].includes(part)) continue;
       const keys = Object.keys(file[part]).sort();
       assert.deepEqual(expected.filter((key) => !keys.includes(key)), [], `${part} missing in ${language}`);
       assert.deepEqual(keys.filter((key) => !expected.includes(key)), [], `${part} only in ${language}`);
@@ -339,6 +352,7 @@ test("every language has every text, note, error and object type", () => {
   // English notes and errors come from the server; German has them all
   sameKeys("texts", LANGUAGE_FILES.en.texts);
   sameKeys("objectTypes", LANGUAGE_FILES.en.objectTypes);
+  sameKeys("unitNames", LANGUAGE_FILES.en.unitNames);
   sameKeys("notes", LANGUAGE_FILES.de.notes);
   sameKeys("errors", LANGUAGE_FILES.de.errors);
   sameKeys("noteLines", LANGUAGE_FILES.en.noteLines);
@@ -659,7 +673,7 @@ test("a device told to stay silent is held, with the way to let it talk again", 
   const state = { ...baseState(), held: [silent], log: [silent], leaving: true, scan: { state: "done", devices: [] }, objectUnits: {} };
   const html = viewLog(state).html;
   assert.match(html, /<span class="chip warn">Communication off<\/span>/);
-  assert.match(html, /data-act="release-held" data-index="0">Resume communication</);
+  assert.match(html, /data-held="1001:8:1001::command" data-act="release-held">Resume communication</);
   assert.match(leaveHtml(state), /<li>Device 1001 · Communication off<\/li>/);
   // a stop of only its sending says so: the device still answers
   const sending = { ...silent, value: "sending off", sending_only: true };

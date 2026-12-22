@@ -1,5 +1,6 @@
 // Moving between the areas, the site and its devices, and closing what lies on top.
 
+import { focusBack } from "./focus.js";
 import { closeActivity } from "./activity-actions.js";
 import { openDevice, openPointAt } from "./device-actions.js";
 import { loadSitePoints, loadSites } from "./site-actions.js";
@@ -10,9 +11,9 @@ import { loadStructure } from "./structure-actions.js";
 import { pollWatch } from "./watch-actions.js";
 
 /** Opens the name field of a kept site, with its name so far. */
-export function startRename(index) {
-  state.renamingSite = index;
-  state.siteTitle = state.sites[index].title ?? "";
+export function startRename(name) {
+  state.renamingSite = name;
+  state.siteTitle = state.sites.find((site) => site.name === name)?.title ?? "";
   render();
   document.getElementById("site-title")?.focus();
 }
@@ -35,6 +36,7 @@ export function showSite() {
   state.node = null;
   state.selectedDevice = null;
   state.chosenDevices = [];
+  state.selecting = false;
   saveMemory(state);
   go("workspace");
 }
@@ -78,9 +80,10 @@ export function openPrint() {
 
 /**
  * Closes the menu, dialog, search or details on top; false when nothing was open. `beforeDetails`
- * may close something of its own (the choice of rows) before the details are closed.
+ * may close something of its own (the choice of rows) before the details are closed. `fromBackKey`: the
+ * Android back key closes the drawer even with one of its fields focused, where Esc leaves it open.
  */
-export function closeTopmost(beforeDetails = () => false) {
+export function closeTopmost(beforeDetails = () => false, fromBackKey = false) {
   if (state.menu) state.menu = null;
   else if (state.pluginRemoving || state.pluginReplacing) { state.pluginRemoving = null; state.pluginReplacing = null; }
   else if (state.leaving) state.leaving = false;
@@ -94,7 +97,7 @@ export function closeTopmost(beforeDetails = () => false) {
   else if (beforeDetails()) return true;
   // a field of the open drawer keeps Esc for itself, and nothing under the drawer closes instead
   else if (state.activity.open) {
-    if (document.activeElement?.matches?.("input, select, textarea")) return false;
+    if (!fromBackKey && document.activeElement?.matches?.("input, select, textarea")) return false;
     closeActivity();
   }
   else if (state.detailOpen) { state.detailOpen = false; state.deviceData = false; }
@@ -115,5 +118,5 @@ export function closeMenu() {
   const opener = OPENERS[state.menu];
   state.menu = null;
   render();
-  if (opener) document.querySelector(`[data-act="${opener}"]`)?.focus();
+  if (opener) focusBack(document.querySelector(`[data-act="${opener}"]`));
 }

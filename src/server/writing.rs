@@ -377,7 +377,8 @@ async fn journaled_as(
     } else {
         state.client_for(device, address).await?
     };
-    // the device whose details the interface shows: the first in the list with this ID
+    // the device whose details the interface shows, also where only one is listed and the client
+    // meanwhile knows another under this ID: a write never goes to a device the page does not show
     let listed = crate::locked(&state.devices)
         .iter()
         .find(|known| known.instance == device)

@@ -13,7 +13,7 @@ import { hiddenNotesHtml } from "./notes.js";
 import { resizeHandle } from "./panels.js";
 import { pluginOfArea, pluginTabsHtml } from "./plugins.js";
 import { hubHost, linkState, scActsHtml, scFieldsHtml, scNetworkHtml } from "./sc.js";
-import { siteProblems } from "./problems.js";
+import { problemCount } from "./problems.js";
 import { openSiteOf, siteName } from "./sites.js";
 import { treeHtml } from "./tree.js";
 import { explanationsButtonHtml, hintHtml } from "./search-folds.js";
@@ -34,7 +34,7 @@ const HELP_ICON = ICON('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5
 function badge(state, area) {
   if (area === "workspace") return `<span class="n">${state.scan.devices?.length || ""}</span>`;
   // a count that means a problem in the warning colour, as the held values (SidebarNav)
-  if (area === "problems") return `<span class="n warn">${siteProblems(state).length || ""}</span>`;
+  if (area === "problems") return `<span class="n warn">${problemCount(state) || ""}</span>`;
   if (area === "watch") return `<span class="n">${state.watch.length || ""}</span>`;
   if (area === "recording") return `<span class="n">${state.recording?.running ? "●" : ""}</span>`;
   if (area === "log") return `<span class="n warn">${state.held.length || ""}</span>`;
@@ -81,7 +81,7 @@ function connection(state) {
 /** Where the search looks, in one line: the trunk bacnetio is on, the subnet entered, or the adapter's. */
 export function searchScope(state) {
   const trunk = state.mstp?.trunk;
-  if (trunk) return `${trunk.port} · ${trunk.baud}`;
+  if (trunk) return trunk.adapter_lost ? trunk.port : `${trunk.port} · ${trunk.baud}`;
   const hub = state.sc?.view?.hub;
   if (hub) return hubHost(hub);
   // a finished search is the site it found: where it looked then, not what the settings say now
@@ -140,10 +140,11 @@ function ipFields(state) {
 /** The site as a select field: the known sites, the open one marked, the page of all sites last. */
 function siteMenu(state) {
   if (state.menu !== "sites") return "";
-  const sites = state.sites.map((site, index) => {
+  // by name: the list can be reordered by another window while the keyboard focus is on a choice
+  const sites = state.sites.map((site) => {
     const name = siteName(site) ?? site.name;
-    const act = site.open ? 'data-act="close-menu"' : `data-act="site-open" data-index="${index}"`;
-    return `<button type="button" id="site-choice-${index}" class="quiet" role="option" aria-checked="${Boolean(site.open)}" ${act} title="${h(site.name)}"><span class="cut">${h(name)}</span></button>`;
+    const act = site.open ? 'data-act="close-menu"' : `data-act="site-open" data-name="${h(site.name)}"`;
+    return `<button type="button" id="site-choice-of-${encodeURIComponent(site.name)}" class="quiet" role="option" aria-checked="${Boolean(site.open)}" ${act} title="${h(site.name)}"><span class="cut">${h(name)}</span></button>`;
   }).join("");
   return `<div class="menu site-choices" role="listbox" aria-label="${t("side.site")}">${sites}
     <hr role="separator"><button type="button" id="site-choice-all" class="quiet all-sites" role="option" aria-checked="false" data-act="sites-all">${t("side.allSites")}</button>
@@ -204,8 +205,8 @@ export function sideHtml(state) {
 }
 
 /** On a narrow screen the site, adapter and site search fold away until needed; before the first search they stay open. */
-function headOpen(state) {
-  return state.headOpen || state.scan.state === "idle" || Boolean(state.siteSearch) || state.menu === "network" || state.menu === "sites";
+export function headOpen(state) {
+  return (state.headOpen ?? state.scan.state === "idle") || Boolean(state.siteSearch) || state.menu === "network" || state.menu === "sites";
 }
 
 /** The folded head in one line: the site and how many devices answered. Only shown on a narrow screen. */
@@ -251,13 +252,20 @@ export function readingText(progress) {
   return t("device.reading");
 }
 
+/** bacnetio ended: said clearly and for as long as it lasts, not as a toast that is gone in seconds. */
+export function outageHtml(state) {
+  if (!state.outside.ended) return "";
+  return `<strong>${t("outage.title")}</strong> ${t("outage.lead")}`;
+}
+
 export function statusHtml(state) {
   const busy = state.scan.state === "running" || state.reading;
   const listing = listRunRunning(state);
   const trunk = state.mstp?.trunk;
   const hub = state.sc?.view?.hub;
   const scState = linkState(state.sc?.view);
-  const link = trunk ? t("mstp.status", { baud: trunk.baud })
+  const link = trunk?.adapter_lost ? t("mstp.statusGone")
+    : trunk ? t("mstp.status", { baud: trunk.baud })
     : hub ? [t("sc.status", { hub: hubHost(hub) }), scState?.text].filter(Boolean).join(" · ")
     : `${t("port")} ${state.settings.port.trim() || "47808"}`;
   const held = state.held.length ? `<button type="button" class="chip warn" data-area-go="log">${t("held", { n: state.held.length })}</button>` : "";

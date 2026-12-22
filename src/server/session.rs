@@ -4,6 +4,8 @@
 use std::collections::{HashMap, VecDeque};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::PathBuf;
+#[cfg(not(target_os = "android"))]
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, Weak};
 
 use anyhow::Context;
@@ -44,6 +46,8 @@ pub struct AppState {
     pub(super) read_times: Mutex<HashMap<u32, u64>>,
     /// Alarm messages received, the last [`KEPT_EVENTS`].
     pub(super) events: Mutex<VecDeque<EventView>>,
+    /// How many alarm messages came since the start; the kept ones are capped, this is not.
+    pub(super) events_received: std::sync::atomic::AtomicU64,
     /// The site remembered on disk, shown until a new search (site.rs).
     pub(super) site: Mutex<Option<super::site::Site>>,
     /// Readings running in the background or finished, with their request logs.
@@ -60,6 +64,8 @@ pub struct AppState {
     /// The devices of the last finished scan, for the CSV export.
     pub devices: Mutex<Vec<Device>>,
     pub recording: Mutex<Recording>,
+    /// The recording's backup file; locked from building the CSV to writing it (recording.rs).
+    pub(super) recording_backup: Mutex<crate::recording_backup::Backup>,
     /// What a user waits for goes before the reading of a list (precedence.rs).
     pub precedence: crate::precedence::Precedence,
     pub sampler: Mutex<Option<Sampler>>,
@@ -72,6 +78,14 @@ pub struct AppState {
     /// (docs/concept-mstp.md).
     #[cfg(not(target_os = "android"))]
     pub(super) heard: Mutex<Option<(String, crate::mstp::Heard)>>,
+    /// The trunk whose adapter was pulled out, until bacnetio is on a connection again or the page
+    /// went the way back (docs/concept-mstp.md, "The adapter is pulled out").
+    #[cfg(not(target_os = "android"))]
+    lost_trunk: Mutex<Option<Trunk>>,
+    /// The adapter is gone and bacnetio has been on no connection since, though the page went the
+    /// way back: a recording shows the outage as a gap until a connection is open again.
+    #[cfg(not(target_os = "android"))]
+    adapter_outage: std::sync::atomic::AtomicBool,
     /// The certificates of the BACnet/SC site chosen in the search settings (docs/concept-sc.md).
     #[cfg(feature = "sc")]
     pub(super) sc: Mutex<crate::sc_certificates::Certificates>,
@@ -218,10 +232,18 @@ impl AppState {
                 "Note: an installed plugin could not be moved into its folder: {problem}"
             );
         }
+        if let Err(reason) = crate::recording_backup::set_aside(&data_dir) {
+            crate::messages::notice!(
+                "Note: the recording of the earlier session could not be set aside: {reason}"
+            );
+        }
         let state = AppState {
             ai: super::ai_access::AiAccess::load(&data_dir),
             site: Mutex::new(site),
             journal: Mutex::new(journal),
+            recording_backup: Mutex::new(crate::recording_backup::Backup::in_folder(
+                data_dir.clone(),
+            )),
             data_dir: Some(data_dir),
             ..AppState::default()
         };
@@ -238,10 +260,19 @@ impl AppState {
             Some(open) => Arc::clone(&open.connection.client),
             // with devices listed, from memory or a connection since closed, there is no search to
             // start from nothing: the site needs its connection
-            None if !crate::locked(&self.devices).is_empty() => {
-                return Err(ApiError::conflict(NOT_CONNECTED));
+            None => {
+                #[cfg(not(target_os = "android"))]
+                if let Some(trunk) = self.lost_trunk() {
+                    return Err(ApiError::conflict(adapter_gone(&trunk)));
+                }
+                return Err(ApiError::conflict(
+                    if crate::locked(&self.devices).is_empty() {
+                        "search for devices first"
+                    } else {
+                        NOT_CONNECTED
+                    },
+                ));
             }
-            None => return Err(ApiError::conflict("search for devices first")),
         };
         self.tell_listed(&client);
         Ok(client)
@@ -290,7 +321,29 @@ impl AppState {
         if client.known_device(device).await.is_none() {
             return Err(ApiError::conflict(not_known(device)));
         }
+        self.aim_at_used(&client, device).await?;
         Ok(client)
+    }
+
+    /// Where several listed devices share `device`, makes requests by the ID go to the first of
+    /// them, the one BACnetIO works with (docs/concept-duplicate-ids.md): the client holds one row
+    /// per ID, and a read, a write and a recording must never reach different devices.
+    pub async fn aim_at_used(&self, client: &Client, device: u32) -> Result<(), ApiError> {
+        let link = connection::link(client);
+        let used = {
+            let devices = crate::locked(&self.devices);
+            let mut sharing = devices
+                .iter()
+                .filter(|known| known.instance == device && known.address.link() == link);
+            let first = sharing.next().cloned();
+            first.filter(|_| sharing.next().is_some())
+        };
+        match used {
+            Some(used) => scan::aim_at(client, &used)
+                .await
+                .map_err(|error| ApiError::device(failure::chain(&error))),
+            None => Ok(()),
+        }
     }
 
     /// Gives `client` where the listed devices of its link are, for a request to one that its
@@ -320,6 +373,7 @@ impl AppState {
                 .await
                 .map_err(|error| ApiError::device(failure::chain(&error)))?;
         }
+        self.aim_at_used(&client, device).await?;
         Ok(client)
     }
 
@@ -340,6 +394,7 @@ impl AppState {
                 .await
                 .map_err(|error| ApiError::device(failure::words(&error)))?;
         }
+        self.aim_at_used(&client, device).await?;
         Ok(client)
     }
 
@@ -349,6 +404,12 @@ impl AppState {
         device: u32,
         address: Option<Address>,
     ) -> Result<Arc<Client>, ApiError> {
+        #[cfg(not(target_os = "android"))]
+        if matches!(address, None | Some(Address::Mstp(_)))
+            && let Some(trunk) = self.lost_trunk()
+        {
+            return Err(ApiError::conflict(adapter_gone(&trunk)));
+        }
         // a value held over a trunk is released over that trunk: bacnetio joins one only after
         // listening, never by itself (docs/concept-mstp.md); the same for an SC network
         if let Some(reason) = other_link(device, address, self.link().await) {
@@ -399,11 +460,61 @@ impl AppState {
     /// Leaves the MS/TP trunk, closing its port; the trunk it was on, if bacnetio was on one.
     #[cfg(not(target_os = "android"))]
     pub(super) async fn leave(&self) -> anyhow::Result<Option<Trunk>> {
+        // the way back from a pulled adapter: its port was closed when it was missed
+        *crate::locked(&self.lost_trunk) = None;
         self.close_where(|key| match key {
             Key::Mstp(trunk) => Some(trunk.clone()),
             _ => None,
         })
         .await
+    }
+
+    /// The trunk whose adapter was pulled out, while bacnetio is on no connection since.
+    #[cfg(not(target_os = "android"))]
+    pub(super) fn lost_trunk(&self) -> Option<Trunk> {
+        crate::locked(&self.lost_trunk).clone()
+    }
+
+    /// Whether a recording has to show gaps: the adapter was lost and no connection is open since.
+    pub(crate) fn adapter_outage(&self) -> bool {
+        #[cfg(not(target_os = "android"))]
+        return self.adapter_outage.load(Ordering::Relaxed);
+        #[cfg(target_os = "android")]
+        false
+    }
+
+    /// Ends the connection to the trunk when its adapter is gone: the page and requests say so
+    /// from then on, the log gets an entry and the dead port is closed, so that the adapter has
+    /// its name again when it is plugged in. Never joins again: listening comes first
+    /// (docs/concept-mstp.md). Returns whether it ended one now.
+    #[cfg(not(target_os = "android"))]
+    pub(super) async fn retire_lost_adapter(self: &Arc<Self>) -> bool {
+        let open = {
+            let mut current = self.connection.lock().await;
+            let lost = matches!(
+                &*current,
+                Some(Open { key: Key::Mstp(_), connection, .. }) if crate::mstp::adapter_lost(&connection.client)
+            );
+            let Some(open) = current.take_if(|_| lost) else {
+                return false;
+            };
+            if let Key::Mstp(trunk) = &open.key {
+                *crate::locked(&self.lost_trunk) = Some(trunk.clone());
+                self.adapter_outage.store(true, Ordering::Relaxed);
+                *crate::locked(&self.heard) = None;
+                super::serial::log_adapter_lost(self, trunk);
+            }
+            open
+        };
+        // requests under way fail by themselves; closing must not hold the next ones back
+        tokio::spawn(async move {
+            if let Err(error) = open.connection.close_when_idle(REQUESTS_END_WAIT).await {
+                crate::messages::notice!(
+                    "Warning: cannot close the serial port of the lost adapter: {error:#}"
+                );
+            }
+        });
+        true
     }
 
     /// Joins the hub of a BACnet/SC network, or stays on it when already there.
@@ -586,6 +697,9 @@ impl AppState {
         }
         let connection = open(timings).await?;
         connection.client.take_over(known);
+        // a device reports to the connection it was asked over: the subscriptions of the old one
+        // are gone with it
+        crate::locked(&self.watch).forget_subscriptions();
         connection.client.record_into(Arc::clone(&self.activity));
         self.capture.follow(&connection.client);
         tokio::spawn(follow_notifications(
@@ -605,6 +719,17 @@ impl AppState {
             Arc::clone(&connection.client),
             connection.port_unavailable.clone(),
         );
+        #[cfg(not(target_os = "android"))]
+        {
+            *crate::locked(&self.lost_trunk) = None;
+            self.adapter_outage.store(false, Ordering::Relaxed);
+            if matches!(key, Key::Mstp(_)) {
+                tokio::spawn(watch_adapter(
+                    Arc::clone(self),
+                    Arc::downgrade(&connection.client),
+                ));
+            }
+        }
         *current = Some(Open {
             key,
             connection,
@@ -700,6 +825,9 @@ async fn follow_events(state: Shared, mut events: broadcast::Receiver<ReceivedEv
                     kept.pop_front();
                 }
                 kept.push_back(view);
+                state
+                    .events_received
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
             // missed some under load; the device's alarm list still has them
             Err(broadcast::error::RecvError::Lagged(_)) => {}
@@ -809,6 +937,32 @@ impl Renewal {
             Renewal::AtAddress(device.address)
         }
     }
+}
+
+/// How often the adapter of a trunk is looked at: a count in the transport, no request.
+#[cfg(not(target_os = "android"))]
+const ADAPTER_CHECK_EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Looks at the adapter of the trunk bacnetio joined until it is pulled out or the connection
+/// ends, so the loss is noticed with no page open and no request under way. Holds the client only
+/// weakly, so that closing it is not held back.
+#[cfg(not(target_os = "android"))]
+async fn watch_adapter(state: Shared, client: Weak<Client>) {
+    loop {
+        tokio::time::sleep(ADAPTER_CHECK_EVERY).await;
+        if client.strong_count() == 0 || state.retire_lost_adapter().await {
+            return;
+        }
+    }
+}
+
+/// Why nothing can be asked on a trunk whose adapter was pulled out, and the way back.
+#[cfg(not(target_os = "android"))]
+pub(super) fn adapter_gone(trunk: &Trunk) -> String {
+    format!(
+        "the adapter on {} is gone: plug it in, then listen to the trunk and join it again",
+        trunk.port
+    )
 }
 
 /// A device neither the client nor the list knows on the connection open now.

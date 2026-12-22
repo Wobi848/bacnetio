@@ -3,7 +3,9 @@
 //! again (concept-explorer step D).
 
 use std::collections::BTreeMap;
+use std::collections::hash_map::DefaultHasher;
 use std::fs;
+use std::hash::{Hash, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -18,6 +20,7 @@ use axum::http::StatusCode;
 use super::ApiError;
 use super::json::PointView;
 use super::session::{AppState, ScanStatus, Shared};
+use crate::replace_file::replace_file;
 use crate::waiting::Timing;
 
 const FILE: &str = "site.json";
@@ -125,7 +128,7 @@ pub(super) fn save(dir: &Path, site: &Site) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     keep(dir, site)?;
     let json = serde_json::to_string(site).map_err(io::Error::other)?;
-    replace(&dir.join(FILE), &json)
+    replace_file(&dir.join(FILE), &json)
 }
 
 /// Writes the site into the list of kept sites, without making it the one shown.
@@ -135,7 +138,7 @@ fn keep(dir: &Path, site: &Site) -> io::Result<()> {
     }
     fs::create_dir_all(dir.join(SITES))?;
     let json = serde_json::to_string(site).map_err(io::Error::other)?;
-    replace(&kept_path(dir, &site.name), &json)
+    replace_file(&kept_path(dir, &site.name), &json)
 }
 
 fn kept_path(dir: &Path, name: &str) -> PathBuf {
@@ -167,13 +170,6 @@ pub(super) fn name_beside(dir: &Path, site: &Site) -> String {
         .expect("a free name")
 }
 
-/// Written beside and renamed, so a crash never leaves half a file.
-fn replace(path: &Path, json: &str) -> io::Result<()> {
-    let temporary = path.with_extension("tmp");
-    fs::write(&temporary, json)?;
-    fs::rename(temporary, path)
-}
-
 /// A file name from a site's name, which may hold slashes and anything else from a file brought in.
 pub(super) fn file_stem(name: &str) -> String {
     name.chars()
@@ -199,6 +195,31 @@ fn saved_sites(dir: &Path) -> Vec<Site> {
         .collect();
     sites.sort_by_key(|site: &Site| std::cmp::Reverse(site.saved_ms));
     sites
+}
+
+/// A number that changes when a site is kept, changed or forgotten, here or by another window; read
+/// from the files' sizes and times, not their contents.
+pub(super) fn revision(state: &AppState) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    if let Some(site) = crate::locked(&state.site).as_ref() {
+        (&site.name, site.saved_ms).hash(&mut hasher);
+    }
+    let files = state
+        .data_dir
+        .as_deref()
+        .and_then(|dir| fs::read_dir(dir.join(SITES)).ok());
+    let mut stamps: Vec<_> = files
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|file| {
+            let meta = file.metadata().ok()?;
+            Some((file.file_name(), meta.len(), meta.modified().ok()))
+        })
+        .collect();
+    stamps.sort();
+    stamps.hash(&mut hasher);
+    hasher.finish()
 }
 
 #[derive(Serialize)]

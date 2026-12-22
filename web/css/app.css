@@ -104,6 +104,9 @@ kbd {
 .chip.accent { background: var(--accent-soft); color: var(--accent); }
 button.chip { box-shadow: none; height: 22px; border: 0; cursor: pointer; }
 
+/* words that a tap shows as a toast (tip.js): the mouse has them as a tooltip, so no hand cursor */
+[data-tip] { cursor: help; }
+
 .toast {
   position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 50;
   max-width: min(720px, calc(100vw - 32px));

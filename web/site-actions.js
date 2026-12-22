@@ -7,7 +7,7 @@ import { saveMemory } from "./memory.js";
 import { searchScope } from "./shell.js";
 import { takeSiteHubs } from "./sc-actions.js";
 import { openSiteOf, siteName } from "./sites.js";
-import { go, render, state, toast } from "./store.js";
+import { forgetDeviceReads, go, render, state, toast } from "./store.js";
 import { t } from "./i18n.js";
 
 const READ_POLL_MS = 400;
@@ -36,6 +36,12 @@ async function showSite(change) {
   }
 }
 
+/** Another window showed another site: the page shows it too, so that what it exports is what it shows. */
+export async function followOpenSite() {
+  await takeSite();
+  takeSiteHubs(openSiteOf(state));
+}
+
 /** Puts what the server shows now on the page, after another site is shown or the shown one went. */
 async function takeSite() {
   state.scan = await api.scan();
@@ -50,6 +56,8 @@ async function takeSite() {
   state.chosenDevices = [];
   state.selectedPoint = null;
   state.node = null;
+  // the same device ID at another site is another device
+  forgetDeviceReads();
   saveMemory(state);
   await Promise.all([loadSitePoints(), loadSites()]);
 }
@@ -106,10 +114,14 @@ export async function groupSite(name, pattern) {
   await loadSites();
 }
 
+/** The kept sites, the one shown first, then the latest. */
+export async function fetchSites() {
+  return (await api.sites()).sort((one, other) => Number(other.open) - Number(one.open));
+}
+
 export async function loadSites() {
   try {
-    // the site shown first, then the latest
-    state.sites = (await api.sites()).sort((one, other) => Number(other.open) - Number(one.open));
+    state.sites = await fetchSites();
   } catch (error) {
     toast(error.message, true);
   }
