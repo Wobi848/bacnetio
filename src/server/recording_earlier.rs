@@ -35,7 +35,10 @@ pub async fn list(State(state): State<Shared>) -> Result<Json<Vec<Earlier>>, Api
     let Some(dir) = data_dir(&state) else {
         return Ok(Json(Vec::new()));
     };
-    Ok(Json(blocking(move || recording_backup::list(&dir)).await?))
+    let found = blocking(move || recording_backup::list(&dir)).await?;
+    Ok(Json(found.map_err(|reason| {
+        ApiError::internal(format!("cannot read the data folder: {reason}"))
+    })?))
 }
 
 pub async fn csv(

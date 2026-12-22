@@ -18,7 +18,7 @@ import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
 import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
-import { discardEarlier, recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
+import { clearValues, discardEarlier, recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
@@ -393,7 +393,7 @@ export const actions = {
     render();
   },
   "rec-zoom-out": () => { state.recZoom = null; render(); },
-  "rec-clear": () => recordingRequest(() => api.recordClear(), t("rec.cleared")),
+  "rec-clear": () => clearValues(),
   "rec-start": () => recordingRequest(() => api.recordStart(state.recordInterval)),
   "rec-stop": () => recordingRequest(() => api.recordStop()),
   "rec-earlier-ask": (element) => { state.earlierAsking = Number(element.dataset.id); render(); },

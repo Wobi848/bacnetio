@@ -112,7 +112,7 @@ pub async fn remove_point(
     Json(request): Json<PointRequest>,
 ) -> Result<Json<RecordingView>, ApiError> {
     let object = object_id(request.object_type, request.instance)?;
-    crate::locked(&state.recording).remove(request.device, object);
+    remove_with_backup(&state, request.device, object)?;
     Ok(recording(State(state)).await)
 }
 
@@ -181,9 +181,9 @@ pub async fn stop(State(state): State<Shared>) -> Json<RecordingView> {
 
 /// Drops the samples, keeps the points; the backup of the dropped samples goes too, but not
 /// the earlier recordings.
-pub async fn clear(State(state): State<Shared>) -> Json<RecordingView> {
-    clear_with_backup(&state);
-    recording(State(state)).await
+pub async fn clear(State(state): State<Shared>) -> Result<Json<RecordingView>, ApiError> {
+    clear_with_backup(&state)?;
+    Ok(recording(State(state)).await)
 }
 
 #[derive(Deserialize)]
@@ -256,24 +256,61 @@ async fn sample_forever(state: Shared, interval: Duration) {
 /// sampler, a stop and a clear never write over each other.
 pub(super) fn save_backup(state: &AppState) {
     let mut backup = crate::locked(&state.recording_backup);
-    let csv = {
-        let recording = crate::locked(&state.recording);
-        recording
-            .series()
-            .iter()
-            .any(|series| !series.samples.is_empty())
-            .then(|| export::recording_csv(&recording, 0))
-    };
+    let csv = recording_csv(state);
     let written = backup.keep(csv.as_deref());
     warn_if_failed(state, written);
 }
 
-/// The person cleared the values: their backup goes with them.
-fn clear_with_backup(state: &AppState) {
+/// The person cleared the values: their backup goes with them. The values are cleared in any
+/// case; when the copy cannot be deleted the answer says so.
+fn clear_with_backup(state: &AppState) -> Result<(), ApiError> {
     let mut backup = crate::locked(&state.recording_backup);
     crate::locked(&state.recording).clear_samples();
-    let removed = backup.clear();
-    warn_if_failed(state, removed);
+    backup.clear().map_err(|reason| {
+        ApiError::internal(format!(
+            "the values are cleared, but their saved copy could not be deleted: {reason}"
+        ))
+    })
+}
+
+/// Takes a point out of the recording. Its values are saved first and the file is kept apart
+/// under a name of its own when the point had any: a new recording with the same point, or
+/// another set of points, must not write over them. When that fails the point stays.
+fn remove_with_backup(
+    state: &AppState,
+    device: u32,
+    object: bacnet_types::primitives::ObjectIdentifier,
+) -> Result<(), ApiError> {
+    let mut backup = crate::locked(&state.recording_backup);
+    let has_values = crate::locked(&state.recording)
+        .series()
+        .iter()
+        .any(|series| {
+            series.point.device == device
+                && series.point.object == object
+                && !series.samples.is_empty()
+        });
+    if has_values {
+        let saved = backup.keep(recording_csv(state).as_deref());
+        warn_if_failed(state, saved);
+        backup.keep_apart().map_err(|reason| {
+            ApiError::internal(format!(
+                "the values of the point could not be kept, so it stays in the recording: {reason}"
+            ))
+        })?;
+    }
+    crate::locked(&state.recording).remove(device, object);
+    Ok(())
+}
+
+/// The recording as the CSV of the backup; none while there are no values.
+fn recording_csv(state: &AppState) -> Option<String> {
+    let recording = crate::locked(&state.recording);
+    recording
+        .series()
+        .iter()
+        .any(|series| !series.samples.is_empty())
+        .then(|| export::recording_csv(&recording, 0))
 }
 
 fn warn_if_failed(state: &AppState, written: std::io::Result<()>) {

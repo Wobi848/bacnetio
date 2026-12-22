@@ -2,7 +2,9 @@
 //!
 //! A running recording is saved as `recording-utc.csv` (times in UTC). Values the person has not
 //! saved or discarded are never deleted: when a new recording would take the place of the file, it
-//! is set aside first as `recording-earlier-<number>.csv`, the number counting up. A file that
+//! is set aside first as `recording-earlier-<number>.csv`, the number counting up and never given
+//! again (the last one given is kept in `recording-last-number`, so a page that still shows an
+//! old list cannot discard a recording it has never seen). A file that
 //! cannot be read as a recording is set aside as `recording-unreadable-<number>.csv` all the
 //! same. Only beyond [`KEEP_EARLIER`] files of a kind do the oldest go, so the folder does not
 //! grow without end. The order is the number, never a measured time: a clock set back must not
@@ -25,6 +27,7 @@ pub const KEEP_EARLIER: usize = 5;
 const EARLIER_PREFIX: &str = "recording-earlier-";
 const UNREADABLE_PREFIX: &str = "recording-unreadable-";
 const SUFFIX: &str = ".csv";
+const LAST_NUMBER_FILE: &str = "recording-last-number";
 
 /// What an earlier recording holds, for the page.
 #[derive(Debug, Serialize, PartialEq)]
@@ -75,8 +78,21 @@ impl Backup {
         Ok(())
     }
 
+    /// Keeps the file as it is under a name of its own: the next recording starts a new one. For
+    /// the moment values are about to be taken out of the recording (a point removed), so the
+    /// file never loses what it holds to a point that is added again under the same name.
+    pub fn keep_apart(&mut self) -> io::Result<()> {
+        let Some(dir) = &self.dir else {
+            return Ok(());
+        };
+        set_aside(dir)?;
+        self.written = None;
+        Ok(())
+    }
+
     /// The person cleared the values: their backup goes. A file this session did not write is
-    /// not theirs to clear and is set aside instead.
+    /// not theirs to clear and is set aside instead. Values of removed points were set aside when
+    /// the point went, so what this session wrote holds only what the page showed.
     pub fn clear(&mut self) -> io::Result<()> {
         let Some(dir) = &self.dir else {
             return Ok(());
@@ -118,19 +134,27 @@ pub fn set_aside(dir: &Path) -> io::Result<()> {
     } else {
         UNREADABLE_PREFIX
     };
-    let number = numbers(dir, prefix).into_iter().max().unwrap_or(0) + 1;
-    fs::rename(&backup, numbered_path(dir, prefix, number))?;
+    let number = next_number(dir)?;
+    let target = numbered_path(dir, prefix, number);
+    // a rename would replace a file that is there without a word
+    if target.exists() {
+        return Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            format!("{} is there already", target.display()),
+        ));
+    }
+    fs::rename(&backup, target)?;
     prune(dir, prefix)
 }
 
 /// The earlier recordings, newest first.
-pub fn list(dir: &Path) -> Vec<Earlier> {
-    let mut found: Vec<Earlier> = numbers(dir, EARLIER_PREFIX)
+pub fn list(dir: &Path) -> io::Result<Vec<Earlier>> {
+    let mut found: Vec<Earlier> = numbers(dir, EARLIER_PREFIX)?
         .into_iter()
         .filter_map(|id| summary(id, &numbered_path(dir, EARLIER_PREFIX, id)))
         .collect();
     found.sort_by_key(|earlier| std::cmp::Reverse(earlier.id));
-    found
+    Ok(found)
 }
 
 /// An earlier recording as the CSV of the page's export, in the viewer's time zone.
@@ -164,23 +188,49 @@ fn numbered_path(dir: &Path, prefix: &str, number: u64) -> PathBuf {
     dir.join(format!("{prefix}{number}{SUFFIX}"))
 }
 
-fn numbers(dir: &Path, prefix: &str) -> Vec<u64> {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return Vec::new();
+fn numbers(dir: &Path, prefix: &str) -> io::Result<Vec<u64>> {
+    let mut found = Vec::new();
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        // no folder yet: nothing was set aside
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(found),
+        Err(error) => return Err(error),
     };
-    entries
-        .filter_map(|entry| {
-            let name = entry.ok()?.file_name().into_string().ok()?;
+    for entry in entries {
+        let name = entry?.file_name();
+        let number: Option<u64> = name.to_str().and_then(|name| {
             name.strip_prefix(prefix)?
                 .strip_suffix(SUFFIX)?
                 .parse()
                 .ok()
-        })
-        .collect()
+        });
+        found.extend(number);
+    }
+    Ok(found)
+}
+
+/// The number after the highest ever given, whether its file is still there or not. It is written
+/// down before it is used: when that fails nothing is set aside.
+fn next_number(dir: &Path) -> io::Result<u64> {
+    let last_given = match fs::read_to_string(dir.join(LAST_NUMBER_FILE)) {
+        Ok(text) => text.trim().parse().unwrap_or(0),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => 0,
+        Err(error) => return Err(error),
+    };
+    let last_kept = [EARLIER_PREFIX, UNREADABLE_PREFIX]
+        .into_iter()
+        .map(|prefix| Ok(numbers(dir, prefix)?.into_iter().max().unwrap_or(0)))
+        .collect::<io::Result<Vec<u64>>>()?
+        .into_iter()
+        .max()
+        .unwrap_or(0);
+    let number = last_given.max(last_kept) + 1;
+    replace_file(&dir.join(LAST_NUMBER_FILE), number.to_string())?;
+    Ok(number)
 }
 
 fn prune(dir: &Path, prefix: &str) -> io::Result<()> {
-    let mut all = numbers(dir, prefix);
+    let mut all = numbers(dir, prefix)?;
     all.sort_unstable_by_key(|number| std::cmp::Reverse(*number));
     for number in all.into_iter().skip(KEEP_EARLIER) {
         fs::remove_file(numbered_path(dir, prefix, number))?;
@@ -251,13 +301,18 @@ impl<R: BufRead> Iterator for Records<R> {
 
     fn next(&mut self) -> Option<Vec<String>> {
         let mut line = Vec::new();
+        let mut quotes = 0;
         loop {
-            self.reader.read_until(b'\n', &mut line).ok()?;
-            if !line.ends_with(b"\n") {
+            let from = line.len();
+            let read = self.reader.read_until(b'\n', &mut line).ok()?;
+            // (nothing read: the end of the file inside a quote)
+            if read == 0 || !line.ends_with(b"\n") {
                 return None;
             }
-            // a quoted field may hold a line break: the record goes on until the quotes are even
-            if line.iter().filter(|byte| **byte == b'"').count() % 2 == 0 {
+            // a quoted field may hold a line break: the record goes on until the quotes are even;
+            // only what was just read is counted
+            quotes += line[from..].iter().filter(|byte| **byte == b'"').count();
+            if quotes % 2 == 0 {
                 break;
             }
         }
@@ -323,6 +378,7 @@ mod tests {
         let mut names: Vec<String> = fs::read_dir(dir)
             .unwrap()
             .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| name != LAST_NUMBER_FILE)
             .collect();
         names.sort();
         names
@@ -383,7 +439,7 @@ mod tests {
             fs::write(dir.join(BACKUP_FILE), text).unwrap();
             set_aside(&dir).unwrap();
         }
-        let kept = list(&dir);
+        let kept = list(&dir).unwrap();
         assert_eq!(kept.len(), KEEP_EARLIER);
         // the first set aside (day 6) is gone, the last (day 1) is the newest
         let day_one = export::parse_utc_date_time("2026-12-01 10:00:00").unwrap() * 1000;
@@ -402,7 +458,7 @@ mod tests {
         fs::write(dir.join(BACKUP_FILE), "saved;by;Excel\n1;2;3\n").unwrap();
         set_aside(&dir).unwrap();
         assert_eq!(file_names(&dir), ["recording-unreadable-1.csv"]);
-        assert_eq!(list(&dir), []);
+        assert_eq!(list(&dir).unwrap(), []);
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -463,5 +519,54 @@ mod tests {
         backup.clear().unwrap();
         assert_eq!(file_names(&dir), ["recording-earlier-1.csv"]);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The number of a discarded recording is not given again: a page with an old list would
+    /// discard a recording it has never seen.
+    #[test]
+    fn a_number_is_never_given_twice() {
+        let dir = folder("numbers");
+        for expected in 1..=3 {
+            fs::write(dir.join(BACKUP_FILE), WHOLE).unwrap();
+            set_aside(&dir).unwrap();
+            assert_eq!(list(&dir).unwrap()[0].id, expected);
+            discard(&dir, expected).unwrap();
+        }
+        assert_eq!(list(&dir).unwrap(), []);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A folder that cannot be read is an error, not an empty list that makes number 1 replace
+    /// the file that is there.
+    #[test]
+    fn a_file_is_never_renamed_over_another() {
+        let dir = folder("exists");
+        fs::write(dir.join(BACKUP_FILE), WHOLE).unwrap();
+        fs::write(dir.join("recording-earlier-1.csv"), "kept").unwrap();
+        fs::write(dir.join(LAST_NUMBER_FILE), "0").unwrap();
+        // the counter is behind the files: the number after the highest file is taken
+        set_aside(&dir).unwrap();
+        assert_eq!(
+            fs::read_to_string(dir.join("recording-earlier-1.csv")).unwrap(),
+            "kept"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("recording-earlier-2.csv")).unwrap(),
+            WHOLE
+        );
+        // a folder that is no folder: the error is passed on
+        assert!(numbers(&dir.join("recording-earlier-1.csv"), EARLIER_PREFIX).is_err());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A line with an odd number of quotes goes on to the end of the file; reading it must not
+    /// count the quotes of everything read so far again after every line.
+    #[test]
+    fn a_stray_quote_is_read_in_linear_time() {
+        let mut text = String::from("Time;A\r\n\"stray;1\r\n");
+        text.push_str(&"2026-12-20 10:00:00;1\r\n".repeat(150_000));
+        let started = std::time::Instant::now();
+        assert!(summary_of(&text).is_none());
+        assert!(started.elapsed() < Duration::from_secs(3), "too slow");
     }
 }

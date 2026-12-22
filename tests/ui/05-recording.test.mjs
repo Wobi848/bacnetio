@@ -65,6 +65,20 @@ export default {
     await page.waitForFunction(() => document.querySelector("#next")?.textContent === "Start recording");
     // "Clear values" says what it deletes
     assert.match(await page.getAttribute("button[data-act=rec-clear]", "title"), /copy BACnetIO keeps .* Earlier recordings stay/);
+    // when only the saved copy cannot be deleted, the page says so instead of "deleted"
+    await page.route("**/api/recording/clear", (route) => route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "the values are cleared, but their saved copy could not be deleted: disk error" }),
+    }));
+    await page.route("**/api/recording", async (route) => {
+      const answer = await (await route.fetch()).json();
+      answer.points.forEach((point) => { point.samples = []; });
+      await route.fulfill({ json: answer });
+    }, { times: 1 });
+    await page.click("button[data-act=rec-clear]");
+    await page.waitForFunction(() => /^The values are cleared, but their saved copy could not be deleted\./.test(document.getElementById("toast").textContent));
+    await page.unroute("**/api/recording/clear");
     await page.click("button[data-act=rec-clear]");
     await page.waitForFunction(() => /· 0 values$/.test(document.querySelector(".toolbar .rec-state")?.textContent ?? ""));
     await page.click("button[data-act=rec-remove]");
