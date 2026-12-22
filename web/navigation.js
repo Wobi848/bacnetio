@@ -10,9 +10,9 @@ import { loadStructure } from "./structure-actions.js";
 import { pollWatch } from "./watch-actions.js";
 
 /** Opens the name field of a kept site, with its name so far. */
-export function startRename(index) {
-  state.renamingSite = index;
-  state.siteTitle = state.sites[index].title ?? "";
+export function startRename(name) {
+  state.renamingSite = name;
+  state.siteTitle = state.sites.find((site) => site.name === name)?.title ?? "";
   render();
   document.getElementById("site-title")?.focus();
 }

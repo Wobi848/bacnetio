@@ -3,7 +3,9 @@
 //! again (concept-explorer step D).
 
 use std::collections::BTreeMap;
+use std::collections::hash_map::DefaultHasher;
 use std::fs;
+use std::hash::{Hash, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -193,6 +195,31 @@ fn saved_sites(dir: &Path) -> Vec<Site> {
         .collect();
     sites.sort_by_key(|site: &Site| std::cmp::Reverse(site.saved_ms));
     sites
+}
+
+/// A number that changes when a site is kept, changed or forgotten, here or by another window; read
+/// from the files' sizes and times, not their contents.
+pub(super) fn revision(state: &AppState) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    if let Some(site) = crate::locked(&state.site).as_ref() {
+        (&site.name, site.saved_ms).hash(&mut hasher);
+    }
+    let files = state
+        .data_dir
+        .as_deref()
+        .and_then(|dir| fs::read_dir(dir.join(SITES)).ok());
+    let mut stamps: Vec<_> = files
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|file| {
+            let meta = file.metadata().ok()?;
+            Some((file.file_name(), meta.len(), meta.modified().ok()))
+        })
+        .collect();
+    stamps.sort();
+    stamps.hash(&mut hasher);
+    hasher.finish()
 }
 
 #[derive(Serialize)]

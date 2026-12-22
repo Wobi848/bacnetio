@@ -61,6 +61,8 @@ export async function writeMany() {
       many.results[key] = { state: "failed", reason: error.message };
     }
   }
+  // closed meanwhile (bacnetio started again): the new process is not asked about it
+  if (state.changeMany !== many) return;
   many.phase = "done";
   render();
   await refreshAfter(device, targets);

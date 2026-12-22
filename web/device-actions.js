@@ -227,12 +227,21 @@ export async function takeAiReads(calls) {
   }
   const instance = state.device?.instance;
   if (instance === undefined || state.reading || !calls.some((call) => call.device === instance)) return;
+  if (await takeRememberedPoints(instance)) render();
+}
+
+/**
+ * Puts the points the server remembers of the open device on the page, without asking the plant.
+ * False when there are none, or the page moved on meanwhile.
+ */
+export async function takeRememberedPoints(instance) {
   const last = await api.lastPoints(instance);
-  if (!last || state.device?.instance !== instance || state.reading) return;
+  if (!last || state.device?.instance !== instance || state.reading) return false;
   state.points = last.points;
+  state.pointNotes = last.notes;
   noteReadAt(instance, last.read_ms);
   rememberNames(instance, last.points);
-  render();
+  return true;
 }
 
 /** When the device's values on screen were read; unknown for points remembered without a time. */

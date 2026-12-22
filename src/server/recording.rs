@@ -1,5 +1,7 @@
 //! The recording: which points, sampling in the background, and the data for chart and CSV.
 
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -78,6 +80,31 @@ pub async fn recording(State(state): State<Shared>) -> Json<RecordingView> {
         interval_s: interval.map(|interval| interval.as_secs()),
         points,
     })
+}
+
+/// A number that changes when the recording's points, their modes or whether it runs change, or its
+/// samples are cleared; not with each sample, which the page asks for itself while it runs.
+pub(super) fn revision(state: &AppState) -> u64 {
+    let running = crate::locked(&state.sampler)
+        .as_ref()
+        .map(|sampler| sampler.interval);
+    let mut hasher = DefaultHasher::new();
+    running.hash(&mut hasher);
+    for series in crate::locked(&state.recording).series() {
+        (
+            series.point.device,
+            series.point.object.object_type().to_raw(),
+            series.point.object.instance_number(),
+        )
+            .hash(&mut hasher);
+        (
+            std::mem::discriminant(&series.mode),
+            series.cov_refused,
+            series.samples.is_empty(),
+        )
+            .hash(&mut hasher);
+    }
+    hasher.finish()
 }
 
 #[derive(Deserialize)]

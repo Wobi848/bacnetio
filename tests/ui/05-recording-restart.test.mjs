@@ -16,7 +16,12 @@ export default {
     await page.waitForFunction(async () => (await (await fetch("/api/recording")).json()).points[0].samples.length >= 2, null, { timeout: 15000 });
     await api("recording/stop", "POST");
 
+    // the open page tells it by itself, without being loaded again
+    await page.keyboard.press("4");
+    await page.waitForSelector("[data-act=rec-clear]");
+    assert.equal(await page.locator(".strip.earlier").count(), 0);
     await restart();
+    await page.waitForSelector(".strip.earlier", { timeout: 30000 });
     await load(page, base);
     await page.keyboard.press("4");
     await page.waitForSelector(".strip.earlier");

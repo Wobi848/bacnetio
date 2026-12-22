@@ -8,22 +8,35 @@ import { render, state } from "./store.js";
 const RESULT_KEY = "bacnetio.update";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The last answer also in memory: where the browser keeps nothing, the page must not ask again at every poll. */
+let remembered = null;
+
 function keep(key, value) {
+  if (key === RESULT_KEY) remembered = value === null ? null : JSON.parse(value);
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
   } catch {
-    // without storage the page asks again at the next start
+    // without storage the page asks again at the next start; the answer in memory holds till then
   }
 }
 
 function lastResult() {
   try {
-    return JSON.parse(localStorage.getItem(RESULT_KEY));
+    return JSON.parse(localStorage.getItem(RESULT_KEY)) ?? remembered;
   } catch {
-    return null;
+    return remembered;
   }
 }
+
+/** Whether the kept answer is missing, from another version or a day old, and the user lets the page ask. */
+export function updateCheckDue() {
+  if (!updateCheckOn() || !state.version) return false;
+  const kept = lastResult();
+  return !kept || kept.current !== state.version || Date.now() - kept.at >= DAY_MS;
+}
+
+let asking = false;
 
 /** Asks the server unless a check of the last day by this version is kept, or `now` is set by the user. */
 export async function checkForUpdate(now = false) {
@@ -35,6 +48,8 @@ export async function checkForUpdate(now = false) {
     render();
     return;
   }
+  if (asking) return;
+  asking = true;
   state.update = { ...state.update, checking: true };
   render();
   try {
@@ -43,6 +58,7 @@ export async function checkForUpdate(now = false) {
   } catch (error) {
     state.update = { at: Date.now(), current: state.version, error: error.message };
   }
+  asking = false;
   keep(RESULT_KEY, JSON.stringify(state.update));
   render();
 }

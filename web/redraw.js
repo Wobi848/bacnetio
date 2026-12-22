@@ -10,7 +10,12 @@ const CLICK_FOLLOWS_MS = 50;
 const TAP_FOLLOWS_MS = 300;
 const USER_EVENTS = new Set(["pointerdown", "pointermove", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "keydown", "keyup", "input", "change", "submit"]);
 
+/** A select field the person touched this recently may still be open. */
+const SELECT_IN_USE_MS = 4000;
+const INPUT_EVENTS = ["pointerdown", "keydown", "input", "change"];
+
 let held = false;
+let lastInputAt = 0;
 let timer;
 /** The redraws put off, one per name. */
 const waiting = new Map();
@@ -28,6 +33,16 @@ export function putOff(name, draw) {
   waiting.delete(name);
   return false;
 }
+
+/** Whether a select field is open, or was used a moment ago (not every browser tells whether it is open). */
+export function selectInUse() {
+  const active = document.activeElement;
+  if (!active?.matches?.("select")) return false;
+  return (CSS.supports("selector(:open)") && active.matches(":open")) || Date.now() - lastInputAt < SELECT_IN_USE_MS;
+}
+
+/** Whether the event being handled is the person's own input. */
+export const fromPerson = () => USER_EVENTS.has(window.event?.type);
 
 function release() {
   clearTimeout(timer);
@@ -63,6 +78,7 @@ function clicked() {
 
 /** Watches the pointer; once, when the page starts. */
 export function installRedraw() {
+  for (const type of INPUT_EVENTS) document.addEventListener(type, () => { lastInputAt = Date.now(); }, true);
   // in the capture phase: before any handler that draws or stops the event
   document.addEventListener("pointerdown", (event) => {
     if (!primary(event)) return;

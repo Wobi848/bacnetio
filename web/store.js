@@ -8,7 +8,8 @@ import { rememberFocus, restoreFocus } from "./focus.js";
 import { viewHelp } from "./help.js";
 import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
-import { putOff } from "./redraw.js";
+import { newOutside } from "./outside.js";
+import { fromPerson, putOff, selectInUse } from "./redraw.js";
 import { isPluginArea, pluginDialogHtml, viewPlugin } from "./plugins.js";
 import { viewProblems } from "./problems.js";
 import { viewRecording } from "./recording.js";
@@ -24,7 +25,7 @@ import { contextMenuHtml, placeContextMenu } from "./context-menu.js";
 import { placeMenus } from "./menus.js";
 import { fitViews } from "./view-fit.js";
 import { followRoute } from "./adapter-route.js";
-import { nextbarHtml, searchDialog, sideHtml, statusHtml } from "./shell.js";
+import { nextbarHtml, outageHtml, searchDialog, sideHtml, statusHtml } from "./shell.js";
 
 /** The areas in the order of their keys 1 to 6; the sites are reached from the top of the sidebar,
  * the help from its foot and with the key ?. */
@@ -126,6 +127,8 @@ export const state = {
   sitePoints: {},
   /** Alarm messages devices sent by themselves. */
   events: [],
+  /** Whether bacnetio answers, and what the last answer said had changed outside the page (outside.js). */
+  outside: newOutside(),
   /** The point list groups by "plant" part or by object "type" (View ▾ → Group the list by). */
   groupBy: "plant",
   /** Devices whose plant parts the tree shows without their being open. */
@@ -311,7 +314,7 @@ const VIEWS = { workspace: viewWorkspace, problems: viewProblems, watch: viewWat
 function subject() {
   const { area, device, selectedDevice, chosenDevices, selectedPoint, selected, deviceData, object, proposal, asking, confirm, editProperty, editDay, deletingSite } = state;
   return JSON.stringify([area, device?.instance, selectedDevice, chosenDevices, selectedPoint, selected, deviceData,
-    object?.type, object?.instance, proposal, asking, confirm, editProperty, editDay, deletingSite, state.sites[deletingSite]?.name]);
+    object?.type, object?.instance, proposal, asking, confirm, editProperty, editDay, deletingSite]);
 }
 
 /** The subject of the page as it was last drawn; the state may have moved on since. */
@@ -347,6 +350,13 @@ export function renderStatus() {
   document.getElementById("status").innerHTML = statusHtml(state);
 }
 
+/** The notice above the page while bacnetio does not answer. */
+export function renderOutage() {
+  const host = document.getElementById("outage");
+  host.hidden = !state.outside.ended;
+  host.innerHTML = outageHtml(state);
+}
+
 /** What the poll changes: the head's facts and, unless it stands still, the lines. */
 export function renderActivityLive(withLines) {
   // new lines move the others: they wait like a redraw of the page
@@ -362,6 +372,11 @@ export function renderActivityLive(withLines) {
 
 export function render() {
   if (putOff("page", render)) return;
+  if (outsideLoads && !fromPerson() && heldBack()) {
+    drawWanted = true;
+    return;
+  }
+  drawWanted = false;
   if (state.menu !== "network") state.searchFolds = {};
   const kept = remember();
   const view = state.siteSearch.trim() ? viewSearch(state) : (isPluginArea(state.area) ? viewPlugin : VIEWS[state.area])(state);
@@ -370,6 +385,7 @@ export function render() {
   document.getElementById("work").innerHTML = view.html;
   document.body.classList.toggle("printing", Boolean(view.printing));
   document.getElementById("status").innerHTML = statusHtml(state);
+  renderOutage();
   renderActivity();
   document.getElementById("dialog").innerHTML = searchDialog(state) + leaveHtml(state) + pluginDialogHtml(state) + contextMenuHtml(state);
   document.title = `${view.title} · BACnetIO`;
@@ -384,6 +400,39 @@ export function render() {
   followRoute(state, render);
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();
+}
+
+let drawWanted = false;
+let outsideLoads = 0;
+
+/** A select field in use or the pointer on a chart: a redraw would fold the field or drop the crosshair. */
+const heldBack = () => selectInUse() || state.onChart;
+
+/**
+ * A redraw caused from outside the page: it waits while a select field is in use or the pointer is
+ * on a chart, and `renderIfWanted` draws it once that is over.
+ */
+export function renderWhenSafe() {
+  drawWanted = heldBack();
+  if (!drawWanted) render();
+}
+
+export function renderIfWanted() {
+  if (drawWanted) renderWhenSafe();
+}
+
+/**
+ * Runs a load started from outside the page. The loaders draw as they like; here every redraw of
+ * them waits like `renderWhenSafe`, so that all of them are guarded by this one place.
+ */
+export async function loadFromOutside(load) {
+  outsideLoads += 1;
+  try {
+    await load();
+  } finally {
+    outsideLoads -= 1;
+    if (!outsideLoads) renderIfWanted();
+  }
 }
 
 export function go(area) {
