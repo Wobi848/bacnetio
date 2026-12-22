@@ -7,8 +7,11 @@ use std::time::Duration;
 use bacnetio::server::{self, Hosting};
 use tokio::sync::Notify;
 
-fn folder() -> std::path::PathBuf {
-    let path = std::env::temp_dir().join(format!("bacnetio-shutdown-{}", std::process::id()));
+/// Each test has its own: the tests run at the same time, and one emptying the folder would take the
+/// note of the other's running server.
+fn folder(test: &str) -> std::path::PathBuf {
+    let path =
+        std::env::temp_dir().join(format!("bacnetio-shutdown-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&path);
     std::fs::create_dir_all(&path).unwrap();
     path
@@ -16,7 +19,7 @@ fn folder() -> std::path::PathBuf {
 
 #[tokio::test]
 async fn the_server_stops_when_asked_and_leaves_no_note_behind() {
-    let dir = folder();
+    let dir = folder("stop");
     let (started, told) = std::sync::mpsc::channel();
     let stop = Arc::new(Notify::new());
     let hosting = Hosting {
@@ -52,8 +55,7 @@ async fn the_server_stops_when_asked_and_leaves_no_note_behind() {
 
 #[tokio::test]
 async fn a_second_start_does_not_tell_that_it_listens() {
-    let dir = folder().join("second");
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = folder("second");
     let (started, told) = std::sync::mpsc::channel();
     let first = Hosting {
         started,
@@ -71,9 +73,13 @@ async fn a_second_start_does_not_tell_that_it_listens() {
         started,
         stop: Arc::new(Notify::new()),
     };
-    server::serve(0, None, Some(dir), true, Some(second))
-        .await
-        .unwrap();
+    tokio::time::timeout(
+        Duration::from_secs(10),
+        server::serve(0, None, Some(dir), true, Some(second)),
+    )
+    .await
+    .expect("the second start ends by itself")
+    .unwrap();
     assert!(
         second_told.try_recv().is_err(),
         "the second start tells nothing"
