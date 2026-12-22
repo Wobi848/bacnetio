@@ -289,6 +289,7 @@ export function noteLine(note) {
 
 /** The server's words for a failed request (src/failure.rs), anywhere in a message. */
 const FAILURES = [
+  [/no answer: it is not known whether the device took the change/g, () => t("fail.noAnswerChange")],
   [/no answer \(after 1 try, ([\d.]+) s\)/g, (_, s) => t("fail.noAnswerOne", { s })],
   [/no answer \(after (\d+) tries, ([\d.]+) s\)/g, (_, n, s) => t("fail.noAnswerMany", { n, s })],
   [/(^|: )no answer(?=$|\))/g, (_, before) => `${before}${t("fail.noAnswer")}`],

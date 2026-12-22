@@ -2,7 +2,17 @@
 
 import { errorText, t } from "./i18n.js";
 
-async function call(method, path, body, contentType = "application/json") {
+/** The changes on their way: an identical one sent again meanwhile (a double click) is the same request. */
+const sending = new Map();
+
+function call(method, path, body, contentType = "application/json") {
+  if (method === "GET" || contentType !== "application/json") return send(method, path, body, contentType);
+  const key = `${method} ${path} ${JSON.stringify(body)}`;
+  if (!sending.has(key)) sending.set(key, send(method, path, body, contentType).finally(() => sending.delete(key)));
+  return sending.get(key);
+}
+
+async function send(method, path, body, contentType) {
   const options = { method, headers: {} };
   if (body !== undefined) {
     options.headers["content-type"] = contentType;
@@ -30,6 +40,8 @@ async function call(method, path, body, contentType = "application/json") {
 function answerError(response, data) {
   const error = new Error(data?.error ? errorText(data.error) : `${response.status} ${response.statusText}`);
   error.status = response.status;
+  // the device did not answer at all (src/failure.rs), as opposed to an answer that refuses
+  error.silent = /(^|: )no answer/.test(data?.error ?? "");
   // what else the refusal says, such as the plugin that would replace an installed one
   error.answer = data;
   return error;

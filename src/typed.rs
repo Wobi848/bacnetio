@@ -5,6 +5,31 @@
 use bacnet_types::enums::ObjectType;
 use bacnet_types::primitives::{Date, PropertyValue, Time};
 
+/// A decimal number as typed, with a comma or a point; not "NaN" or "inf", not beyond what the
+/// type holds, and not a number that is rounded down to zero (`1e-400` is no zero).
+fn decimal<T: std::str::FromStr + Default + PartialEq + Copy>(
+    text: &str,
+    is_finite: fn(T) -> bool,
+) -> Option<T> {
+    let number: T = text.replace(',', ".").parse().ok()?;
+    let rounded_to_zero = number == T::default() && has_nonzero_digit(text);
+    (is_finite(number) && !rounded_to_zero).then_some(number)
+}
+
+/// Whether the digits before an exponent hold anything but zeros.
+fn has_nonzero_digit(text: &str) -> bool {
+    let mantissa = text.split(['e', 'E']).next().unwrap_or_default();
+    mantissa.chars().any(|digit| ('1'..='9').contains(&digit))
+}
+
+fn real(text: &str) -> Option<f32> {
+    decimal(text, f32::is_finite)
+}
+
+fn double(text: &str) -> Option<f64> {
+    decimal(text, f64::is_finite)
+}
+
 /// A typed value from what was typed, of the kind the property holds now (`data_type` in the API).
 pub fn parse_property_value(kind: &str, text: &str) -> Result<PropertyValue, String> {
     let text = text.trim();
@@ -17,18 +42,10 @@ pub fn parse_property_value(kind: &str, text: &str) -> Result<PropertyValue, Str
         },
         "text" => Ok(PropertyValue::CharacterString(text.to_string())),
         // "NaN" and "inf" parse as numbers, but no limit or increment should ever be one
-        "real" => text
-            .replace(',', ".")
-            .parse()
-            .ok()
-            .filter(|value: &f32| value.is_finite())
+        "real" => real(text)
             .map(PropertyValue::Real)
             .ok_or_else(|| invalid("a number")),
-        "double" => text
-            .replace(',', ".")
-            .parse()
-            .ok()
-            .filter(|value: &f64| value.is_finite())
+        "double" => double(text)
             .map(PropertyValue::Double)
             .ok_or_else(|| invalid("a number")),
         "unsigned" => text
@@ -90,13 +107,11 @@ pub fn parse_clock(date: &str, time: &str, weekday: u8) -> Result<(Date, Time), 
 pub fn parse_value(object_type: ObjectType, text: &str) -> Result<PropertyValue, String> {
     let text = text.trim();
     match object_type {
-        ObjectType::ANALOG_INPUT | ObjectType::ANALOG_OUTPUT | ObjectType::ANALOG_VALUE => text
-            .replace(',', ".")
-            .parse::<f32>()
-            .ok()
-            .filter(|number| number.is_finite())
-            .map(PropertyValue::Real)
-            .ok_or_else(|| format!("\"{text}\" is not a number")),
+        ObjectType::ANALOG_INPUT | ObjectType::ANALOG_OUTPUT | ObjectType::ANALOG_VALUE => {
+            real(text)
+                .map(PropertyValue::Real)
+                .ok_or_else(|| format!("\"{text}\" is not a number"))
+        }
         ObjectType::BINARY_INPUT | ObjectType::BINARY_OUTPUT | ObjectType::BINARY_VALUE => {
             match text.to_lowercase().as_str() {
                 "active" | "on" | "1" | "true" => Ok(PropertyValue::Enumerated(1)),
@@ -112,18 +127,10 @@ pub fn parse_value(object_type: ObjectType, text: &str) -> Result<PropertyValue,
             .filter(|state| *state >= 1)
             .map(PropertyValue::Unsigned)
             .ok_or_else(|| format!("\"{text}\" is not a state number (1, 2, ...)")),
-        ObjectType::LIGHTING_OUTPUT => text
-            .replace(',', ".")
-            .parse::<f32>()
-            .ok()
-            .filter(|number| number.is_finite())
+        ObjectType::LIGHTING_OUTPUT => real(text)
             .map(PropertyValue::Real)
             .ok_or_else(|| format!("\"{text}\" is not a number")),
-        ObjectType::LARGE_ANALOG_VALUE => text
-            .replace(',', ".")
-            .parse::<f64>()
-            .ok()
-            .filter(|number| number.is_finite())
+        ObjectType::LARGE_ANALOG_VALUE => double(text)
             .map(PropertyValue::Double)
             .ok_or_else(|| format!("\"{text}\" is not a number")),
         ObjectType::INTEGER_VALUE => text
@@ -199,6 +206,30 @@ mod tests {
         assert!(parse_value(ObjectType::MULTI_STATE_VALUE, "0").is_err());
         assert!(parse_value(ObjectType::ANALOG_VALUE, "warm").is_err());
         assert!(parse_value(ObjectType::DEVICE, "1").is_err());
+    }
+
+    #[test]
+    fn a_number_is_not_rounded_to_zero_or_beyond_what_the_type_holds() {
+        for text in ["1e-400", "1e-50", "0.0000000000001e-300"] {
+            assert!(
+                parse_value(ObjectType::ANALOG_VALUE, text).is_err(),
+                "{text}"
+            );
+        }
+        assert!(parse_value(ObjectType::ANALOG_VALUE, "1e400").is_err());
+        assert!(parse_value(ObjectType::ANALOG_VALUE, "1e39").is_err());
+        assert!(parse_property_value("real", "1e-400").is_err());
+        assert!(parse_value(ObjectType::LARGE_ANALOG_VALUE, "1e-400").is_err());
+        for text in ["0", "-0", "0.0", "0e5", "000,00"] {
+            assert!(
+                parse_value(ObjectType::ANALOG_VALUE, text).is_ok(),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            parse_value(ObjectType::ANALOG_VALUE, "1e-3"),
+            Ok(PropertyValue::Real(0.001))
+        );
     }
 
     #[test]

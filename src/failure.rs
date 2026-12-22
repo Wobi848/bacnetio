@@ -53,6 +53,15 @@ pub fn words(error: &Error) -> String {
     }
 }
 
+/// As [`words`] for a change to the plant: with no answer it is not known whether the device took
+/// it, and the person must not take "no answer" for "nothing happened".
+pub fn change_words(error: &Error) -> String {
+    if is_timeout(error) {
+        return format!("{NO_ANSWER}: it is not known whether the device took the change");
+    }
+    words(error)
+}
+
 /// No answer, with how long bacnetio tried: "no answer (after 2 tries, 4.0 s)".
 pub fn no_answer_after(tries: u32, took: Duration) -> String {
     let unit = if tries == 1 { "try" } else { "tries" };
@@ -127,6 +136,11 @@ mod tests {
             "refused by the device (reject: unrecognized service)"
         );
         assert_eq!(words(&no_answer()), "no answer");
+        assert_eq!(
+            change_words(&no_answer()),
+            "no answer: it is not known whether the device took the change"
+        );
+        assert_eq!(change_words(&abort), words(&abort));
         assert_eq!(
             no_answer_after(1, Duration::from_millis(500)),
             "no answer (after 1 try, 0.5 s)"
