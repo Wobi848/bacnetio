@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bacnet_types::enums::{ObjectType, PropertyIdentifier};
+use bacnet_types::error::Error;
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 use tokio::sync::{Semaphore, mpsc};
 use tokio::task::JoinSet;
@@ -86,6 +87,8 @@ pub(super) async fn ask_instance(client: &Client, target: Address) -> Option<Res
             Err(error) => Err(error),
         }),
         Err(error) if is_timeout(&error) => None,
+        // nothing could be sent (no route, no network): no device spoke, so none "answers"
+        Err(Error::Transport(_)) => None,
         Err(error) => Some(Err(failure::words(&error))),
     }
 }

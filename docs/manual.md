@@ -428,7 +428,10 @@ points remembered by an earlier version show none. The buttons from left to righ
 - *Read again* (`F5`) and *Live values* (a toggle: the rows on screen are read every 5 s, but only while
   the page is in view: in another tab or a minimised window nothing is asked of the devices, in the
   details of a point, the watch list and the live values alike, and it goes on when you come back; an
-  open point is read again at once then, so that its priorities are not as old as the time away);
+  open point is read again at once then, so that its priorities are not as old as the time away). A
+  device that goes off while live values are on is told once (*The device does not answer*) when a
+  round brings no value at all; its rows say *Read error*, the toggle stays on, and the values come
+  back by themselves when the device answers again;
 - *Compare ▾*: *Choose device …* compares with another device by point name; *Save reference* (then
   *New reference*) remembers all values to see later what changed;
 - *Export ▾*: under *Table* the tick *With priorities* (off; it reads the priority array of every
@@ -801,6 +804,7 @@ Simulated devices to try BACnetIO without a plant:
 | `cargo run --example simulated_plant -- <IP>` | a device on that address (AHU-01) |
 | `cargo run --example simulated_controller -- <IP>` | a controller named by paths, about a hundred points |
 | `cargo run --example simulated_commands -- <IP>` | a controller whose outputs are held at several priorities |
+| `cargo run --example simulated_many -- <IP> [port] [count] [first]` | a device with 1000 analog values (or `count`, numbered from `first`), to try long lists and a restart with other objects |
 | `cargo run --example simulated_mstp -- [station] [--fault KIND]` | Linux: an MS/TP device on a pseudo-terminal, or a station that fails (below) |
 | `cargo run --example simulated_site -- <first IP> [port]` | a whole site on consecutive addresses: AHUs, VAV controllers and four routers with room controllers behind them |
 | `cargo run --example simulated_sc -- <folder> [port]` | a BACnet/SC hub on `wss://localhost:47443/` with a device |

@@ -138,6 +138,7 @@ Simulated devices in `examples/`:
 | `simulated_plant` | an air handling unit (AHU-01) |
 | `simulated_controller` | a controller with about a hundred points named by paths |
 | `simulated_commands` | outputs held at several priorities |
+| `simulated_many` | a device with 1000 points, to try long lists and a restart with other objects |
 | `simulated_mstp` | an MS/TP device on a pseudo-terminal (Linux); `--fault` makes it a failing station |
 | `simulated_site` | a whole site: about sixty devices, four routers with room controllers behind them (one slow, lossy trunk), a network number named twice, a device ID answered twice |
 | `simulated_sc` | a BACnet/SC hub with a device and its certificate files |

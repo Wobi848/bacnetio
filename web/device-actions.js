@@ -250,6 +250,9 @@ export function noteReadAt(instance, readMs) {
   else delete state.readAt[instance];
 }
 
+/** The opening that came last: an earlier one that ends later must not touch what the page shows now. */
+let latestOpening = 0;
+
 /** Opens the device's points; `fresh` asks the device again even if it was read before. */
 export async function openDevice(instance, fresh = false) {
   const device = state.scan.devices?.find((found) => found.instance === instance);
@@ -285,6 +288,7 @@ export async function openDevice(instance, fresh = false) {
     selectDevice(instance);
     return;
   }
+  const opening = ++latestOpening;
   state.reading = true;
   state.readFailed = false;
   state.error = null;
@@ -306,9 +310,13 @@ export async function openDevice(instance, fresh = false) {
     if (state.device?.instance === instance) state.reference = await api.reference(instance);
     await loadSitePoints();
   } catch (error) {
-    state.readFailed = true;
-    state.error = error.message;
+    // another device was opened meanwhile: its reading is the one the page shows
+    if (opening === latestOpening) {
+      state.readFailed = true;
+      state.error = error.message;
+    }
   }
+  if (opening !== latestOpening) return;
   state.reading = false;
   state.readProgress = null;
   render();
