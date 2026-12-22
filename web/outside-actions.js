@@ -110,7 +110,7 @@ function closeChangeMany() {
 function dropWhatRestedOnOldProcess() {
   closeChangeMany();
   Object.assign(state, {
-    writeUnlocked: false, asking: false, confirm: null, editProperty: null, editDay: null, proposal: null, leaving: false, earlierAsking: null,
+    writeUnlocked: false, asking: false, confirm: null, editProperty: null, editDay: null, proposal: null, leaving: false, earlierAsking: null, clearAsking: false,
     object: null, selectedPoint: null, properties: null, winners: {}, winnersRead: false, listRun: null, listScan: null,
   });
   state.mstp.leaving = false;

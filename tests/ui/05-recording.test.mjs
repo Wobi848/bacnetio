@@ -77,9 +77,11 @@ export default {
       await route.fulfill({ json: answer });
     }, { times: 1 });
     await page.click("button[data-act=rec-clear]");
+    await page.click("button[data-act=rec-clear-yes]");
     await page.waitForFunction(() => /^The values are cleared, but their saved copy could not be deleted\./.test(document.getElementById("toast").textContent));
     await page.unroute("**/api/recording/clear");
     await page.click("button[data-act=rec-clear]");
+    await page.click("button[data-act=rec-clear-yes]");
     await page.waitForFunction(() => /· 0 values$/.test(document.querySelector(".toolbar .rec-state")?.textContent ?? ""));
     await page.click("button[data-act=rec-remove]");
     await page.waitForSelector("text=Nothing recorded yet");

@@ -144,7 +144,7 @@ export const api = {
     call("POST", `${objectPath(device, type, instance)}/release`, { priority, only_mine: onlyMine, proposal }),
   held: () => call("GET", "/api/held"),
   log: () => call("GET", "/api/log"),
-  recording: () => call("GET", "/api/recording"),
+  recording: (since) => call("GET", since === undefined ? "/api/recording" : `/api/recording?since=${since}`),
   capture: () => call("GET", "/api/capture"),
   messages: (after) => call("GET", `/api/messages?after=${after}`),
   traffic: (after) => call("GET", `/api/traffic?after=${after}`),

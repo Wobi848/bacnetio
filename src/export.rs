@@ -51,9 +51,9 @@ impl Table {
     pub fn csv(&self) -> String {
         // BOM, so Excel reads UTF-8 (°C, m³) correctly
         let mut out = String::from("\u{FEFF}");
-        out.push_str(&row(&self.columns));
+        out.push_str(&sheet_row(&self.columns));
         for fields in &self.rows {
-            out.push_str(&row(fields));
+            out.push_str(&sheet_row(fields));
         }
         out
     }
@@ -181,7 +181,7 @@ pub fn trend_csv(titles: &[String], records: &[TrendRecord]) -> String {
     let mut out = String::from("\u{FEFF}");
     let mut header = vec!["Time (device)".to_string()];
     header.extend(titles.iter().cloned());
-    out.push_str(&row(&header));
+    out.push_str(&sheet_row(&header));
     for record in records {
         let mut cells = vec![device_time_text(&record.date, &record.time)];
         cells.extend(
@@ -190,7 +190,7 @@ pub fn trend_csv(titles: &[String], records: &[TrendRecord]) -> String {
                 .iter()
                 .map(|value| value.map(|v| v.to_string()).unwrap_or_default()),
         );
-        out.push_str(&row(&cells));
+        out.push_str(&sheet_row(&cells));
     }
     out
 }
@@ -198,7 +198,7 @@ pub fn trend_csv(titles: &[String], records: &[TrendRecord]) -> String {
 /// An event log read from a device, oldest first: `name` names each object as the point list read it.
 pub fn event_log_csv(events: &[LoggedEvent], name: impl Fn(ObjectIdentifier) -> String) -> String {
     let mut out = String::from("\u{FEFF}");
-    out.push_str(&row(&[
+    out.push_str(&sheet_row(&[
         "Time (device)",
         "Object",
         "From",
@@ -207,7 +207,7 @@ pub fn event_log_csv(events: &[LoggedEvent], name: impl Fn(ObjectIdentifier) -> 
         "Message",
     ]));
     for event in events {
-        out.push_str(&row(&[
+        out.push_str(&sheet_row(&[
             device_time_text(&event.date, &event.time),
             name(event.object),
             alarms::state_text(event.from),
@@ -380,6 +380,27 @@ fn civil_date(days: i64) -> (i64, i64, i64) {
     (year, month, day)
 }
 
+/// A row for a spreadsheet program, which runs a text beginning with `=`, `+`, `-` or `@` as a formula
+/// (a point named `=HYPERLINK(…)` by any device on the network). An apostrophe before such a text
+/// keeps it text; a number such as `-4.5` stays a number. EDE files (ede.rs) are for machines and
+/// take [`row`] as it is.
+fn sheet_row<S: AsRef<str>>(fields: &[S]) -> String {
+    let safe: Vec<String> = fields
+        .iter()
+        .map(|field| {
+            let field = field.as_ref();
+            let formula = field.starts_with(['=', '@', '\t', '\r'])
+                || (field.starts_with(['+', '-']) && field.parse::<f64>().is_err());
+            if formula {
+                format!("'{field}")
+            } else {
+                field.to_string()
+            }
+        })
+        .collect();
+    row(&safe)
+}
+
 pub(crate) fn row<S: AsRef<str>>(fields: &[S]) -> String {
     let mut line = fields
         .iter()
@@ -465,6 +486,25 @@ mod tests {
     }
     use bacnet_types::enums::{EngineeringUnits, ObjectType};
     use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
+
+    #[test]
+    fn a_text_that_would_run_as_a_formula_stays_text_and_numbers_stay_numbers() {
+        let mut table = Table::new(&["Name", "Value"]);
+        for (name, value) in [
+            ("=1+1", "-4.5"),
+            ("+cmd", "+3"),
+            ("-2+3", "1e-5"),
+            ("@SUM(A1)", "-"),
+            ("\tx", "Zone"),
+            ("Supply air", "21.4"),
+        ] {
+            table.rows.push(vec![name.into(), value.into()]);
+        }
+        assert_eq!(
+            table.csv(),
+            "\u{FEFF}Name;Value\r\n'=1+1;-4.5\r\n'+cmd;+3\r\n'-2+3;1e-5\r\n'@SUM(A1);'-\r\n'\tx;Zone\r\nSupply air;21.4\r\n"
+        );
+    }
 
     #[test]
     fn csv_with_bom_header_and_quoted_fields() {

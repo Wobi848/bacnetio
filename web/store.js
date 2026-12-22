@@ -270,6 +270,8 @@ export const state = {
   /** The values of earlier recordings kept over a restart, as GET /api/recording/earlier gives them (recording-earlier.js), and the id of the one being asked about. */
   earlier: [],
   earlierAsking: null,
+  /** *Clear values* asked the question and waits for the answer (recording.js). */
+  clearAsking: false,
   /** The activity drawer: the lines of the server's traffic, its filters and height (activity.js). */
   activity: newActivity(),
   /** What bacnetio tells the person: its lines and which are seen (messages.js). */

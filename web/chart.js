@@ -67,10 +67,12 @@ const ticksFor = (width) => Math.max(3, Math.min(MOST_TICKS, Math.floor((width -
 /** Time marks between `from` and `to` at round local times (10:15, 10:30, …), with their labels. */
 export function timeTicks(from, to, most = MOST_TICKS) {
   const step = TICK_STEPS.find((candidate) => Math.floor((to - from) / candidate) + 1 <= most) ?? TICK_STEPS.at(-1);
-  // round in local time, so an hour mark sits on the hour where the technician is
-  const offset = new Date(from).getTimezoneOffset() * MINUTE;
+  // round in local time, so an hour mark sits on the hour where the technician is; the offset is
+  // asked at each mark, as the clock may change between summer and winter time within the span
+  const offsetAt = (ms) => new Date(ms).getTimezoneOffset() * MINUTE;
+  const instantOf = (local) => local + offsetAt(local + offsetAt(local));
   const ticks = [];
-  for (let local = Math.ceil((from - offset) / step) * step; local + offset <= to; local += step) ticks.push(local + offset);
+  for (let local = Math.ceil((from - offsetAt(from)) / step) * step; instantOf(local) <= to; local += step) ticks.push(instantOf(local));
   const options = step >= 24 * HOUR ? { day: "2-digit", month: "2-digit" }
     : step < MINUTE ? { hour: "2-digit", minute: "2-digit", second: "2-digit" }
       : to - from > DAY_MS ? { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
@@ -195,7 +197,7 @@ export function chartHtml(id, series, emptyText) {
   return `<div class="chart" data-chart="${h(id)}">
     <svg viewBox="0 0 ${width} ${HEIGHT}" role="img" aria-label="${h(series.label)}">
       ${grid}${times}
-      <path d="${linePath(line, s, Boolean(series.states))}" class="line"/>
+      <path d="${linePath(thinned(line), s, Boolean(series.states))}" class="line"/>
       ${marksSvg(samples, s, HEIGHT - PAD.bottom)}
       <g class="cross"><line class="cross-line" y1="${PAD.top}" y2="${HEIGHT - PAD.bottom}"/><circle r="5" class="cross-dot"/></g>
       <rect x="0" y="0" width="${width}" height="${HEIGHT}" class="hit"/>
