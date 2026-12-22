@@ -18,7 +18,8 @@ export default {
     await page.evaluate(async () => {
       window.pageState = (await import("/store.js")).state;
       window.pageState.structure = { 1001: [] };
-      window.pageState.bbmd = { 1001: { read: true } };
+      window.pageState.bbmd = { 1001: { is_bbmd: true, bdt: [], fdt: [], bdt_note: null, fdt_note: null } };
+      (await import("/store.js")).render();
     });
     assert.equal(await page.locator(".row[data-device], .node[data-act=tree-device]").count() > 1, true);
 
