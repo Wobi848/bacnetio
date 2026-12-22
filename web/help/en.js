@@ -6,14 +6,14 @@ export default {
     title: "Find the devices",
     intro: "BACnetIO sends a Who-Is and also asks the addresses of the network one by one, so devices that do not answer a Who-Is are found too.",
     steps: [
-      "Connect this computer to the plant's network.",
+      "Connect this device to the plant's network.",
       "Open {btn:side.searchSettings} in the navigation pane and choose the {btn:adapter.title} that leads to the plant.",
       "Press {btn:searchWithSettings}. The devices appear in the list as they answer. Their object lists are read when a device is opened, or for all devices with {btn:lists.read}; until then the column says “not read”.",
       "Choose a device: its facts stand beside the list. {btn:dev.openPoints} reads its data points.",
     ],
     causes: [
       "No device found: check the network adapter. A laptop with Wi-Fi and a cable has two. If the plant subnet or BBMD is reached over another one, BACnetIO says so with the button {btn:route.switch}.",
-      "A firewall on this computer can block BACnet (UDP port 47808). On Windows, allow BACnetIO when it asks at the first start.",
+      "A firewall on this device can block BACnet (UDP port 47808). Allow BACnetIO when the system asks at the first start.",
       "The plant uses another port: enter it under {btn:port}.",
       "The plant lies in another subnet: see {guide:vpn}.",
       "A single device is missing: {btn:locate.short} opens it by its address.",
@@ -110,7 +110,7 @@ export default {
       "When you are done, press {btn:sc.leave} in the navigation pane.",
     ],
     causes: [
-      "No hub answers: check the address and that this computer reaches the hub (VPN, firewall, port).",
+      "No hub answers: check the address and that this device reaches the hub (VPN, firewall, port).",
       "The hub's certificate is not from the site CA: the CA file is the wrong one, or the address is not the hub of this site.",
       "The hub refuses BACnetIO's certificate: it is from another CA, has run out, or the hub does not admit it yet. Ask the integrator.",
       "Key does not match: the key file belongs to another certificate.",

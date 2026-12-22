@@ -3,7 +3,7 @@
 import { byUnit, extent, figures, inWindow } from "./analysis.js";
 import { chartHtml, compareChartHtml, numberText, valueLabel } from "./chart.js";
 import { exportFilesMenu } from "./menu-html.js";
-import { h } from "./html.js";
+import { h, tipAttributes } from "./html.js";
 import { currentLocale, objectText, t } from "./i18n.js";
 
 export const INTERVALS = [5, 10, 30, 60];
@@ -18,10 +18,10 @@ export const recordingKey = (point) => `${point.device}:${point.type}:${point.in
 const FRESH_MS = 2500;
 
 /** Poll or COV for one point; a refused COV says so. */
-function modeHtml(point) {
+export function modeHtml(point) {
   const key = recordingKey(point);
   const button = (mode, label) => `<button type="button" data-act="rec-mode" data-key="${key}" data-mode="${mode}" aria-pressed="${point.mode === mode}">${t(label)}</button>`;
-  const refused = point.mode === "cov" && point.cov_refused ? `<span class="chip warn" title="${t("rec.covRefusedHint")}">${t("rec.covRefused")}</span>` : "";
+  const refused = point.mode === "cov" && point.cov_refused ? `<span class="chip warn" ${tipAttributes(t("rec.covRefusedHint"))}>${t("rec.covRefused")}</span>` : "";
   return `<span class="rec-mode"><span class="seg">${button("poll", "rec.poll")}${button("cov", "rec.cov")}</span>${refused}</span>`;
 }
 

@@ -318,7 +318,9 @@ The interface, the request log, the AI access and the command line name a failur
   code, for example that the object does not have this property.
 
 The request log of a device keeps the raw code (such as *BACnet abort: reason=10*) in the tooltip
-of *failed*.
+of *failed*. Words that are otherwise only a tooltip (why a request failed, what an extension
+found, what differs in a comparison, why a COV was refused) also show when you tap them, as a
+short message at the bottom; the mouse keeps its tooltip.
 
 ## MS/TP
 
@@ -410,7 +412,7 @@ The chosen point beside the list: its value live (COV where offered), state text
 The device's own data (facts, alarms, request log, commands, BBMD tables, clock, device ID) open
 beside the points with a click on the device in the navigation pane, with *Device data* in the title bar or
 from the context menu, and close with *Device data* again, *Close* (on a phone *← Back*) or Esc. The clock can be set to
-this computer's time. A click on the row of the device that is already open only shows its data
+the time of this computer or phone. A click on the row of the device that is already open only shows its data
 again: the list keeps its place and several chosen rows stay chosen.
 
 A jump to a point of the device that is already open (from *Site problems*, the watch list, the
@@ -448,6 +450,15 @@ still goes through the write dialog.
 
 *Watch* and *Record* stand in the details; for several chosen points as *Watch all* and *Record
 all*. *View ▾ → Choose several* turns on tick boxes.
+
+The device list has the same boxes: *Choose several* in the title bar puts a box on each device,
+and above the list stand the count, *All in view*, *None* and *Of the selected devices (n)* to read
+their object lists. This is the way to choose several devices by touch, where there is no `Ctrl`
+or `Shift`.
+
+In the Android app the settings and the help leave out what a phone cannot use: AI access, the
+keyboard shortcuts and the guides on AI access, MS/TP and the keys (`GET /api/info` says `ai: false`
+and `mstp: false`). Nothing changes on a computer.
 
 ## Site problems, watch list, recording
 
@@ -509,6 +520,8 @@ The user interface lives in `web/` (plain HTML, CSS and JavaScript, no build ste
 uses is in [api.md](api.md).
 
 ## AI access
+
+Not in the Android app.
 
 An AI program on this computer (Claude Desktop, Claude Code and others that speak the Model Context
 Protocol, MCP) can read what BACnetIO reads: devices, points, values, alarms, logs. It asks BACnetIO

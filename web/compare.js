@@ -3,7 +3,7 @@
 
 import { DEVICE_TYPE, chips, deviceMaker, deviceName, pointKey, valueHtml } from "./format.js";
 import { typeShort } from "./grouping.js";
-import { h } from "./html.js";
+import { h, tipAttributes } from "./html.js";
 import { objectText, t } from "./i18n.js";
 import { listBorders } from "./panels.js";
 
@@ -69,10 +69,10 @@ export const COMPARE_VIEWS = {
   onlyRight: (row) => !row.left,
 };
 
-function sideHtml(device, point, differs) {
+export function sideHtml(device, point, differs) {
   if (!point) return `<td class="compare-none" colspan="3">${t("compare.missing")}</td>`;
   const mark = (what) => (differs.includes(what) ? " differs" : "");
-  const title = differs.length ? ` title="${h(differs.map((what) => t(`compare.diff.${what}`)).join(", "))}"` : "";
+  const title = differs.length ? ` ${tipAttributes(differs.map((what) => t(`compare.diff.${what}`)).join(", "))}` : "";
   const open = `data-act="compare-open" data-device="${device.instance}" data-key="${h(pointKey(point))}"`;
   return `<td class="mono${mark("type")}"><button type="button" class="plain" ${open}>${typeShort(point.type)} ${point.instance}</button></td>
     <td class="mono${mark("value")}${mark("unit")}"${title}>${valueHtml(point, point.state_texts)}</td>

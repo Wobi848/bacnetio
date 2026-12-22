@@ -5,14 +5,14 @@ export default {
     title: "Geräte finden",
     intro: "BACnetIO sendet ein Who-Is und fragt zusätzlich die Adressen des Netzes einzeln ab. So werden auch Geräte gefunden, die auf ein Who-Is nicht antworten.",
     steps: [
-      "Den Computer mit dem Netz der Anlage verbinden.",
+      "Dieses Gerät mit dem Netz der Anlage verbinden.",
       "Im Navigationsbereich {btn:side.searchSettings} öffnen und den {btn:adapter.title} wählen, der zur Anlage führt.",
       "{btn:searchWithSettings} drücken. Die Geräte erscheinen in der Liste, sobald sie antworten. Ihre Objektlisten werden gelesen, wenn ein Gerät geöffnet wird, oder für alle Geräte mit {btn:lists.read}; bis dahin steht in der Spalte „nicht gelesen“.",
       "Ein Gerät wählen: Seine Angaben stehen neben der Liste. {btn:dev.openPoints} liest seine Datenpunkte.",
     ],
     causes: [
       "Kein Gerät gefunden: den Netzwerkadapter prüfen. Ein Laptop mit WLAN und Kabel hat zwei. Wird das Subnetz oder der BBMD der Anlage über einen anderen erreicht, sagt BACnetIO das, mit dem Knopf {btn:route.switch}.",
-      "Eine Firewall auf diesem Computer kann BACnet sperren (UDP-Port 47808). Unter Windows BACnetIO zulassen, wenn beim ersten Start danach gefragt wird.",
+      "Eine Firewall auf diesem Gerät kann BACnet sperren (UDP-Port 47808). BACnetIO zulassen, wenn das System beim ersten Start danach fragt.",
       "Die Anlage nutzt einen anderen Port: ihn unter {btn:port} eintragen.",
       "Die Anlage liegt in einem anderen Subnetz: siehe {guide:vpn}.",
       "Ein einzelnes Gerät fehlt: {btn:locate.short} öffnet es über seine Adresse.",
@@ -109,7 +109,7 @@ export default {
       "Wenn du fertig bist, im Navigationsbereich {btn:sc.leave} drücken.",
     ],
     causes: [
-      "Kein Hub antwortet: die Adresse prüfen, und ob dieser Computer den Hub erreicht (VPN, Firewall, Port).",
+      "Kein Hub antwortet: die Adresse prüfen, und ob dieses Gerät den Hub erreicht (VPN, Firewall, Port).",
       "Das Zertifikat des Hubs ist nicht von der CA der Anlage: falsche CA-Datei, oder die Adresse ist nicht der Hub dieser Anlage.",
       "Der Hub lehnt das Zertifikat von BACnetIO ab: Es ist von einer anderen CA, abgelaufen, oder der Hub lässt es noch nicht zu. Beim Integrator nachfragen.",
       "Der Schlüssel passt nicht: Die Schlüsseldatei gehört zu einem anderen Zertifikat.",

@@ -2,6 +2,19 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- The device list has the same *Choose several* boxes as the point list: *Choose several* in the title bar puts a box on each device, with the count, *All in view*, *None* and *Of the selected devices* above the list. Several devices can now be chosen by touch, without `Ctrl` or `Shift`.
+- Words that were only a tooltip (why a request failed, what an extension found, what differs in a comparison, why a COV was refused) also show when tapped, as a message at the bottom. The mouse keeps its tooltip.
+- `GET /api/info` has `ai` (whether AI access exists) and `android` (whether this is the Android app); an older page or server without them is taken as a computer.
+
+### Changed
+
+- Android app: the settings no longer show AI access (it has none there) or the keyboard shortcuts, and the help leaves out the guides on AI access, MS/TP and the keys. Nothing changes on a computer.
+- Words that said *this computer* now say *this device* (or *this computer or phone* where the device could be taken for a BACnet device), the firewall hint no longer names Windows, and the message when copying fails no longer says only a secure address helps; in all five languages.
+
 ## v0.8.1 (19.12.2026)
 
 ### Added

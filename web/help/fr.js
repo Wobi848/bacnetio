@@ -6,14 +6,14 @@ export default {
     title: "Trouver les appareils",
     intro: "BACnetIO envoie un Who-Is et interroge aussi les adresses du réseau une par une, pour trouver même les appareils qui ne répondent pas à un Who-Is.",
     steps: [
-      "Raccordez cet ordinateur au réseau de l'installation.",
+      "Raccordez cet appareil au réseau de l'installation.",
       "Ouvrez {btn:side.searchSettings} dans le volet de navigation et choisissez l'{btn:adapter.title} qui mène à l'installation.",
       "Appuyez sur {btn:searchWithSettings}. Les appareils apparaissent dans la liste au fur et à mesure qu'ils répondent. Leurs listes d'objets sont lues à l'ouverture d'un appareil, ou pour tous les appareils avec {btn:lists.read} ; jusque-là, la colonne indique « non lue ».",
       "Choisissez un appareil : ses informations s'affichent à côté de la liste. {btn:dev.openPoints} lit ses points de données.",
     ],
     causes: [
       "Aucun appareil trouvé : vérifiez l'adaptateur réseau. Un portable avec Wi-Fi et câble en a deux. Si le sous-réseau ou le BBMD de l’installation est joignable par un autre, BACnetIO le signale, avec le bouton {btn:route.switch}.",
-      "Un pare-feu sur cet ordinateur peut bloquer BACnet (port UDP 47808). Sous Windows, autorisez BACnetIO quand il le demande au premier démarrage.",
+      "Un pare-feu sur cet appareil peut bloquer BACnet (port UDP 47808). Autorisez BACnetIO quand le système le demande au premier démarrage.",
       "L'installation utilise un autre port : saisissez-le sous {btn:port}.",
       "L'installation se trouve dans un autre sous-réseau : voir {guide:vpn}.",
       "Un seul appareil manque : {btn:locate.short} l'ouvre par son adresse.",
@@ -110,7 +110,7 @@ export default {
       "Quand vous avez terminé, appuyez sur {btn:sc.leave} dans le volet de navigation.",
     ],
     causes: [
-      "Aucun hub ne répond : vérifiez l'adresse et que cet ordinateur atteint le hub (VPN, pare-feu, port).",
+      "Aucun hub ne répond : vérifiez l'adresse et que cet appareil atteint le hub (VPN, pare-feu, port).",
       "Le certificat du hub ne vient pas de la CA du site : le fichier CA n'est pas le bon, ou l'adresse n'est pas le hub de ce site.",
       "Le hub refuse le certificat de BACnetIO : il vient d'une autre CA, a expiré, ou le hub ne l'admet pas encore. Demandez à l'intégrateur.",
       "La clé ne correspond pas : le fichier de clé appartient à un autre certificat.",

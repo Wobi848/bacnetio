@@ -6,14 +6,14 @@ export default {
     title: "Trovare i dispositivi",
     intro: "BACnetIO invia un Who-Is e interroga anche gli indirizzi della rete uno per uno, così trova anche i dispositivi che non rispondono a un Who-Is.",
     steps: [
-      "Collegate questo computer alla rete dell'impianto.",
+      "Collegate questo dispositivo alla rete dell'impianto.",
       "Aprite {btn:side.searchSettings} nel riquadro di navigazione e scegliete la {btn:adapter.title} che porta all'impianto.",
       "Premete {btn:searchWithSettings}. I dispositivi compaiono nell'elenco man mano che rispondono. Le loro liste di oggetti vengono lette all'apertura di un dispositivo, o per tutti i dispositivi con {btn:lists.read}; fino ad allora la colonna indica «non letta».",
       "Scegliete un dispositivo: i suoi dati compaiono accanto all'elenco. {btn:dev.openPoints} legge i suoi punti dati.",
     ],
     causes: [
       "Nessun dispositivo trovato: controllate la scheda di rete. Un portatile con Wi-Fi e cavo ne ha due. Se la sottorete o il BBMD dell’impianto si raggiunge tramite un’altra, BACnetIO lo segnala, con il pulsante {btn:route.switch}.",
-      "Un firewall su questo computer può bloccare BACnet (porta UDP 47808). Su Windows, consentite BACnetIO quando lo chiede al primo avvio.",
+      "Un firewall su questo dispositivo può bloccare BACnet (porta UDP 47808). Consentite BACnetIO quando il sistema lo chiede al primo avvio.",
       "L'impianto usa un'altra porta: inseritela in {btn:port}.",
       "L'impianto si trova in un'altra sottorete: vedere {guide:vpn}.",
       "Manca un solo dispositivo: {btn:locate.short} lo apre tramite il suo indirizzo.",
@@ -110,7 +110,7 @@ export default {
       "Quando avete finito, premete {btn:sc.leave} nel riquadro di navigazione.",
     ],
     causes: [
-      "Nessun hub risponde: controllate l'indirizzo e che questo computer raggiunga l'hub (VPN, firewall, porta).",
+      "Nessun hub risponde: controllate l'indirizzo e che questo dispositivo raggiunga l'hub (VPN, firewall, porta).",
       "Il certificato dell'hub non è della CA dell'impianto: il file CA è sbagliato, o l'indirizzo non è l'hub di questo impianto.",
       "L'hub rifiuta il certificato di BACnetIO: è di un'altra CA, è scaduto, o l'hub non lo ammette ancora. Chiedete all'integratore.",
       "La chiave non corrisponde: il file della chiave appartiene a un altro certificato.",
