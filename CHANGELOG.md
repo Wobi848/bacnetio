@@ -24,6 +24,14 @@ All notable changes for users of bacnetio.
 - The empty device list ("Not searched yet") has the button *Find devices*, as the other empty pages have theirs.
 - Android app: the settings no longer show AI access (it has none there) or the keyboard shortcuts, the activity has no *Only AI* filter, and the help leaves out the guides on AI access, MS/TP and the keys; the other guides name the boxes of *Choose several* instead of `Ctrl + click` and leave out `Ctrl+F`. Nothing changes on a computer.
 - Words that said *this computer* now say *this device* (or *this computer or phone* where the device could be taken for a BACnet device, also in the texts on the SC key and the hub that cannot be reached), the firewall hint no longer names Windows, and the message when copying fails no longer says only a secure address helps; in all five languages.
+- On a phone, the Android back key closes an open context menu (long press) first, and closes the Activity drawer even while one of its fields has the focus, instead of leaving the device behind it. `Esc` keeps its meaning: in a field of the drawer it still leaves the drawer open.
+- In a window of 441 to 999 px (a phone in landscape) the details fill the window, as on a narrower phone, instead of sitting 440 px wide at the left.
+- Before the first search the folded head of a phone stands open as before, and a tap on it now folds it.
+- The status bar of a phone breaks into lines, so that every chip can be reached.
+- The fields for a new value, an address and the networks of a narrowed search ask for the ordinary keyboard on a touch screen, which always has the minus, the colon, the comma and the dash.
+- On a touch screen the search settings no longer put the cursor in the subnet field at once, so the keyboard does not open over the dialog; on a desktop they do as before. The keyboard changing the window's height no longer draws the page again, only a change of width does; a desktop window made lower is drawn again, so a menu fits it.
+- Charts under a finger: a tap shows the value at that place and keeps it, even through a redraw, until the next tap elsewhere; a scroll leaves no value, a sideways drag zooms where dragging zooms with a mouse, a vertical drag scrolls the page, and a drag the browser cancels ends without zooming.
+- On a touch screen buttons, removable chips (in the status bar, the filters and the recording mode), tick boxes, the entries of the context menu, file buttons and the head of the sidebar are at least 40 px high to hit; on a desktop they stay as they were.
 
 ### Fixed
 

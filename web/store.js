@@ -76,8 +76,8 @@ export const state = {
   settingsGroup: "look",
   settingsJumpedAt: 0,
   scan: { state: "idle" },
-  /** On a narrow screen: the site, adapter and site search are unfolded. */
-  headOpen: false,
+  /** On a narrow screen: the site, adapter and site search are unfolded; null while the user has not chosen (open before the first search). */
+  headOpen: null,
   deviceFilter: "",
   /** The filters of the device list's panel (device-filter.js), kept in the page only: not in the site and not in the browser. */
   filters: noFilters(),

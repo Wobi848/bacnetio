@@ -24,7 +24,7 @@ function narrowFields(state, withAddress) {
     ? `${field("narrow-address", t("narrow.address"), `<input id="narrow-address" class="mono" placeholder="192.168.10.20" value="${value("address")}">`)}
       ${hintHtml(state, t("narrow.addressHint"))}`
     : "";
-  return `${field("narrow-network", t("narrow.network"), `<input id="narrow-network" class="mono" inputmode="numeric" placeholder="166, 170-175" value="${value("network")}">`)}
+  return `${field("narrow-network", t("narrow.network"), `<input id="narrow-network" class="mono" placeholder="166, 170-175" value="${value("network")}">`)}
       ${hintHtml(state, t("narrow.networkHint"))}
       ${address}
       ${field("id-from", t("range.from"), `<input id="id-from" class="mono" inputmode="numeric" placeholder="${LOWEST_ID}" value="${value("idFrom")}">`)}

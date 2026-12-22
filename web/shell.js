@@ -204,8 +204,8 @@ export function sideHtml(state) {
 }
 
 /** On a narrow screen the site, adapter and site search fold away until needed; before the first search they stay open. */
-function headOpen(state) {
-  return state.headOpen || state.scan.state === "idle" || Boolean(state.siteSearch) || state.menu === "network" || state.menu === "sites";
+export function headOpen(state) {
+  return (state.headOpen ?? state.scan.state === "idle") || Boolean(state.siteSearch) || state.menu === "network" || state.menu === "sites";
 }
 
 /** The folded head in one line: the site and how many devices answered. Only shown on a narrow screen. */

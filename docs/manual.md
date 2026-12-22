@@ -85,7 +85,7 @@ The layout:
   360 px), or focus the edge with Tab and use the left and right arrow keys; a double click
   returns to the automatic width. The width is kept in this browser. Texts in the details wrap
   instead of being cut, and no field runs out of the column. On a phone the details cover the list
-  as before, with *← Back*.
+  as before, with *← Back*; a phone in landscape (441 to 999 px) fills the window the same way.
   On the device list a chosen device shows *Open data points* below its name in its column (Enter or a
   double click do the same). Where the column does not stand beside the list (window narrower than 1200 px)
   a click only chooses; with one device chosen the title bar has *Device data* (its column with facts, alarms and commands) and *Open data points* left of *Search again*, which stays where it is.
@@ -105,6 +105,13 @@ too; in the dark theme it stays dark.
 
 On a phone the areas, *Settings* and *Help* fold into one *Areas* button with the current area's
 name. The views of a point list become a select field there, and wherever their buttons do not fit.
+Before the first search the head with the site, the adapter and the site search stands open; a tap on
+it folds it. The status bar breaks into lines, so every chip can be reached. The Android back key
+steps back one thing at a time: an open context menu, then the Activity drawer (also with a field of
+it focused, where `Esc` leaves it open), the details, the device. On a touch screen buttons, removable
+chips, tick boxes and menu entries are at least 40 px high; the search settings do not open the keyboard by
+themselves; a tap on a chart shows the value at that place until the next tap elsewhere, a sideways drag zooms a chart that zooms
+with the mouse, and a vertical drag scrolls the page.
 
 ### Activity
 

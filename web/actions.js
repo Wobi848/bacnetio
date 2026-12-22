@@ -10,6 +10,8 @@ import { acknowledgeAlarm, askAcknowledge, askWhoHas, changeInstance, openSingle
 import { editDeviceTiming, find, locate, saveDeviceTiming, saveReference, toggleRequests } from "./device-actions.js";
 import { deleteSite, exportSiteEde, exportSiteExcel, groupSite, loadSites, openSite, readAllDevices, stopRunning } from "./site-actions.js";
 import { setLanguage, t } from "./i18n.js";
+import { focusWithKeyboard } from "./focus.js";
+import { headOpen } from "./shell.js";
 import { deviceExpanded } from "./tree.js";
 import { toggleLiveList } from "./live-list.js";
 import { deviceDataShown } from "./points-bar.js";
@@ -65,8 +67,8 @@ export const actions = {
     else find();
   },
   locate: () => locate(),
-  network: () => { state.menu = state.menu === "network" ? null : "network"; render(); document.getElementById("subnet")?.focus(); },
-  "locate-menu": () => { state.menu = state.menu === "locate" ? null : "locate"; render(); document.getElementById("locate-address")?.focus(); },
+  network: () => { state.menu = state.menu === "network" ? null : "network"; render(); focusWithKeyboard("subnet"); },
+  "locate-menu": () => { state.menu = state.menu === "locate" ? null : "locate"; render(); focusWithKeyboard("locate-address"); },
   "close-menu": () => closeMenu(),
   "search-fold": (element) => { toggleFold(state, element); render(); },
   explanations: () => { toggleExplanations(state); render(); },
@@ -88,7 +90,7 @@ export const actions = {
   },
   "sc-leave-anyway": () => leaveSc(),
   "sc-forget-key": () => forgetScKey(),
-  "toggle-head": () => { state.headOpen = !state.headOpen; render(); },
+  "toggle-head": () => { state.headOpen = !headOpen(state); render(); },
   // the adapter is chosen in the search settings: open them with the choice in focus
   "focus-adapter": () => {
     state.menu = "network";

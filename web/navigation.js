@@ -79,9 +79,10 @@ export function openPrint() {
 
 /**
  * Closes the menu, dialog, search or details on top; false when nothing was open. `beforeDetails`
- * may close something of its own (the choice of rows) before the details are closed.
+ * may close something of its own (the choice of rows) before the details are closed. `fromBackKey`: the
+ * Android back key closes the drawer even with one of its fields focused, where Esc leaves it open.
  */
-export function closeTopmost(beforeDetails = () => false) {
+export function closeTopmost(beforeDetails = () => false, fromBackKey = false) {
   if (state.menu) state.menu = null;
   else if (state.pluginRemoving || state.pluginReplacing) { state.pluginRemoving = null; state.pluginReplacing = null; }
   else if (state.leaving) state.leaving = false;
@@ -95,7 +96,7 @@ export function closeTopmost(beforeDetails = () => false) {
   else if (beforeDetails()) return true;
   // a field of the open drawer keeps Esc for itself, and nothing under the drawer closes instead
   else if (state.activity.open) {
-    if (document.activeElement?.matches?.("input, select, textarea")) return false;
+    if (!fromBackKey && document.activeElement?.matches?.("input, select, textarea")) return false;
     closeActivity();
   }
   else if (state.detailOpen) { state.detailOpen = false; state.deviceData = false; }
