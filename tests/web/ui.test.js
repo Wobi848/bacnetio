@@ -34,6 +34,7 @@ const point = (type, instance, name, extra = {}) => ({ type, instance, name, des
 test("a unit's name follows the language; an unnamed unit shows its symbol, one without a symbol its English name", () => {
   const percent = { units: "%", units_name: "percent" };
   assert.equal(unitTitle(percent), "% (percent)");
+  assert.equal(unitTitle({ units: "°", units_name: "degrees angular" }), "° (degrees angular)", "in English the BACnet name is the interface's language");
   setLanguage("de");
   assert.equal(unitTitle(percent), "% (Prozent)");
   assert.equal(unitTitle({ units: "m³/h", units_name: "cubic meters per hour" }), "m³/h (Kubikmeter pro Stunde)");

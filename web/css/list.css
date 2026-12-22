@@ -301,8 +301,9 @@ button.section-toggle:hover { color: var(--text); background: none; border-color
 .last-view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px 0; }
 .device-count { margin: 0; padding: 6px 12px 0; }
 /* the title and the foot buttons stay in view; only the groups between them scroll */
-.menu.device-filters { display: flex; flex-direction: column; align-items: stretch; gap: 8px; max-height: calc(100vh - 150px); overflow: hidden; }
-.device-filters .filter-body { display: grid; gap: 8px; min-height: 0; overflow-y: auto; }
+.menu.device-filters { display: flex; flex-flow: column nowrap; align-items: stretch; gap: 8px; max-height: calc(100vh - 150px); overflow: hidden; }
+/* the padding, taken back by the margin, leaves room for the focus ring, which the scrolling box would cut */
+.device-filters .filter-body { display: grid; gap: 8px; min-height: 0; margin: -4px; padding: 4px; overflow-y: auto; }
 .device-filters .row.end { flex: none; }
 .device-filters .filter-group { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; }
 .device-filters legend { padding: 0 0 2px; color: var(--muted); font-size: 12px; font-weight: 600; }

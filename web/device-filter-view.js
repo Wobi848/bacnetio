@@ -62,7 +62,7 @@ function panelHtml(state) {
     ? group("dfilter.search", ["found", "new"].map((word) => tick("search", word, t(`dfilter.${word}`), null, filters.search.includes(word))).join("")) : "";
   return `<div class="menu dialog end device-filters" role="dialog" aria-label="${t("dfilter.button")}">
     <h3>${t("dfilter.button")}</h3>
-    <div class="filter-body">
+    <div class="filter-body" data-keep="device-filters">
     ${refused}
     ${routedGroups(state, placesOf(devices))}
     <label class="row"><span>${t("dfilter.vendor")}</span><input id="filter-vendor" list="filter-makers" value="${h(filters.vendor)}" autocomplete="off"></label>

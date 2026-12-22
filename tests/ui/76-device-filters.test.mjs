@@ -119,6 +119,28 @@ export default {
       assert.ok(layout.footBottom <= layout.window && layout.footTop >= 0, `the foot buttons are inside the window ${where}`);
       await page.keyboard.press("Escape");
     }
+    // too low for all groups: they scroll in one column between the title and the foot buttons, and
+    // a tick further down leaves them where they were
+    await page.setViewportSize({ width: 1366, height: 340 });
+    await page.click("[data-act=filters-menu]");
+    const low = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(`.menu.device-filters ${selector}`).getBoundingClientRect();
+      const panel = document.querySelector(".menu.device-filters").getBoundingClientRect();
+      const body = document.querySelector(".menu.device-filters .filter-body");
+      return { panel, title: box("h3"), body: box(".filter-body"), foot: box(".row.end"), scrolls: body.scrollHeight > body.clientHeight };
+    });
+    assert.ok(low.scrolls, "the groups scroll in a low window");
+    assert.ok(low.title.bottom <= low.body.top + 1 && low.body.bottom <= low.foot.top + 1, `one column: ${JSON.stringify(low)}`);
+    assert.ok(low.foot.right <= low.panel.right && low.foot.bottom <= low.panel.bottom, `the foot buttons are inside the panel: ${JSON.stringify(low)}`);
+    const alarmTick = "input[data-filter=state][data-value=alarm]";
+    await page.locator(alarmTick).scrollIntoViewIfNeeded();
+    const scrolled = await page.$eval(".filter-body", (body) => body.scrollTop);
+    assert.ok(scrolled > 0, "the last ticks are further down");
+    await page.check(alarmTick);
+    await page.waitForFunction(() => document.querySelector(".toolbar .filters"));
+    assert.equal(await page.$eval(".filter-body", (body) => body.scrollTop), scrolled, "a tick keeps the scroll position");
+    await page.uncheck(alarmTick);
+    await page.keyboard.press("Escape");
     await page.setViewportSize(original);
     // the words of a tick are plain words, only addresses are set in the monospace face
     await page.click("[data-act=filters-menu]");

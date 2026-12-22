@@ -1,7 +1,7 @@
 // Small pieces of text and HTML shared by the pages.
 
 import { h } from "./html.js";
-import { errorText, noteText, t, unitName, valueWord } from "./i18n.js";
+import { currentLanguage, errorText, noteText, t, unitName, valueWord } from "./i18n.js";
 
 // BACnet object type numbers
 export const BINARY = [3, 4, 5];
@@ -117,9 +117,9 @@ export function split(point) {
   return [value, ""];
 }
 
-/** A unit with its name in the interface's language: "% (Prozent)". A unit without a translation stays as its symbol alone, or as the English BACnet name where it has no symbol. */
+/** A unit with its name in the interface's language: "% (Prozent)". A unit without a translation stays as its symbol alone, or as the English BACnet name where it has no symbol; in English every unit has its BACnet name. */
 export function unitTitle(point) {
-  const name = unitName(point.units_name);
+  const name = unitName(point.units_name) || (currentLanguage() === "en" ? point.units_name : "");
   return name && name !== point.units ? `${point.units} (${name})` : point.units;
 }
 
