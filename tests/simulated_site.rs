@@ -321,11 +321,12 @@ async fn the_slow_trunk_is_read_completely_in_spite_of_delay_and_lost_requests()
 async fn a_device_id_used_twice_is_listed_as_bacnetio_lists_it_today() {
     let (_site, state, scan) = searched(DUPLICATE_SITE).await;
 
-    // Today the client keeps one row per device ID, the first it heard, also when the stations
-    // answering with it are behind the same router or two routers, and the search reports no
-    // duplicate for them (docs/concept-duplicate-ids.md; src/scan reports duplicates only for
-    // addresses that differ). So only that the ID is listed behind its router holds.
-    for (instance, network) in [(UNCONFIGURED_ID, 11), (TWICE_GIVEN_ID, 11)] {
+    // Today the BACnet library's client (bacnet-client 0.15) keeps only the first endpoint it
+    // heard per device ID and drops the other as a collision, so src/scan/mod.rs duplicates()
+    // never sees a second line and the search gives no `duplicate_id` note. Which station answers
+    // first depends on the order of the answers: 1190 is on network 11 and on the shared network.
+    // Only that the ID is listed behind one of its routers holds.
+    for instance in [UNCONFIGURED_ID, TWICE_GIVEN_ID] {
         let listed: Vec<&Value> = scan["devices"]
             .as_array()
             .unwrap()
@@ -333,7 +334,11 @@ async fn a_device_id_used_twice_is_listed_as_bacnetio_lists_it_today() {
             .filter(|device| device["instance"] == instance)
             .collect();
         assert!(!listed.is_empty(), "{instance}: {scan}");
-        assert_eq!(listed[0]["network"], network, "{instance}");
+        let network = &listed[0]["network"];
+        assert!(
+            *network == 11 || *network == SHARED_NETWORK,
+            "{instance}: {scan}"
+        );
     }
     // every other device is still found, none of them is taken for a duplicate
     let found = instances(&scan);
@@ -342,7 +347,13 @@ async fn a_device_id_used_twice_is_listed_as_bacnetio_lists_it_today() {
             assert!(found.contains(&instance), "{instance}: {scan}");
         }
     }
-    assert_eq!(scan["duplicates"], Value::Null, "{scan}");
+    let duplicate_notes = scan["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|note| note["code"] == "duplicate_id")
+        .count();
+    assert_eq!(duplicate_notes, 0, "{scan}");
 
     // a device with the unconfigured ID cannot be read: the BACnet library's client takes an
     // answer naming ID 4194303 for the wildcard, not for a device
