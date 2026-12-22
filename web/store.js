@@ -10,6 +10,7 @@ import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
 import { newOutside } from "./outside.js";
 import { fromPerson, putOff, selectInUse } from "./redraw.js";
+import { SELECTION_HOLD_MS, textSelected } from "./text-selection.js";
 import { isPluginArea, pluginDialogHtml, viewPlugin } from "./plugins.js";
 import { viewProblems } from "./problems.js";
 import { viewRecording } from "./recording.js";
@@ -270,6 +271,8 @@ export const state = {
   /** The values of earlier recordings kept over a restart, as GET /api/recording/earlier gives them (recording-earlier.js), and the id of the one being asked about. */
   earlier: [],
   earlierAsking: null,
+  /** *Clear values* asked the question and waits for the answer (recording.js). */
+  clearAsking: false,
   /** The activity drawer: the lines of the server's traffic, its filters and height (activity.js). */
   activity: newActivity(),
   /** What bacnetio tells the person: its lines and which are seen (messages.js). */
@@ -372,8 +375,11 @@ export function renderActivityLive(withLines) {
 
 export function render() {
   if (putOff("page", render)) return;
-  if (outsideLoads && !fromPerson() && heldBack()) {
+  if (!fromPerson() && (outsideLoads ? heldBack() : textSelected())) {
     drawWanted = true;
+    // marked text is held for a while only
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(renderIfWanted, SELECTION_HOLD_MS + 50);
     return;
   }
   drawWanted = false;
@@ -403,10 +409,11 @@ export function render() {
 }
 
 let drawWanted = false;
+let holdTimer;
 let outsideLoads = 0;
 
-/** A select field in use or the pointer on a chart: a redraw would fold the field or drop the crosshair. */
-const heldBack = () => selectInUse() || state.onChart;
+/** A select field in use, the pointer on a chart or text marked: a redraw would fold the field, drop the crosshair or the marking. */
+const heldBack = () => selectInUse() || state.onChart || textSelected();
 
 /**
  * A redraw caused from outside the page: it waits while a select field is in use or the pointer is

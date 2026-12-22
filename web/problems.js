@@ -2,7 +2,7 @@
 // out of service, values you hold, devices that do not answer. A click opens the point.
 
 import { DEVICE_TYPE, chips, deviceName, has, isFault, isHeldEntry, isOverridden, pointKey, valueHtml } from "./format.js";
-import { h } from "./html.js";
+import { h, opensDevice } from "./html.js";
 import { listGap, listGapText } from "./list-scan.js";
 import { noAnswerHint } from "./no-answer.js";
 import { currentLocale, errorText, objectText, t } from "./i18n.js";
@@ -50,9 +50,9 @@ export const unreadDevices = (state) => (state.scan.devices ?? []).filter((devic
 function rowHtml({ device, point, held, offline, gap }) {
   if (offline) {
     const hint = noAnswerHint(device);
-    return `<div class="row problem" data-open-device="${device.instance}"><span class="cut sub">${h(deviceName(device))}</span><span class="name cut">${h(offline)}</span><span></span><span class="chips"><span class="chip warn">${listGapText(gap)}</span></span>${hint ? `<span class="hint no-answer">${h(hint)}</span>` : ""}</div>`;
+    return `<div class="row problem" ${opensDevice(device.instance)}><span class="cut sub">${h(deviceName(device))}</span><span class="name cut">${h(offline)}</span><span></span><span class="chips"><span class="chip warn">${listGapText(gap)}</span></span>${hint ? `<span class="hint no-answer">${h(hint)}</span>` : ""}</div>`;
   }
-  return `<div class="row problem" data-open-device="${device.instance}" data-open-point="${pointKey(point)}"><span class="cut sub">${h(deviceName(device))}</span><span class="name cut">${h(point.name || objectText(point))}</span><span class="value mono">${valueHtml(point, point.state_texts)}</span><span class="chips">${chips(point, held)}</span></div>`;
+  return `<div class="row problem" ${opensDevice(device.instance, pointKey(point))}><span class="cut sub">${h(deviceName(device))}</span><span class="name cut">${h(point.name || objectText(point))}</span><span class="value mono">${valueHtml(point, point.state_texts)}</span><span class="chips">${chips(point, held)}</span></div>`;
 }
 
 /** What devices reported by themselves, the latest first. */
@@ -61,7 +61,7 @@ function eventsHtml(state) {
   const rows = [...state.events].reverse().map((event) => {
     const device = (state.scan.devices ?? []).find((found) => found.instance === event.device);
     const when = new Date(event.time * 1000).toLocaleTimeString(currentLocale());
-    return `<div class="row problem" data-open-device="${event.device}" data-open-point="${event.type}:${event.instance}"><span class="name">${h(device ? deviceName(device) : t("device", { n: event.device }))}</span>
+    return `<div class="row problem" ${opensDevice(event.device, `${event.type}:${event.instance}`)}><span class="name">${h(device ? deviceName(device) : t("device", { n: event.device }))}</span>
       <span class="cut">${h(event.text || objectText(event))}</span><span class="mono num">${h(when)}</span><span class="chips"><span class="chip ${event.to === "normal" ? "ok" : event.to === "fault" ? "err" : "warn"}">${h(event.to)}</span></span></div>`;
   }).join("");
   return `<div class="row group plain"><span class="name">${t("events.title")}</span><span class="count">${state.events.length}</span></div>${rows}`;

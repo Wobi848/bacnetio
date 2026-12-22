@@ -24,7 +24,9 @@ import { openMessagesFromAddress, pollMessages } from "./messages-actions.js";
 import { loadCapture } from "./capture-actions.js";
 import { checkForUpdate } from "./update.js";
 import { showTip } from "./tip.js";
-import { areaOfHash, go, refreshHeld, render, state, toast } from "./store.js";
+import { followOtherWindow } from "./i18n.js";
+import { areaOfHash, go, refreshHeld, render, renderIfWanted, state, toast } from "./store.js";
+import { installTextSelection } from "./text-selection.js";
 import { pollWatch } from "./watch-actions.js";
 import { enter, openFound, showDevice } from "./navigation.js";
 import { actions } from "./actions.js";
@@ -173,6 +175,10 @@ window.addEventListener("hashchange", () => {
   const area = areaOfHash(location.hash);
   if (area !== state.area) enter(area);
 });
+// another window of this browser chose a language or a look: this one follows (theme.js has applied the look)
+window.addEventListener("storage", (event) => {
+  if (followOtherWindow(event.key) || /^bacnetio\.(theme|accent|background)/.test(event.key ?? "")) render();
+});
 window.addEventListener("beforeunload", (event) => {
   if (state.held.length) event.preventDefault();
 });
@@ -193,6 +199,7 @@ async function start() {
   installSettingsNav(state);
   state.area = areaOfHash(location.hash);
   installRedraw();
+  installTextSelection(renderIfWanted);
   installPanels();
   startActivity();
   installColumns();

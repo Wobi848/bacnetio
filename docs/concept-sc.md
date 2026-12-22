@@ -157,6 +157,48 @@ belong to which site (by their fingerprints, never the key) waits for a user wit
 The Android app gets SC as well: it needs no hardware, only files. Choosing the certificate files
 uses the system's file picker. Built and checked on a phone in its own step.
 
+**A hub in the plant's own Wi-Fi.** Android sends over the network it prefers, so with mobile data
+on, a hub in a Wi-Fi without internet is not reached. BACnet/IP solves this by opening its sockets
+in the network of the chosen adapter; an SC hub has no adapter to choose, so:
+
+- The dial goes over the preferred network first, as before. Only when it fails at the lookup of the
+  name or at the TCP stage, or does not answer in the time it has, the dial goes on in each other
+  network the app names in the file `BACNETIO_NETWORKS` (an own IPv4 address and its network
+  handle per line, the same file BACnet/IP uses). A failure after the socket was open (TLS, the
+  hub's certificate, the hub's refusal) ends the dial at once: the hub is the same in every network,
+  and the TLS checks are exactly as strict as before.
+- The name of the hub is looked up in the same network (`android_getaddrinfofornetwork`), and the
+  socket is put into it before it connects (`android_setsocknetwork`). Nothing uses
+  `android_setprocnetwork`, which is for the whole process: two dials at once, and BACnet/IP
+  sockets opened meanwhile, do not mix. On an ARM core translated to x86 (the emulator),
+  `android_setsocknetwork` acts on sockets where `android_setprocnetwork` does not.
+- The way that worked is remembered by the own *address*, not by the handle: after Wi-Fi was lost
+  and came back the handle is a new one, so the file is read again for every dial and every
+  reconnect. The order is: the way that worked last, the preferred network, then the others in
+  the file's order; addresses in one network count once. Primary and failover hub remember their
+  own way.
+- The whole dial has the 10 s it had (`SC_CONNECT_WAIT`). Each try gets an equal part of what is
+  left (with two networks 5 s for the first, then what remains), so a network that fails at once
+  leaves its time to the next. This is a share, not a race: only one network is dialled at a time,
+  so no connection is opened and dropped in a network where the hub is not.
+- The failure shown is that of the preferred network, unchanged. A reconnect after the connection
+  dropped is now bound by the same 10 s as the first dial; before, it waited as long as the system's
+  TCP timeout.
+- `bacnet-transport` gives no way to say in which network a dial opens its socket, and its
+  `tcp_connect.rs` is the only place the SC dial touches the network. The Android build is already
+  made from a patched copy of the crate (`android/build-core.sh`), so the patch is extended by
+  `android/bacnet-transport-dial/`: the two lines in `tcp_connect.rs` that look up the name and open
+  the socket ask a hook, and a small module (`network_dial`) lets the dial say, for its own future
+  only (a task-local), how. The script fails if the patch does not apply. TLS, the check of the
+  hub's name and the WebSocket come after the socket and are not touched.
+
+The order, the shares of time, the choice of the handle and which failures lead on are plain
+functions (`src/hub_networks.rs`) with tests off Android. The part that talks to Android
+(`src/android_hub_dial.rs`) is checked by the Android build (`android/build-core.sh --check`) but
+was tried in the emulator on 22 December 2026: with mobile data preferred and the hub reachable only
+over a Wi-Fi without internet, the search found the hub's device, and after the Wi-Fi was switched
+off and on the connection came back by itself. It has not been tried on a real phone or in a plant.
+
 ## Keys and certificates
 
 The private key is the one secret in this concept. It lets whoever holds it into the plant's

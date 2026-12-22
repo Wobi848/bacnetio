@@ -237,6 +237,15 @@ export const currentLocale = () => file().locale;
 /** "auto" or a language code, as chosen in Settings. */
 export const languageChoice = () => (LANGUAGE_FILES[choice] ? choice : "auto");
 
+/** Another window of this browser chose a language: this one takes it over. True when `key` was the language's. */
+export function followOtherWindow(key) {
+  if (key !== STORAGE_KEY && key !== null) return false;
+  choice = stored() ?? "auto";
+  language = resolve(choice);
+  showLanguage();
+  return true;
+}
+
 export function setLanguage(code) {
   choice = code;
   language = resolve(code);
@@ -289,6 +298,7 @@ export function noteLine(note) {
 
 /** The server's words for a failed request (src/failure.rs), anywhere in a message. */
 const FAILURES = [
+  [/no answer: it is not known whether the device took the change/g, () => t("fail.noAnswerChange")],
   [/no answer \(after 1 try, ([\d.]+) s\)/g, (_, s) => t("fail.noAnswerOne", { s })],
   [/no answer \(after (\d+) tries, ([\d.]+) s\)/g, (_, n, s) => t("fail.noAnswerMany", { n, s })],
   [/(^|: )no answer(?=$|\))/g, (_, before) => `${before}${t("fail.noAnswer")}`],

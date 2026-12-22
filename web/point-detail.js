@@ -314,9 +314,10 @@ export function detailHtml(state) {
   const recorded = (state.recording?.points ?? []).some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   const watched = state.watch.some((entry) => entry.device === state.device.instance && entry.type === object.type && entry.instance === object.instance);
   // one row of toggles: each shows whether it is on, the long words stay as tooltips
-  const toggle = (act, on, label, tip) => `<button type="button" class="quiet" data-act="${act}" aria-pressed="${on}" title="${tip}">${label}</button>`;
-  const watch = RECORDABLE.includes(object.type) ? toggle(watched ? "watch-remove-here" : "watch-add", watched, t("act.watch"), t(watched ? "watch.remove" : "watch.add")) : "";
-  const record = RECORDABLE.includes(object.type) ? toggle(recorded ? "rec-remove-here" : "rec-add", recorded, t("act.record"), t(recorded ? "rec.removeHere" : "rec.add")) : "";
+  // by its id the keyboard focus stays on the switch when its action changes with its state (focus.js)
+  const toggle = (id, act, on, label, tip) => `<button type="button" id="${id}" class="quiet" data-act="${act}" aria-pressed="${on}" title="${tip}">${label}</button>`;
+  const watch = RECORDABLE.includes(object.type) ? toggle("toggle-watch", watched ? "watch-remove-here" : "watch-add", watched, t("act.watch"), t(watched ? "watch.remove" : "watch.add")) : "";
+  const record = RECORDABLE.includes(object.type) ? toggle("toggle-record", recorded ? "rec-remove-here" : "rec-add", recorded, t("act.record"), t(recorded ? "rec.removeHere" : "rec.add")) : "";
   const facts = [[t("col.type"), objectText(object)], [t("description"), object.description || "–"], [t("status"), statusText(object.status)]];
   if (object.units) facts.push([t("unit"), unitTitle(object)]);
   if (object.error) facts.push([t("readProblem"), errorText(object.error)]);

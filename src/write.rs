@@ -40,6 +40,15 @@ pub enum Action {
 }
 
 impl Action {
+    /// A change to a value or property of the plant, answered by the device: without an answer it
+    /// is not known whether it took it. A restart or the clock is not this.
+    pub fn changes_a_value(&self) -> bool {
+        matches!(
+            self,
+            Action::Write(_) | Action::Release | Action::WriteProperty { .. }
+        )
+    }
+
     /// Lets a device talk again: it does not answer before, so it is not asked where it is.
     pub fn lets_talk_again(&self) -> bool {
         matches!(

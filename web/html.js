@@ -20,6 +20,9 @@ export function marked(text, words) {
   return out + h(raw.slice(done));
 }
 
+/** The attributes of a row that opens a device, and a point of it, on a click or Enter (keys.js): the keyboard reaches it too. */
+export const opensDevice = (device, point = null) => `data-open-device="${device}"${point === null ? "" : ` data-open-point="${point}"`} tabindex="0"`;
+
 export const h = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /** The attributes that give an element its tooltip and make a tap show the same words (tip.js). */

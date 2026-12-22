@@ -4,7 +4,7 @@
 import { filterDevices } from "./devices.js";
 import { DEVICE_TYPE, deviceName, pointKey } from "./format.js";
 import { typeShort } from "./grouping.js";
-import { h } from "./html.js";
+import { h, opensDevice } from "./html.js";
 import { objectText, t } from "./i18n.js";
 
 /** Most rows on the page: the search is for finding one thing, not for listing a whole site. */
@@ -27,9 +27,9 @@ export function searchSite(state) {
 export function viewSearch(state) {
   const { devices, points } = searchSite(state);
   const count = devices.length + points.length;
-  const deviceRows = devices.map((device) => `<div class="row problem" data-open-device="${device.instance}"><span class="name">${h(deviceName(device))}</span><span class="cut sub">${t("device", { n: device.instance })}</span><span class="mono num">${h(device.address)}</span><span></span></div>`);
-  const pointRows = points.map(({ device, point }) => `<div class="row problem" data-open-device="${device.instance}" data-open-point="${pointKey(point)}"><span class="name">${h(point.name || objectText(point))}</span><span class="cut sub">${h(deviceName(device))} · ${h(objectText(point))}</span><span class="mono num">${h(point.value ?? "")}</span><span></span></div>`);
-  const asked = (state.whoHas?.found ?? []).map((found) => `<div class="row problem" data-open-device="${found.device}" data-open-point="${found.type}:${found.instance}"><span class="name">${h(found.name)}</span><span class="cut sub">${t("device", { n: found.device })} · ${h(objectText(found))}</span><span></span><span></span></div>`);
+  const deviceRows = devices.map((device) => `<div class="row problem" ${opensDevice(device.instance)}><span class="name">${h(deviceName(device))}</span><span class="cut sub">${t("device", { n: device.instance })}</span><span class="mono num">${h(device.address)}</span><span></span></div>`);
+  const pointRows = points.map(({ device, point }) => `<div class="row problem" ${opensDevice(device.instance, pointKey(point))}><span class="name">${h(point.name || objectText(point))}</span><span class="cut sub">${h(deviceName(device))} · ${h(objectText(point))}</span><span class="mono num">${h(point.value ?? "")}</span><span></span></div>`);
+  const asked = (state.whoHas?.found ?? []).map((found) => `<div class="row problem" ${opensDevice(found.device, `${found.type}:${found.instance}`)}><span class="name">${h(found.name)}</span><span class="cut sub">${t("device", { n: found.device })} · ${h(objectText(found))}</span><span></span><span></span></div>`);
   const rows = [...deviceRows, ...pointRows, ...asked].slice(0, MOST_RESULTS).join("");
   const ask = `<div class="toolbar"><span class="hint">${t("whoHas.hint")}</span><div class="end"><button type="button" class="quiet" data-act="who-has"${state.whoHas?.asking ? " disabled" : ""}>${t("whoHas.ask")}</button></div></div>`;
   return {

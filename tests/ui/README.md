@@ -7,13 +7,16 @@ and no administrator rights are needed. On Linux they also start `simulated_mstp
 pseudo-terminal, and hand its name to bacnetio in `BACNETIO_TEST_SERIAL`; elsewhere the MS/TP test
 has nothing to listen to and passes without checking. `simulated_sc`, a BACnet/SC hub with a device
 on `wss://localhost:47443/`, writes its certificate files into a folder the tests find in
-`BACNETIO_TEST_SC_DIR`, the hub's address in `BACNETIO_TEST_SC_HUB`.
+`BACNETIO_TEST_SC_DIR`, the hub's address in `BACNETIO_TEST_SC_HUB`. `88-simulated-site` starts
+`simulated_site`, about sixty devices partly behind routers, for itself on `127.0.1.1` and the
+addresses after it, and ends it afterwards.
 
 ```sh
 cargo build --all-targets
 npm i -D playwright && npx playwright install chromium firefox webkit   # once
 node tests/ui/run.mjs            # all
 node tests/ui/run.mjs layout     # only tests with "layout" in their name or file name
+BACNETIO_TEST_PART=1/2 node tests/ui/run.mjs   # every second test; 2/2 runs the others (as CI does)
 ```
 
 Playwright already installed elsewhere: `PLAYWRIGHT=/path/to/node_modules/playwright`.

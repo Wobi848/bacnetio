@@ -42,7 +42,7 @@
 .split.single { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .listwrap { position: relative; container-type: inline-size; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--line); background: var(--surface); }
 .strips { display: grid; gap: 8px; padding: 12px 20px; }
-.strip { padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; font-size: 13px; background: var(--warn-soft); color: var(--text); }
+.strip { overflow-wrap: anywhere; padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 0 8px 8px 0; font-size: 13px; background: var(--warn-soft); color: var(--text); }
 .strip.note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .strip.note .note-line { flex: 1 1 24em; min-width: 0; }
 .strip.note .note-acts { display: flex; gap: 8px; }
@@ -82,6 +82,9 @@
 .rows:focus-within .row.active mark { color: var(--text); }
 .rows:focus-within .row.devices.active > :nth-child(n) { color: inherit; }
 .rows:focus-visible { outline: none; }
+/* with no row chosen the list shows nothing of its focus: a ring, until a row takes it */
+.rows:focus-visible:not(:has(.row.active)) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.row[data-open-device]:focus-visible { outline-offset: -2px; }
 .row .name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .num { text-align: right; }
@@ -99,13 +102,13 @@
 /* the marks the last search put on a device, behind its name */
 .row.devices .name .chip { margin-left: 8px; }
 /* no column sized by its content: each row would split the width anew, and heads and rows drift apart */
-.row.points { grid-template-columns: minmax(180px, 3fr) minmax(0, 2fr) 88px 44px 110px minmax(120px, 1fr); min-height: 30px; }
+.row.points { grid-template-columns: minmax(180px, 3fr) minmax(0, 2fr) 96px 44px 110px minmax(120px, 1fr); min-height: 30px; }
 /* a quiet list: normal weight for names and values; a point's state is told by its chips only */
 .row.points .name, .row.devices .name { font-weight: 400; }
 /* the state on one line, so every row keeps its height */
 .row.points > .chips { flex-wrap: nowrap; }
 /* without descriptions on this device, their column would only take room from the names */
-.rows.no-desc .row.points { grid-template-columns: minmax(180px, 1fr) 88px 44px 110px minmax(120px, 190px); }
+.rows.no-desc .row.points { grid-template-columns: minmax(180px, 1fr) 96px 44px 110px minmax(120px, 190px); }
 .rows.no-desc .row.points > .desc { display: none; }
 .row.points:not(.head) .desc { color: var(--muted); font-size: 13px; }
 /* by key there is no pointer to hold over a cut description: the chosen row shows it whole */
@@ -154,8 +157,8 @@ mark { border-radius: 2px; background: var(--warn-soft); color: inherit; border-
 }
 @container (max-width: 760px) {
   /* the description gives way first: the tree and the group name the plant part, only the ID the object */
-  .row.points { grid-template-columns: minmax(120px, 2fr) 56px 40px minmax(100px, .8fr) minmax(90px, .8fr); }
-  .rows.no-desc .row.points { grid-template-columns: minmax(120px, 2fr) 56px 40px minmax(100px, .8fr) minmax(90px, .8fr); }
+  .row.points { grid-template-columns: minmax(120px, 2fr) 100px 62px minmax(100px, .8fr) minmax(90px, .8fr); }
+  .rows.no-desc .row.points { grid-template-columns: minmax(120px, 2fr) 100px 62px minmax(100px, .8fr) minmax(90px, .8fr); }
   .row.points > .desc { display: none; }
 }
 @container (max-width: 560px) {
@@ -394,6 +397,7 @@ button.chip.removable:hover { border-color: var(--accent-strong); }
 .many-table th, .many-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
 .many-table thead th { position: sticky; top: 0; background: var(--sunken); font-size: 12px; }
 .many-table tr.left-out td { color: var(--muted); }
+.many-table td, .many-panel .ask { overflow-wrap: anywhere; }
 .many-panel .acts, .many-panel .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* a long label in a narrow panel, as German at 1366 px, wraps instead of running out of it */
 .detail .open-points { display: block; width: 100%; margin: 4px 0 14px; }

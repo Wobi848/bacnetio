@@ -83,8 +83,8 @@ function shownNew(kind, text, priority) {
   return CHANGES[kind].priority ? h(t("many.atPriority", { value, priority })) : h(value);
 }
 
-function resultHtml(result) {
-  if (!result) return "";
+function resultHtml(many, result) {
+  if (!result) return many.phase === "done" ? `<span class="sub">${t("many.notTried")}</span>` : "";
   if (result.state === "done") return `<span class="chip ok">${t("many.done")}</span>`;
   if (result.state === "writing") return `<span class="dot busy"></span>`;
   const reason = errorText(result.reason);
@@ -96,7 +96,7 @@ function rowHtml(many, row) {
   const note = row.refused ? `<span class="sub">${t(row.refused)}</span>` : row.unchanged ? `<span class="sub">${t("many.unchanged")}</span>` : "";
   return `<tr${row.refused || row.unchanged ? ' class="left-out"' : ""}><td class="mono">${typeShort(point.type)} ${point.instance}</td><td>${h(point.name ?? objectText(point))}</td>
     <td class="mono">${shownNow(many.kind, point)}</td><td class="mono">${row.refused || row.unchanged ? "" : shownNew(many.kind, many.value, many.priority)}</td>
-    <td>${note}${resultHtml(many.results[pointKey(point)])}</td></tr>`;
+    <td>${note}${resultHtml(many, many.results[pointKey(point)])}</td></tr>`;
 }
 
 function fieldsHtml(many) {
@@ -118,7 +118,8 @@ function summaryHtml(many) {
   const results = Object.values(many.results);
   const done = results.filter((result) => result.state === "done").length;
   const failed = results.filter((result) => result.state === "failed").length;
-  return `<p>${t("many.summary", { done, failed })}</p>`;
+  const left = many.total - results.length;
+  return `<p>${t(left > 0 ? "many.summaryLeft" : "many.summary", { done, failed, left })}</p>`;
 }
 
 function actsHtml(state, many, rows) {

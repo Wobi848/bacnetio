@@ -211,16 +211,21 @@ async function readObjectAgain(type, instance) {
 /** Runs a write or release that answers with the object read again. */
 async function change(request, done) {
   state.error = null;
+  let conflict = false;
   try {
     state.object = await request();
     // the list must not keep showing the value from before the change
     const listed = state.points?.find((point) => point.type === state.object.type && point.instance === state.object.instance);
-    if (listed) Object.assign(listed, { value: state.object.value, state: state.object.state });
+    if (listed) Object.assign(listed, { value: state.object.value, state: state.object.state, description: state.object.description });
     toast(done);
   } catch (error) {
     state.error = error.message;
+    conflict = error.status === 409;
   }
   await refreshHeld();
+  // the device refused because the slot is not what the page showed: show what it holds now
+  // (the object may be closed by now: bacnetio started again, or the person went elsewhere)
+  if (conflict && state.object) await readObjectAgain(state.object.type, state.object.instance);
   render();
   loadSitePoints();
 }
@@ -256,9 +261,13 @@ function askOrWrite(draft) {
 async function sendWrite({ value, priority, proposal }) {
   const { type, instance } = state.object;
   state.confirm = null;
-  state.newValue = null;
   const done = priority ? t("wrote", { value: valueWord(value), priority }) : t("wroteDirect", { value: valueWord(value) });
-  await change(() => api.write(state.device.instance, type, instance, value, priority, proposal), done);
+  await change(async () => {
+    const written = await api.write(state.device.instance, type, instance, value, priority, proposal);
+    // what was typed stays while the write fails, to try again or to correct
+    state.newValue = null;
+    return written;
+  }, done);
   if (proposal) await proposalDone();
 }
 
@@ -272,7 +281,9 @@ export async function releaseHere(priority, anyway = false, proposal = undefined
     return;
   }
   state.confirm = null;
-  await change(() => api.release(state.device.instance, type, instance, priority, false, proposal), t("released", { priority }));
+  // a slot the page shows as its own is released only while it still is: another window or system may have written it since
+  const mine = Boolean(state.object.priority_array?.find((slot) => slot.priority === priority)?.mine);
+  await change(() => api.release(state.device.instance, type, instance, priority, mine, proposal), t("released", { priority }));
   if (proposal) await proposalDone();
 }
 

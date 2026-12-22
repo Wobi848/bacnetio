@@ -31,7 +31,7 @@ export const isHeldEntry = (entry, device, point) => entry.device === device && 
 
 /** "1 device", "3 devices" in the current language. */
 export const deviceCount = (n) => `${n} ${n === 1 ? t("oneDeviceWord") : t("devicesWord")}`;
-export const deviceName = (device) => device.name || t("device", { n: device.instance });
+export const deviceName = (device) => (device.name?.trim() ? device.name : t("device", { n: device.instance }));
 export const priorityName = (priority) => (NAMED_PRIORITIES.includes(priority) ? t(`priority.${priority}`) : "");
 export const isBinary = (point) => BINARY.includes(point.type);
 export const isWord = (point) => isBinary(point) || MULTISTATE.includes(point.type);

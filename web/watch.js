@@ -1,7 +1,7 @@
 // The watch list: points you keep an eye on across devices, with their values live.
 
 import { chips, deviceName, isHeldEntry, pointKey } from "./format.js";
-import { h } from "./html.js";
+import { h, opensDevice } from "./html.js";
 import { objectText, t, valueWord } from "./i18n.js";
 import { problemHead } from "./problems.js";
 import { sortRows } from "./sorting.js";
@@ -16,7 +16,7 @@ const deviceLabel = (state, entry) => {
 function rowHtml(state, { entry, index }) {
   const held = state.held.some((item) => isHeldEntry(item, entry.device, entry));
   const value = entry.value === null || entry.value === undefined ? `<span class="sub">${t("watch.waiting")}</span>` : h(valueWord(entry.value));
-  return `<div class="row problem watch" data-open-device="${entry.device}" data-open-point="${pointKey(entry)}"><span class="cut sub">${h(deviceLabel(state, entry))}</span>
+  return `<div class="row problem watch" ${opensDevice(entry.device, pointKey(entry))}><span class="cut sub">${h(deviceLabel(state, entry))}</span>
     <span class="name cut">${h(entry.name || objectText(entry))}</span><span class="mono num value">${value}</span>
     <span class="chips">${chips(entry, held)}</span><button type="button" class="quiet" data-act="watch-remove" data-index="${index}">${t("watch.removeShort")}</button></div>`;
 }

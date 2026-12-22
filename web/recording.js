@@ -3,7 +3,7 @@
 import { byUnit, extent, figures, inWindow } from "./analysis.js";
 import { chartHtml, compareChartHtml, numberText, valueLabel } from "./chart.js";
 import { exportFilesMenu } from "./menu-html.js";
-import { earlierStrips } from "./recording-earlier.js";
+import { countText, earlierStrips } from "./recording-earlier.js";
 import { h, tipAttributes } from "./html.js";
 import { currentLocale, objectText, t } from "./i18n.js";
 
@@ -125,12 +125,18 @@ function compareHtml(state, points) {
   return `${charts}<section class="card"><h2>${t("rec.figures")}</h2><div class="table-scroll"><table class="stats"><thead><tr><th>${t("col.name")}</th><th>${t("rec.last")}</th><th>${t("rec.low")}</th><th>${t("rec.high")}</th><th>${t("rec.mean")}</th><th>${t("rec.samples")}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
+/** Clearing deletes hours for good: the page asks first, in the place of the strip about the start. */
+function clearQuestionHtml() {
+  return `<div class="strips"><div class="ask"><b>${t("rec.clearAsk")}</b><span>${t("rec.clearHint")}</span>
+    <div class="acts"><button type="button" class="removes" data-act="rec-clear-yes">${t("rec.clear")}</button><button type="button" class="quiet" data-act="rec-clear-keep">${t("cancel")}</button></div></div></div>`;
+}
+
 /** The state in a word with a dot, in the toolbar: running or stopped, how many points and values. */
 function stateHtml(recording, points) {
   const count = Math.max(...points.map((point) => point.samples.length));
   const pointCount = points.length === 1 ? t("rec.pointOne") : t("rec.points", { n: points.length });
   const word = recording.running ? t("rec.running") : t("rec.stopped");
-  return `<span class="state rec-state"><span class="dot${recording.running ? " on" : ""}"></span>${h(`${word} · ${pointCount} · ${t("rec.samplesCount", { count })}`)}</span>`;
+  return `<span class="state rec-state"><span class="dot${recording.running ? " on" : ""}"></span>${h(`${word} · ${pointCount} · ${countText(count)}`)}</span>`;
 }
 
 export function viewRecording(state) {
@@ -168,7 +174,8 @@ export function viewRecording(state) {
         <div class="end">${stateHtml(recording, points)}
           <button type="button" class="removes" data-act="rec-clear" title="${t("rec.clearHint")}"${recording.running ? " disabled" : ""}>${t("rec.clear")}</button>
 </div></div>
-      ${recording.running ? "" : `<div class="strips"><div class="strip info">${t("rec.notStarted", { interval })}</div></div>`}
+      ${recording.save_error ? `<div class="strips"><div class="strip" role="alert">${h(t("rec.notSaved", { reason: recording.save_error }))}</div></div>` : ""}
+      ${recording.running ? "" : state.clearAsking ? clearQuestionHtml() : `<div class="strips"><div class="strip info">${t("rec.notStarted", { interval })}</div></div>`}
       <div class="page" data-keep="recording">${state.recView === "compare" ? `<div class="analysis">${compareHtml(state, points)}</div>` : `<div class="cards two">${points.map((point, index) => card(recording, point, index)).join("")}</div>`}</div></section></div>`,
   };
 }

@@ -27,7 +27,7 @@ export default {
     await page.waitForSelector(".strip.earlier");
     // from when to when, how many values of how many points
     assert.match(await page.textContent(".strip.earlier"), /Values of an earlier recording are here/);
-    assert.match(await page.textContent(".strip.earlier .mono"), /^.+ to .+ · \d+ values · 1 point$/);
+    assert.match(await page.textContent(".strip.earlier .mono"), /^.+ to .+ · \d+ values? · 1 point$/);
     assert.match(await page.textContent(".strip.earlier"), /does not go on by itself/);
     // the recording is empty and stopped: nothing is read again unasked
     assert.equal((await api("recording")).running, false);

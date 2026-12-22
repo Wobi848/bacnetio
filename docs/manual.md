@@ -54,7 +54,7 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
   have not seen yet shows as a small *● Messages* mark in the status bar. The same lines are kept in
   `bacnetio.log` in the data folder (cut at 1 MB; the older one is `bacnetio.log.1`), which also
   holds an error before the page exists. On Linux and macOS they are printed in the terminal too.
-- A reload keeps the area, the search result, the open device and the search settings.
+- A reload keeps the area, the search result, the open device and the search settings, also those typed but not yet searched with.
 - A changed adapter address, a VPN coming up or a cable plugged in shows without a restart.
 - **A page left open follows what happens outside it.** When BACnetIO ends (closed, crashed,
   killed), a red notice above the page says that it is not running and that what is shown is old;
@@ -123,9 +123,18 @@ Before the first search the head with the site, the adapter and the site search 
 it folds it. The status bar breaks into lines, so every chip can be reached. The Android back key
 steps back one thing at a time: an open context menu, then the Activity drawer (also with a field of
 it focused, where `Esc` leaves it open), the details, the device. On a touch screen buttons, removable
-chips, tick boxes and menu entries are at least 40 px high; the search settings do not open the keyboard by
+chips, tick boxes, menu entries, file buttons and the head of the sidebar are at least 40 px high; the search settings do not open the keyboard by
 themselves; a tap on a chart shows the value at that place until the next tap elsewhere, a sideways drag zooms a chart that zooms
 with the mouse, and a vertical drag scrolls the page.
+
+In a window under 1000 px wide and up to 600 px high (a phone on its side, a page zoomed to 200 % on
+a 1366 × 768 screen) the page scrolls as a whole, so the list is not squeezed between the head, the
+title bar and the status bar; the status bar stays at the bottom. Text marked with the mouse in the
+details is held: a redraw by a poll waits until the marking is gone (at most 15 seconds). Rows of
+the site search, of *Site problems* and of the watch list are reached with `Tab` and opened with
+`Enter` or `Space`. A language or look chosen in one window is taken over by every other window of
+the same browser; where the browser keeps no storage (full, or blocked in a private window) the
+choices hold only until the page is reloaded.
 
 ### Activity
 
@@ -346,6 +355,9 @@ list read is kept with the site; a site opened from memory asks for the list at 
 The interface, the request log, the AI access and the command line name a failure the same way:
 
 - *no answer (after 2 tries, 4.0 s)*: nothing came back. Where only the fact matters, *no answer*.
+  A write, release or change of a property that gets no answer says *it is not known whether the
+  device took the change*: the device may have taken it and lost the answer, so read the point
+  again before writing a second time.
 - *refused by the device (reject: …)* or *(abort: …)*: the device turned the request down as a
   whole, for example a service it does not have. An *abort: buffer overflow* reads the same also
   where BACnetIO's own BACnet library gave up on an answer too large for it.
@@ -417,6 +429,12 @@ yet on a real plant. Tell us how it goes on yours, in the
 The files are kept for the next start, the key readable only for you; *Settings → Tools → BACnet/SC
 key* forgets it again.
 
+On Android, a hub in the plant's own Wi-Fi is meant to be reached also while mobile data is on and
+the Wi-Fi has no internet: BACnetIO first dials the hub over the network Android prefers, and when
+that does not answer, in each other network of the phone, and uses the one that worked first the
+next time and when the connection drops. If the hub answers but refuses (certificate, name), it does
+not try further. This is built and checked for the Android build, but not yet tried on a phone.
+
 ## A device and its points
 
 A device's title bar names the device, the time of the last reading and its address (the number of
@@ -428,7 +446,10 @@ points remembered by an earlier version show none. The buttons from left to righ
 - *Read again* (`F5`) and *Live values* (a toggle: the rows on screen are read every 5 s, but only while
   the page is in view: in another tab or a minimised window nothing is asked of the devices, in the
   details of a point, the watch list and the live values alike, and it goes on when you come back; an
-  open point is read again at once then, so that its priorities are not as old as the time away);
+  open point is read again at once then, so that its priorities are not as old as the time away). A
+  device that goes off while live values are on is told once (*The device does not answer*) when a
+  round brings no value at all; its rows say *Read error*, the toggle stays on, and the values come
+  back by themselves when the device answers again;
 - *Compare ▾*: *Choose device …* compares with another device by point name; *Save reference* (then
   *New reference*) remembers all values to see later what changed;
 - *Export ▾*: under *Table* the tick *With priorities* (off; it reads the priority array of every
@@ -445,7 +466,9 @@ The point list:
 - *View ▾* beside *Object types ▾*: *Group the list by* plant part or object type (kept in this
   browser), *Own pattern …* (the site's own grouping), *Open all groups*, *Close all groups*,
   *Choose several* and *Read priorities*;
-- one property changed at many points at once, behind the unlock.
+- one property changed at many points at once, behind the unlock. The points are written one after
+  the other; *Stop* ends after the point being written, and a device that does not answer ends the
+  change at once (the rest is *not tried*).
 
 The list has a head row that stays at the top (name, description, *Instance*, type, value, state);
 a click on a head sorts by it, as in the device list. Every second row is shaded. Units are shown
@@ -511,6 +534,10 @@ keyboard shortcuts, the *Only AI* filter of the activity and the guides on AI ac
 and `mstp: false`). The guides that name `Ctrl + click` or `Ctrl+F` name the boxes of *Choose several* instead, and leave
 the shortcut out. Nothing changes on a computer, and the mouse keeps its tooltips and its clicks on marks in rows.
 
+The app keeps the phone awake only while it is on the screen or something runs (a search, a reading,
+a recording, a capture). When a recording is started, it asks once whether BACnetIO may go on with
+the screen off: without that Android cuts the network after a while, and the recording has gaps.
+
 ## Site problems, watch list, recording
 
 - **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
@@ -525,10 +552,21 @@ the shortcut out. Nothing changes on a computer, and the mouse keeps its tooltip
   own name in the data folder until you discard them, at most the 5 newest (older ones are
   deleted when another is kept); the same goes for the values of points you removed from the
   recording before starting it again. A file BACnetIO cannot read as a recording is kept under
-  another name, not deleted. *Clear values* deletes the values on the page and their backup, but
-  not the earlier recordings. A
+  another name, not deleted. *Clear values* asks first, then deletes the values on the page and
+  their backup, but not the earlier recordings. A
   line cut off by a crash is left out; the rest is kept. On Android, where the folder cannot be
   reached, this page is the way to the values.
+  A device that does not answer leaves gaps in its own points only; the others go on at their
+  interval. On an MS/TP bus the devices are read one after the other, so there a silent device
+  holds up those on its bus. The time between *Stop* and the next start is a gap, no line is drawn
+  across it. When the clock of the computer is set back, the times go on from the last one
+  and never run back, so chart and CSV keep their order. When the values cannot be saved (disk
+  full, data folder read-only), the page says so with the reason; the recording goes on in memory,
+  so export the CSV before closing BACnetIO. Eight hours of 20 points at 1 s are drawn from a few
+  hundred values per chart, and the page fetches only the new values while it runs. In the CSV
+  exports a text from a device that begins with `=`, `+`, `-` or `@` (a point named `=1+1`) gets an
+  apostrophe before it, so Excel and LibreOffice show it as text and do not run it as a formula;
+  numbers are untouched, and the Excel files hold the texts as text anyway.
 
 ## Writing and held values
 
@@ -539,7 +577,9 @@ Buttons show what a click does: the one next step is blue (the accent), tools ar
 a button that writes to a device (*Write value*, *Release*, *Set the clock* and the like) is orange,
 and the final click that deletes something kept (*Remove for good*, clearing the capture) is red.
 The button that only asks first, such as *Change value …* or *Release* beside another system's
-value, is not orange.
+value, is not orange. A double click on a button that writes writes once. *Release* of a slot you
+hold reads the slot first: if another window or system wrote over it meanwhile, nothing is released
+and the page shows what the slot holds now.
 
 **Held by you** lists:
 
@@ -801,6 +841,7 @@ Simulated devices to try BACnetIO without a plant:
 | `cargo run --example simulated_plant -- <IP>` | a device on that address (AHU-01) |
 | `cargo run --example simulated_controller -- <IP>` | a controller named by paths, about a hundred points |
 | `cargo run --example simulated_commands -- <IP>` | a controller whose outputs are held at several priorities |
+| `cargo run --example simulated_many -- <IP> [port] [count] [first]` | a device with 1000 analog values (or `count`, numbered from `first`), to try long lists and a restart with other objects |
 | `cargo run --example simulated_mstp -- [station] [--fault KIND]` | Linux: an MS/TP device on a pseudo-terminal, or a station that fails (below) |
 | `cargo run --example simulated_site -- <first IP> [port]` | a whole site on consecutive addresses: AHUs, VAV controllers and four routers with room controllers behind them |
 | `cargo run --example simulated_sc -- <folder> [port]` | a BACnet/SC hub on `wss://localhost:47443/` with a device |
@@ -825,8 +866,9 @@ Simulated devices to try BACnetIO without a plant:
   takes a quarter of a second and only one crosses at a time, and the station with device ID 1203
   loses every eighth request it is sent, so that retries show in the request log. Behind Router-A
   two stations answer with the unconfigured ID 4194303 and one with ID 1190, which a station
-  behind Router-C answers with as well. Today BACnetIO lists such an ID once, without a warning,
-  and cannot read a device with ID 4194303 (the BACnet library takes it for the wildcard).
+  behind Router-C answers with as well. BACnetIO warns of such an ID and names both places, and
+  reads and writes only one of the two; it cannot read a device with ID 4194303 (the BACnet library
+  takes it for the wildcard).
 - `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
   RS-485 adapter. With `--fault KIND` the station fails the way real ones do, and nothing of a
   device is behind it: `wrong-baud` sends garbage at the trunk's speed (listening counts damaged

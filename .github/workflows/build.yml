@@ -33,13 +33,14 @@ jobs:
         shell: bash
 
   # Operate the interface in a browser (tests/ui) against the simulators, in all three engines:
-  # clipped texts and layouts differ between them
-  ui:
+  # clipped texts and layouts differ between them. Each run is split into halves that run side by side
+  ui-half:
     needs: test
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        part: [1/2, 2/2]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -59,11 +60,23 @@ jobs:
           done
           exit 1
       - run: node tests/ui/run.mjs
-        # a whole run takes 5 to 8 minutes; a browser that hangs (seen with WebKit) would otherwise
+        # a half takes about 10 minutes; a browser that hangs (seen with WebKit) would otherwise
         # hold the job until GitHub's six-hour limit, so it fails here and can be run again
         timeout-minutes: 20
         env:
           BACNETIO_TEST_BROWSER: ${{ matrix.browser }}
+          BACNETIO_TEST_PART: ${{ matrix.part }}
+
+  # The checks `main` asks for before a merge, by these names: green only when every half was
+  ui:
+    needs: ui-half
+    if: always()
+    strategy:
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.ui-half.result }}" = success
 
   build:
     needs: test

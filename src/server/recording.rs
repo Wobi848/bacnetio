@@ -1,8 +1,9 @@
 //! The recording: which points, sampling in the background, and the data for chart and CSV.
 
 use std::collections::hash_map::DefaultHasher;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant, SystemTime};
 
 use axum::Json;
@@ -10,7 +11,7 @@ use axum::extract::{Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
-use tokio::task::JoinHandle;
+use tokio::task::{JoinHandle, JoinSet};
 use tokio::time::MissedTickBehavior;
 
 use super::ApiError;
@@ -22,6 +23,7 @@ use crate::points::{self, Point};
 use crate::present;
 use crate::record::{self, MIN_INTERVAL, Mode, RecordedPoint};
 use crate::recording_backup;
+use crate::scan;
 use crate::watch;
 use crate::{activity, export};
 
@@ -37,6 +39,9 @@ pub struct Sampler {
 pub struct RecordingView {
     running: bool,
     interval_s: Option<u64>,
+    /// Why the last save to the data folder failed (disk full, folder read-only); the recording
+    /// goes on in memory. None while saving works or there is no data folder.
+    save_error: Option<String>,
     points: Vec<SeriesView>,
 }
 
@@ -47,13 +52,35 @@ struct SeriesView {
     object: ObjectRef,
     name: Option<String>,
     units: Option<String>,
-    /// `[milliseconds since 1970, value or null]`, oldest first.
+    /// `[milliseconds since 1970, value or null]`, oldest first; with `since`, only the newer ones.
     samples: Vec<(u64, Option<f64>)>,
+    /// How many samples the point holds, so a page that asked for the newer ones can tell whether
+    /// it still has the rest.
+    count: usize,
     mode: Mode,
     cov_refused: bool,
 }
 
-pub async fn recording(State(state): State<Shared>) -> Json<RecordingView> {
+#[derive(Deserialize)]
+pub struct RecordingQuery {
+    /// Only the samples after this time (milliseconds since 1970): a page that has the earlier
+    /// ones does not fetch hours of values every two seconds.
+    since: Option<u64>,
+}
+
+pub async fn recording(
+    State(state): State<Shared>,
+    Query(query): Query<RecordingQuery>,
+) -> Json<RecordingView> {
+    Json(view(&state, query.since))
+}
+
+/// The whole recording, as every change of it answers.
+fn whole(state: &AppState) -> Json<RecordingView> {
+    Json(view(state, None))
+}
+
+fn view(state: &AppState, since: Option<u64>) -> RecordingView {
     let interval = crate::locked(&state.sampler)
         .as_ref()
         .map(|sampler| sampler.interval);
@@ -66,20 +93,33 @@ pub async fn recording(State(state): State<Shared>) -> Json<RecordingView> {
             object: ObjectRef::new(series.point.object),
             name: series.point.name.clone(),
             units: series.point.units.map(present::unit_text),
-            samples: series
-                .samples
-                .iter()
-                .map(|sample| (crate::unix_time::millis(sample.time), sample.value))
-                .collect(),
+            samples: newer_samples(&series.samples, since),
+            count: series.samples.len(),
             mode: series.mode,
             cov_refused: series.cov_refused,
         })
         .collect();
-    Json(RecordingView {
+    RecordingView {
         running: interval.is_some(),
         interval_s: interval.map(|interval| interval.as_secs()),
+        save_error: crate::locked(&state.recording_save_failure).clone(),
         points,
-    })
+    }
+}
+
+/// The samples as the page gets them, after `since` when it is given.
+fn newer_samples(
+    samples: &std::collections::VecDeque<record::Sample>,
+    since: Option<u64>,
+) -> Vec<(u64, Option<f64>)> {
+    let mut newer: Vec<_> = samples
+        .iter()
+        .rev()
+        .map(|sample| (crate::unix_time::millis(sample.time), sample.value))
+        .take_while(|(time, _)| since.is_none_or(|since| *time > since))
+        .collect();
+    newer.reverse();
+    newer
 }
 
 /// A number that changes when the recording's points, their modes or whether it runs change, or its
@@ -132,7 +172,7 @@ pub async fn add_point(
             units: point.units,
         })
         .map_err(ApiError::conflict)?;
-    Ok(recording(State(state)).await)
+    Ok(whole(&state))
 }
 
 pub async fn remove_point(
@@ -141,7 +181,7 @@ pub async fn remove_point(
 ) -> Result<Json<RecordingView>, ApiError> {
     let object = object_id(request.object_type, request.instance)?;
     remove_with_backup(&state, request.device, object)?;
-    Ok(recording(State(state)).await)
+    Ok(whole(&state))
 }
 
 #[derive(Deserialize)]
@@ -163,7 +203,7 @@ pub async fn set_mode(
     if !found {
         return Err(ApiError::bad_request("this point is not in the recording"));
     }
-    Ok(recording(State(state)).await)
+    Ok(whole(&state))
 }
 
 #[derive(Deserialize)]
@@ -187,6 +227,9 @@ pub async fn start(
         return Err(ApiError::conflict("add a point to the recording first"));
     }
     state.client().await?;
+    if crate::locked(&state.sampler).is_none() {
+        crate::locked(&state.recording).begin_run();
+    }
     let task = tokio::spawn(activity::carried(sample_forever(
         Arc::clone(&state),
         interval,
@@ -195,7 +238,7 @@ pub async fn start(
     if let Some(old) = old {
         old.task.abort();
     }
-    Ok(recording(State(state)).await)
+    Ok(whole(&state))
 }
 
 /// Stopping saves what was measured since the last backup.
@@ -204,14 +247,14 @@ pub async fn stop(State(state): State<Shared>) -> Json<RecordingView> {
         sampler.task.abort();
     }
     save_backup(&state);
-    recording(State(state)).await
+    whole(&state)
 }
 
 /// Drops the samples, keeps the points; the backup of the dropped samples goes too, but not
 /// the earlier recordings.
 pub async fn clear(State(state): State<Shared>) -> Result<Json<RecordingView>, ApiError> {
     clear_with_backup(&state)?;
-    Ok(recording(State(state)).await)
+    Ok(whole(&state))
 }
 
 #[derive(Deserialize)]
@@ -240,71 +283,173 @@ pub async fn csv(State(state): State<Shared>, Query(query): Query<CsvQuery>) -> 
 async fn sample_forever(state: Shared, interval: Duration) {
     let mut ticks = tokio::time::interval(interval);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
-    // None until the first round is saved
+    // None until the first values are saved
     let mut saved: Option<Instant> = None;
     // the connection the last round asked over: a new one has no subscriptions and no values yet
     let mut asked_over: Option<Weak<Client>> = None;
     let mut in_gap = false;
-    let mut save_now = false;
+    let mut readers = Readers::default();
     loop {
-        ticks.tick().await;
-        match state.client().await {
-            Ok(client) => {
-                let same = asked_over
-                    .as_ref()
-                    .is_some_and(|last| std::ptr::eq(last.as_ptr(), Arc::as_ptr(&client)));
-                asked_over = Some(Arc::downgrade(&client));
-                in_gap = false;
-                // the first round is saved at once: a crash in the first minute loses nothing
-                save_now = saved.is_none();
-                sample_round(&state, &client, !same).await;
+        // a save is due after a minute; the first values are saved at once, and a round that the
+        // next one follows only after more than that as soon as it is complete
+        let mut save_now = false;
+        tokio::select! {
+            _ = ticks.tick() => match state.client().await {
+                Ok(client) => {
+                    let same = asked_over
+                        .as_ref()
+                        .is_some_and(|last| std::ptr::eq(last.as_ptr(), Arc::as_ptr(&client)));
+                    asked_over = Some(Arc::downgrade(&client));
+                    in_gap = false;
+                    readers.start_round(&state, &client, !same);
+                }
+                Err(_) if state.adapter_outage() => {
+                    record_gap(&state);
+                    // the values before the adapter went are the ones worth keeping
+                    save_now = !in_gap;
+                    in_gap = true;
+                }
+                Err(_) => {}
+            },
+            Some(_) = readers.tasks.join_next() => {
+                save_now = saved.is_none() || (interval >= BACKUP_EVERY && readers.tasks.is_empty());
             }
-            Err(_) if state.adapter_outage() => {
-                record_gap(&state);
-                // the values before the adapter went are the ones worth keeping
-                save_now = !in_gap;
-                in_gap = true;
-            }
-            Err(_) => {}
         }
         if save_now || saved.is_some_and(|saved| saved.elapsed() >= BACKUP_EVERY) {
             save_backup(&state);
             saved = Some(Instant::now());
-            save_now = false;
         }
     }
 }
 
-/// One round over `client`: every point read, or for a point on change of value, subscribed and
-/// read once when `first` (the report comes by itself after, see session.rs).
-async fn sample_round(state: &AppState, client: &Client, first: bool) {
-    let points = crate::locked(&state.recording).points_with_mode();
-    let time = SystemTime::now();
-    let mut round = Vec::with_capacity(points.len());
-    for (point, mode) in points {
-        // among devices that share an ID, the one BACnetIO works with, or no value at all
-        if state.aim_at_used(client, point.device).await.is_err() {
-            round.push((point, None));
-            continue;
-        }
-        if mode == Mode::Cov {
-            let reporting =
-                watch::keep_subscribed(&state.watch, client, point.device, point.object).await;
-            if !reporting {
-                crate::locked(&state.recording).cov_refused(point.device, point.object);
-            } else if !first {
-                // the reports come in by themselves (session.rs); only the start needs a value,
-                // since a device reports again only when the value changes
-                continue;
+/// What is read one device after the other: an MS/TP bus only gets slower with every request more
+/// on it. A device on BACnet/IP stands for itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Lane {
+    Bus(scan::Bus),
+    Device(u32),
+}
+
+fn lane_of(devices: &[scan::Device], instance: u32) -> Lane {
+    devices
+        .iter()
+        .find(|device| device.instance == instance)
+        .and_then(scan::mstp_bus)
+        .map_or(Lane::Device(instance), Lane::Bus)
+}
+
+/// The lanes being read: a round does not wait for them, so a device that is off (a read of it takes
+/// seconds to fail) slows only the devices on its own MS/TP bus. A lane still being read when the
+/// next round begins is skipped in it: its points have no sample for that round.
+#[derive(Default)]
+struct Readers {
+    tasks: JoinSet<()>,
+    busy: Arc<Mutex<HashSet<Lane>>>,
+}
+
+/// Marks a lane as being read until dropped, also when its reading fails with a panic.
+struct Reading {
+    lane: Lane,
+    busy: Arc<Mutex<HashSet<Lane>>>,
+}
+
+impl Drop for Reading {
+    fn drop(&mut self) {
+        crate::locked(&self.busy).remove(&self.lane);
+    }
+}
+
+impl Readers {
+    fn begin(&self, lane: Lane) -> Option<Reading> {
+        crate::locked(&self.busy).insert(lane).then(|| Reading {
+            lane,
+            busy: Arc::clone(&self.busy),
+        })
+    }
+
+    /// One round over `client`: every point read, or for a point on change of value, subscribed and
+    /// read once when `first` (the report comes by itself after, see session.rs). Each lane is
+    /// read in a task of its own, which stores its values under the time of the round.
+    fn start_round(&mut self, state: &Shared, client: &Arc<Client>, first: bool) {
+        let (points, time) = {
+            let mut recording = crate::locked(&state.recording);
+            let time = recording.stamp(SystemTime::now(), Instant::now());
+            (recording.points_with_mode(), time)
+        };
+        let mut lanes: HashMap<Lane, BTreeMap<u32, Vec<(RecordedPoint, Mode)>>> = HashMap::new();
+        {
+            let devices = crate::locked(&state.devices);
+            for (point, mode) in points {
+                lanes
+                    .entry(lane_of(&devices, point.device))
+                    .or_default()
+                    .entry(point.device)
+                    .or_default()
+                    .push((point, mode));
             }
         }
-        let value = watch::read_now(client, point.device, point.object)
-            .await
-            .ok()
-            .and_then(|(live, _)| record::number(&live.value));
-        round.push((point, value));
+        for (lane, devices) in lanes {
+            let Some(reading) = self.begin(lane) else {
+                continue;
+            };
+            let (state, client) = (Arc::clone(state), Arc::clone(client));
+            self.tasks.spawn(activity::carried(async move {
+                let _reading = reading;
+                for (device, points) in devices {
+                    let values = read_device(&state, &client, device, points, first).await;
+                    crate::locked(&state.recording).record(time, &values);
+                }
+            }));
+        }
     }
-    crate::locked(&state.recording).record(time, &round);
+}
+
+/// The points of one device, one after the other.
+async fn read_device(
+    state: &AppState,
+    client: &Client,
+    device: u32,
+    points: Vec<(RecordedPoint, Mode)>,
+    first: bool,
+) -> Vec<(RecordedPoint, Option<f64>)> {
+    // among devices that share an ID, the one BACnetIO works with, or no value at all
+    let usable = state.aim_at_used(client, device).await.is_ok();
+    let mut read = Vec::with_capacity(points.len());
+    for (point, mode) in points {
+        if !usable {
+            read.push((point, None));
+        } else if let Some(value) = measure(state, client, &point, mode, first).await {
+            read.push((point, value));
+        }
+    }
+    read
+}
+
+/// The value of a point now; none at all (outer `None`) for a point on change of value that
+/// reports by itself.
+async fn measure(
+    state: &AppState,
+    client: &Client,
+    point: &RecordedPoint,
+    mode: Mode,
+    first: bool,
+) -> Option<Option<f64>> {
+    if mode == Mode::Cov {
+        let reporting =
+            watch::keep_subscribed(&state.watch, client, point.device, point.object).await;
+        if !reporting {
+            crate::locked(&state.recording).cov_refused(point.device, point.object);
+        } else if !first {
+            // the reports come in by themselves (session.rs); only the start needs a value,
+            // since a device reports again only when the value changes
+            return None;
+        }
+    }
+    let value = watch::read_now(client, point.device, point.object)
+        .await
+        .ok()
+        .and_then(|(live, _)| record::number(&live.value));
+    Some(value)
 }
 
 /// A round with no value for any point, while the adapter of the trunk is pulled out: the chart
@@ -316,7 +461,8 @@ fn record_gap(state: &AppState) {
         .into_iter()
         .map(|(point, _)| (point, None))
         .collect();
-    recording.record(SystemTime::now(), &round);
+    let time = recording.stamp(SystemTime::now(), Instant::now());
+    recording.record(time, &round);
 }
 
 /// Writes the recording to the data folder, so a crash or an empty battery loses at most a
@@ -385,6 +531,7 @@ fn recording_csv(state: &AppState) -> Option<String> {
 }
 
 fn warn_if_failed(state: &AppState, written: std::io::Result<()>) {
+    *crate::locked(&state.recording_save_failure) = written.as_ref().err().map(ToString::to_string);
     let (Some(dir), Err(reason)) = (&state.data_dir, written) else {
         return;
     };

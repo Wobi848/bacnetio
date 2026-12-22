@@ -126,7 +126,11 @@ document.addEventListener("input", (event) => {
   // the button to connect follows the hub typed
   if (id === "sc-hub") { state.sc.hub = event.target.value; render(); }
   if (id === "sc-failover") state.sc.failoverHub = event.target.value;
-  if (FIELDS[id]) FIELDS[id](event.target.value);
+  if (FIELDS[id]) {
+    FIELDS[id](event.target.value);
+    // typed, not yet searched: a reload must not take what was entered (saveMemory keeps the search settings)
+    saveMemory(state);
+  }
   if (id === "subnet" || id === "bbmd") followRoute(state, render);
   if (FILTERS[id]) { FILTERS[id](event.target.value); render(); }
   if (id === "table-filter") { state[TABLE_FILTERS[event.target.dataset.list]].text = event.target.value; render(); }

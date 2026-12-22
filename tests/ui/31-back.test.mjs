@@ -32,7 +32,8 @@ export default {
     assert.deepEqual(await back(page), { stepped: true, held: 0 });
     assert.equal(await page.isVisible("#activity"), false);
     assert.equal(await page.locator(".detail.open").count(), 1, "the details stay behind the drawer");
-    await focusOn(page, "body");
+    // the drawer's field is gone and the list took the focus (focus.js): let it go, a click on the page does the same
+    await page.evaluate(() => document.activeElement?.blur());
     await page.keyboard.press("t");
     await page.waitForSelector("#activity");
     await focusOn(page, "#activity-device");

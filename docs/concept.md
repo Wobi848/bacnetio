@@ -214,6 +214,7 @@ its row. UI tests are in `tests/ui/`, Rust tests in `tests/` and next to the cod
 | Recording compared: one time axis, a chart per unit, window and zoom, lowest, highest, mean, on-share, changes, gaps | *Recording* | `ui/05-recording`, `web/ui.test.js` |
 | Recording: add, interval, start, stop, remove, clear, CSV, backup | point details (*Record* in the action row), *Recording* | `ui/05-recording`, `ui/13-exports`, `record.rs` |
 | Values of an earlier recording after a restart or crash: what they cover, CSV, discard after a question, never overwritten by a new recording (5 kept), a cut-off line skipped; never resumed by itself | *Recording* | `ui/05-recording-restart`, `record.rs`, `recording_backup.rs` |
+| The open page follows what changes outside it: BACnetIO ending and starting again, another window's site, alarms, held values, log, recording ([concept](concept-follow-outside.md)) | every page | `ui/78-outside` to `ui/83-outside-restart-writes`, `web/outside` |
 | Values still held, release one or all, also after a restart | *Held by you*, status bar | `ui/03-write`, `storage.rs` |
 | Log of every write, release and clock setting; refused ones with the reason; as CSV | *Held by you*, *Export log (CSV)* | `ui/03-write`, `ui/09-device`, `ui/21-tools`, `export.rs` |
 | Warning before closing while values are held; *Leave the site* offers to release them | browser; site field in the navigation pane (its menu, beside *All sites …*) | `ui/15-leaving`, `ui/20-site` |

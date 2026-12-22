@@ -2,6 +2,7 @@
 
 import { api } from "./api.js";
 import { t } from "./i18n.js";
+import { askAfter, mergedRecording } from "./recording-merge.js";
 import { recordingKey } from "./recording.js";
 import { render, renderWhenSafe, state, toast } from "./store.js";
 
@@ -95,11 +96,18 @@ export function takeRecording(recording) {
   renderWhenSafe();
 }
 
+/** The recording; with what the page holds already, only the samples after them are fetched. */
+async function recordingNow() {
+  const after = askAfter(state.recording);
+  if (after === null) return api.recording();
+  return mergedRecording(state.recording, await api.recording(after)) ?? api.recording();
+}
+
 /** Keeps the recording fresh while its page is open or it runs (status bar). */
 export async function pollRecording() {
   if (state.area === "recording" || state.recording?.running) {
     try {
-      const recording = await api.recording();
+      const recording = await recordingNow();
       // drawn anew only when something moved: a click that falls into a redraw is lost
       const changed = recording.running || JSON.stringify(recording) !== JSON.stringify(state.recording);
       state.recording = recording;
