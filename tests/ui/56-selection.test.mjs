@@ -18,6 +18,19 @@ const accent = (page) => page.evaluate(() => {
   return colour;
 });
 
+/** What decides the rows' fill: who has the focus, the chosen rows and their fill. For a failure message. */
+const focusState = (page) => page.evaluate(() => {
+  const active = document.activeElement;
+  const row = document.querySelector(".rows .row.active");
+  return {
+    activeElement: active ? `${active.tagName}#${active.id}.${active.className}` : null,
+    listHasFocus: Boolean(document.querySelector(".rows:focus-within")),
+    chosenRows: document.querySelectorAll(".rows .row.active").length,
+    fill: row ? getComputedStyle(row).backgroundColor : null,
+    focusedAt: document.hasFocus(),
+  };
+});
+
 async function stubClipboard(page) {
   await page.evaluate(() => {
     window.copied = null;
@@ -127,20 +140,35 @@ export default {
     await focusOn(page, "#filter");
     // the fill follows the focus with the next style pass: wait for it rather than read it at once
     const accentFill = await accent(page);
-    await page.waitForFunction(
-      (fill) => getComputedStyle(document.querySelector(".rows .row.active")).backgroundColor !== fill,
-      accentFill,
-      { timeout: 5000 },
-    );
+    try {
+      await page.waitForFunction(
+        (fill) => getComputedStyle(document.querySelector(".rows .row.active")).backgroundColor !== fill,
+        accentFill,
+        { timeout: 5000 },
+      );
+    } catch (error) {
+      // one run in CI timed out here and the cause was not found: the next one has to explain itself
+      throw new Error(`${String(error.message).split("\n")[0]}; state: ${JSON.stringify(await focusState(page))}`);
+    }
     assert.notEqual(await fillOf(page, ".rows .row.active >> nth=0"), accentFill);
-    // a press on a row gives the focus back to the list in a task of its own; a field the person
-    // went on to before that task ran (a busy page runs input before timers) keeps the focus
+    // a press on a row gives the focus back to the list in a task of its own; another field the
+    // person went on to before that task ran (a busy page runs input before timers) keeps the focus
+    await focusOn(page, ".rows[data-list]");
     await page.evaluate(() => {
       document.querySelector(".rows .row[data-point]").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
       document.getElementById("filter").focus();
     });
     await page.waitForTimeout(100);
     assert.equal(await page.evaluate(() => document.activeElement.id), "filter", "a pending press must not take the focus from the field");
+    // a field that had the focus when the row was pressed does not keep it from the list, also when
+    // Shift+click leaves the focus where it was: Ctrl+A then chooses the rows, not the field's text
+    for (const modifiers of [[], ["Shift"]]) {
+      await focusOn(page, "#filter");
+      await page.click(rowAt(0), { modifiers });
+      await page.waitForFunction(() => document.activeElement.closest(".rows"), null, { timeout: 5000 });
+      await page.keyboard.press("Control+a");
+      assert.equal(await chosen(page), 9, `Ctrl+A after pressing a row from the field (${modifiers.join("+") || "plain"})`);
+    }
     await page.click(rowAt(0), { modifiers: ["Control"] });
     await page.keyboard.press("Escape");
     assert.equal(await chosen(page), 0);

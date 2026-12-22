@@ -145,10 +145,13 @@ document.addEventListener("mousedown", (event) => {
   pressRow(event);
   if (menuOpen && !event.target.closest(".row[data-device], .row[data-point]")) render();
   // the redraw has replaced the list: the focus, which makes the chosen rows accent-filled, goes back to it;
-  // unless the person went on to another field in the meantime, which keeps what it has
+  // unless the person went on to ANOTHER field in the meantime, which keeps what it has (a field that
+  // already had the focus when the row was pressed, and keeps it through a Shift+click, is not another)
+  const before = document.activeElement;
+  const sameAsBefore = (element) => element === before || Boolean(element.id && element.id === before?.id);
   setTimeout(() => {
     const active = document.activeElement;
-    if (active && active !== document.body && !active.closest(".rows")) return;
+    if (active && active !== document.body && !active.closest(".rows") && !sameAsBefore(active)) return;
     document.querySelector(".rows[data-list]")?.focus({ preventScroll: true });
   });
 });

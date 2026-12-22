@@ -77,7 +77,7 @@ export default {
         await page.click(".search-settings [data-act=close-menu]");
         await page.waitForSelector(".search-settings", { state: "detached" });
         await goTo("help");
-        await page.waitForSelector(".side-card", { state: "attached" });
+        await page.waitForSelector(".help");
         await check(`${language}, ${width} px, help`);
       }
     }

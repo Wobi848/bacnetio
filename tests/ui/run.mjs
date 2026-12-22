@@ -156,9 +156,6 @@ for (const test of tests.filter((candidate) => candidate.name.includes(filter) |
   page.on("pageerror", (error) => {
     // WebKit reports requests aborted by a reload as errors, even when they are caught
     if (engine === "webkit" && /due to access control checks|Load failed/.test(`${error.message}`)) return;
-    // the browser's own note (no code of ours throws it) that a frame moved the observed boxes again after the
-    // observers had run; WebKit sends it now and then when the window is resized under load
-    if (engine === "webkit" && /ResizeObserver loop completed with undelivered notifications/.test(`${error.message}`)) return;
     errors.push(error.stack || error.message);
   });
   // confirmations stand at the button; a browser window (alert/confirm/prompt) is an error

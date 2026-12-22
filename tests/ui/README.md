@@ -27,8 +27,8 @@ fails on controls outside the window, cut off buttons, states or chips, and side
 
 WebKit sometimes fails a page load with "encountered an internal error" when it loads many pages in
 a row. `load()` in `helpers.mjs` tries exactly that again (twice at most); use it instead of
-`page.goto`. WebKit also sometimes never finishes a load after many in one page (the server answers
-at once; the page's request just hangs, mostly with the CPU busy): a test that visits many pages
+`page.goto`. WebKit also sometimes never finishes a load after many in one page (the server answers at once and
+the cause is not proven; it is probably WebKit with the CPU busy): a test that visits many pages
 loads once per language or state and moves by the address's `#` part (`location.hash`) in between.
 
 The app redraws its HTML at any time, so `page.focus` can focus an element that is replaced a moment
