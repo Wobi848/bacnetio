@@ -1,6 +1,6 @@
 //! The recording: which points, sampling in the background, and the data for chart and CSV.
 
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant, SystemTime};
 
 use axum::Json;
@@ -15,6 +15,7 @@ use super::ApiError;
 use super::devices::object_id;
 use super::json::ObjectRef;
 use super::session::{AppState, Shared};
+use crate::connection::Client;
 use crate::points::{self, Point};
 use crate::present;
 use crate::record::{self, MIN_INTERVAL, Mode, RecordedPoint};
@@ -210,40 +211,75 @@ async fn sample_forever(state: Shared, interval: Duration) {
     let mut ticks = tokio::time::interval(interval);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut saved = Instant::now();
-    let mut first = true;
+    // the connection the last round asked over: a new one has no subscriptions and no values yet
+    let mut asked_over: Option<Weak<Client>> = None;
+    let mut in_gap = false;
+    let mut save_now = false;
     loop {
         ticks.tick().await;
-        let Ok(client) = state.client().await else {
-            continue;
-        };
-        let points = crate::locked(&state.recording).points_with_mode();
-        let time = SystemTime::now();
-        let mut round = Vec::with_capacity(points.len());
-        for (point, mode) in points {
-            if mode == Mode::Cov {
-                let reporting =
-                    watch::keep_subscribed(&state.watch, &client, point.device, point.object).await;
-                if !reporting {
-                    crate::locked(&state.recording).cov_refused(point.device, point.object);
-                } else if !first {
-                    // the reports come in by themselves (session.rs); only the start needs a value,
-                    // since a device reports again only when the value changes
-                    continue;
-                }
+        match state.client().await {
+            Ok(client) => {
+                let same = asked_over
+                    .as_ref()
+                    .is_some_and(|last| std::ptr::eq(last.as_ptr(), Arc::as_ptr(&client)));
+                asked_over = Some(Arc::downgrade(&client));
+                in_gap = false;
+                save_now = false;
+                sample_round(&state, &client, !same).await;
             }
-            let value = watch::read_now(&client, point.device, point.object)
-                .await
-                .ok()
-                .and_then(|(live, _)| record::number(&live.value));
-            round.push((point, value));
+            Err(_) if state.adapter_outage() => {
+                record_gap(&state);
+                // the values before the adapter went are the ones worth keeping
+                save_now = !in_gap;
+                in_gap = true;
+            }
+            Err(_) => {}
         }
-        first = false;
-        crate::locked(&state.recording).record(time, &round);
-        if saved.elapsed() >= BACKUP_EVERY {
+        if save_now || saved.elapsed() >= BACKUP_EVERY {
             save_backup(&state);
             saved = Instant::now();
+            save_now = false;
         }
     }
+}
+
+/// One round over `client`: every point read, or for a point on change of value, subscribed and
+/// read once when `first` (the report comes by itself after, see session.rs).
+async fn sample_round(state: &AppState, client: &Client, first: bool) {
+    let points = crate::locked(&state.recording).points_with_mode();
+    let time = SystemTime::now();
+    let mut round = Vec::with_capacity(points.len());
+    for (point, mode) in points {
+        if mode == Mode::Cov {
+            let reporting =
+                watch::keep_subscribed(&state.watch, client, point.device, point.object).await;
+            if !reporting {
+                crate::locked(&state.recording).cov_refused(point.device, point.object);
+            } else if !first {
+                // the reports come in by themselves (session.rs); only the start needs a value,
+                // since a device reports again only when the value changes
+                continue;
+            }
+        }
+        let value = watch::read_now(client, point.device, point.object)
+            .await
+            .ok()
+            .and_then(|(live, _)| record::number(&live.value));
+        round.push((point, value));
+    }
+    crate::locked(&state.recording).record(time, &round);
+}
+
+/// A round with no value for any point, while the adapter of the trunk is pulled out: the chart
+/// shows the gap, and the recording goes on once bacnetio joined the trunk again.
+fn record_gap(state: &AppState) {
+    let mut recording = crate::locked(&state.recording);
+    let round: Vec<_> = recording
+        .points_with_mode()
+        .into_iter()
+        .map(|(point, _)| (point, None))
+        .collect();
+    recording.record(SystemTime::now(), &round);
 }
 
 /// Writes the recording to the data folder, so a crash or an empty battery loses at most a

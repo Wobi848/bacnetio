@@ -83,6 +83,7 @@ export function mstpActsHtml(state) {
 export function trunkHtml(state) {
   const trunk = state.mstp.trunk;
   if (!trunk) return "";
+  if (trunk.adapter_lost) return adapterGoneHtml(state, trunk);
   // what bacnetio holds stays in the plant after leaving, as after closing bacnetio
   const count = state.held.length;
   if (state.mstp.leaving && count) {
@@ -92,6 +93,17 @@ export function trunkHtml(state) {
   }
   return `<div class="side-trunk"><div class="side-detail"><span>${t("mstp.onTrunk", { station: trunk.station, baud: trunk.baud })}</span><div id="mstp-timing">${tokenTimingHtml(trunk.timing)}</div></div>
     <button type="button" class="quiet" data-act="mstp-leave">${t("mstp.leave")}</button></div>`;
+}
+
+/**
+ * The adapter was pulled out (docs/concept-mstp.md, "The adapter is pulled out"): it says so in
+ * place of the timing, and the one way back leads to listening: bacnetio joins no trunk by itself.
+ */
+function adapterGoneHtml(state, trunk) {
+  const count = state.held.length;
+  const held = count ? `<div class="strip" role="status">${count === 1 ? t("mstp.goneHeldOne") : t("mstp.goneHeld", { n: count })}</div>` : "";
+  return `<div class="side-trunk"><div class="strip err" role="alert">${t("mstp.gone", { port: h(trunk.port) })}</div>${held}
+    <button type="button" data-act="mstp-way-back">${t("mstp.wayBack")}</button></div>`;
 }
 
 /**

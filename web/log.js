@@ -11,12 +11,15 @@ import { currentLocale, errorText, objectText, t, valueWord } from "./i18n.js";
  */
 const TRUNK_DEVICE = 4194303;
 const TRUNK_ENTRY = /^(Joined|Left) the MS\/TP trunk on (\S+) at (\d+) baud as station (\d+)$/;
+const ADAPTER_ENTRY = /^The adapter on (\S+) is gone: bacnetio lost the MS\/TP trunk it had joined as station (\d+)$/;
 const HUB_ENTRY = /^(Connected to|Left) the BACnet\/SC hub at (\S+)$/;
 
 /** "Joined the trunk on COM3 at 38400 baud as station 9" in the interface's language. */
 function trunkText(text) {
   const [, connected, hub] = text.match(HUB_ENTRY) ?? [];
   if (connected) return t(connected === "Left" ? "log.scLeft" : "log.scConnected", { hub });
+  const [, gonePort, goneStation] = text.match(ADAPTER_ENTRY) ?? [];
+  if (gonePort) return t("log.adapterLost", { port: gonePort, station: goneStation });
   const [, done, port, baud, station] = text.match(TRUNK_ENTRY) ?? [];
   if (!done) return text;
   return t(done === "Joined" ? "log.joined" : "log.left", { port, baud, station });

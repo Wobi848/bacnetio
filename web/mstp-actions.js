@@ -36,7 +36,7 @@ export async function loadSerialPorts() {
 const PORT_POLL_MS = 2000;
 
 /** Whether the port can be chosen now: in the search settings, not while bacnetio uses it. */
-const choosingPort = () => state.menu === "network" && state.link === "mstp" && state.mstp.ports !== null && !state.mstp.listening && !state.mstp.trunk;
+const choosingPort = () => state.menu === "network" && state.link === "mstp" && state.mstp.ports !== null && !state.mstp.listening && (!state.mstp.trunk || state.mstp.trunk.adapter_lost);
 
 /** Reads the ports again without a word; draws anew only on a change. */
 export async function refreshSerialPorts() {
@@ -133,6 +133,20 @@ export async function leaveTrunk() {
   render();
 }
 
+/**
+ * The way back after the adapter was pulled out: to listening, with the ports looked up anew, as
+ * the adapter may come back under another name. Joining is the next step, never taken here.
+ */
+export async function listenAgainAfterLoss() {
+  await leaveTrunk();
+  const mstp = state.mstp;
+  mstp.heard = null;
+  state.link = "mstp";
+  state.menu = "network";
+  await loadSerialPorts();
+  document.querySelector("[data-act=mstp-listen]")?.focus();
+}
+
 /** Whether bacnetio is on a trunk, also after a reload of the page: MS/TP is chosen then. */
 export async function loadTrunk() {
   const trunk = await api.mstpTrunk().catch((error) => {
@@ -169,6 +183,8 @@ function pollTrunk() {
         await new Promise((done) => setTimeout(done, TRUNK_POLL_MS));
         const before = state.mstp.trunk;
         if (!before) break;
+        // out of view, nothing is asked
+        if (document.hidden) continue;
         let now;
         try {
           now = await api.mstpTrunk();
@@ -181,8 +197,16 @@ function pollTrunk() {
         // left or joined anew meanwhile: that answer is out of date
         if (state.mstp.trunk !== before) continue;
         state.mstp.trunk = now;
-        if (sameTrunk(before, now)) renderTokenTiming();
-        else render();
+        if (sameTrunk(before, now)) {
+          if (!now?.adapter_lost) renderTokenTiming();
+          continue;
+        }
+        // the server forgets what it heard with the adapter: joining needs listening first
+        if (now?.adapter_lost) state.mstp.heard = null;
+        // the adapter was pulled out, or the trunk changed: the list of devices is no longer
+        // connected, or connected anew
+        await refreshConnected();
+        render();
       }
     } finally {
       // a drawing that throws must not leave the poll marked as running for good
@@ -192,7 +216,7 @@ function pollTrunk() {
 }
 
 const sameTrunk = (one, other) =>
-  Boolean(one && other) && ["port", "baud", "station", "max_master"].every((key) => one[key] === other[key]);
+  Boolean(one && other) && ["port", "baud", "station", "max_master", "adapter_lost"].every((key) => one[key] === other[key]);
 
 /** Only the counts are drawn again: the focus, a value being typed and an open dialog stay. */
 function renderTokenTiming() {

@@ -145,8 +145,15 @@ send-by time, own frames that waited for a quiet line, token passes repeated, to
 after the token was lost, the longest delay of a timer wake since joining in ms, and whether the trunk runs on a
 thread of its own.
 
+`adapter_lost` is `false` while BACnetIO is on the trunk. It is `true` once the serial adapter was
+pulled out (the library's `serial_read_errors` went above 0): BACnetIO is then on no trunk, its
+port is closed, `timing` is `null`, the trunk's fields are the ones it had, the log has an entry
+and every request on the trunk answers `409` with "the adapter on … is gone: plug it in, then
+listen to the trunk and join it again". It stays so until `POST /api/mstp/leave` or a new
+connection; `POST /api/mstp/search` without listening again is refused (`409`).
+
 `POST /api/mstp/leave`: leaves the trunk and closes its port; logged like joining. `204`, also when
-BACnetIO is on no trunk.
+BACnetIO is on no trunk. After the adapter was pulled out it clears `adapter_lost` and logs nothing.
 
 Devices on a trunk have the `address` `MS/TP 5`. Written entries keep it as `mstp:5`; IP addresses
 stay as they were.

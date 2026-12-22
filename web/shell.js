@@ -81,7 +81,7 @@ function connection(state) {
 /** Where the search looks, in one line: the trunk bacnetio is on, the subnet entered, or the adapter's. */
 export function searchScope(state) {
   const trunk = state.mstp?.trunk;
-  if (trunk) return `${trunk.port} · ${trunk.baud}`;
+  if (trunk) return trunk.adapter_lost ? trunk.port : `${trunk.port} · ${trunk.baud}`;
   const hub = state.sc?.view?.hub;
   if (hub) return hubHost(hub);
   // a finished search is the site it found: where it looked then, not what the settings say now
@@ -257,7 +257,8 @@ export function statusHtml(state) {
   const trunk = state.mstp?.trunk;
   const hub = state.sc?.view?.hub;
   const scState = linkState(state.sc?.view);
-  const link = trunk ? t("mstp.status", { baud: trunk.baud })
+  const link = trunk?.adapter_lost ? t("mstp.statusGone")
+    : trunk ? t("mstp.status", { baud: trunk.baud })
     : hub ? [t("sc.status", { hub: hubHost(hub) }), scState?.text].filter(Boolean).join(" · ")
     : `${t("port")} ${state.settings.port.trim() || "47808"}`;
   const held = state.held.length ? `<button type="button" class="chip warn" data-area-go="log">${t("held", { n: state.held.length })}</button>` : "";
