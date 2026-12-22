@@ -60,13 +60,11 @@ fn expected_behind(index: usize) -> Vec<u64> {
     expected
 }
 
-/// The device IDs behind all the routers, each once: bacnetio lists a device ID once, also when
-/// several stations answer with it (see the test of the IDs).
-fn distinct_behind() -> usize {
-    let mut all: Vec<u64> = (0..routers().len()).flat_map(expected_behind).collect();
-    all.sort_unstable();
-    all.dedup();
-    all.len()
+/// Every station behind the routers is a row of the list, also where two answer with one ID.
+fn rows_behind() -> usize {
+    (0..routers().len())
+        .map(|index| expected_behind(index).len())
+        .sum()
 }
 
 #[tokio::test]
@@ -91,7 +89,7 @@ async fn a_search_finds_the_devices_behind_the_routers_and_the_shared_network() 
     .await;
 
     let found = instances(&scan);
-    let expected = site.devices.len() + distinct_behind();
+    let expected = site.devices.len() + rows_behind();
     assert_eq!(found.len(), expected, "{scan}");
     for index in 0..site.routers.len() {
         for instance in expected_behind(index) {
@@ -318,29 +316,29 @@ async fn the_slow_trunk_is_read_completely_in_spite_of_delay_and_lost_requests()
 }
 
 #[tokio::test]
-async fn a_device_id_used_twice_is_listed_as_bacnetio_lists_it_today() {
+async fn a_device_id_used_twice_is_told_with_every_place() {
     let (_site, state, scan) = searched(DUPLICATE_SITE).await;
 
-    // Today the BACnet library's client (bacnet-client 0.15) keeps only the first endpoint it
-    // heard per device ID and drops the other as a collision, so src/scan/mod.rs duplicates()
-    // never sees a second line and the search gives no `duplicate_id` note. Which station answers
-    // first depends on the order of the answers: 1190 is on network 11 and on the shared network.
-    // Only that the ID is listed behind one of its routers holds.
+    // both IDs answer from two stations (behind Router-A and behind the routers of the shared
+    // network): each is two rows and one note naming both places
     for instance in [UNCONFIGURED_ID, TWICE_GIVEN_ID] {
-        let listed: Vec<&Value> = scan["devices"]
+        let rows = scan["devices"]
             .as_array()
             .unwrap()
             .iter()
             .filter(|device| device["instance"] == instance)
+            .count();
+        assert_eq!(rows, 2, "{instance}: {scan}");
+        let notes: Vec<&Value> = scan["notes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|note| note["code"] == "duplicate_id" && note["instance"] == instance)
             .collect();
-        assert!(!listed.is_empty(), "{instance}: {scan}");
-        let network = &listed[0]["network"];
-        assert!(
-            *network == 11 || *network == SHARED_NETWORK,
-            "{instance}: {scan}"
-        );
+        assert_eq!(notes.len(), 1, "{instance}: {scan}");
+        assert_eq!(notes[0]["addresses"].as_array().unwrap().len(), 2, "{scan}");
     }
-    // every other device is still found, none of them is taken for a duplicate
+    // every other device is listed, and none of them is taken for a duplicate
     let found = instances(&scan);
     for index in 0..routers().len() {
         for instance in expected_behind(index) {
@@ -353,7 +351,7 @@ async fn a_device_id_used_twice_is_listed_as_bacnetio_lists_it_today() {
         .iter()
         .filter(|note| note["code"] == "duplicate_id")
         .count();
-    assert_eq!(duplicate_notes, 0, "{scan}");
+    assert_eq!(duplicate_notes, 2, "{scan}");
 
     // a device with the unconfigured ID cannot be read: the BACnet library's client takes an
     // answer naming ID 4194303 for the wildcard, not for a device

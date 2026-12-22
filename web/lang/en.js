@@ -313,7 +313,7 @@ export default {
     subnet_too_large: "The subnet is too large to ask every address, so devices behind a firewall may be missing. Search a smaller subnet.",
     broadcast_blocked: "Devices answered only when asked directly: the firewall blocks broadcast answers. BACnetIO works around it.",
     broadcast_not_passed: "The VPN does not pass broadcasts, so BACnetIO asked every address. Nothing to do.",
-    duplicate_id: "Two devices share ID {instance}, so values may come from the wrong one. Give one of them another ID.",
+    duplicate_id: "Two devices share ID {instance}; BACnetIO reads and writes only the one at {used}. Give one of them another ID.",
     refused: "Devices at {addresses} speak BACnet but would not tell their ID. Look them up by their device ID.",
     silent_networks: "No device answered on network {networks} behind a router. Check that the devices there are on and wired right.",
     network_shared: "Network {network} is behind {count} routers: the network number is probably used twice.",

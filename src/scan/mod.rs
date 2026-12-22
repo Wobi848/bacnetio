@@ -32,6 +32,7 @@ pub const DEFAULT_WHO_IS_WAIT: Duration = Duration::from_secs(3);
 const LIVE_POLL: Duration = Duration::from_millis(200);
 
 mod details;
+mod heard;
 mod live;
 mod locate;
 mod objects;
@@ -40,6 +41,7 @@ mod sweep;
 pub use reach::{Reach, Search, networks_text, parse_networks};
 pub use sweep::WILDCARD_INSTANCE;
 
+use heard::Heard;
 use live::Live;
 pub use locate::{aim_at, ask_again, find_one, find_routed, locate, parse_station, table_row};
 pub use objects::{Bus, mstp_bus, pace_of, read_object_list};
@@ -49,6 +51,36 @@ pub use objects::{Bus, mstp_bus, pace_of, read_object_list};
 pub struct RemoteStation {
     pub network: u16,
     pub mac: Vec<u8>,
+}
+
+/// Where one device answers from: its address, and its network and station when a router is in
+/// front of it (then the address is the router's).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Whereabouts {
+    pub address: Address,
+    pub remote: Option<RemoteStation>,
+}
+
+impl Whereabouts {
+    /// Both are the same station of one network behind a router, whichever router they answered
+    /// through.
+    fn is_same_station(&self, other: &Whereabouts) -> bool {
+        self.remote.is_some() && self.remote == other.remote
+    }
+
+    /// For people, the same in every language: `10.0.0.5`, or `10.0.0.5 → 132:MS/TP 3` for station
+    /// 3 on network 132 behind the router at 10.0.0.5, the station as the device list shows it.
+    pub fn shown(&self) -> String {
+        match &self.remote {
+            None => self.address.shown(),
+            Some(remote) => format!(
+                "{} → {}:{}",
+                self.address.shown(),
+                remote.network,
+                crate::address::station_text(&remote.mac)
+            ),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -106,8 +138,8 @@ pub struct ScanReport {
     pub devices: Vec<Device>,
     /// Routers that answered Who-Is-Router-To-Network.
     pub routers: Vec<Router>,
-    /// Device instances that answered from more than one address.
-    pub duplicates: BTreeMap<u32, Vec<Address>>,
+    /// Device instances that answered from more than one place, each with all its places.
+    pub duplicates: BTreeMap<u32, Vec<Whereabouts>>,
     /// Addresses that answered the direct question with an error: BACnet is there, but the
     /// device does not accept the wildcard instance.
     pub refused: Vec<(SocketAddrV4, String)>,
@@ -215,7 +247,10 @@ pub async fn run_search(
     if search.adds_to_site() {
         keep_known(client, before).await;
     }
-    let report = found_routers.map(|routers| report(live, routers, wanted));
+    let mut report = found_routers.map(|routers| report(live, routers, wanted));
+    if let Ok(report) = &mut report {
+        settle_duplicates(client, report, search.read_lists).await;
+    }
     let i_am = report.as_ref().ok().map(|report| {
         report
             .devices
@@ -225,6 +260,41 @@ pub async fn run_search(
     });
     who_is.ended(i_am);
     report
+}
+
+/// Where several devices share an ID, BACnetIO works with the first of them in the list: requests
+/// by ID are aimed at it (`Shared::aim_at_used`). The search read details and object list from
+/// whichever of them the client held, so they are read again from the first, and the others show
+/// none, not what another device told.
+async fn settle_duplicates(client: &Client, report: &mut ScanReport, read_lists: bool) {
+    let (nobody, _) = mpsc::unbounded_channel();
+    for instance in report.duplicates.keys().copied().collect::<Vec<_>>() {
+        let mut rows = report
+            .devices
+            .iter_mut()
+            .filter(|device| device.instance == instance);
+        let Some(used) = rows.next() else {
+            continue;
+        };
+        match aim_at(client, used).await {
+            Ok(()) => {
+                used.details = details::device_details(client, instance).await;
+                if read_lists {
+                    used.objects = read_object_list(client, instance, pace_of(used), &nobody).await;
+                }
+            }
+            Err(reason) => {
+                crate::messages::notice!(
+                    "Warning: cannot aim at device {instance} at {}: {reason}",
+                    used.address
+                );
+            }
+        }
+        for other in rows {
+            other.details = Details::default();
+            other.objects = ObjectList::default();
+        }
+    }
 }
 
 /// Makes the devices known before a search known again where the search did not hear them.
@@ -253,6 +323,8 @@ async fn listen(
     wanted: &impl Fn(&Device) -> bool,
     progress: &(dyn Fn(Progress) + Sync),
 ) -> anyhow::Result<Vec<DiscoveredRouter>> {
+    // before the Who-Is goes out, so that no answer can come first
+    let mut heard = Heard::listen(client);
     let (answers_sender, mut answers) = mpsc::unbounded_channel();
     tokio::spawn(activity::carried(sweep::ask_all(
         Arc::clone(client),
@@ -307,6 +379,7 @@ async fn listen(
                 live.object_list(instance, list);
             }
             Some((instance, read, total)) = listed.recv() => live.listing(instance, read, total),
+            Some(batch) = heard.next_batch() => live.merge(batch),
             _ = tick.tick() => live.merge(client.discovered_devices().await),
         }
         // the sweep of an ID range hears devices outside it too: they are not listed, so not made
@@ -323,7 +396,13 @@ async fn listen(
                 total: live.total,
             },
             (Some(routers), false) if details.is_empty() && lists.is_empty() => {
-                return Ok(routers.clone());
+                let before = live.devices.len();
+                live.merge(heard.finish().await);
+                // answers that came in last still get their details read
+                if live.devices.len() == before {
+                    return Ok(routers.clone());
+                }
+                Phase::Details
             }
             (Some(_), false) if details.is_empty() => Phase::ObjectLists,
             (Some(_), false) => Phase::Details,
@@ -340,7 +419,13 @@ fn report(
 ) -> ScanReport {
     let mut devices = live.devices;
     devices.retain(|device| wanted(device));
-    devices.sort_by_key(|device| (device.instance, device.address));
+    devices.sort_by_key(|device| {
+        let station = device
+            .remote
+            .as_ref()
+            .map(|remote| (remote.network, remote.mac.clone()));
+        (device.instance, device.address, station)
+    });
     ScanReport {
         swept: live.total,
         duplicates: duplicates(&devices),
@@ -387,16 +472,26 @@ async fn spawn_details(
     Ok(add)
 }
 
-fn duplicates(devices: &[Device]) -> BTreeMap<u32, Vec<Address>> {
-    let mut addresses: BTreeMap<u32, Vec<Address>> = BTreeMap::new();
+/// Where each device ID answers from, for the IDs that answer from more than one place. One
+/// network and station behind two routers is one place: that is a network with two ways in, which
+/// the note on shared networks tells, not two devices.
+fn duplicates(devices: &[Device]) -> BTreeMap<u32, Vec<Whereabouts>> {
+    let mut places: BTreeMap<u32, Vec<Whereabouts>> = BTreeMap::new();
     for device in devices {
-        addresses
-            .entry(device.instance)
-            .or_default()
-            .push(device.address);
+        let found_at = places.entry(device.instance).or_default();
+        let whereabouts = Whereabouts {
+            address: device.address,
+            remote: device.remote.clone(),
+        };
+        if !found_at
+            .iter()
+            .any(|known| known.is_same_station(&whereabouts))
+        {
+            found_at.push(whereabouts);
+        }
     }
-    addresses.retain(|_, found_at| found_at.len() > 1);
-    addresses
+    places.retain(|_, found_at| found_at.len() > 1);
+    places
 }
 
 #[cfg(test)]
@@ -418,5 +513,22 @@ mod tests {
         let found = duplicates(&[device(1, 1), device(2, 2), device(1, 3)]);
         assert_eq!(found.len(), 1);
         assert_eq!(found[&1].len(), 2);
+    }
+
+    #[test]
+    fn one_station_behind_two_routers_is_one_place() {
+        let behind = |router: u8, station: u8| Device {
+            instance: 1,
+            address: SocketAddrV4::new(Ipv4Addr::new(10, 0, 0, router), BACNET_PORT).into(),
+            remote: Some(RemoteStation {
+                network: 42,
+                mac: vec![station],
+            }),
+            answered_who_is: true,
+            details: Details::default(),
+            objects: Default::default(),
+        };
+        assert!(duplicates(&[behind(5, 18), behind(6, 18)]).is_empty());
+        assert_eq!(duplicates(&[behind(5, 18), behind(6, 19)])[&1].len(), 2);
     }
 }

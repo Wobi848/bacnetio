@@ -4,6 +4,12 @@ All notable changes for users of bacnetio.
 
 ## Unreleased
 
+### Fixed
+
+- **Two devices with one device ID are told again, also behind routers.** The BACnet client keeps one address per ID and drops the other device's answer to the broadcast, so a search could list one device and say nothing. It now takes every answer in, also a burst of them, and the note `duplicate_id` names the ID and every place it answers from: devices on the local network, and devices behind one router (network and station). Its code and fields (`instance`, `addresses`) stay, and it gains `used`; a device behind a router is written `router → network:station` with the station as the list writes it (*10.0.0.5 → 132:MS/TP 3*, before: hex *03*). The text is in all five languages. A device that moved to another address between two searches is still no duplicate.
+- **One device per shared ID, the same for reading and writing.** Where devices share an ID, BACnetIO works with the first row of the list: every reading, live value, recording, object list run and write by that ID goes to it, so a person no longer sees the values of one device and writes to another. The note names which one (`used`); opening the other row opens that same device (before, a write went to the first row and a read to the one the client heard first; v0.8.1 kept "the one that was aimed at"). The details and object list a search reads belong to that device, the other rows show none.
+- The same station of one network behind two routers is no longer told as two devices with one ID, but as a network behind several routers.
+
 ### Added
 
 - Android: when a recording is started, the app asks once whether BACnetIO may go on with the screen off; without that, Android cuts the network after a while and the recording has gaps.

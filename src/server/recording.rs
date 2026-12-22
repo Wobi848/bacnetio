@@ -255,6 +255,11 @@ async fn sample_round(state: &AppState, client: &Client, first: bool) {
     let time = SystemTime::now();
     let mut round = Vec::with_capacity(points.len());
     for (point, mode) in points {
+        // among devices that share an ID, the one BACnetIO works with, or no value at all
+        if state.aim_at_used(client, point.device).await.is_err() {
+            round.push((point, None));
+            continue;
+        }
         if mode == Mode::Cov {
             let reporting =
                 watch::keep_subscribed(&state.watch, client, point.device, point.object).await;

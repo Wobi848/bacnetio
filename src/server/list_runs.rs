@@ -214,7 +214,15 @@ async fn read_one(
         None => None,
     };
     let _turn = all.acquire().await.expect("semaphore is never closed");
-    let read = match object_lists::claim(&state, planned.device, pause_ms, Some(&stopping)) {
+    // among devices that share an ID, the list of the one BACnetIO works with
+    // (not aimed: reading would reach another device of the ID, so the list is left for the next run)
+    let aimed = state.aim_at_used(&client, planned.device).await.is_ok();
+    let claimed = if aimed {
+        object_lists::claim(&state, planned.device, pause_ms, Some(&stopping))
+    } else {
+        Ok(None)
+    };
+    let read = match claimed {
         Ok(Some(claim)) => {
             object_lists::scan_list(
                 Arc::clone(&state),
