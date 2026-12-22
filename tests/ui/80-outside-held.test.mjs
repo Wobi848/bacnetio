@@ -46,11 +46,14 @@ export default {
       select.innerHTML = "<option>a</option><option>b</option>";
       document.body.append(select);
       select.focus();
+      // in use: input again and again
+      window.typing = setInterval(() => select.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true })), 400);
     });
     await write(api, 12);
     await page.waitForTimeout(7000);
     assert.equal(await page.getAttribute(".pagehead", "data-mark"), "kept", "no redraw while the select is in use");
-    await page.evaluate(() => document.getElementById("probe").blur());
+    // no input for a few seconds: the field is closed though it keeps the focus, the change shows
+    await page.evaluate(() => clearInterval(window.typing));
     await page.waitForFunction(() => document.querySelectorAll(".row.held").length === 2, null, { timeout: POLL_WAIT });
   },
 };

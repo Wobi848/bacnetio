@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { MISSES_FOR_END, answered, missed, newOutside, restartLoaded, restartSeen } = await import("../../web/outside.js");
+const { MISSES_FOR_END, answered, dropDue, missed, newOutside, restartLoaded, restartSeen } = await import("../../web/outside.js");
 
 const changes = (overrides = {}) => ({ events: 0, log: 0, held: 0, recording: 1, sites: 2, ...overrides });
 
@@ -64,6 +64,26 @@ test("a restart counts as handled only after its state was loaded", () => {
   restartSeen(outside);
   // the next answer finds the same run again: the restart is still open
   assert.equal(answered(outside, changes()).restarting, true);
-  restartLoaded(outside);
+  restartLoaded(outside, outside.restarts);
   assert.equal(answered(outside, changes()).restarting, false);
+});
+
+test("a second restart during the load is not ticked off with the first", () => {
+  const outside = newOutside();
+  restartSeen(outside);
+  const loading = outside.restarts;
+  restartSeen(outside);
+  assert.equal(restartLoaded(outside, loading), false, "the new process is not the one that was loaded");
+  assert.equal(outside.restarting, true);
+  assert.equal(restartLoaded(outside, outside.restarts), true);
+  assert.equal(outside.restarting, false);
+});
+
+test("what rested on the old process is closed once per restart, not again when the load is tried again", () => {
+  const outside = newOutside();
+  restartSeen(outside);
+  assert.equal(dropDue(outside), true);
+  assert.equal(dropDue(outside), false, "a retry of the same load keeps what was unlocked since");
+  restartSeen(outside);
+  assert.equal(dropDue(outside), true, "the next restart closes it again");
 });

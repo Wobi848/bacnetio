@@ -140,10 +140,11 @@ function ipFields(state) {
 /** The site as a select field: the known sites, the open one marked, the page of all sites last. */
 function siteMenu(state) {
   if (state.menu !== "sites") return "";
-  const sites = state.sites.map((site, index) => {
+  // by name: the list can be reordered by another window while the keyboard focus is on a choice
+  const sites = state.sites.map((site) => {
     const name = siteName(site) ?? site.name;
     const act = site.open ? 'data-act="close-menu"' : `data-act="site-open" data-name="${h(site.name)}"`;
-    return `<button type="button" id="site-choice-${index}" class="quiet" role="option" aria-checked="${Boolean(site.open)}" ${act} title="${h(site.name)}"><span class="cut">${h(name)}</span></button>`;
+    return `<button type="button" id="site-choice-of-${encodeURIComponent(site.name)}" class="quiet" role="option" aria-checked="${Boolean(site.open)}" ${act} title="${h(site.name)}"><span class="cut">${h(name)}</span></button>`;
   }).join("");
   return `<div class="menu site-choices" role="listbox" aria-label="${t("side.site")}">${sites}
     <hr role="separator"><button type="button" id="site-choice-all" class="quiet all-sites" role="option" aria-checked="false" data-act="sites-all">${t("side.allSites")}</button>

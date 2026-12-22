@@ -9,7 +9,7 @@ import { viewHelp } from "./help.js";
 import { leaveHtml, viewLog } from "./log.js";
 import { syncFrames } from "./plugin-frames.js";
 import { newOutside } from "./outside.js";
-import { putOff } from "./redraw.js";
+import { fromPerson, putOff, selectInUse } from "./redraw.js";
 import { isPluginArea, pluginDialogHtml, viewPlugin } from "./plugins.js";
 import { viewProblems } from "./problems.js";
 import { viewRecording } from "./recording.js";
@@ -365,6 +365,11 @@ export function renderActivityLive(withLines) {
 
 export function render() {
   if (putOff("page", render)) return;
+  if (outsideLoads && !fromPerson() && heldBack()) {
+    drawWanted = true;
+    return;
+  }
+  drawWanted = false;
   if (state.menu !== "network") state.searchFolds = {};
   const kept = remember();
   const view = state.siteSearch.trim() ? viewSearch(state) : (isPluginArea(state.area) ? viewPlugin : VIEWS[state.area])(state);
@@ -391,18 +396,36 @@ export function render() {
 }
 
 let drawWanted = false;
+let outsideLoads = 0;
+
+/** A select field in use or the pointer on a chart: a redraw would fold the field or drop the crosshair. */
+const heldBack = () => selectInUse() || state.onChart;
 
 /**
- * A redraw caused from outside the page: it waits while a select field is open or the pointer is on
- * a chart, and `renderIfWanted` draws it once that is over.
+ * A redraw caused from outside the page: it waits while a select field is in use or the pointer is
+ * on a chart, and `renderIfWanted` draws it once that is over.
  */
 export function renderWhenSafe() {
-  drawWanted = Boolean(document.activeElement?.matches?.("select") || state.onChart);
+  drawWanted = heldBack();
   if (!drawWanted) render();
 }
 
 export function renderIfWanted() {
   if (drawWanted) renderWhenSafe();
+}
+
+/**
+ * Runs a load started from outside the page. The loaders draw as they like; here every redraw of
+ * them waits like `renderWhenSafe`, so that all of them are guarded by this one place.
+ */
+export async function loadFromOutside(load) {
+  outsideLoads += 1;
+  try {
+    await load();
+  } finally {
+    outsideLoads -= 1;
+    if (!outsideLoads) renderIfWanted();
+  }
 }
 
 export function go(area) {

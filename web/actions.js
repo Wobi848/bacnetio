@@ -247,7 +247,7 @@ export const actions = {
   "property-edit": (element) => editProperty(element.dataset.property),
   "property-cancel": () => { state.editProperty = null; render(); },
   "property-write": () => writeProperty(),
-  "site-open": (element) => { state.menu = null; forgetDeviceReads(); openSite(element.dataset.name); },
+  "site-open": (element) => { state.menu = null; openSite(element.dataset.name); },
   "site-ask-delete": (element) => { state.deletingSite = element.dataset.name; render(); },
   "site-delete": () => deleteSite(state.deletingSite),
   "site-keep": () => { state.deletingSite = null; render(); },

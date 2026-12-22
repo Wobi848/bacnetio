@@ -7,7 +7,7 @@ import { saveMemory } from "./memory.js";
 import { searchScope } from "./shell.js";
 import { takeSiteHubs } from "./sc-actions.js";
 import { openSiteOf, siteName } from "./sites.js";
-import { go, render, state, toast } from "./store.js";
+import { forgetDeviceReads, go, render, state, toast } from "./store.js";
 import { t } from "./i18n.js";
 
 const READ_POLL_MS = 400;
@@ -56,6 +56,8 @@ async function takeSite() {
   state.chosenDevices = [];
   state.selectedPoint = null;
   state.node = null;
+  // the same device ID at another site is another device
+  forgetDeviceReads();
   saveMemory(state);
   await Promise.all([loadSitePoints(), loadSites()]);
 }

@@ -3,6 +3,7 @@
 
 import { api } from "./api.js";
 import { pointKey, takeReading } from "./format.js";
+import { selectInUse } from "./redraw.js";
 import { render, state, toast } from "./store.js";
 
 const LIVE_POLL_MS = 5000;
@@ -39,7 +40,7 @@ export async function toggleLiveList() {
             const known = byKey.get(pointKey(point));
             if (known) takeReading(known, point);
           }
-          if (!document.activeElement?.matches?.("select") && !state.onChart) render();
+          if (!selectInUse() && !state.onChart) render();
         }
       } catch (error) {
         state.liveList = false;

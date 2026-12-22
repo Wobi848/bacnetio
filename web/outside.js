@@ -14,6 +14,9 @@ export const newOutside = () => ({
   changes: null,
   /** bacnetio was seen to start anew and the page has not loaded the new process yet. */
   restarting: false,
+  /** How many starts anew were seen, and for which of them what rested on the old process was closed. */
+  restarts: 0,
+  dropped: 0,
 });
 
 /** The poll got no answer. True when this miss is the one that makes it an end. */
@@ -41,9 +44,25 @@ export function answered(outside, changes, restarted = false) {
 /** bacnetio answered with another `run`: stays open until its state is loaded, however often that is tried. */
 export function restartSeen(outside) {
   outside.restarting = true;
+  outside.restarts += 1;
 }
 
-/** The state of the new process is loaded. */
-export function restartLoaded(outside) {
+/**
+ * Whether what rested on the old process is still to be closed: once per start, so that a load
+ * tried again keeps what was unlocked in the new process since, and the next start closes it again.
+ */
+export function dropDue(outside) {
+  if (outside.dropped === outside.restarts) return false;
+  outside.dropped = outside.restarts;
+  return true;
+}
+
+/**
+ * The state of the process `generation` (the `restarts` when its load began) is loaded. A process
+ * started since is another one and is still to be loaded: false then.
+ */
+export function restartLoaded(outside, generation) {
+  if (outside.restarts !== generation) return false;
   outside.restarting = false;
+  return true;
 }

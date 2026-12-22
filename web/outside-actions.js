@@ -12,8 +12,10 @@ import { takeRecording } from "./recording-actions.js";
 import { loadSc } from "./sc-actions.js";
 import { fetchSites, followOpenSite, loadSitePoints } from "./site-actions.js";
 import { openSiteOf } from "./sites.js";
-import { restartLoaded } from "./outside.js";
-import { forgetDeviceReads, refreshHeld, render, renderIfWanted, renderWhenSafe, state, toast } from "./store.js";
+import { dropDue, restartLoaded } from "./outside.js";
+import { isViewNode } from "./structure.js";
+import { forgetDeviceReads, loadFromOutside, refreshHeld, render, renderIfWanted, renderWhenSafe, state, toast } from "./store.js";
+import { t } from "./i18n.js";
 import { checkForUpdate } from "./update.js";
 
 /** Replaces `state[key]` and says whether it differed: the page is drawn only on a real change. */
@@ -35,23 +37,33 @@ async function loadHeldAndLog() {
 }
 
 /**
- * Whether the server shows other devices than the page: another window opened another site. A
- * search of this page that just ended also changes which site is open, but the page has its result.
+ * What the server shows now, when another window made it show other devices than the page; null
+ * when the page has it. A search of this page that just ended also changes which site is open, but
+ * the page has its result.
  */
-async function showsAnotherSite() {
-  if (state.scan.state === "running") return false;
+async function scanOfAnotherWindow() {
+  if (state.scan.state === "running") return null;
   const scan = await api.scan();
-  return scan.state !== "running" && JSON.stringify(scan) !== JSON.stringify(state.scan);
+  return JSON.stringify(scan) === JSON.stringify(state.scan) ? null : scan;
 }
 
-/** The kept sites; another window that showed another site is followed with everything it shows. */
+/**
+ * The kept sites; another window that showed another site is followed with everything it shows. The
+ * new list is taken only once that worked, so that a failed or delayed follow is tried again and
+ * the page never names one site over the devices of another. False: try again with the next answer.
+ */
 async function loadSites() {
-  const shown = openSiteOf(state)?.name;
   const sites = await fetchSites();
-  if (!take("sites", sites)) return;
-  if (state.deletingSite && !sites.some((site) => site.name === state.deletingSite)) state.deletingSite = null;
-  if (openSiteOf(state)?.name !== shown && await showsAnotherSite()) await followOpenSite();
-  else renderWhenSafe();
+  if (JSON.stringify(sites) === JSON.stringify(state.sites)) return true;
+  const opened = sites.find((site) => site.open)?.name;
+  const scan = opened === openSiteOf(state)?.name ? null : await scanOfAnotherWindow();
+  // the other window still searches: its devices are not all there
+  if (scan?.state === "running") return false;
+  if (scan) await followOpenSite();
+  else state.sites = sites;
+  if (state.deletingSite && !state.sites.some((site) => site.name === state.deletingSite)) state.deletingSite = null;
+  renderWhenSafe();
+  return true;
 }
 
 async function loadRecording() {
@@ -70,7 +82,7 @@ async function loadPending() {
   pending.clear();
   await Promise.all([...loaders].map(async ([load, part]) => {
     try {
-      await load();
+      if (await load() === false) pending.add(part);
     } catch (error) {
       pending.add(part);
       toast(error.message, true);
@@ -78,19 +90,31 @@ async function loadPending() {
   }));
 }
 
-/**
- * bacnetio was started again: what the old process had is gone. The unlock, the questions and the
- * open point rested on it; they close. The values on the page stay, with the time they were read.
- */
-function dropWhatRestedOnOldProcess() {
-  Object.assign(state, {
-    writeUnlocked: false, asking: false, confirm: null, editProperty: null, editDay: null, proposal: null,
-    object: null, selectedPoint: null, properties: null, winners: {}, winnersRead: false,
-  });
-  forgetDeviceReads();
+/** The change of many points ends with the old process; says how many were written when it was writing. */
+function closeChangeMany() {
+  const many = state.changeMany;
+  if (!many) return;
+  state.changeMany = null;
+  if (many.phase !== "writing") return;
+  const done = Object.values(many.results).filter((result) => result.state === "done").length;
+  toast(t("many.restarted", { done }), true);
 }
 
-let dropped = false;
+/**
+ * bacnetio was started again: what the old process had is gone. The unlock, every question about
+ * writing, releasing or leaving, the change of many points, the proposal of the AI and the open
+ * point rested on it; they close. The values on the page stay, with the time they were read.
+ */
+function dropWhatRestedOnOldProcess() {
+  closeChangeMany();
+  Object.assign(state, {
+    writeUnlocked: false, asking: false, confirm: null, editProperty: null, editDay: null, proposal: null, leaving: false,
+    object: null, selectedPoint: null, properties: null, winners: {}, winnersRead: false, listRun: null, listScan: null,
+  });
+  state.mstp.leaving = false;
+  state.sc.leaving = false;
+  forgetDeviceReads();
+}
 
 /**
  * Loads the new process. The area, the open device where the new process still knows it, the
@@ -98,9 +122,9 @@ let dropped = false;
  * asked for nothing: points are those the new process remembers.
  */
 async function loadAnew() {
-  if (!dropped) {
+  const generation = state.outside.restarts;
+  if (dropDue(state.outside)) {
     dropWhatRestedOnOldProcess();
-    dropped = true;
     render();
   }
   const open = state.device?.instance;
@@ -118,6 +142,8 @@ async function loadAnew() {
   } else if (open !== undefined) {
     Object.assign(state, { device: null, points: null, selectedDevice: null });
   }
+  // the plant view of the device is read from the plant, which the load does not ask
+  if (isViewNode(state.node)) state.node = null;
   await Promise.all([
     loadSitePoints(),
     refreshHeld(),
@@ -130,8 +156,9 @@ async function loadAnew() {
     loadCapture(),
     loadAiAccess(),
   ]);
-  dropped = false;
-  restartLoaded(state.outside);
+  if (state.deletingSite && !state.sites.some((site) => site.name === state.deletingSite)) state.deletingSite = null;
+  // another start meanwhile leaves it open: it is loaded in turn
+  restartLoaded(state.outside, generation);
   renderWhenSafe();
   checkForUpdate();
 }
@@ -147,8 +174,10 @@ export async function followOutside({ due }) {
   working = true;
   try {
     renderIfWanted();
-    if (state.outside.restarting) await loadAnew();
-    else await loadPending();
+    await loadFromOutside(async () => {
+      if (!state.outside.restarting) await loadPending();
+      while (state.outside.restarting) await loadAnew();
+    });
   } catch (error) {
     toast(error.message, true);
   } finally {
