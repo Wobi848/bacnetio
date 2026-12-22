@@ -201,6 +201,8 @@ function pollTrunk() {
           if (!now?.adapter_lost) renderTokenTiming();
           continue;
         }
+        // the server forgets what it heard with the adapter: joining needs listening first
+        if (now?.adapter_lost) state.mstp.heard = null;
         // the adapter was pulled out, or the trunk changed: the list of devices is no longer
         // connected, or connected anew
         await refreshConnected();

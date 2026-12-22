@@ -181,6 +181,20 @@ async fn a_recording_shows_the_outage_as_a_gap_and_goes_on_after_joining_again()
     let point = json!({ "device": 2005, "type": 0, "instance": 1 });
     let (status, body) = call(&state, Method::POST, "/api/recording/points", point).await;
     assert_eq!(status, StatusCode::OK, "{body}");
+    // a point by its change reports: its value comes once at the start, then only when it changes
+    let by_reports = json!({ "device": 2005, "type": 1, "instance": 1 });
+    let (status, body) = call(
+        &state,
+        Method::POST,
+        "/api/recording/points",
+        by_reports.clone(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut mode = by_reports;
+    mode["mode"] = json!("cov");
+    let (status, body) = call(&state, Method::POST, "/api/recording/mode", mode).await;
+    assert!(status.is_success(), "{body}");
     let (status, body) = call(
         &state,
         Method::POST,
@@ -217,8 +231,11 @@ async fn a_recording_shows_the_outage_as_a_gap_and_goes_on_after_joining_again()
     // the last values before the adapter went are on disk at once, not a minute later
     let saved = std::fs::read_to_string(folder.join("recording-utc.csv")).unwrap();
     assert!(
-        saved.lines().skip(1).any(|line| !line.ends_with(',')),
-        "{saved}"
+        saved
+            .lines()
+            .skip(1)
+            .any(|line| line.split(';').skip(1).any(|cell| !cell.is_empty())),
+        "a value from before the loss: {saved}"
     );
 
     // the way back (listening) does not end the gaps: the adapter is still gone
@@ -229,6 +246,10 @@ async fn a_recording_shows_the_outage_as_a_gap_and_goes_on_after_joining_again()
         samples(body).len() > before + 1
     })
     .await;
+    assert!(
+        samples(&recorded).len() > before + 1,
+        "gaps go on being recorded: {recorded}"
+    );
     assert!(
         samples(&recorded)[before..]
             .iter()
@@ -251,6 +272,14 @@ async fn a_recording_shows_the_outage_as_a_gap_and_goes_on_after_joining_again()
             .iter()
             .any(|sample| !sample[1].is_null()),
         "{recorded}"
+    );
+    // the device reports nothing by itself: the value after the last gap is read anew
+    let by_reports = recorded["points"][1]["samples"].as_array().unwrap();
+    assert_ne!(recorded["points"][1]["cov_refused"], true, "{recorded}");
+    let last_gap = by_reports.iter().rposition(|sample| sample[1].is_null());
+    assert!(
+        last_gap.is_some_and(|gap| gap + 1 < by_reports.len()),
+        "the point by change reports has a value again: {by_reports:?}"
     );
     let object = bacnet_types::primitives::ObjectIdentifier::new(
         bacnet_types::enums::ObjectType::ANALOG_INPUT,

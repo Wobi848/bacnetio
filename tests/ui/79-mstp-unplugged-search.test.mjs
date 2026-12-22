@@ -22,6 +22,13 @@ export default {
     assert.match(await page.textContent("#status"), /MS\/TP: adapter gone/);
     assert.doesNotMatch(await page.textContent("#status"), /38400/);
 
+    // the settings opened by hand do not offer to join with what was heard before the loss
+    await page.click("#search-settings");
+    await page.waitForSelector(".search-settings #mstp-port");
+    assert.equal(await page.locator(".search-settings [data-act=mstp-search]").count(), 0, "no joining on the old result");
+    await page.click(".search-settings [data-act=close-menu]");
+    await page.waitForSelector(".search-settings", { state: "detached" });
+
     await page.click("[data-act=find] >> visible=true");
     await page.waitForSelector(".search-settings #mstp-port");
     assert.equal(await page.getAttribute("#link-mstp", "aria-pressed"), "true");
