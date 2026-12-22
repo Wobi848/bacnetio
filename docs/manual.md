@@ -534,6 +534,10 @@ keyboard shortcuts, the *Only AI* filter of the activity and the guides on AI ac
 and `mstp: false`). The guides that name `Ctrl + click` or `Ctrl+F` name the boxes of *Choose several* instead, and leave
 the shortcut out. Nothing changes on a computer, and the mouse keeps its tooltips and its clicks on marks in rows.
 
+The app keeps the phone awake only while it is on the screen or something runs (a search, a reading,
+a recording, a capture). When a recording is started, it asks once whether BACnetIO may go on with
+the screen off: without that Android cuts the network after a while, and the recording has gaps.
+
 ## Site problems, watch list, recording
 
 - **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
@@ -862,8 +866,9 @@ Simulated devices to try BACnetIO without a plant:
   takes a quarter of a second and only one crosses at a time, and the station with device ID 1203
   loses every eighth request it is sent, so that retries show in the request log. Behind Router-A
   two stations answer with the unconfigured ID 4194303 and one with ID 1190, which a station
-  behind Router-C answers with as well. Today BACnetIO lists such an ID once, without a warning,
-  and cannot read a device with ID 4194303 (the BACnet library takes it for the wildcard).
+  behind Router-C answers with as well. BACnetIO warns of such an ID and names both places, and
+  reads and writes only one of the two; it cannot read a device with ID 4194303 (the BACnet library
+  takes it for the wildcard).
 - `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
   RS-485 adapter. With `--fault KIND` the station fails the way real ones do, and nothing of a
   device is behind it: `wrong-baud` sends garbage at the trunk's speed (listening counts damaged

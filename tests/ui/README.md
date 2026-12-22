@@ -7,7 +7,9 @@ and no administrator rights are needed. On Linux they also start `simulated_mstp
 pseudo-terminal, and hand its name to bacnetio in `BACNETIO_TEST_SERIAL`; elsewhere the MS/TP test
 has nothing to listen to and passes without checking. `simulated_sc`, a BACnet/SC hub with a device
 on `wss://localhost:47443/`, writes its certificate files into a folder the tests find in
-`BACNETIO_TEST_SC_DIR`, the hub's address in `BACNETIO_TEST_SC_HUB`.
+`BACNETIO_TEST_SC_DIR`, the hub's address in `BACNETIO_TEST_SC_HUB`. `88-simulated-site` starts
+`simulated_site`, about sixty devices partly behind routers, for itself on `127.0.1.1` and the
+addresses after it, and ends it afterwards.
 
 ```sh
 cargo build --all-targets
