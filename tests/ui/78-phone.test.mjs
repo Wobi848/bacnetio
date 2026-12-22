@@ -36,29 +36,25 @@ export default {
     assert.equal(await page.locator(".row.devices input.pick").count(), 0, "no boxes left over from the point list");
 
     // a mark of an extension in a device row: the mouse still chooses the row, and the tip is only for a tap
-    const probe = () => page.evaluate(() => {
-      document.getElementById("tip-probe")?.remove();
+    await page.evaluate(() => {
       const mark = document.createElement("span");
       mark.id = "tip-probe";
       mark.className = "chip err";
       mark.dataset.tip = "timeout · abort";
       mark.textContent = "failed";
-      document.querySelectorAll(".row[data-device] .name")[1].append(mark);
-      const { x, y, width, height } = mark.getBoundingClientRect();
-      window.pressed = null;
-      document.addEventListener("pointerdown", (event) => { window.pressed = event.target.id; }, { capture: true, once: true });
-      return { x: x + width / 2, y: y + height / 2 };
+      // the page draws anew when it likes: the mark is back at once, as one the page draws itself is
+      const place = () => { if (!mark.isConnected) document.querySelectorAll(".row[data-device] .name")[1]?.append(mark); };
+      new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
+      place();
     });
-    // the press redraws the row, so the click is made by the mouse at the mark's place; a redraw of
-    // the page before the press takes the mark away, which is no part of the page: then once more
+    // the press redraws the row, so the click is made by the mouse at the mark's place
     const clickMark = async () => {
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        await page.waitForFunction(() => document.querySelectorAll(".row[data-device] .name").length > 1);
-        const { x, y } = await probe();
-        await page.mouse.click(x, y);
-        if (await page.evaluate(() => window.pressed) === "tip-probe") return;
-      }
-      assert.fail("the mark was gone at each of five clicks");
+      const place = await page.waitForFunction(() => {
+        const { x, y, width, height } = document.querySelector("#tip-probe")?.getBoundingClientRect() ?? { width: 0 };
+        return width > 0 && { x: x + width / 2, y: y + height / 2 };
+      });
+      const { x, y } = await place.jsonValue();
+      await page.mouse.click(x, y);
     };
     await clickMark();
     assert.equal(await page.locator(".row.devices.active").count(), 1, "a click on the mark chooses its row");
