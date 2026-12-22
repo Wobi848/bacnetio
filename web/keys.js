@@ -10,7 +10,7 @@ import { chooseAllRows, clearChoice, copyRows, moveChoice } from "./selection-ac
 import { WRITES_OR_DELETES } from "./focus.js";
 import { AREAS, render, state } from "./store.js";
 import { showDetails } from "./object-actions.js";
-import { closeMenu, closeTopmost, enter, openPrint, showDevice, showSite } from "./navigation.js";
+import { closeMenu, closeTopmost, enter, openFound, openPrint, showDevice, showSite } from "./navigation.js";
 import { FIELDS } from "./fields.js";
 import { errorText } from "./i18n.js";
 import { printPage } from "./print.js";
@@ -76,6 +76,12 @@ document.addEventListener("keydown", (event) => {
   if (state.contextMenu) {
     if (moveInMenu(event)) event.preventDefault();
     else if (event.key === "Tab") closeContextMenu();
+    return;
+  }
+  // a row that opens a device (a search result, a problem, a watched point) is a button for the keyboard
+  if ((event.key === "Enter" || event.key === " ") && event.target.matches?.(".row[data-open-device]")) {
+    event.preventDefault();
+    openFound(event.target);
     return;
   }
   // the focus stays over redraws (focus.js): a held Enter must not write or delete again and again

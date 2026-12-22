@@ -122,6 +122,17 @@
   .status .chips { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; }
 }
 
+/* A short window in the narrow layout (a phone on its side, a page zoomed to 200 %) has no room for a
+   head, a title bar and a status bar that stand still: they would leave the list a few lines. The page
+   scrolls as a whole there; only the status bar stays. */
+@media (max-width: 999px) and (max-height: 600px) {
+  html, body { height: auto; min-height: 100%; }
+  body { grid-template-rows: auto 1fr; min-height: 100vh; }
+  .content { min-height: 0; }
+  .work, .page, .listwrap, .rows { overflow: visible; }
+  .status { position: sticky; bottom: 0; z-index: 5; }
+}
+
 /* ---------------------------------------------------------------- Sidebar (wide windows) */
 
 @media (min-width: 1000px) {

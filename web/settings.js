@@ -20,56 +20,48 @@ const ACCENT_KEY = "bacnetio.accent";
 const BACKGROUNDS = { light: ["white", "grey", "warm"], dark: ["navy", "graphite", "black"] };
 const BACKGROUND_KEY = { light: "bacnetio.background.light", dark: "bacnetio.background.dark" };
 
-export function themeChoice() {
+/** What was chosen, also in memory, where theme.js looks first: a blocked or full storage keeps no choice. */
+const chosen = (globalThis.lookChoices ??= new Map());
+
+function stored(key) {
+  if (chosen.has(key)) return chosen.get(key);
   try {
-    return localStorage.getItem(THEME_KEY) || "auto";
+    return localStorage.getItem(key);
   } catch {
-    return "auto";
+    return null;
   }
 }
 
-export function setTheme(choice) {
+function choose(key, value) {
+  chosen.set(key, value);
   try {
-    localStorage.setItem(THEME_KEY, choice);
+    localStorage.setItem(key, value);
   } catch {
     // the choice then lasts only until the page is reloaded
   }
-  // applyTheme comes from theme.js, which runs before the first drawing
-  globalThis.applyTheme();
 }
 
-export function accentChoice() {
-  try {
-    return localStorage.getItem(ACCENT_KEY) || "blue";
-  } catch {
-    return "blue";
-  }
+export const themeChoice = () => stored(THEME_KEY) || "auto";
+export const accentChoice = () => stored(ACCENT_KEY) || "blue";
+
+export function backgroundChoice(theme) {
+  const choice = stored(BACKGROUND_KEY[theme]);
+  return BACKGROUNDS[theme].includes(choice) ? choice : BACKGROUNDS[theme][0];
+}
+
+// applyTheme comes from theme.js, which runs before the first drawing
+export function setTheme(choice) {
+  choose(THEME_KEY, choice);
+  globalThis.applyTheme();
 }
 
 export function setAccent(choice) {
-  try {
-    localStorage.setItem(ACCENT_KEY, choice);
-  } catch {
-    // the choice then lasts only until the page is reloaded
-  }
+  choose(ACCENT_KEY, choice);
   globalThis.applyTheme();
 }
 
-export function backgroundChoice(theme) {
-  try {
-    const chosen = localStorage.getItem(BACKGROUND_KEY[theme]);
-    return BACKGROUNDS[theme].includes(chosen) ? chosen : BACKGROUNDS[theme][0];
-  } catch {
-    return BACKGROUNDS[theme][0];
-  }
-}
-
 export function setBackground(theme, choice) {
-  try {
-    localStorage.setItem(BACKGROUND_KEY[theme], choice);
-  } catch {
-    // the choice then lasts only until the page is reloaded
-  }
+  choose(BACKGROUND_KEY[theme], choice);
   globalThis.applyTheme();
 }
 
@@ -82,13 +74,8 @@ export function backgroundsHtml() {
   return `<span class="choices">${buttons}</span>`;
 }
 
-export function updateCheckOn() {
-  try {
-    return localStorage.getItem(UPDATE_CHOICE_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
+export const updateCheckOn = () => stored(UPDATE_CHOICE_KEY) !== "off";
+export const chooseUpdateCheck = (on) => choose(UPDATE_CHOICE_KEY, on ? "on" : "off");
 
 /** Where the new version is had: the release's page, in the Android app its file itself. */
 export function newVersionLink(update) {
