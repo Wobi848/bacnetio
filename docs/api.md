@@ -950,12 +950,12 @@ per point, oldest dropped), with a backup file in the data folder (below).
 
 ```json
 {
-  "running": true, "interval_s": 10,
+  "running": true, "interval_s": 10, "save_error": null,
   "points": [
     {
       "device": 1001, "type": 1, "instance": 1, "object": "Analog output 1",
       "name": "Heating valve", "units": "%",
-      "samples": [[1793534400000, 35.0], [1793534410000, null]]
+      "samples": [[1793534400000, 35.0], [1793534410000, null]], "count": 2
     }
   ]
 }
@@ -963,7 +963,14 @@ per point, oldest dropped), with a backup file in the data folder (below).
 
 `samples` are `[milliseconds since 1970, value]`, oldest first. `null` means the device did not
 answer or the value is not a number. Binary values are 0 and 1, multi-state values their state
-number. All write requests below answer with this same object.
+number. All write requests below answer with this same object. `count` is how many samples the
+point holds. `GET /api/recording?since=1793534400000` answers only the samples after that time
+(milliseconds since 1970), so a page that has the earlier ones does not fetch hours of values every
+two seconds; it adds them to its own and asks for everything when `count` does not fit.
+`save_error` is why the last save to the data folder failed (disk full, folder read-only), until a
+save works again; `null` otherwise. The recording goes on in memory. Samples never run back in
+time: when the computer's clock is set back, the times go on from the last one. `stop` adds a
+`null` sample to every point, so the time until the next start is a gap.
 
 - `POST /api/recording/points` `{ "device": 1001, "type": 1, "instance": 1 }`: add a point; name
   and unit are read from the device once. `409` when 32 points are recorded already.
@@ -981,7 +988,9 @@ number. All write requests below answer with this same object.
   a half-written line: it is written aside and renamed.
 - `GET /api/recording.csv?offset_min=60`: CSV for Excel, one row per sampling round, one column
   per point. `offset_min` is the viewer's offset from UTC (`-new Date().getTimezoneOffset()`), so
-  times are local.
+  times are local. In all CSV exports (not the EDE file) a text beginning with `=`, `+`, `-` or `@`
+  (or a tab) has an apostrophe put before it, so a spreadsheet program does not run it as a
+  formula; a number such as `-4.5` stays as it is.
 
 ### Earlier recordings
 

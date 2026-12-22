@@ -539,10 +539,20 @@ the shortcut out. Nothing changes on a computer, and the mouse keeps its tooltip
   own name in the data folder until you discard them, at most the 5 newest (older ones are
   deleted when another is kept); the same goes for the values of points you removed from the
   recording before starting it again. A file BACnetIO cannot read as a recording is kept under
-  another name, not deleted. *Clear values* deletes the values on the page and their backup, but
-  not the earlier recordings. A
+  another name, not deleted. *Clear values* asks first, then deletes the values on the page and
+  their backup, but not the earlier recordings. A
   line cut off by a crash is left out; the rest is kept. On Android, where the folder cannot be
   reached, this page is the way to the values.
+  A device that does not answer leaves gaps in its own points only; the others go on at their
+  interval. *Stop* ends the line there, so the time until the next start is a gap and no line is
+  drawn across it. When the clock of the computer is set back, the times go on from the last one
+  and never run back, so chart and CSV keep their order. When the values cannot be saved (disk
+  full, data folder read-only), the page says so with the reason; the recording goes on in memory,
+  so export the CSV before closing BACnetIO. Eight hours of 20 points at 1 s are drawn from a few
+  hundred values per chart, and the page fetches only the new values while it runs. In the CSV
+  exports a text from a device that begins with `=`, `+`, `-` or `@` (a point named `=1+1`) gets an
+  apostrophe before it, so Excel and LibreOffice show it as text and do not run it as a formula;
+  numbers are untouched, and the Excel files hold the texts as text anyway.
 
 ## Writing and held values
 

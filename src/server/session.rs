@@ -66,6 +66,8 @@ pub struct AppState {
     pub recording: Mutex<Recording>,
     /// The recording's backup file; locked from building the CSV to writing it (recording.rs).
     pub(super) recording_backup: Mutex<crate::recording_backup::Backup>,
+    /// Why the last save of the recording failed, until one works; the page says so.
+    pub(super) recording_save_failure: Mutex<Option<String>>,
     /// What a user waits for goes before the reading of a list (precedence.rs).
     pub precedence: crate::precedence::Precedence,
     pub sampler: Mutex<Option<Sampler>>,

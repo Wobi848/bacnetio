@@ -2,7 +2,7 @@
 //! CSV (concept section 4, "Later": record values).
 
 use std::collections::VecDeque;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use bacnet_types::enums::EngineeringUnits;
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
@@ -51,6 +51,10 @@ pub struct Series {
 #[derive(Debug, Default)]
 pub struct Recording {
     series: Vec<Series>,
+    /// What [`Recording::stamp`] gave last, and when (monotonic).
+    last_stamp: Option<(SystemTime, Instant)>,
+    /// How far the times are kept ahead of the clock after it was set back.
+    clock_shift: Duration,
     /// Counts the rounds and reports stored: whether anything was measured since a moment.
     measured: u64,
 }
@@ -130,6 +134,23 @@ impl Recording {
         }
     }
 
+    /// The time to give a sample taken at `wall` (the clock) and `now` (monotonic). A clock set
+    /// back, by a person or the network time, would put new samples before old ones: chart and
+    /// CSV would run back and forth. So the times go on from the last one by the time that really
+    /// passed, until the clock is ahead again; the recording keeps its order.
+    pub fn stamp(&mut self, wall: SystemTime, now: Instant) -> SystemTime {
+        let mut time = wall + self.clock_shift;
+        if let Some((last, at)) = self.last_stamp {
+            let earliest = last + now.saturating_duration_since(at);
+            if time < earliest {
+                self.clock_shift += earliest.duration_since(time).unwrap_or_default();
+                time = earliest;
+            }
+        }
+        self.last_stamp = Some((time, now));
+        time
+    }
+
     /// Stores a device's report, for a point recorded by COV.
     pub fn record_report(
         &mut self,
@@ -145,6 +166,7 @@ impl Recording {
             return;
         }
         let point = self.series[index].point.clone();
+        let time = self.stamp(time, Instant::now());
         self.record(time, &[(point, value)]);
     }
 
@@ -159,6 +181,8 @@ impl Recording {
             if samples.len() >= MAX_SAMPLES {
                 samples.pop_front();
             }
+            // a reading that took longer than the next one must not put its time before it
+            let time = samples.back().map_or(time, |last| time.max(last.time));
             samples.push_back(Sample {
                 time,
                 value: *value,
@@ -166,10 +190,29 @@ impl Recording {
         }
     }
 
+    /// Ends the measuring: every point gets a value-less sample, so that the chart shows the time
+    /// until the next start as a gap and does not draw a line across it. Nothing when no value
+    /// was measured.
+    pub fn end_run(&mut self, wall: SystemTime, now: Instant) {
+        if self.series.iter().all(|series| series.samples.is_empty()) {
+            return;
+        }
+        let time = self.stamp(wall, now);
+        let values: Vec<_> = self
+            .points()
+            .into_iter()
+            .map(|point| (point, None))
+            .collect();
+        self.record(time, &values);
+    }
+
     pub fn clear_samples(&mut self) {
         for series in &mut self.series {
             series.samples.clear();
         }
+        // the timeline of the cleared values goes with them
+        self.last_stamp = None;
+        self.clock_shift = Duration::ZERO;
     }
 
     fn position(&self, device: u32, object: ObjectIdentifier) -> Option<usize> {
