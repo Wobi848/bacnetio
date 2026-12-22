@@ -54,7 +54,7 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
   have not seen yet shows as a small *● Messages* mark in the status bar. The same lines are kept in
   `bacnetio.log` in the data folder (cut at 1 MB; the older one is `bacnetio.log.1`), which also
   holds an error before the page exists. On Linux and macOS they are printed in the terminal too.
-- A reload keeps the area, the search result, the open device and the search settings.
+- A reload keeps the area, the search result, the open device and the search settings, also those typed but not yet searched with.
 - A changed adapter address, a VPN coming up or a cable plugged in shows without a restart.
 - **A page left open follows what happens outside it.** When BACnetIO ends (closed, crashed,
   killed), a red notice above the page says that it is not running and that what is shown is old;
@@ -126,6 +126,15 @@ it focused, where `Esc` leaves it open), the details, the device. On a touch scr
 chips, tick boxes, menu entries, file buttons and the head of the sidebar are at least 40 px high; the search settings do not open the keyboard by
 themselves; a tap on a chart shows the value at that place until the next tap elsewhere, a sideways drag zooms a chart that zooms
 with the mouse, and a vertical drag scrolls the page.
+
+In a window under 1000 px wide and up to 600 px high (a phone on its side, a page zoomed to 200 % on
+a 1366 × 768 screen) the page scrolls as a whole, so the list is not squeezed between the head, the
+title bar and the status bar; the status bar stays at the bottom. Text marked with the mouse in the
+details is held: a redraw by a poll waits until the marking is gone (at most 15 seconds). Rows of
+the site search, of *Site problems* and of the watch list are reached with `Tab` and opened with
+`Enter` or `Space`. A language or look chosen in one window is taken over by every other window of
+the same browser; where the browser keeps no storage (full, or blocked in a private window) the
+choices hold only until the page is reloaded.
 
 ### Activity
 

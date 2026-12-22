@@ -237,6 +237,15 @@ export const currentLocale = () => file().locale;
 /** "auto" or a language code, as chosen in Settings. */
 export const languageChoice = () => (LANGUAGE_FILES[choice] ? choice : "auto");
 
+/** Another window of this browser chose a language: this one takes it over. True when `key` was the language's. */
+export function followOtherWindow(key) {
+  if (key !== STORAGE_KEY && key !== null) return false;
+  choice = stored() ?? "auto";
+  language = resolve(choice);
+  showLanguage();
+  return true;
+}
+
 export function setLanguage(code) {
   choice = code;
   language = resolve(code);

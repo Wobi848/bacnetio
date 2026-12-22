@@ -8,30 +8,28 @@ const BACKGROUND_KEY = { light: "bacnetio.background.light", dark: "bacnetio.bac
 const BACKGROUNDS = { light: ["white", "grey", "warm"], dark: ["navy", "graphite", "black"] };
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
-function storedTheme() {
+/**
+ * What was chosen in Settings, also in memory (settings.js puts it here): where the browser's storage
+ * is blocked or full, a choice still holds until the page is reloaded. It comes before the storage.
+ */
+const chosen = (globalThis.lookChoices ??= new Map());
+
+function stored(key) {
+  if (chosen.has(key)) return chosen.get(key);
   try {
-    return localStorage.getItem(THEME_KEY) || "auto";
+    return localStorage.getItem(key);
   } catch {
-    return "auto";
+    return null;
   }
 }
 
-function storedAccent() {
-  try {
-    return localStorage.getItem(ACCENT_KEY) || "blue";
-  } catch {
-    return "blue";
-  }
-}
+const storedTheme = () => stored(THEME_KEY) || "auto";
+const storedAccent = () => stored(ACCENT_KEY) || "blue";
 
 /** The background chosen for `theme`; the first of its list unless another was chosen. */
 function storedBackground(theme) {
-  try {
-    const chosen = localStorage.getItem(BACKGROUND_KEY[theme]);
-    return BACKGROUNDS[theme].includes(chosen) ? chosen : BACKGROUNDS[theme][0];
-  } catch {
-    return BACKGROUNDS[theme][0];
-  }
+  const choice = stored(BACKGROUND_KEY[theme]);
+  return BACKGROUNDS[theme].includes(choice) ? choice : BACKGROUNDS[theme][0];
 }
 
 /** The theme shown now, "light" or "dark": the chosen one, or the system's with "auto". */
@@ -53,3 +51,8 @@ function applyTheme() {
 
 applyTheme();
 darkQuery.addEventListener("change", applyTheme);
+// another window of this browser chose a look: what its storage holds counts again
+window.addEventListener("storage", (event) => {
+  chosen.delete(event.key);
+  applyTheme();
+});

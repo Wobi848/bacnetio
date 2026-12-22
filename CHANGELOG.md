@@ -73,6 +73,13 @@ All notable changes for users of bacnetio.
 - Recording: *Clear values* asks before it deletes values and their saved copy for good.
 - Recording: when the values cannot be saved to the data folder (disk full, read-only), the recording page says so with the reason, in the interface's language; the recording goes on in memory. Before, only the Messages view said it, in English. `GET /api/recording` has the new field `save_error`.
 - CSV exports: a text from a device that begins with `=`, `+`, `-` or `@` (a point named `=HYPERLINK(…)`) no longer runs as a formula in Excel or LibreOffice: an apostrophe is put before it. Numbers, the EDE file and the Excel files are unchanged.
+- **A short window is usable.** In a narrow window as low as a phone on its side or a page zoomed to 200 % on a 1366 × 768 screen (up to 600 px high), the head, the title bar and the status bar left the point list a few pixels, so no point could be reached; the page now scrolls as a whole there, and only the status bar stays. The heads *Instance* and *Type* of the point list no longer run into each other in a list under 760 px wide.
+- **Everything that opens a device works from the keyboard.** The results of the site search, the problems and the watch list can be reached with `Tab` and opened with `Enter` or `Space`; before, only the mouse opened them.
+- **The keyboard focus is no longer lost.** A list with no row chosen shows a focus ring; after *Find devices*, or `Enter` on a device, the focus goes to the list that takes its place (before: to the top of the page); the *Watch* and *Record* switches of a point keep the focus when pressed.
+- **Marked text stays marked.** Text marked with the mouse to copy it (in the details, for instance) was taken from under the hand by the next redraw of a poll or of live values; such a redraw now waits until the marking is gone, at most 15 seconds.
+- **A second window follows the language and the look** chosen in the first, without a reload.
+- **Choices hold where the browser keeps no storage** (full, or blocked in a private window): the theme, the accent colour, the background and *Look for a new version* took no effect at all there; now they hold until the page is reloaded.
+- **Typed search settings are kept** when the page is loaded again, also when no search was started from them.
 
 ## v0.8.1 (19.12.2026)
 

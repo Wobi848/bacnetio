@@ -2,7 +2,7 @@
 // while the user lets it; the answer is kept in this browser until the next check.
 
 import { api } from "./api.js";
-import { UPDATE_CHOICE_KEY, updateCheckOn } from "./settings.js";
+import { chooseUpdateCheck, updateCheckOn } from "./settings.js";
 import { render, state } from "./store.js";
 
 const RESULT_KEY = "bacnetio.update";
@@ -64,7 +64,7 @@ export async function checkForUpdate(now = false) {
 }
 
 export function setUpdateCheck(on) {
-  keep(UPDATE_CHOICE_KEY, on ? null : "off");
+  chooseUpdateCheck(on);
   if (on) {
     checkForUpdate(true);
     return;
