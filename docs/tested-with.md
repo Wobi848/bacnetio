@@ -25,7 +25,7 @@ Not yet tried on real equipment, or not reported:
 |------|------------|--------|-----------------|-------------------|
 | Hub and device (`simulated_sc`) | BACnet/SC | Linux | current development | simulator |
 | Android app | BACnet/IP over Wi-Fi: open a device by address, read, write and release, exports | Android 15 emulator | 0.8.1, 21 Dec 2026 | emulator against `simulated_plant`; not tried on a real device yet |
-| Android app | BACnet/SC: a hub only the Wi-Fi without internet reaches while mobile data is on; search, a value, connected again after the Wi-Fi was off and on | Android 15 emulator | unreleased, 22 Dec 2026 | emulator against `simulated_sc`; not tried on a real device yet |
+| Android app | BACnet/SC: a hub only the Wi-Fi without internet reaches while mobile data is on; search, a value, connected again after the Wi-Fi was off and on | Android 15 emulator | 0.9.0-beta.1, 22 Dec 2026 | emulator against `simulated_sc`; not tried on a real device yet |
 | The other simulated devices in [`examples/`](../examples) | BACnet/IP, MS/TP | Linux | current development | simulator |
 
 ## Add your result
