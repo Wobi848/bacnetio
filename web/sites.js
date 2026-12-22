@@ -13,21 +13,21 @@ export const siteTitle = (site) => site.title || site.name;
 /** The site shown now, if it is one of those kept. */
 export const openSiteOf = (state) => state.sites.find((site) => site.open) ?? null;
 
-function actionsHtml(state, site, index) {
-  if (state.deletingSite === index) {
+function actionsHtml(state, site) {
+  if (state.deletingSite === site.name) {
     return `<button type="button" class="removes" data-act="site-delete">${t("sites.deleteYes")}</button>
       <button type="button" class="quiet" data-act="site-keep">${t("cancel")}</button>`;
   }
-  const open = site.open ? "" : `<button type="button" data-act="site-open" data-index="${index}">${t("sites.open")}</button>`;
+  const open = site.open ? "" : `<button type="button" data-act="site-open" data-name="${h(site.name)}">${t("sites.open")}</button>`;
   return `${open}
-    <button type="button" class="quiet" data-act="site-rename" data-index="${index}">${t("sites.rename")}</button>
+    <button type="button" class="quiet" data-act="site-rename" data-name="${h(site.name)}">${t("sites.rename")}</button>
     <a class="quiet" href="/api/site.json?name=${encodeURIComponent(site.name)}" download>${t("sites.file")}</a>
-    <button type="button" class="quiet" data-act="site-ask-delete" data-index="${index}">${t("sites.delete")}</button>`;
+    <button type="button" class="quiet" data-act="site-ask-delete" data-name="${h(site.name)}">${t("sites.delete")}</button>`;
 }
 
-function nameHtml(state, site, index) {
-  if (state.renamingSite === index) {
-    return `<form class="site-rename" data-index="${index}">
+function nameHtml(state, site) {
+  if (state.renamingSite === site.name) {
+    return `<form class="site-rename" data-name="${h(site.name)}">
       <input id="site-title" aria-label="${t("sites.name")}" placeholder="${h(site.name)}" maxlength="${LONGEST_TITLE}" value="${h(state.siteTitle)}" autocomplete="off">
       <button type="submit">${t("sites.save")}</button>
       <button type="button" class="quiet" data-act="site-rename-cancel">${t("cancel")}</button>
@@ -38,22 +38,22 @@ function nameHtml(state, site, index) {
   return `<h3>${h(siteTitle(site))} ${shown}</h3>${network}`;
 }
 
-function siteHtml(state, site, index) {
+function siteHtml(state, site) {
   const facts = t("sites.facts", {
     devices: deviceCount(site.devices),
     read: site.read,
     when: new Date(site.saved_ms).toLocaleString(currentLocale()),
   });
   return `<li class="site${site.open ? " open" : ""}">
-    <div class="site-name">${nameHtml(state, site, index)}</div>
+    <div class="site-name">${nameHtml(state, site)}</div>
     <p class="hint">${h(facts)}</p>
-    <div class="acts">${actionsHtml(state, site, index)}</div>
+    <div class="acts">${actionsHtml(state, site)}</div>
   </li>`;
 }
 
 export function viewSites(state) {
   const list = state.sites.length
-    ? `<ul class="sites">${state.sites.map((site, index) => siteHtml(state, site, index)).join("")}</ul>`
+    ? `<ul class="sites">${state.sites.map((site) => siteHtml(state, site)).join("")}</ul>`
     : `<p class="hint">${t("sites.none")}</p>`;
   return {
     title: t("sites.title"),

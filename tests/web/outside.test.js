@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { MISSES_FOR_END, answered, forgetChanges, missed, newOutside } = await import("../../web/outside.js");
+const { MISSES_FOR_END, answered, missed, newOutside, restartLoaded, restartSeen } = await import("../../web/outside.js");
 
 const changes = (overrides = {}) => ({ events: 0, log: 0, held: 0, recording: 1, sites: 2, ...overrides });
 
@@ -50,9 +50,20 @@ test("a server that sends no counters asks for nothing", () => {
   assert.deepEqual(answered(outside, changes()).due, [], "the baseline is kept");
 });
 
-test("after a new process the counters are not compared with the old ones", () => {
+test("after a new process the counters are not compared with the old ones, and its first answer is the base", () => {
   const outside = newOutside();
   answered(outside, changes({ events: 7 }));
-  forgetChanges(outside);
-  assert.deepEqual(answered(outside, changes({ events: 0 })).due, []);
+  const result = answered(outside, changes({ events: 0 }), true);
+  assert.deepEqual(result.due, []);
+  assert.deepEqual(answered(outside, changes({ events: 1 })).due, ["events"], "a change after the restart answer is not lost");
+});
+
+test("a restart counts as handled only after its state was loaded", () => {
+  const outside = newOutside();
+  assert.equal(outside.restarting, false);
+  restartSeen(outside);
+  // the next answer finds the same run again: the restart is still open
+  assert.equal(answered(outside, changes()).restarting, true);
+  restartLoaded(outside);
+  assert.equal(answered(outside, changes()).restarting, false);
 });

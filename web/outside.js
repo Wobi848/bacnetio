@@ -12,6 +12,8 @@ export const newOutside = () => ({
   ended: false,
   /** The `changes` of the last answer, or null before the first. */
   changes: null,
+  /** bacnetio was seen to start anew and the page has not loaded the new process yet. */
+  restarting: false,
 });
 
 /** The poll got no answer. True when this miss is the one that makes it an end. */
@@ -24,16 +26,24 @@ export function missed(outside) {
 
 /**
  * The poll got an answer with these `changes` (none from a server that does not tell). Says whether
- * bacnetio answers again after an end, and which parts changed since the answer before.
+ * bacnetio answers again after an end, which parts changed since the answer before, and whether a
+ * new process still waits to be loaded. After a new process (`restarted`) the counters are not
+ * comparable with the old ones: this answer is the base, nothing is due from it.
  */
-export function answered(outside, changes) {
+export function answered(outside, changes, restarted = false) {
   const back = outside.ended;
-  const due = changes && outside.changes ? Object.keys(changes).filter((part) => changes[part] !== outside.changes[part]) : [];
+  const comparable = changes && outside.changes && !restarted;
+  const due = comparable ? Object.keys(changes).filter((part) => changes[part] !== outside.changes[part]) : [];
   Object.assign(outside, { misses: 0, ended: false, changes: changes ?? outside.changes });
-  return { back, due };
+  return { back, due, restarting: outside.restarting };
 }
 
-/** After a new process: its counters are not comparable with the old ones. */
-export function forgetChanges(outside) {
-  outside.changes = null;
+/** bacnetio answered with another `run`: stays open until its state is loaded, however often that is tried. */
+export function restartSeen(outside) {
+  outside.restarting = true;
+}
+
+/** The state of the new process is loaded. */
+export function restartLoaded(outside) {
+  outside.restarting = false;
 }

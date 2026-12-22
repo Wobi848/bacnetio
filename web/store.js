@@ -307,7 +307,7 @@ const VIEWS = { workspace: viewWorkspace, problems: viewProblems, watch: viewWat
 function subject() {
   const { area, device, selectedDevice, chosenDevices, selectedPoint, selected, deviceData, object, proposal, asking, confirm, editProperty, editDay, deletingSite } = state;
   return JSON.stringify([area, device?.instance, selectedDevice, chosenDevices, selectedPoint, selected, deviceData,
-    object?.type, object?.instance, proposal, asking, confirm, editProperty, editDay, deletingSite, state.sites[deletingSite]?.name]);
+    object?.type, object?.instance, proposal, asking, confirm, editProperty, editDay, deletingSite]);
 }
 
 /** The subject of the page as it was last drawn; the state may have moved on since. */
@@ -388,6 +388,21 @@ export function render() {
   followRoute(state, render);
   // a chart drawn at a guessed width is drawn again at its own, once
   if (measureCharts()) render();
+}
+
+let drawWanted = false;
+
+/**
+ * A redraw caused from outside the page: it waits while a select field is open or the pointer is on
+ * a chart, and `renderIfWanted` draws it once that is over.
+ */
+export function renderWhenSafe() {
+  drawWanted = Boolean(document.activeElement?.matches?.("select") || state.onChart);
+  if (!drawWanted) render();
+}
+
+export function renderIfWanted() {
+  if (drawWanted) renderWhenSafe();
 }
 
 export function go(area) {

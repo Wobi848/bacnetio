@@ -75,18 +75,20 @@ function heldKind(entry) {
   return entry.sending_only ? t("held.sendingOff") : t("held.silent");
 }
 
+/** Which value a held entry is, so that a click addresses it however the list moved (focus.js keeps the focus by it). */
+export const heldKey = (entry) => [entry.device, entry.type, entry.instance, entry.priority, entry.action].join(":");
+
 function heldRows(state) {
   if (!state.held.length) return `<div class="empty"><h2>${t("held.noneTitle")}</h2><span>${t("held.noneText")}</span></div>`;
-  return state.held.map((entry, index) => {
+  return state.held.map((entry) => {
     // a value on an MS/TP trunk or an SC network is released only from there: the line says so
     const trunk = /^(MS\/TP \d+|SC [0-9a-f:]{17})$/.test(entry.address ?? "") ? entry.address : "";
     const place = [pointPlace(state, entry), trunk, t("held.since", { time: heldSince(entry) })].filter(Boolean).join(" · ");
     const release = entry.stops_communication ? t("cmd.resume") : t("release");
-    // which value it is, so that the focus never moves on to the release of another one (focus.js)
-    const which = h([entry.device, entry.type, entry.instance, entry.priority, entry.action].join(":"));
+    const which = h(heldKey(entry));
     return `<div class="row held"><span class="name">${h(pointName(state, entry))}<span class="desc">${h(place)}</span></span>
       <span class="val">${heldValue(state, entry)}</span><span class="chips"><span class="chip warn">${h(heldKind(entry))}</span></span>
-      <span class="act"><button type="button" class="to-plant" data-held="${which}" data-act="release-held" data-index="${index}">${release}</button></span></div>`;
+      <span class="act"><button type="button" class="to-plant" data-held="${which}" data-act="release-held">${release}</button></span></div>`;
   }).join("");
 }
 

@@ -659,7 +659,7 @@ test("a device told to stay silent is held, with the way to let it talk again", 
   const state = { ...baseState(), held: [silent], log: [silent], leaving: true, scan: { state: "done", devices: [] }, objectUnits: {} };
   const html = viewLog(state).html;
   assert.match(html, /<span class="chip warn">Communication off<\/span>/);
-  assert.match(html, /data-act="release-held" data-index="0">Resume communication</);
+  assert.match(html, /data-held="1001:8:1001::command" data-act="release-held">Resume communication</);
   assert.match(leaveHtml(state), /<li>Device 1001 · Communication off<\/li>/);
   // a stop of only its sending says so: the device still answers
   const sending = { ...silent, value: "sending off", sending_only: true };

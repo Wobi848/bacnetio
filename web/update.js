@@ -8,20 +8,24 @@ import { render, state } from "./store.js";
 const RESULT_KEY = "bacnetio.update";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The last answer also in memory: where the browser keeps nothing, the page must not ask again at every poll. */
+let remembered = null;
+
 function keep(key, value) {
+  if (key === RESULT_KEY) remembered = value === null ? null : JSON.parse(value);
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
   } catch {
-    // without storage the page asks again at the next start
+    // without storage the page asks again at the next start; the answer in memory holds till then
   }
 }
 
 function lastResult() {
   try {
-    return JSON.parse(localStorage.getItem(RESULT_KEY));
+    return JSON.parse(localStorage.getItem(RESULT_KEY)) ?? remembered;
   } catch {
-    return null;
+    return remembered;
   }
 }
 

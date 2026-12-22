@@ -36,6 +36,12 @@ async function showSite(change) {
   }
 }
 
+/** Another window showed another site: the page shows it too, so that what it exports is what it shows. */
+export async function followOpenSite() {
+  await takeSite();
+  takeSiteHubs(openSiteOf(state));
+}
+
 /** Puts what the server shows now on the page, after another site is shown or the shown one went. */
 async function takeSite() {
   state.scan = await api.scan();

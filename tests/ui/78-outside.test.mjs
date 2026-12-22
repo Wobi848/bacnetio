@@ -61,14 +61,20 @@ export default {
     await page.unroute("**/api/events");
 
     // a new version asked for in a page left open: the kept answer is a day old, the poll asks again
+    const version = (await api("info")).version;
     let asked = 0;
     await page.route("**/api/update", (route) => {
       asked += 1;
       return route.fulfill({ json: { current: "0.1.0", latest: null, newer: false } });
     });
-    await page.evaluate(() => {
-      localStorage.setItem("bacnetio.update", JSON.stringify({ at: Date.now() - 25 * 3600 * 1000, current: "x", newer: false }));
-    });
+    const keepAnswer = (age) => page.evaluate(([version, age]) => {
+      localStorage.setItem("bacnetio.update", JSON.stringify({ at: Date.now() - age, current: version, newer: false }));
+    }, [version, age]);
+    // an answer of this version from an hour ago is not due: no question in several polls
+    await keepAnswer(3600 * 1000);
+    await page.waitForTimeout(7000);
+    assert.equal(asked, 0, "not asked within the day");
+    await keepAnswer(25 * 3600 * 1000);
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("bacnetio.update")).at > Date.now() - 60000, null, { timeout: POLL_WAIT });
     assert.equal(asked, 1, "asked once the kept answer was a day old");
     await page.waitForTimeout(7000);

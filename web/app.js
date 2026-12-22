@@ -152,7 +152,7 @@ document.addEventListener("submit", (event) => {
   const form = event.target.closest(".site-rename");
   if (!form) return;
   event.preventDefault();
-  renameSite(state.sites[Number(form.dataset.index)].name, state.siteTitle);
+  renameSite(form.dataset.name, state.siteTitle);
 });
 
 window.addEventListener("hashchange", () => {

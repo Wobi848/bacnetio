@@ -142,7 +142,7 @@ function siteMenu(state) {
   if (state.menu !== "sites") return "";
   const sites = state.sites.map((site, index) => {
     const name = siteName(site) ?? site.name;
-    const act = site.open ? 'data-act="close-menu"' : `data-act="site-open" data-index="${index}"`;
+    const act = site.open ? 'data-act="close-menu"' : `data-act="site-open" data-name="${h(site.name)}"`;
     return `<button type="button" id="site-choice-${index}" class="quiet" role="option" aria-checked="${Boolean(site.open)}" ${act} title="${h(site.name)}"><span class="cut">${h(name)}</span></button>`;
   }).join("");
   return `<div class="menu site-choices" role="listbox" aria-label="${t("side.site")}">${sites}

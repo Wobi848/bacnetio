@@ -60,11 +60,16 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
   killed), a red notice above the page says that it is not running and that what is shown is old;
   it stays until BACnetIO answers again, and one missed answer is not yet an end. When BACnetIO is
   started again, the page loads everything anew and stays where it is: the same area, the open device
-  if the new start still knows it, the filters and what you were typing. Alarm messages devices send
+  if the new start still knows it, the filters, open menus and what you were typing. What rested on
+  the old start closes: the unlock for changes, a question waiting for *Write anyway* and the open
+  point; the values on the page keep the time they were read, and nothing is asked of the plant until
+  you ask. If another window shows another site, the page shows that site too. Alarm messages devices send
   by themselves, values held, the log, the recording and the sites changed in a second window (or
   by an AI program after your confirmation) show in the first one within seconds, also the count at
   *Problems*. A page in a background tab or a minimised window asks for nothing and catches up when it
-  is in view again.
+  is in view again. A redraw caused from outside waits while a list field is open or the pointer is on
+  a chart. *Release* in the list of held values goes to the value it stands at; one already released
+  in another window is told, and nothing else is released instead.
 
 | Flag | Effect |
 |------|--------|

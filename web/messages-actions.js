@@ -9,7 +9,7 @@ import { download } from "./download.js";
 import { t } from "./i18n.js";
 import { linesText, markSeen, takeMessages } from "./messages.js";
 import { followOutside } from "./outside-actions.js";
-import { answered, missed } from "./outside.js";
+import { answered, missed, restartSeen } from "./outside.js";
 import { renderActivity, renderOutage, renderStatus, state, toast } from "./store.js";
 import { checkForUpdate, updateCheckDue } from "./update.js";
 
@@ -21,13 +21,17 @@ let polling = false;
 
 const inView = () => state.activity.open && state.activity.view === "messages";
 
-/** One question; asks again from the beginning when bacnetio was started anew (its `run` differs). */
+/**
+ * One question; asks again from the beginning when bacnetio was started anew (its `run` differs).
+ * The restart is noted at once: should the second question fail, the page still loads the new process.
+ */
 async function fetchMessages() {
   const messages = state.messages;
   const before = messages.next;
   let answer = await api.messages(before);
   const restarted = !takeMessages(messages, answer);
   if (restarted) {
+    restartSeen(state.outside);
     answer = await api.messages(0);
     takeMessages(messages, answer);
   }
@@ -41,12 +45,13 @@ function noAnswer() {
 
 /** An answer: the messages, whether bacnetio is back, what changed outside the page, the daily check. */
 async function takeAnswer({ answer, restarted, changed }) {
-  const { back, due } = answered(state.outside, answer.changes);
+  const { back, due } = answered(state.outside, answer.changes, restarted);
   if (back) renderOutage();
   if (inView()) markSeen(state.messages);
   if (changed) renderStatus();
   if (changed && inView()) renderActivity();
-  await followOutside({ due, restarted });
+  // not waited for: loading a new process must not stop the asking, which tells whether bacnetio is there
+  followOutside({ due });
   // a page left open for days asks again; the check keeps to once a day itself
   if (updateCheckDue()) checkForUpdate();
 }

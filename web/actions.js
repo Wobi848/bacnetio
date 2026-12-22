@@ -15,7 +15,7 @@ import { toggleLiveList } from "./live-list.js";
 import { deviceDataShown } from "./points-bar.js";
 import { readLists, scanList, stopList, stopLists } from "./list-scan-actions.js";
 import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
-import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
+import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOneHeld, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
 import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
@@ -247,11 +247,11 @@ export const actions = {
   "property-edit": (element) => editProperty(element.dataset.property),
   "property-cancel": () => { state.editProperty = null; render(); },
   "property-write": () => writeProperty(),
-  "site-open": (element) => { state.menu = null; forgetDeviceReads(); openSite(state.sites[Number(element.dataset.index)].name); },
-  "site-ask-delete": (element) => { state.deletingSite = Number(element.dataset.index); render(); },
-  "site-delete": () => deleteSite(state.sites[state.deletingSite].name),
+  "site-open": (element) => { state.menu = null; forgetDeviceReads(); openSite(element.dataset.name); },
+  "site-ask-delete": (element) => { state.deletingSite = element.dataset.name; render(); },
+  "site-delete": () => deleteSite(state.deletingSite),
   "site-keep": () => { state.deletingSite = null; render(); },
-  "site-rename": (element) => startRename(Number(element.dataset.index)),
+  "site-rename": (element) => startRename(element.dataset.name),
   // the site field: the known sites to switch to, fetched again while it opens
   "site-menu": () => {
     state.menu = state.menu === "sites" ? null : "sites";
@@ -264,8 +264,8 @@ export const actions = {
     state.menu = null;
     go("sites");
     await loadSites();
-    const index = state.sites.findIndex((site) => site.open && !siteName(site));
-    if (index >= 0) startRename(index);
+    const unnamed = state.sites.find((site) => site.open && !siteName(site));
+    if (unnamed) startRename(unnamed.name);
   },
   "site-rename-cancel": () => { state.renamingSite = null; render(); },
   // a new site starts with a search; the network form says where
@@ -370,7 +370,7 @@ export const actions = {
   release: (element) => releaseHere(Number(element.dataset.priority)),
   "release-other": (element) => releaseOther(Number(element.dataset.priority)),
   "save-file": () => saveFile(),
-  "release-held": (element) => releaseHeld([state.held[Number(element.dataset.index)]]),
+  "release-held": (element) => releaseOneHeld(element.dataset.held),
   "release-all": () => releaseHeld([...state.held]),
   technical: () => showTechnical(),
   "set-clock": () => setClock(),

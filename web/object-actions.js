@@ -5,6 +5,7 @@ import { proposalDone } from "./ai-access-actions.js";
 import { EVENT_LOG_TYPE, TREND_TYPES } from "./format.js";
 import { t, valueWord } from "./i18n.js";
 import { localClock } from "./device-actions.js";
+import { heldKey } from "./log.js";
 import { loadSitePoints } from "./site-actions.js";
 import { refreshHeld, render, state, toast } from "./store.js";
 
@@ -283,6 +284,18 @@ export async function releaseProposed(proposal) {
   const slot = (state.object.priority_array ?? []).find((candidate) => candidate.priority === proposal.priority);
   if (slot && slot.value !== null && !slot.mine) return releaseOther(proposal.priority, proposal.id);
   return releaseHere(proposal.priority, false, proposal.id);
+}
+
+/** Releases the held value `key` names. One gone meanwhile (released in another window) is told, not replaced by its neighbour. */
+export async function releaseOneHeld(key) {
+  const entry = state.held.find((held) => heldKey(held) === key);
+  if (entry) {
+    await releaseHeld([entry]);
+    return;
+  }
+  toast(t("held.gone"), true);
+  await refreshHeld();
+  render();
 }
 
 export async function releaseHeld(entries) {

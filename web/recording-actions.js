@@ -3,7 +3,7 @@
 import { api } from "./api.js";
 import { t } from "./i18n.js";
 import { recordingKey } from "./recording.js";
-import { render, state, toast } from "./store.js";
+import { render, renderWhenSafe, state, toast } from "./store.js";
 
 const RECORDING_POLL_MS = 2000;
 
@@ -42,8 +42,8 @@ export function removeRecorded(key) {
 export function takeRecording(recording) {
   if (JSON.stringify(recording) === JSON.stringify(state.recording)) return;
   state.recording = recording;
-  // a chart under the pointer stays as it is; the next change draws it
-  if (!(state.area === "recording" && state.onChart)) render();
+  // a chart under the pointer or an open select field stays as it is until that is over
+  renderWhenSafe();
 }
 
 /** Keeps the recording fresh while its page is open or it runs (status bar). */
@@ -54,7 +54,7 @@ export async function pollRecording() {
       // drawn anew only when something moved: a click that falls into a redraw is lost
       const changed = recording.running || JSON.stringify(recording) !== JSON.stringify(state.recording);
       state.recording = recording;
-      if (changed && state.area === "recording" && !state.onChart) render();
+      if (changed && state.area === "recording") renderWhenSafe();
     } catch {
       // bacnetio was closed; the next round tries again
     }

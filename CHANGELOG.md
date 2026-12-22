@@ -6,11 +6,12 @@ All notable changes for users of bacnetio.
 
 ### Added
 
-- An open page follows what changes outside it. When BACnetIO ends, a notice above the page says that it is not running and that the values shown are old, until it answers again (one missed answer is not yet an end). When BACnetIO is started again, the page loads devices, trunk, SC network, recording, held values and sites anew and keeps the area, the open device where it is still known, filters and typed text. Alarm messages, held values, the log, the recording and the list of sites changed in a second window or by the AI access show by themselves within seconds; the count at *Problems* includes the alarm messages. `GET /api/messages` answers `changes` (counters, see [docs/api.md](docs/api.md)); older pages ignore it.
+- An open page follows what changes outside it. When BACnetIO ends, a notice above the page says that it is not running and that the values shown are old, until it answers again (one missed answer is not yet an end). When BACnetIO is started again, the page loads devices, trunk, SC network, recording, held values and sites anew and keeps the area, the open device where it is still known, filters and typed text. Alarm messages, held values, the log, the recording and the list of sites changed in a second window or by the AI access show by themselves within seconds; the count at *Problems* includes the alarm messages. `GET /api/messages` answers `changes` (counters, see [docs/api.md](docs/api.md)); older pages ignore it. A restart is loaded again if the first try failed; the unlock for changes, a question waiting for *Write anyway* and the open point close, and the plant is asked for nothing unasked. If another window shows another site, the page shows that site too, so that what it exports is what it shows. These redraws wait while a list field is open or the pointer is on a chart.
 
 ### Fixed
 
-- A page left open for days asks for a new version again once a day (before, only when it was loaded), still only while *Look for new versions* is on.
+- A page left open for days asks for a new version again once a day (before, only when it was loaded), still only while *Look for new versions* is on, also in a browser that keeps nothing.
+- Sites (delete, rename, open) and the *Release* of a held value are addressed by name and value, not by their place in a list: when another window changes the list, a click no longer hits another site or releases another value.
 
 ## v0.8.1 (19.12.2026)
 
