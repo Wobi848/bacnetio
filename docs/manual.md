@@ -355,7 +355,7 @@ the adapter has its name again when you plug it in, also if it comes back under 
 one button *Listen to the trunk again* opens the search settings on MS/TP with the ports looked
 up anew; BACnetIO never joins a trunk by itself, so listening and *Join the trunk and search*
 follow as the first time. Values you hold stay held, and releasing them needs the trunk again.
-A running recording goes on with gaps and continues once you joined the same trunk again.
+The status bar says *MS/TP: adapter gone*, and *Search* leads to listening. A running recording goes on with gaps, also while you listen, and continues once you joined a trunk again; the last values before the loss are saved at once.
 
 On Windows BACnetIO holds the system timer at 1 ms while it is on a trunk, also with its window
 minimised, and gives it back when it leaves.

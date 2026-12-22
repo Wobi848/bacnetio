@@ -57,7 +57,9 @@ export const actions = {
   // with MS/TP chosen, searching again searches the trunk bacnetio is on
   find: () => {
     forgetDeviceReads();
-    if (state.link === "mstp" && state.mstp.trunk) searchTrunkAgain();
+    // a trunk whose adapter is gone cannot be searched: the way back is listening
+    if (state.link === "mstp" && state.mstp.trunk?.adapter_lost) listenAgainAfterLoss();
+    else if (state.link === "mstp" && state.mstp.trunk) searchTrunkAgain();
     // on an SC network a new search goes through its hub again
     else if (state.link === "sc" && state.sc.view?.hub) searchOnSc();
     else find();

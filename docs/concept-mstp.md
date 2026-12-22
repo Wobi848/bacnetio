@@ -299,8 +299,13 @@ with "no answer", and the page would go on saying that bacnetio answers in time.
    the ports looked up anew. Joining is the next step of the user, as always.
 5. Values held stay listed as held (they are in the plant): releasing them needs the trunk again,
    and the pane says so.
-6. A running recording goes on and records a gap (no value) every round, and continues once
-   bacnetio joined the same trunk again.
+6. A running recording goes on and records a gap (no value) every round, also while the user
+   listens (the way back does not end the outage), until bacnetio is on a connection again. The
+   last values before the loss are saved to the backup file at once. COV subscriptions belong
+   to the connection: after joining again they are made anew, and each point is read once.
+   The status bar says that the adapter is gone, *Search* leads to listening, and a search over
+   BACnet/IP leaves the lost trunk without the question about held values (held values stay
+   held). The port can be chosen again while the adapter is lost, so that one plugged in shows.
 7. The page sees the loss with its existing poll of the trunk (every 5 s; nothing is asked while
    the page is out of view), and draws only on the change.
 

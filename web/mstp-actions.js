@@ -36,7 +36,7 @@ export async function loadSerialPorts() {
 const PORT_POLL_MS = 2000;
 
 /** Whether the port can be chosen now: in the search settings, not while bacnetio uses it. */
-const choosingPort = () => state.menu === "network" && state.link === "mstp" && state.mstp.ports !== null && !state.mstp.listening && !state.mstp.trunk;
+const choosingPort = () => state.menu === "network" && state.link === "mstp" && state.mstp.ports !== null && !state.mstp.listening && (!state.mstp.trunk || state.mstp.trunk.adapter_lost);
 
 /** Reads the ports again without a word; draws anew only on a change. */
 export async function refreshSerialPorts() {

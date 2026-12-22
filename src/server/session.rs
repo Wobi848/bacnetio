@@ -4,6 +4,8 @@
 use std::collections::{HashMap, VecDeque};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::PathBuf;
+#[cfg(not(target_os = "android"))]
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, Weak};
 
 use anyhow::Context;
@@ -76,6 +78,10 @@ pub struct AppState {
     /// went the way back (docs/concept-mstp.md, "The adapter is pulled out").
     #[cfg(not(target_os = "android"))]
     lost_trunk: Mutex<Option<Trunk>>,
+    /// The adapter is gone and bacnetio has been on no connection since, though the page went the
+    /// way back: a recording shows the outage as a gap until a connection is open again.
+    #[cfg(not(target_os = "android"))]
+    adapter_outage: std::sync::atomic::AtomicBool,
     /// The certificates of the BACnet/SC site chosen in the search settings (docs/concept-sc.md).
     #[cfg(feature = "sc")]
     pub(super) sc: Mutex<crate::sc_certificates::Certificates>,
@@ -428,26 +434,37 @@ impl AppState {
     }
 
     /// The trunk whose adapter was pulled out, while bacnetio is on no connection since.
+    #[cfg(not(target_os = "android"))]
     pub(super) fn lost_trunk(&self) -> Option<Trunk> {
         crate::locked(&self.lost_trunk).clone()
+    }
+
+    /// Whether a recording has to show gaps: the adapter was lost and no connection is open since.
+    pub(crate) fn adapter_outage(&self) -> bool {
+        #[cfg(not(target_os = "android"))]
+        return self.adapter_outage.load(Ordering::Relaxed);
+        #[cfg(target_os = "android")]
+        false
     }
 
     /// Ends the connection to the trunk when its adapter is gone: the page and requests say so
     /// from then on, the log gets an entry and the dead port is closed, so that the adapter has
     /// its name again when it is plugged in. Never joins again: listening comes first
     /// (docs/concept-mstp.md). Returns whether it ended one now.
+    #[cfg(not(target_os = "android"))]
     pub(super) async fn retire_lost_adapter(self: &Arc<Self>) -> bool {
         let open = {
             let mut current = self.connection.lock().await;
             let lost = matches!(
                 &*current,
-                Some(Open { key: Key::Mstp(_), connection }) if crate::mstp::adapter_lost(&connection.client)
+                Some(Open { key: Key::Mstp(_), connection, .. }) if crate::mstp::adapter_lost(&connection.client)
             );
             let Some(open) = current.take_if(|_| lost) else {
                 return false;
             };
             if let Key::Mstp(trunk) = &open.key {
                 *crate::locked(&self.lost_trunk) = Some(trunk.clone());
+                self.adapter_outage.store(true, Ordering::Relaxed);
                 *crate::locked(&self.heard) = None;
                 super::serial::log_adapter_lost(self, trunk);
             }
@@ -644,6 +661,9 @@ impl AppState {
         }
         let connection = open(timings).await?;
         connection.client.take_over(known);
+        // a device reports to the connection it was asked over: the subscriptions of the old one
+        // are gone with it
+        crate::locked(&self.watch).forget_subscriptions();
         connection.client.record_into(Arc::clone(&self.activity));
         self.capture.follow(&connection.client);
         tokio::spawn(follow_notifications(
@@ -666,6 +686,7 @@ impl AppState {
         #[cfg(not(target_os = "android"))]
         {
             *crate::locked(&self.lost_trunk) = None;
+            self.adapter_outage.store(false, Ordering::Relaxed);
             if matches!(key, Key::Mstp(_)) {
                 tokio::spawn(watch_adapter(
                     Arc::clone(self),

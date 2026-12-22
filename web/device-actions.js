@@ -36,7 +36,8 @@ export function networkSettings() {
  * trunk does: false then, and the search waits for the answer.
  */
 function mayLeaveTrunk() {
-  if (!state.mstp?.trunk || !state.held.length) return true;
+  // with the adapter gone there is no trunk to leave, and nothing to ask: held values stay held
+  if (!state.mstp?.trunk || state.mstp.trunk.adapter_lost || !state.held.length) return true;
   state.mstp.leaving = true;
   state.menu = null;
   render();

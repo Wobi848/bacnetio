@@ -51,6 +51,12 @@ impl Watch {
         self.subscribed.insert((device, object), now);
     }
 
+    /// Forgets that anything is subscribed, after the connection ended: the next round
+    /// subscribes anew. Refusals stay, a device does not change its mind with the connection.
+    pub fn forget_subscriptions(&mut self) {
+        self.subscribed.clear();
+    }
+
     pub fn refused(&mut self, device: u32, object: ObjectIdentifier) {
         self.refused.insert((device, object));
     }
