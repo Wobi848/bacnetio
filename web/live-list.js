@@ -30,7 +30,7 @@ export async function toggleLiveList() {
   while (state.liveList && state.device) {
     const objects = rowsOnScreen().map(([type, instance]) => ({ type, instance }));
     const device = state.device.instance;
-    if (objects.length && state.area === "workspace" && !state.reading) {
+    if (objects.length && state.area === "workspace" && !state.reading && !document.hidden) {
       try {
         const fresh = await api.liveValues(device, objects);
         if (state.device?.instance === device && state.points) {

@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::IntoResponse;
@@ -124,13 +125,17 @@ fn well_formed(site: &Site) -> bool {
         && site.timings.values().all(|timing| timing.checked().is_ok())
 }
 
+/// The words for a file that is no site; the page has them in each language (web/i18n.js).
+fn not_a_site_file() -> ApiError {
+    ApiError::bad_request("this is not a bacnetio site file")
+}
+
 /// A site file brought back in. It comes from outside, so its form is checked before it is kept.
-pub async fn import(
-    State(state): State<Shared>,
-    Json(mut site): Json<Site>,
-) -> Result<StatusCode, ApiError> {
+pub async fn import(State(state): State<Shared>, file: Bytes) -> Result<StatusCode, ApiError> {
+    // read here, not by the Json extractor: its refusal is plain text the page cannot translate
+    let mut site: Site = serde_json::from_slice(&file).map_err(|_| not_a_site_file())?;
     if !well_formed(&site) {
-        return Err(ApiError::bad_request("this is not a bacnetio site file"));
+        return Err(not_a_site_file());
     }
     if site.name.is_empty() {
         site.name = "imported".to_string();

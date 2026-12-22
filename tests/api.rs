@@ -143,6 +143,17 @@ async fn remembered_points_keep_the_time_they_were_read() {
     assert!(all["2"].get("read_ms").is_none());
 }
 
+/// A file of another program, or one cut off, is refused in the API's own words (a JSON answer the
+/// page can translate), not with the web framework's plain text.
+#[tokio::test]
+async fn a_foreign_site_file_is_refused_in_words() {
+    for file in ["[1,2]", "null", r#"{"devices":"x"}"#, "{not json", ""] {
+        let (status, body) = call(Method::POST, "/api/site.json", file).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{file}");
+        assert_eq!(body["error"], "this is not a bacnetio site file", "{file}");
+    }
+}
+
 #[tokio::test]
 async fn bad_input_is_refused_in_words() {
     let path = "/api/devices/1/objects/1/1/write";
