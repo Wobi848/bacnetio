@@ -965,17 +965,23 @@ number. All write requests below answer with this same object.
 
 ### Earlier recordings
 
-When BACnetIO starts, the `recording-utc.csv` of the session before is set aside as
-`recording-earlier-<id>.csv` in the data folder (`id`: the time of its last row in seconds since
-1970), so a new recording never overwrites it. Nothing is resumed: the recording stays empty and
-stopped until the person starts it. At most 5 earlier recordings are kept, the oldest are deleted
-when a newer one is set aside. A file with no readable row is deleted; a line cut off by a crash is
-left out and the rest is read.
+Values that were not saved or discarded are never deleted. When BACnetIO starts, the
+`recording-utc.csv` of the session before is set aside as `recording-earlier-<id>.csv` in the data
+folder (`id`: a number counting up with every recording set aside, not a time), so a new recording
+never overwrites it. The same happens in a session when the recording to save no longer holds the
+points of the file (a point removed, then *Start recording*). Nothing is resumed: the recording
+stays empty and stopped until the person starts it. At most 5 earlier recordings are kept; beyond
+that the oldest (the lowest `id`) go. A file that cannot be read as a recording (saved by another
+program, say) is set aside as `recording-unreadable-<number>.csv`, 5 at most as well, and is not
+listed. If a file cannot be set aside the backup is not written (a warning in the console) and the
+file is left as it is. A line cut off by a crash is left out and the rest is read; lines may end
+with a line feed alone. *Clear values* (`POST /api/recording/clear`) deletes the backup of the
+cleared values, but no earlier recording.
 
 - `GET /api/recording/earlier`: the earlier recordings, newest first; `[]` without a data folder.
 
   ```json
-  [{ "id": 1798000020, "from_ms": 1798000000000, "to_ms": 1798000020000, "rows": 3, "points": 1 }]
+  [{ "id": 1, "from_ms": 1798000000000, "to_ms": 1798000020000, "rows": 3, "points": 1 }]
   ```
 
   `rows` are the sampling rounds, `points` the recorded points.

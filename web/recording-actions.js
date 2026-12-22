@@ -16,6 +16,19 @@ export async function recordingRequest(request, done) {
     toast(error.message, true);
   }
   render();
+  // a stop or a change of points can set the values kept so far aside as an earlier recording
+  loadEarlier();
+}
+
+/** Asks the server for the earlier recordings; the page is drawn without waiting for them. */
+export async function loadEarlier() {
+  try {
+    state.earlier = await api.recordEarlier();
+  } catch (error) {
+    toast(error.message, true);
+    return;
+  }
+  render();
 }
 
 /** Throws away the values of an earlier recording, once the person said yes to the question. */

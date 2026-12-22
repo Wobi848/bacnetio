@@ -15,7 +15,7 @@ import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-
 import { selectPoint, showDetails } from "./object-actions.js";
 import { clickDevice, clickPoint } from "./selection-actions.js";
 import { installPluginBridge, loadPlugins, pluginsMayAsk } from "./plugin-actions.js";
-import { pollRecording } from "./recording-actions.js";
+import { loadEarlier, pollRecording } from "./recording-actions.js";
 import { loadTrunk } from "./mstp-actions.js";
 import { loadSc } from "./sc-actions.js";
 import { loadAiAccess } from "./ai-access-actions.js";
@@ -211,7 +211,6 @@ async function start() {
     refreshHeld(),
     api.log().then((log) => { state.log = log; }),
     api.recording().then((recording) => { state.recording = recording; }),
-    api.recordEarlier().then((earlier) => { state.earlier = earlier; }),
     api.info().then((info) => {
       state.version = info.version;
       state.mstpAvailable = Boolean(info.mstp);
@@ -220,6 +219,7 @@ async function start() {
     }),
   ]).catch((error) => { state.error = error.message; });
   render();
+  loadEarlier();
   pollRecording();
   loadCapture();
   loadAiAccess();

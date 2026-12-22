@@ -282,6 +282,6 @@ fn keep(state: &Shared, on: bool, may_propose: bool) -> Result<(), ApiError> {
     let text = serde_json::to_string(&Stored { on, may_propose })
         .map_err(|error| ApiError::internal(error.to_string()))?;
     fs::create_dir_all(dir)
-        .and_then(|()| super::plugins::replace(&dir.join(FILE), &text))
+        .and_then(|()| crate::replace_file::replace_file(&dir.join(FILE), &text))
         .map_err(|error| ApiError::internal(format!("cannot keep AI access: {error}")))
 }

@@ -166,7 +166,7 @@ export function viewRecording(state) {
       <div class="toolbar"><span class="sub">${t("rec.interval")}</span><span class="seg">${intervals}</span>
         <span class="seg">${views}</span><span class="seg">${windows}</span>${zoom}
         <div class="end">${stateHtml(recording, points)}
-          <button type="button" class="removes" data-act="rec-clear"${recording.running ? " disabled" : ""}>${t("rec.clear")}</button>
+          <button type="button" class="removes" data-act="rec-clear" title="${t("rec.clearHint")}"${recording.running ? " disabled" : ""}>${t("rec.clear")}</button>
 </div></div>
       ${recording.running ? "" : `<div class="strips"><div class="strip info">${t("rec.notStarted", { interval })}</div></div>`}
       <div class="page" data-keep="recording">${state.recView === "compare" ? `<div class="analysis">${compareHtml(state, points)}</div>` : `<div class="cards two">${points.map((point, index) => card(recording, point, index)).join("")}</div>`}</div></section></div>`,

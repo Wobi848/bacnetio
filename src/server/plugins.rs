@@ -19,6 +19,7 @@ use super::plugin_folder::{self, FOLDER, remove_if_there};
 use super::session::Shared;
 use crate::plugin::{MOST_PLUGIN_BYTES, Manifest};
 use crate::plugin_package::{self, MANIFEST_FILE};
+use crate::replace_file::replace_file;
 
 const STORE_SUFFIX: &str = ".store.json";
 /// The ids switched off; a plugin not named here is on.
@@ -134,14 +135,7 @@ fn set_off(dir: &Path, id: &str, off: bool) -> io::Result<()> {
     if off {
         ids.push(id.to_string());
     }
-    replace(&dir.join(OFF_FILE), &serde_json::to_string(&ids)?)
-}
-
-/// Written beside and renamed, so a crash never leaves half a file.
-pub(super) fn replace(path: &Path, text: &str) -> io::Result<()> {
-    let temporary = path.with_extension("tmp");
-    fs::write(&temporary, text)?;
-    fs::rename(temporary, path)
+    replace_file(&dir.join(OFF_FILE), &serde_json::to_string(&ids)?)
 }
 
 fn io_error(error: io::Error) -> ApiError {
@@ -331,6 +325,6 @@ pub async fn save_store(
     let _writing = crate::locked(&state.plugin_writes);
     installed(&dir, &id)?;
     let text = serde_json::to_string(&data).map_err(ApiError::internal)?;
-    replace(&dir.join(format!("{id}{STORE_SUFFIX}")), &text).map_err(io_error)?;
+    replace_file(&dir.join(format!("{id}{STORE_SUFFIX}")), &text).map_err(io_error)?;
     Ok(Json(Value::Null))
 }

@@ -179,10 +179,10 @@ pub async fn stop(State(state): State<Shared>) -> Json<RecordingView> {
     recording(State(state)).await
 }
 
-/// Drops the samples, keeps the points; the backup of the dropped samples goes too.
+/// Drops the samples, keeps the points; the backup of the dropped samples goes too, but not
+/// the earlier recordings.
 pub async fn clear(State(state): State<Shared>) -> Json<RecordingView> {
-    crate::locked(&state.recording).clear_samples();
-    save_backup(&state);
+    clear_with_backup(&state);
     recording(State(state)).await
 }
 
@@ -251,28 +251,37 @@ async fn sample_forever(state: Shared, interval: Duration) {
 }
 
 /// Writes the recording to the data folder, so a crash or an empty battery loses at most a
-/// minute; a recording without values leaves no backup. Times are UTC: the server does not know
-/// the viewer's time zone.
+/// minute; a recording without values leaves no new file. Times are UTC: the server does not
+/// know the viewer's time zone. The backup is locked from building the CSV to writing it, so the
+/// sampler, a stop and a clear never write over each other.
 pub(super) fn save_backup(state: &AppState) {
-    let Some(dir) = &state.data_dir else {
-        return;
-    };
-    let table = {
+    let mut backup = crate::locked(&state.recording_backup);
+    let csv = {
         let recording = crate::locked(&state.recording);
-        let has_values = recording
+        recording
             .series()
             .iter()
-            .any(|series| !series.samples.is_empty());
-        has_values.then(|| export::recording_csv(&recording, 0))
+            .any(|series| !series.samples.is_empty())
+            .then(|| export::recording_csv(&recording, 0))
     };
-    let written = match table {
-        Some(csv) => recording_backup::save(dir, &csv),
-        None => recording_backup::remove(dir),
+    let written = backup.keep(csv.as_deref());
+    warn_if_failed(state, written);
+}
+
+/// The person cleared the values: their backup goes with them.
+fn clear_with_backup(state: &AppState) {
+    let mut backup = crate::locked(&state.recording_backup);
+    crate::locked(&state.recording).clear_samples();
+    let removed = backup.clear();
+    warn_if_failed(state, removed);
+}
+
+fn warn_if_failed(state: &AppState, written: std::io::Result<()>) {
+    let (Some(dir), Err(reason)) = (&state.data_dir, written) else {
+        return;
     };
-    if let Err(reason) = written {
-        crate::messages::notice!(
-            "Warning: cannot save the recording to {}: {reason}",
-            dir.join(recording_backup::BACKUP_FILE).display()
-        );
-    }
+    crate::messages::notice!(
+        "Warning: cannot save the recording to {}: {reason}",
+        dir.join(recording_backup::BACKUP_FILE).display()
+    );
 }

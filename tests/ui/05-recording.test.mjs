@@ -63,6 +63,8 @@ export default {
     await page.click("button[data-act=rec-zoom-out]");
     await page.click("button[data-act=rec-stop]");
     await page.waitForFunction(() => document.querySelector("#next")?.textContent === "Start recording");
+    // "Clear values" says what it deletes
+    assert.match(await page.getAttribute("button[data-act=rec-clear]", "title"), /copy BACnetIO keeps .* Earlier recordings stay/);
     await page.click("button[data-act=rec-clear]");
     await page.waitForFunction(() => /· 0 values$/.test(document.querySelector(".toolbar .rec-state")?.textContent ?? ""));
     await page.click("button[data-act=rec-remove]");

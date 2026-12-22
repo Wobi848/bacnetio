@@ -38,6 +38,7 @@ pub mod property_text;
 pub mod record;
 pub mod recording_backup;
 pub mod reference;
+pub mod replace_file;
 mod request_size;
 #[cfg(feature = "sc")]
 pub mod sc_certificates;

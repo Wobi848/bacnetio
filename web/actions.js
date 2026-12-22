@@ -393,7 +393,7 @@ export const actions = {
     render();
   },
   "rec-zoom-out": () => { state.recZoom = null; render(); },
-  "rec-clear": () => recordingRequest(() => api.recordClear()),
+  "rec-clear": () => recordingRequest(() => api.recordClear(), t("rec.cleared")),
   "rec-start": () => recordingRequest(() => api.recordStart(state.recordInterval)),
   "rec-stop": () => recordingRequest(() => api.recordStop()),
   "rec-earlier-ask": (element) => { state.earlierAsking = Number(element.dataset.id); render(); },

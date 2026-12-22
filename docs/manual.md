@@ -461,7 +461,10 @@ all*. *View ▾ → Choose several* turns on tick boxes.
   how many points they hold, with *Export CSV* (the same file the page exports) and *Discard these
   values …*, which asks once more. A new recording does not overwrite them: they stay under their
   own name in the data folder until you discard them, at most the 5 newest (older ones are
-  deleted when another is kept). *Clear values* also removes the backup of the cleared values. A
+  deleted when another is kept); the same goes for the values of points you removed from the
+  recording before starting it again. A file BACnetIO cannot read as a recording is kept under
+  another name, not deleted. *Clear values* deletes the values on the page and their backup, but
+  not the earlier recordings. A
   line cut off by a crash is left out; the rest is kept. On Android, where the folder cannot be
   reached, this page is the way to the values.
 

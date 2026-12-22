@@ -215,3 +215,114 @@ async fn only_the_newest_earlier_recordings_are_kept() {
     assert_eq!((newest - oldest) / 86_400_000, 4, "days 7 down to 3");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// The order is the order they were set aside in, not the times the files hold: a clock set back
+/// must not make the newest recording the first to go.
+#[tokio::test]
+async fn a_clock_set_back_does_not_cost_the_newest_recording() {
+    let dir = data_folder("clock");
+    std::fs::create_dir_all(&dir).unwrap();
+    let days = bacnetio::recording_backup::KEEP_EARLIER as u64 + 2;
+    for day in (1..=days).rev() {
+        let text = format!("Time;A\r\n2026-12-{day:02} 10:00:00;{day}\r\n");
+        std::fs::write(dir.join("recording-utc.csv"), text).unwrap();
+        session(&dir, 0);
+    }
+    let list = earlier(&session(&dir, 0)).await;
+    // days 1 to 5 stay, newest first; day 6 and 7 were set aside first and are gone
+    let newest = list[0]["from_ms"].as_u64().unwrap();
+    let days_after: Vec<u64> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| (entry["from_ms"].as_u64().unwrap() - newest) / 86_400_000)
+        .collect();
+    assert_eq!(days_after, [0, 1, 2, 3, 4], "{list}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A file BACnetIO cannot read as its own is kept under another name; one with line feeds
+/// alone is read.
+#[tokio::test]
+async fn a_file_from_another_program_is_read_or_kept() {
+    let dir = data_folder("foreign");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("recording-utc.csv"),
+        "Time;A\n2026-12-22 10:00:00;20\n2026-12-22 10:00:10;21\n",
+    )
+    .unwrap();
+    let list = earlier(&session(&dir, 0)).await;
+    assert_eq!(list[0]["rows"], 2, "{list}");
+
+    let foreign = "Zeit,Wert\n22.12.2026 10:00,20\n";
+    std::fs::write(dir.join("recording-utc.csv"), foreign).unwrap();
+    assert_eq!(
+        earlier(&session(&dir, 0)).await.as_array().unwrap().len(),
+        1
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("recording-unreadable-1.csv")).unwrap(),
+        foreign
+    );
+    assert!(!dir.join("recording-utc.csv").exists());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Stop, another point, Start: the values of the first recording are not written over.
+#[tokio::test]
+async fn other_points_in_one_session_do_not_overwrite_the_values_before() {
+    let dir = data_folder("session");
+    let state = session(&dir, 3);
+    call(&state, Method::POST, "/api/recording/stop", "").await;
+    assert_eq!(earlier(&state).await, json!([]));
+    {
+        let mut recording = bacnetio::locked(&state.recording);
+        let first = recorded(ObjectType::ANALOG_INPUT, 1);
+        recording.remove(first.device, first.object);
+        let second = recorded(ObjectType::ANALOG_INPUT, 2);
+        recording.add(second.clone()).unwrap();
+        recording.record(SystemTime::UNIX_EPOCH, &[(second, Some(1.0))]);
+    }
+    call(&state, Method::POST, "/api/recording/stop", "").await;
+    let list = earlier(&state).await;
+    assert_eq!(
+        (list[0]["rows"].clone(), list[0]["points"].clone()),
+        (json!(3), json!(1))
+    );
+    assert!(dir.join("recording-utc.csv").exists());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Clearing deletes the values on the page and their backup, not an earlier recording.
+#[tokio::test]
+async fn clearing_keeps_the_earlier_recordings() {
+    let dir = data_folder("clear-earlier");
+    let first = session(&dir, 2);
+    call(&first, Method::POST, "/api/recording/stop", "").await;
+    let state = session(&dir, 2);
+    call(&state, Method::POST, "/api/recording/clear", "").await;
+    assert_eq!(earlier(&state).await.as_array().unwrap().len(), 1);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A stop and a clear at the same moment: the cleared values must not come back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_stop_and_a_clear_at_once_leave_no_backup_of_cleared_values() {
+    let dir = data_folder("race");
+    let state = session(&dir, 200);
+    for _ in 0..100 {
+        {
+            let point = recorded(ObjectType::ANALOG_INPUT, 1);
+            let mut recording = bacnetio::locked(&state.recording);
+            recording.record(SystemTime::UNIX_EPOCH, &[(point, Some(1.0))]);
+        }
+        tokio::join!(
+            call(&state, Method::POST, "/api/recording/stop", ""),
+            call(&state, Method::POST, "/api/recording/clear", ""),
+        );
+        assert!(!dir.join("recording-utc.csv").exists());
+        assert!(!dir.join("recording-utc.csv.tmp").exists());
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

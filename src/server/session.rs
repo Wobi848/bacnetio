@@ -60,6 +60,8 @@ pub struct AppState {
     /// The devices of the last finished scan, for the CSV export.
     pub devices: Mutex<Vec<Device>>,
     pub recording: Mutex<Recording>,
+    /// The recording's backup file; locked from building the CSV to writing it (recording.rs).
+    pub(super) recording_backup: Mutex<crate::recording_backup::Backup>,
     /// What a user waits for goes before the reading of a list (precedence.rs).
     pub precedence: crate::precedence::Precedence,
     pub sampler: Mutex<Option<Sampler>>,
@@ -194,6 +196,9 @@ impl AppState {
             ai: super::ai_access::AiAccess::load(&data_dir),
             site: Mutex::new(site),
             journal: Mutex::new(journal),
+            recording_backup: Mutex::new(crate::recording_backup::Backup::in_folder(
+                data_dir.clone(),
+            )),
             data_dir: Some(data_dir),
             ..AppState::default()
         };

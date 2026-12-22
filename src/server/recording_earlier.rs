@@ -21,13 +21,21 @@ fn not_there(id: u64) -> ApiError {
     ApiError::not_found(format!("there is no earlier recording {id}"))
 }
 
+/// Reading a file is not done on the thread that serves the other requests.
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, ApiError> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|reason| ApiError::internal(reason.to_string()))
+}
+
 /// Newest first; empty without a data folder.
-pub async fn list(State(state): State<Shared>) -> Json<Vec<Earlier>> {
-    Json(
-        data_dir(&state)
-            .map(|dir| recording_backup::list(&dir))
-            .unwrap_or_default(),
-    )
+pub async fn list(State(state): State<Shared>) -> Result<Json<Vec<Earlier>>, ApiError> {
+    let Some(dir) = data_dir(&state) else {
+        return Ok(Json(Vec::new()));
+    };
+    Ok(Json(blocking(move || recording_backup::list(&dir)).await?))
 }
 
 pub async fn csv(
@@ -35,8 +43,9 @@ pub async fn csv(
     Path(id): Path<u64>,
     Query(query): Query<CsvQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let text = data_dir(&state)
-        .and_then(|dir| recording_backup::csv(&dir, id, query.offset_min))
+    let dir = data_dir(&state).ok_or_else(|| not_there(id))?;
+    let text = blocking(move || recording_backup::csv(&dir, id, query.offset_min))
+        .await?
         .ok_or_else(|| not_there(id))?;
     Ok((
         [
@@ -61,5 +70,5 @@ pub async fn discard(
     if !found {
         return Err(not_there(id));
     }
-    Ok(list(State(state)).await)
+    list(State(state)).await
 }
