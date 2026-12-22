@@ -28,7 +28,7 @@ export default {
     await page.waitForSelector(".setting.sc-key");
     // the hint comes with the state of the SC site, which may load after the page
     await page.waitForSelector(".setting.capture:has-text('records only BACnet/IP and MS/TP')");
-    assert.match(await page.textContent(".setting.sc-key"), /kept on this computer, readable only for you/);
+    assert.match(await page.textContent(".setting.sc-key"), /kept on this computer or phone, readable only for you/);
     await page.click("[data-act=sc-forget-key]");
     await page.waitForFunction(() => /No SC key is kept/.test(document.querySelector(".setting.sc-key").textContent));
     const after = await api("sc");

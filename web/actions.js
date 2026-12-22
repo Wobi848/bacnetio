@@ -34,7 +34,7 @@ import { activityActions, showAiActivity } from "./activity-actions.js";
 import { messagesActions } from "./messages-actions.js";
 import { captureRequest } from "./capture-actions.js";
 import { openChangeMany, writeMany } from "./change-many-actions.js";
-import { chooseAllShown, pickGroup, pickNone, recordChosen, showDeviceData, togglePicked, toggleSelecting, watchChosen } from "./selection-actions.js";
+import { pickGroup, pickNone, pickShown, recordChosen, showDeviceData, togglePicked, togglePickedDevice, toggleSelecting, watchChosen } from "./selection-actions.js";
 import { nextSort } from "./sorting.js";
 import { checkForUpdate, setUpdateCheck } from "./update.js";
 import { noTableFilter, TABLE_FILTERS } from "./table-filter.js";
@@ -162,7 +162,8 @@ export const actions = {
   "compare-open": (element) => openComparedPoint(Number(element.dataset.device), element.dataset.key),
   "select-toggle": () => toggleSelecting(),
   "pick-point": (element) => togglePicked(element.dataset.key),
-  "pick-shown": () => chooseAllShown(),
+  "pick-device": (element) => togglePickedDevice(Number(element.dataset.device)),
+  "pick-shown": () => pickShown(),
   "pick-group": (element) => pickGroup(element.dataset.group),
   "pick-none": () => pickNone(),
   "many-open": () => openChangeMany(),

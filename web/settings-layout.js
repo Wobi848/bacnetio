@@ -42,7 +42,7 @@ export const groupHtml = (id, rows) => rows.trim()
   : "";
 
 export const settingsNavHtml = (state) =>
-  `<nav class="settings-nav" aria-label="${t("set.nav")}">${GROUPS.map((id) =>
+  `<nav class="settings-nav" aria-label="${t("set.nav")}">${GROUPS.filter((id) => id !== "ai" || state.aiAvailable).map((id) =>
     `<button type="button" class="quiet" data-act="settings-jump" data-group="${id}"${state.settingsGroup === id ? ' aria-current="true"' : ""}>${h(t(GROUP_TITLES[id]))}</button>`).join("")}</nav>`;
 
 function markGroup(state, id) {

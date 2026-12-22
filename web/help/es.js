@@ -6,14 +6,14 @@ export default {
     title: "Encontrar los dispositivos",
     intro: "BACnetIO envía un Who-Is y además pregunta a las direcciones de la red una por una, así encuentra también los dispositivos que no responden a un Who-Is.",
     steps: [
-      "Conecte este ordenador a la red de la instalación.",
+      "Conecte este dispositivo a la red de la instalación.",
       "Abra {btn:side.searchSettings} en el panel de navegación y elija el {btn:adapter.title} que lleva a la instalación.",
       "Pulse {btn:searchWithSettings}. Los dispositivos aparecen en la lista a medida que responden. Sus listas de objetos se leen al abrir un dispositivo, o para todos los dispositivos con {btn:lists.read}; hasta entonces la columna indica «no leída».",
       "Elija un dispositivo: sus datos aparecen junto a la lista. {btn:dev.openPoints} lee sus puntos de datos.",
     ],
     causes: [
       "No se encontró ningún dispositivo: compruebe el adaptador de red. Un portátil con Wi-Fi y cable tiene dos. Si la subred o el BBMD de la instalación se alcanza por otro, BACnetIO lo indica, con el botón {btn:route.switch}.",
-      "Un cortafuegos en este ordenador puede bloquear BACnet (puerto UDP 47808). En Windows, permita BACnetIO cuando lo pregunte en el primer inicio.",
+      "Un cortafuegos en este dispositivo puede bloquear BACnet (puerto UDP 47808). Permita BACnetIO cuando el sistema lo pregunte en el primer inicio.",
       "La instalación usa otro puerto: introdúzcalo en {btn:port}.",
       "La instalación está en otra subred: vea {guide:vpn}.",
       "Falta un solo dispositivo: {btn:locate.short} lo abre por su dirección.",
@@ -75,7 +75,7 @@ export default {
     intro: "Los puntos de datos de un dispositivo están en una lista, agrupados por parte de la instalación cuando los nombres son rutas, si no por tipo. El punto elegido aparece al lado con su valor en vivo, quién lo mantiene y todas sus propiedades.",
     steps: [
       "Elija el dispositivo en la lista y pulse {btn:dev.openPoints}. BACnetIO lee sus puntos y muestra cuánto lleva.",
-      "Encuentre puntos con {btn:filter}, o muestre solo algunos con las vistas, como {btn:view.faults} o {btn:view.overridden}, o con {btn:filter.types}. Ctrl+F va a la búsqueda.",
+      "Encuentre puntos con {btn:filter}, o muestre solo algunos con las vistas, como {btn:view.faults} o {btn:view.overridden}, o con {btn:filter.types}.{keys: Ctrl+F va a la búsqueda.}",
       "Elija un punto: su valor se actualiza en vivo, sus prioridades muestran quién lo mantiene, y en {btn:act.technical} están todas las propiedades del objeto.",
       "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} y {btn:dev.details} están en la barra de título. {btn:view.label} encima de la lista contiene la agrupación, {btn:groups.open}, {btn:groups.close}, {btn:many.select} y {btn:winners.read}.",
     ],
@@ -128,7 +128,7 @@ export default {
       "Cuando termine, pulse {btn:sc.leave} en el panel de navegación.",
     ],
     causes: [
-      "Ningún hub responde: compruebe la dirección y que este ordenador alcance el hub (VPN, cortafuegos, puerto).",
+      "Ningún hub responde: compruebe la dirección y que este dispositivo alcance el hub (VPN, cortafuegos, puerto).",
       "El certificado del hub no es de la CA de la instalación: el archivo CA no es el correcto, o la dirección no es el hub de esta instalación.",
       "El hub rechaza el certificado de BACnetIO: es de otra CA, ha caducado, o el hub aún no lo admite. Pregunte al integrador.",
       "La clave no corresponde: el archivo de clave pertenece a otro certificado.",
@@ -138,7 +138,7 @@ export default {
     title: "Vigilar valores",
     intro: "La lista de seguimiento muestra juntos puntos de varios dispositivos, con sus valores en vivo.",
     steps: [
-      "Elija un punto en {btn:tab.devices} y pulse {btn:act.watch}, o elija varios con Ctrl + clic y pulse {btn:many.watchAll}.",
+      "Elija un punto en {btn:tab.devices} y pulse {btn:act.watch}, o elija varios {pick} y pulse {btn:many.watchAll}.",
       "Abra {btn:tab.watch} en el panel de navegación: los valores se actualizan en vivo.",
       "Elija una fila para abrir el punto en su dispositivo.",
     ],
@@ -150,7 +150,7 @@ export default {
     title: "Registrar valores",
     intro: "Un registro mide los valores elegidos a intervalos o en cada cambio, como gráficos y como CSV o Excel. Se guarda cada minuto y sobrevive a un reinicio.",
     steps: [
-      "Elija un punto y pulse {btn:act.record} en sus detalles, o elija varios con Ctrl + clic y pulse {btn:many.recordAll}.",
+      "Elija un punto y pulse {btn:act.record} en sus detalles, o elija varios {pick} y pulse {btn:many.recordAll}.",
       "Abra {btn:tab.recording}, elija el intervalo en {btn:rec.interval} y pulse {btn:rec.start}.",
       "Mire los gráficos, uno a uno o juntos, y amplíe un periodo.",
       "Guarde los valores con {btn:rec.export} o {btn:xlsx.recExport}.",

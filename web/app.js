@@ -23,6 +23,7 @@ import { resumeActivity, startActivity } from "./activity-actions.js";
 import { openMessagesFromAddress, pollMessages } from "./messages-actions.js";
 import { loadCapture } from "./capture-actions.js";
 import { checkForUpdate } from "./update.js";
+import { showTip } from "./tip.js";
 import { areaOfHash, go, refreshHeld, render, state, toast } from "./store.js";
 import { pollWatch } from "./watch-actions.js";
 import { enter, openFound, showDevice } from "./navigation.js";
@@ -97,6 +98,9 @@ document.addEventListener("click", (event) => {
   }
   const element = target.closest("[data-act]");
   if (element) { actions[element.dataset.act]?.(element); return; }
+  // the mouse has the tooltip and keeps its click: a mark in a row still chooses the row
+  const tip = touchOnly() ? target.closest("[data-tip]") : null;
+  if (tip) { showTip(tip); return; }
   const chip = target.closest("[data-area-go]");
   if (chip) { enter(chip.dataset.areaGo); return; }
   const found = target.closest(".row[data-open-device]");
@@ -114,7 +118,7 @@ document.addEventListener("contextmenu", (event) => {
 function pressRow(event) {
   const device = event.target.closest(".row[data-device]");
   const point = event.target.closest(".row[data-point]");
-  if (device && touchOnly()) { showDevice(Number(device.dataset.device)); return; }
+  if (device && touchOnly() && !state.selecting) { showDevice(Number(device.dataset.device)); return; }
   if (device) clickDevice(Number(device.dataset.device), event);
   else if (point) clickPoint(point.dataset.point, event);
   else return;
@@ -137,7 +141,9 @@ document.addEventListener("mousedown", (event) => {
   }
   if (!event.target.closest(".rows .row")) return;
   if (event.shiftKey) event.preventDefault();
-  if (event.target.closest("[data-act], input, button, a")) return;
+  // a tap on a mark shows its words (the click does) and does not open the row; the mouse chooses the row
+  const marks = touchOnly() ? ", [data-tip]" : "";
+  if (event.target.closest(`[data-act], input, button, a${marks}`)) return;
   // the redraw below also closes the menus, which the click that follows would no longer find to do
   const menuOpen = Boolean(state.menu || state.contextMenu);
   state.menu = null;
@@ -223,13 +229,16 @@ async function start() {
       state.version = info.version;
       state.mstpAvailable = Boolean(info.mstp);
       state.scAvailable = Boolean(info.sc);
+      // a server before 0.8.2 says nothing: AI access is there, and it is not the app
+      state.aiAvailable = info.ai !== false;
+      state.android = info.android === true;
       return Promise.all([state.mstpAvailable ? loadTrunk() : null, state.scAvailable ? loadSc() : null]);
     }),
   ]).catch((error) => { state.error = error.message; });
   render();
   pollRecording();
   loadCapture();
-  loadAiAccess();
+  if (state.aiAvailable) loadAiAccess();
   watchAdapters();
   if (state.mstpAvailable) watchSerialPorts();
   checkForUpdate();

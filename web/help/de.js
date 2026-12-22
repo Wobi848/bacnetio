@@ -5,14 +5,14 @@ export default {
     title: "Geräte finden",
     intro: "BACnetIO sendet ein Who-Is und fragt zusätzlich die Adressen des Netzes einzeln ab. So werden auch Geräte gefunden, die auf ein Who-Is nicht antworten.",
     steps: [
-      "Den Computer mit dem Netz der Anlage verbinden.",
+      "Dieses Gerät mit dem Netz der Anlage verbinden.",
       "Im Navigationsbereich {btn:side.searchSettings} öffnen und den {btn:adapter.title} wählen, der zur Anlage führt.",
       "{btn:searchWithSettings} drücken. Die Geräte erscheinen in der Liste, sobald sie antworten. Ihre Objektlisten werden gelesen, wenn ein Gerät geöffnet wird, oder für alle Geräte mit {btn:lists.read}; bis dahin steht in der Spalte „nicht gelesen“.",
       "Ein Gerät wählen: Seine Angaben stehen neben der Liste. {btn:dev.openPoints} liest seine Datenpunkte.",
     ],
     causes: [
       "Kein Gerät gefunden: den Netzwerkadapter prüfen. Ein Laptop mit WLAN und Kabel hat zwei. Wird das Subnetz oder der BBMD der Anlage über einen anderen erreicht, sagt BACnetIO das, mit dem Knopf {btn:route.switch}.",
-      "Eine Firewall auf diesem Computer kann BACnet sperren (UDP-Port 47808). Unter Windows BACnetIO zulassen, wenn beim ersten Start danach gefragt wird.",
+      "Eine Firewall auf diesem Gerät kann BACnet sperren (UDP-Port 47808). BACnetIO zulassen, wenn das System beim ersten Start danach fragt.",
       "Die Anlage nutzt einen anderen Port: ihn unter {btn:port} eintragen.",
       "Die Anlage liegt in einem anderen Subnetz: siehe {guide:vpn}.",
       "Ein einzelnes Gerät fehlt: {btn:locate.short} öffnet es über seine Adresse.",
@@ -74,7 +74,7 @@ export default {
     intro: "Die Datenpunkte eines Geräts stehen in einer Liste, nach Anlageteil gruppiert, wo die Namen Pfade sind, sonst nach Art. Der gewählte Punkt steht daneben, mit seinem Wert live, wer ihn hält und allen Eigenschaften.",
     steps: [
       "Das Gerät in der Liste wählen und {btn:dev.openPoints} drücken. BACnetIO liest seine Punkte und zeigt, wie weit es ist.",
-      "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}, oder mit {btn:filter.types}. Strg+F springt in die Suche.",
+      "Punkte mit {btn:filter} finden oder mit den Ansichten nur einige zeigen, etwa {btn:view.faults} oder {btn:view.overridden}, oder mit {btn:filter.types}.{keys: Strg+F springt in die Suche.}",
       "Einen Punkt wählen: Sein Wert folgt live, seine Prioritäten zeigen, wer ihn hält, und unter {btn:act.technical} stehen alle Eigenschaften des Objekts.",
       "{btn:readAgain}, {btn:live.off}, {btn:compare.menu}, {btn:export} und {btn:dev.details} stehen in der Titelleiste. {btn:view.label} über der Liste enthält die Gruppierung, {btn:groups.open}, {btn:groups.close}, {btn:many.select} und {btn:winners.read}.",
     ],
@@ -127,7 +127,7 @@ export default {
       "Wenn du fertig bist, im Navigationsbereich {btn:sc.leave} drücken.",
     ],
     causes: [
-      "Kein Hub antwortet: die Adresse prüfen, und ob dieser Computer den Hub erreicht (VPN, Firewall, Port).",
+      "Kein Hub antwortet: die Adresse prüfen, und ob dieses Gerät den Hub erreicht (VPN, Firewall, Port).",
       "Das Zertifikat des Hubs ist nicht von der CA der Anlage: falsche CA-Datei, oder die Adresse ist nicht der Hub dieser Anlage.",
       "Der Hub lehnt das Zertifikat von BACnetIO ab: Es ist von einer anderen CA, abgelaufen, oder der Hub lässt es noch nicht zu. Beim Integrator nachfragen.",
       "Der Schlüssel passt nicht: Die Schlüsseldatei gehört zu einem anderen Zertifikat.",
@@ -137,7 +137,7 @@ export default {
     title: "Werte im Blick behalten",
     intro: "Die Merkliste zeigt Punkte mehrerer Geräte zusammen, mit ihren Werten live.",
     steps: [
-      "In {btn:tab.devices} einen Punkt wählen und {btn:act.watch} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.watchAll} drücken.",
+      "In {btn:tab.devices} einen Punkt wählen und {btn:act.watch} drücken, oder mehrere {pick} wählen und {btn:many.watchAll} drücken.",
       "Im Navigationsbereich {btn:tab.watch} öffnen: Die Werte folgen live.",
       "Eine Zeile wählen, um den Punkt in seinem Gerät zu öffnen.",
     ],
@@ -149,7 +149,7 @@ export default {
     title: "Werte aufzeichnen",
     intro: "Eine Aufzeichnung misst gewählte Werte in einem Intervall oder bei jeder Änderung, als Kurven und als CSV oder Excel. Sie wird jede Minute gesichert und übersteht einen Neustart.",
     steps: [
-      "Einen Punkt wählen und in seinen Details {btn:act.record} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.recordAll} drücken.",
+      "Einen Punkt wählen und in seinen Details {btn:act.record} drücken, oder mehrere {pick} wählen und {btn:many.recordAll} drücken.",
       "{btn:tab.recording} öffnen, unter {btn:rec.interval} das Intervall wählen und {btn:rec.start} drücken.",
       "Die Kurven einzeln oder zusammen ansehen und in einen Zeitraum hineinzoomen.",
       "Die Werte mit {btn:rec.export} oder {btn:xlsx.recExport} speichern.",

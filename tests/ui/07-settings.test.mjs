@@ -35,7 +35,7 @@ export default {
     // the keys: the way to the help
     assert.equal(await page.locator(".setting button[data-act=help-guide][data-guide=keys]").count(), 1);
     // the long explanation is open on a first visit; folded by hand it stays folded after a reload, in its own key
-    assert.match(await page.textContent("#settings-program"), /GitHub sees this computer/);
+    assert.match(await page.textContent("#settings-program"), /GitHub sees the internet address of this device/);
     await page.click("#settings-program .fold-button");
     assert.equal(await page.locator("#settings-program .setting-more").count(), 0);
     assert.match(await page.evaluate(() => localStorage.getItem("bacnetio.settingsFolds")), /"program":false/);

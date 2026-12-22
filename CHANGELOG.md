@@ -10,6 +10,9 @@ All notable changes for users of bacnetio.
 - `GET /api/busy` says what runs now ([docs/api.md](docs/api.md)).
 - The simulated site (`examples/simulated_site.rs`) gives the devices behind its routers real points (room temperature, a setpoint with a priority array, a fan command, an operating mode with state texts, served by devices of the BACnet library with 480 octets and no segmentation), a slow trunk with a station that loses requests in a fixed pattern behind Router-B, and device IDs answered twice (4194303 and an ordinary one); `tests/simulated_site.rs` reads, writes and releases through it.
 - The help has a guide «Find a device in a long list»: search, filters, the result of the last search, and that exports and *Read object lists …* take only the shown devices. The guide on exports points to it.
+- The device list has the same *Choose several* boxes as the point list: *Choose several* in the title bar puts a box on each device, with the count, *All in view*, *None* and *Of the selected devices* above the list. Several devices can now be chosen by touch, without `Ctrl` or `Shift`.
+- Words that were only a tooltip (why a request failed, what an extension found, what differs in a comparison, why a COV was refused) also show when tapped, as a message at the bottom. The mouse keeps its tooltip.
+- `GET /api/info` has `ai` (whether AI access exists) and `android` (whether this is the Android app); an older page or server without them is taken as a computer.
 
 ### Changed
 
@@ -18,6 +21,8 @@ All notable changes for users of bacnetio.
 - The *Filters* panel of the device list has its title above the groups, and its buttons *Reset filters* and *Close* stay in view while the groups scroll; the words of the ticks are set in plain type, only addresses stay monospaced. No filter was removed or renamed.
 - The unit's name in a point's details follows the interface's language ("% (Prozent)"). It is kept for the units common in building automation; in the other languages any other unit shows its symbol alone, and the English BACnet name only where it has no symbol. The API field `units_name` is unchanged.
 - The empty device list ("Not searched yet") has the button *Find devices*, as the other empty pages have theirs.
+- Android app: the settings no longer show AI access (it has none there) or the keyboard shortcuts, the activity has no *Only AI* filter, and the help leaves out the guides on AI access, MS/TP and the keys; the other guides name the boxes of *Choose several* instead of `Ctrl + click` and leave out `Ctrl+F`. Nothing changes on a computer.
+- Words that said *this computer* now say *this device* (or *this computer or phone* where the device could be taken for a BACnet device, also in the texts on the SC key and the hub that cannot be reached), the firewall hint no longer names Windows, and the message when copying fails no longer says only a secure address helps; in all five languages.
 
 ### Fixed
 
@@ -34,6 +39,7 @@ All notable changes for users of bacnetio.
 - Android: the app's own dialogs, messages and the notification use the language chosen in the page; a failed export says why, in that language; when BACnetIO does not start, the page shows the end of its log.
 - Android: an export that fails leaves no empty file in Downloads; the notification has the BACnetIO icon instead of a black disc.
 - Clicking a row and at once another field (such as the filter) no longer lets the list take the focus back, so that what you type goes to the field.
+- Going back to the site from a point list with the boxes on no longer leaves the boxes in the device list, where a tap would tick instead of open. Italian *Choose several* is worded for devices as well as points.
 
 ## v0.8.1 (19.12.2026)
 

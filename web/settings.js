@@ -136,8 +136,9 @@ export function viewSettings(state) {
     + row("theme", "look", t("set.theme"), `<span class="seg">${themes}</span>`)
     + row("accent", "look", t("set.accent"), `<span class="choices">${accents}</span>`)
     + row("background", "look", t("set.background"), backgroundsHtml(), t(`set.background.${theme}`));
-  const tools = captureRowHtml(state) + scKeyRowHtml(state)
-    + row("shortcuts", "tools", t("set.shortcuts"), `<button type="button" class="quiet" data-act="help-guide" data-guide="keys">${t("help.showKeys")}</button>`, t("help.keysMoved"));
+  const shortcuts = state.android ? ""
+    : row("shortcuts", "tools", t("set.shortcuts"), `<button type="button" class="quiet" data-act="help-guide" data-guide="keys">${t("help.showKeys")}</button>`, t("help.keysMoved"));
+  const tools = captureRowHtml(state) + scKeyRowHtml(state) + shortcuts;
   return {
     title: t("tab.settings"),
     lead: t("set.lead"),
@@ -147,7 +148,7 @@ export function viewSettings(state) {
       ${groupHtml("look", look)}
       ${groupHtml("program", versionRowHtml(state) + updateCheckRowHtml(state))}
       ${groupHtml("extensions", pluginsRowHtml(state))}
-      ${groupHtml("ai", aiRowsHtml(state))}
+      ${groupHtml("ai", state.aiAvailable ? aiRowsHtml(state) : "")}
       ${groupHtml("tools", tools)}
     </div></div></div>`,
   };

@@ -78,7 +78,7 @@ const ERROR_PATTERNS = [
   [/^the BBMD at (\S+) does not answer.*$/, "bbmdSilent"],
   [/^the BBMD at (\S+) did not answer the registration within (\d+) s$/, "bbmdLate"],
   [/^the name of the hub at (\S+) is not known: check the address$/, "scHubUnknown"],
-  [/^no hub answers at (\S+): check the address and that this computer reaches it \(VPN, firewall, port\)$/, "scNoHub"],
+  [/^no hub answers at (\S+): check the address and that this computer(?: or phone)? reaches it \(VPN, firewall, port\)$/, "scNoHub"],
   [/^the certificate of the hub at (\S+) is made out to another name: use the hub's name as the integrator gives it$/, "scHubName"],
   [/^the hub's certificate is not signed by the site CA you chose: wrong CA file, or not the hub of this site$/, "scHubCa"],
   [/^the hub refuses bacnetio's certificate: it is not from this site's CA, has run out, or the hub does not admit it yet$/, "scOwnRefused"],
