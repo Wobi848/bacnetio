@@ -218,13 +218,16 @@ impl Adapter {
     pub fn kind(&self) -> AdapterKind {
         if self.point_to_point || self.name_contains_any(VIRTUAL_NAME_HINTS) {
             AdapterKind::Virtual
-        } else if self.name_contains_any(WIRELESS_NAME_HINTS)
-            || self.name_contains_any(CELLULAR_NAME_HINTS)
-        {
+        } else if self.name_contains_any(WIRELESS_NAME_HINTS) || self.is_cellular() {
             AdapterKind::Wireless
         } else {
             AdapterKind::Cable
         }
+    }
+
+    /// Mobile data: no plant is reached that way.
+    pub fn is_cellular(&self) -> bool {
+        self.name_contains_any(CELLULAR_NAME_HINTS)
     }
 
     fn name_contains_any(&self, hints: &[&str]) -> bool {
@@ -242,14 +245,10 @@ impl Adapter {
         if !self.ip.is_loopback() {
             score += 16;
         }
-        if !self.name_contains_any(VIRTUAL_NAME_HINTS)
-            && !self.name_contains_any(CELLULAR_NAME_HINTS)
-        {
+        if !self.name_contains_any(VIRTUAL_NAME_HINTS) && !self.is_cellular() {
             score += 8;
         }
-        if !self.name_contains_any(WIRELESS_NAME_HINTS)
-            && !self.name_contains_any(CELLULAR_NAME_HINTS)
-        {
+        if !self.name_contains_any(WIRELESS_NAME_HINTS) && !self.is_cellular() {
             score += 4;
         }
         if !self.point_to_point {

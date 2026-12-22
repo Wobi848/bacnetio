@@ -32,7 +32,7 @@ class BacnetioService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         awake = Awake(this).apply { keep(true) }
         networks = NetworkHandles(this).apply { start() }
         thread(name = "bacnetio") {
@@ -46,15 +46,16 @@ class BacnetioService : Service() {
     private fun stayAwakeWhileNeeded() {
         while (!stopping) {
             Thread.sleep(AWAKE_CHECK_MS)
-            // no answer says nothing: stays as it is
-            val needed = inFront || (busy() ?: continue)
-            if (!stopping) awake.keep(needed)
+            // no answer says nothing: stays as it is. In front is asked last: it may change meanwhile
+            val busy = busy() ?: continue
+            if (!stopping) awake.keep(busy || inFront)
         }
     }
 
     /** Whether something runs that sleep would interrupt; null without an answer. */
     private fun busy(): Boolean? {
-        val runs = JSONObject(ask("/api/busy") ?: return null)
+        // another program may have taken the port
+        val runs = runCatching { JSONObject(ask("/api/busy").orEmpty()) }.getOrNull() ?: return null
         return listOf("search", "reading", "object_lists", "recording", "capture").any { runs.optBoolean(it) }
     }
 
@@ -91,7 +92,11 @@ class BacnetioService : Service() {
             stopSelf()
             // without bacnetio the page is dead: it closes too, as with Stop in the app
             getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
-        } else awake.keep(true)
+        } else {
+            awake.keep(true)
+            // shown anew: the page's language may have changed
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+        }
         return START_STICKY
     }
 
@@ -164,6 +169,7 @@ class BacnetioService : Service() {
         private const val PORT_KEY = "webPort"
         private const val PORT_TRIES = 12
         const val ACTION_STOP = "io.github.wobi848.bacnetio.STOP"
+        private const val NOTIFICATION = 1
         private const val CHANNEL = "run"
         private const val TAG = "bacnetio"
         private const val AWAKE_CHECK_MS = 30_000L

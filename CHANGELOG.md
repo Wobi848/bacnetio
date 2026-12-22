@@ -16,6 +16,7 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- A search through a BBMD after the computer slept registers there anew; before, it could find nothing for some minutes.
 - MS/TP: a USB adapter plugged in or pulled out shows in the open search settings by itself within seconds, and one just plugged in is chosen; before, the list stayed as it was when MS/TP was first opened.
 - Android: choosing a file works (*Install extension …*, loading a site file, the files of BACnet/SC); before, the button did nothing.
 - Android: files made in the page (*Save as file* of the messages, a device's File object, a file an extension hands over) are saved in Downloads; before, *Could not save: unknown protocol: blob*.

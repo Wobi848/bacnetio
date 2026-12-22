@@ -166,7 +166,9 @@ class MainActivity : Activity() {
         /** The page's language, at the start and when another is chosen (web/i18n.js). */
         @JavascriptInterface
         fun language(code: String) {
-            if (Regex("[a-z]{2}").matches(code)) PageLanguage.keep(this@MainActivity, code)
+            if (!Regex("[a-z]{2}").matches(code) || !PageLanguage.keep(this@MainActivity, code)) return
+            // the notification follows; in front only, as Android allows no other start
+            if (BacnetioService.inFront) startForegroundService(Intent(this@MainActivity, BacnetioService::class.java))
         }
 
         /** A recording was started (web/recording-actions.js). */
@@ -193,18 +195,16 @@ class MainActivity : Activity() {
         val power = getSystemService(PowerManager::class.java)
         val asked = getPreferences(MODE_PRIVATE)
         if (power.isIgnoringBatteryOptimizations(packageName) || asked.getBoolean(BATTERY_ASKED, false)) return
+        asked.edit().putBoolean(BATTERY_ASKED, true).apply()
         AlertDialog.Builder(this)
             .setTitle(texts.getString(R.string.battery_title))
             .setMessage(texts.getString(R.string.battery_text))
             .setPositiveButton(texts.getString(R.string.battery_allow)) { _, _ ->
-                asked.edit().putBoolean(BATTERY_ASKED, true).apply()
                 @SuppressLint("BatteryLife") // a recording is what the exemption is for
                 val allow = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
                 runCatching { startActivity(allow) }.onFailure { tell(it.message.orEmpty()) }
             }
-            .setNegativeButton(texts.getString(R.string.battery_not_now)) { _, _ ->
-                asked.edit().putBoolean(BATTERY_ASKED, true).apply()
-            }
+            .setNegativeButton(texts.getString(R.string.battery_not_now), null)
             .show()
     }
 

@@ -49,7 +49,9 @@ pub async fn route(
 /// On Android the sockets are in the chosen adapter's network (android_network.rs), so the way the
 /// system prefers, often mobile data, says nothing; a VPN does lead where the others do not.
 fn decides_the_way(adapter: &Adapter) -> bool {
-    !cfg!(target_os = "android") || adapter.kind() == AdapterKind::Virtual
+    // mobile data over IPv6 looks like a VPN (v4-rmnet_data0)
+    let vpn = adapter.kind() == AdapterKind::Virtual && !adapter.is_cellular();
+    !cfg!(target_os = "android") || vpn
 }
 
 fn destination(to: &str) -> Result<Ipv4Addr, String> {

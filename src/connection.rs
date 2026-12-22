@@ -22,6 +22,7 @@ use crate::waiting::{IP_WAIT, MSTP_WAIT, Timings};
 pub const BACNET_PORT: u16 = 47808;
 /// Lifetime of the registration at a BBMD; renewed automatically at half of it.
 const FOREIGN_DEVICE_TTL_S: u16 = 300;
+pub const FOREIGN_DEVICE_TTL: Duration = Duration::from_secs(FOREIGN_DEVICE_TTL_S as u64);
 const REGISTRATION_WAIT: Duration = Duration::from_secs(5);
 const REGISTRATION_POLL: Duration = Duration::from_millis(100);
 

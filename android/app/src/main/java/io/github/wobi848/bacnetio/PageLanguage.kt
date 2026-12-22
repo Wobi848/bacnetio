@@ -9,8 +9,13 @@ object PageLanguage {
     private const val PREFERENCES = "page"
     private const val KEY = "language"
 
-    fun keep(context: Context, language: String) =
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(KEY, language).apply()
+    /** Whether that is another language than before. */
+    fun keep(context: Context, language: String): Boolean {
+        val kept = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        if (kept.getString(KEY, null) == language) return false
+        kept.edit().putString(KEY, language).apply()
+        return true
+    }
 
     /** For texts in that language; the system's until the page has named one. */
     fun texts(context: Context): Context {
