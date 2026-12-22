@@ -197,10 +197,17 @@ line each: what happened and what to do.
 
 When two or more devices answer with one device ID, the note names the ID and every place it
 answers from (*Details*): the address, and for a device behind a router the router, the network and
-the MAC (*10.0.0.5 → 132:03*). The search tells of it whether the devices answered the broadcast,
-were found by asking each address, or sit behind one router or several. BACnetIO works with one of
-them (the one you opened or aimed at) until the fault is fixed on the plant: give each device
-its own ID. A device that only took another address since the last search is no duplicate.
+the station as the list writes it (*10.0.0.5 → 132:MS/TP 3*). The search tells of it whether the
+devices answered the broadcast, were found by asking each address, or sit behind one router or
+several. Both devices stay in the list, but BACnetIO works with **one device per ID**: the first row
+of the list (the lowest address). Every reading, live value, recording, object list and write by
+that ID goes to it, so a value you read and a value you write always belong to the same device;
+opening the other row opens that same device, and the note says which address it is. Give each
+device its own ID on the plant, then search again. A device that only took another address since the
+last search is no duplicate.
+
+One station of one network that two routers both reach (the same network number and station behind
+two routers) is not told as two devices: the note about a network behind several routers says it.
 
 All BACnet routers that answered share one line, each network with the number of routers that
 reach it (*6 routers: network 42 (5), network 132 (1)*); *Details* lists every router with its

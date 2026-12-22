@@ -23,18 +23,27 @@ pub(super) struct Heard {
     task: Option<(oneshot::Sender<()>, JoinHandle<u64>)>,
 }
 
-fn collided(event: DeviceCollisionEvent) -> [DiscoveredDevice; 2] {
-    [event.retained, event.incoming]
+/// The device the client kept and the one it dropped. A kept row with vendor 0 was put into the
+/// table by a request of ours (a read of a device the search had cleared, `restore`), not heard:
+/// it is where the device was before, no device that answered now. A device that answered was told
+/// by its own answer already.
+fn collided(event: DeviceCollisionEvent) -> Vec<DiscoveredDevice> {
+    let heard = event.retained.vendor_id != 0;
+    heard
+        .then_some(event.retained)
+        .into_iter()
+        .chain([event.incoming])
+        .collect()
 }
 
-fn answered(event: DeviceEvent) -> [DiscoveredDevice; 1] {
-    [event.device]
+fn answered(event: DeviceEvent) -> Vec<DiscoveredDevice> {
+    vec![event.device]
 }
 
 /// Passes on what `receiver` has now; adds what it missed to `missed`.
-fn empty<T: Clone, const N: usize>(
+fn empty<T: Clone>(
     receiver: &mut Receiver<T>,
-    take: fn(T) -> [DiscoveredDevice; N],
+    take: fn(T) -> Vec<DiscoveredDevice>,
     forward: &mpsc::UnboundedSender<DiscoveredDevice>,
     missed: &mut u64,
 ) {
@@ -88,9 +97,11 @@ impl Heard {
         }
     }
 
-    /// The next device heard.
-    pub async fn next(&mut self) -> Option<DiscoveredDevice> {
-        self.devices.recv().await
+    /// The devices heard since the last call, all that wait in one go, so that a burst of answers
+    /// is taken in once; waits for the first. None once nothing more can come.
+    pub async fn next_batch(&mut self) -> Option<Vec<DiscoveredDevice>> {
+        let mut batch = Vec::new();
+        (self.devices.recv_many(&mut batch, usize::MAX).await > 0).then_some(batch)
     }
 
     /// Stops listening and gives what was heard and not taken yet; the next call gives none. Tells
@@ -111,5 +122,48 @@ impl Heard {
             rest.push(device);
         }
         rest
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bacnet_types::enums::{ObjectType, Segmentation};
+    use bacnet_types::{MacAddr, primitives::ObjectIdentifier};
+    use std::time::Instant;
+
+    fn row(vendor_id: u16, last: u8) -> DiscoveredDevice {
+        DiscoveredDevice {
+            object_identifier: ObjectIdentifier::new(ObjectType::DEVICE, 7).unwrap(),
+            mac_address: MacAddr::from_slice(&[10, 0, 0, last, 0xBA, 0xC0]),
+            max_apdu_length: 480,
+            segmentation_supported: Segmentation::NONE,
+            max_segments_accepted: None,
+            vendor_id,
+            last_seen: Instant::now(),
+            source_network: None,
+            source_address: None,
+        }
+    }
+
+    #[test]
+    fn a_row_a_read_put_back_into_the_table_was_not_heard() {
+        let restored = row(0, 1);
+        let incoming = row(5, 2);
+        let told = collided(DeviceCollisionEvent {
+            retained: restored,
+            incoming: incoming.clone(),
+        });
+        assert_eq!(told.len(), 1);
+        assert_eq!(told[0].mac_address, incoming.mac_address);
+    }
+
+    #[test]
+    fn both_rows_of_a_collision_between_answers_are_heard() {
+        let told = collided(DeviceCollisionEvent {
+            retained: row(5, 1),
+            incoming: row(5, 2),
+        });
+        assert_eq!(told.len(), 2);
     }
 }

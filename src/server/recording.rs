@@ -220,6 +220,7 @@ async fn sample_forever(state: Shared, interval: Duration) {
         let time = SystemTime::now();
         let mut round = Vec::with_capacity(points.len());
         for (point, mode) in points {
+            let aimed = state.aim_at_used(&client, point.device).await.is_ok();
             if mode == Mode::Cov {
                 let reporting =
                     watch::keep_subscribed(&state.watch, &client, point.device, point.object).await;
@@ -234,6 +235,7 @@ async fn sample_forever(state: Shared, interval: Duration) {
             let value = watch::read_now(&client, point.device, point.object)
                 .await
                 .ok()
+                .filter(|_| aimed)
                 .and_then(|(live, _)| record::number(&live.value));
             round.push((point, value));
         }

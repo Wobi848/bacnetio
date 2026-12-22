@@ -257,7 +257,29 @@ impl AppState {
         if client.known_device(device).await.is_none() {
             return Err(ApiError::conflict(not_known(device)));
         }
+        self.aim_at_used(&client, device).await?;
         Ok(client)
+    }
+
+    /// Where several listed devices share `device`, makes requests by the ID go to the first of
+    /// them, the one BACnetIO works with (docs/concept-duplicate-ids.md): the client holds one row
+    /// per ID, and a read, a write and a recording must never reach different devices.
+    pub async fn aim_at_used(&self, client: &Client, device: u32) -> Result<(), ApiError> {
+        let link = connection::link(client);
+        let used = {
+            let devices = crate::locked(&self.devices);
+            let mut sharing = devices
+                .iter()
+                .filter(|known| known.instance == device && known.address.link() == link);
+            let first = sharing.next().cloned();
+            first.filter(|_| sharing.next().is_some())
+        };
+        match used {
+            Some(used) => scan::aim_at(client, &used)
+                .await
+                .map_err(|error| ApiError::device(failure::chain(&error))),
+            None => Ok(()),
+        }
     }
 
     /// Gives `client` where the listed devices of its link are, for a request to one that its
@@ -287,6 +309,7 @@ impl AppState {
                 .await
                 .map_err(|error| ApiError::device(failure::chain(&error)))?;
         }
+        self.aim_at_used(&client, device).await?;
         Ok(client)
     }
 
@@ -307,6 +330,7 @@ impl AppState {
                 .await
                 .map_err(|error| ApiError::device(failure::words(&error)))?;
         }
+        self.aim_at_used(&client, device).await?;
         Ok(client)
     }
 

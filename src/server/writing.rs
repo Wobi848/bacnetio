@@ -377,16 +377,6 @@ async fn journaled_as(
     } else {
         state.client_for(device, address).await?
     };
-    // the device whose details the interface shows: the first in the list with this ID
-    let listed = crate::locked(&state.devices)
-        .iter()
-        .find(|known| known.instance == device)
-        .cloned();
-    if let Some(listed) = listed {
-        scan::aim_at(&client, &listed)
-            .await
-            .map_err(|error| ApiError::device(failure::chain(&error)))?;
-    }
     let address = client
         .known_device(device)
         .await

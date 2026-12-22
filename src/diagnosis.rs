@@ -144,6 +144,8 @@ pub enum Note {
     DuplicateId {
         instance: u32,
         addresses: Vec<String>,
+        /// The one of them BACnetIO reads and writes: the first of the list.
+        used: String,
     },
     Refused {
         addresses: Vec<String>,
@@ -252,11 +254,12 @@ impl fmt::Display for Note {
             Note::DuplicateId {
                 instance,
                 addresses,
+                used,
             } => write!(
                 f,
-                "Device ID {instance} answers from {}: two devices share one ID. Values may be \
-                 read from the wrong device until this is fixed. A device behind a router is \
-                 written as router → network:MAC.",
+                "Device ID {instance} answers from {}: two devices share one ID. BACnetIO reads \
+                 and writes only the first, {used}, until this is fixed. A device behind a router \
+                 is written as router → network:station.",
                 addresses.join(", ")
             ),
             Note::Refused { addresses } => write!(
@@ -324,10 +327,12 @@ pub fn notes(report: &ScanReport, context: &Context) -> Vec<Note> {
         });
     }
 
-    for (instance, addresses) in &report.duplicates {
+    for (instance, found_at) in &report.duplicates {
+        let addresses: Vec<String> = found_at.iter().map(Whereabouts::shown).collect();
         notes.push(Note::DuplicateId {
             instance: *instance,
-            addresses: addresses.iter().map(Whereabouts::shown).collect(),
+            used: addresses[0].clone(),
+            addresses,
         });
     }
     if !report.refused.is_empty() {
@@ -343,13 +348,40 @@ pub fn notes(report: &ScanReport, context: &Context) -> Vec<Note> {
     if !silent.is_empty() {
         notes.push(Note::SilentNetworks { networks: silent });
     }
+    let through_two = routers_to_one_station(report);
     notes.extend(shared_networks(
         report
             .routers
             .iter()
-            .map(|router| (router.address.shown(), router.networks.as_slice())),
+            .map(|router| (router.address.shown(), router.networks.as_slice()))
+            .chain(
+                through_two
+                    .iter()
+                    .map(|(router, network)| (router.clone(), std::slice::from_ref(network))),
+            ),
     ));
     notes
+}
+
+/// (router address, network) of devices that answered from one station of one network through
+/// more than one router: that network has two ways in, whatever the routers said about it.
+fn routers_to_one_station(report: &ScanReport) -> Vec<(String, u16)> {
+    let mut routers: BTreeMap<(u16, &[u8]), BTreeSet<String>> = BTreeMap::new();
+    for device in &report.devices {
+        if let Some(remote) = &device.remote {
+            routers
+                .entry((remote.network, remote.mac.as_slice()))
+                .or_default()
+                .insert(device.address.shown());
+        }
+    }
+    routers
+        .into_iter()
+        .filter(|(_, routers)| routers.len() > 1)
+        .flat_map(|((network, _), routers)| {
+            routers.into_iter().map(move |router| (router, network))
+        })
+        .collect()
 }
 
 /// A warning for each network that more than one of `routers` (address, networks) reaches.
@@ -645,6 +677,7 @@ mod tests {
         let Some(Note::DuplicateId {
             instance,
             addresses,
+            ..
         }) = notes
             .iter()
             .find(|note| matches!(note, Note::DuplicateId { .. }))
@@ -652,10 +685,43 @@ mod tests {
             panic!("no duplicate note among the notes");
         };
         assert_eq!(*instance, 4_194_303);
-        assert_eq!(addresses, &["10.0.0.5 → 132:03", "10.0.0.5 → 132:0A"]);
+        assert_eq!(
+            addresses,
+            &["10.0.0.5 → 132:MS/TP 3", "10.0.0.5 → 132:MS/TP 10"]
+        );
         assert!(notes.iter().any(|note| {
             note.to_string()
-                .contains("answers from 10.0.0.5 → 132:03, 10.0.0.5 → 132:0A")
+                .contains("answers from 10.0.0.5 → 132:MS/TP 3, 10.0.0.5 → 132:MS/TP 10")
         }));
+    }
+
+    #[test]
+    fn a_network_answered_through_two_routers_is_told_as_shared() {
+        let behind = |router: u8| Device {
+            address: Address::Ip(SocketAddrV4::new(
+                Ipv4Addr::new(10, 0, 0, router),
+                BACNET_PORT,
+            )),
+            remote: Some(RemoteStation {
+                network: 42,
+                mac: vec![18],
+            }),
+            ..device(4201, true)
+        };
+        let report = ScanReport {
+            devices: vec![behind(5), behind(6)],
+            ..ScanReport::default()
+        };
+
+        let notes = notes(&report, &context());
+
+        assert!(notes.iter().any(|note| matches!(
+            note,
+            Note::NetworkShared {
+                network: 42,
+                count: 2,
+                ..
+            }
+        )));
     }
 }

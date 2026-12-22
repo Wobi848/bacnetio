@@ -68,4 +68,12 @@ new ID. This concept stays as the plan in case working with duplicates is ever n
 Built on this decision (22 December 2026): the search tells of every device with a shared ID, also
 those the client drops as a collision and those behind two routers with one network number and
 station (`scan/heard.rs`); the note names each place, a device behind a router as
-`router → network:MAC`. Tests: `tests/scan.rs`.
+`router → network:station`. Tests: `tests/scan.rs`.
+
+One device per ID everywhere (review of 22 December 2026): the first row of the list is the device
+BACnetIO works with. `Shared::aim_at_used` aims the client at it before every request by the ID
+(reads, live values, details, the recording, object list runs, writes), and a search reads the
+details and the object list of that row, leaving the other rows without. The rows stay in the list;
+opening the second one opens the first, which the note says (`used`). Carrying the address of the
+opened row through every request is the concept above and stays unbuilt. One station of one network
+behind two routers is one place (a shared network), not two devices.

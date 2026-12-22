@@ -570,13 +570,17 @@ async fn two_devices_with_one_id_behind_one_router_are_told() {
     assert_eq!(report.devices.len(), 2);
     assert_eq!(
         shown(&report, 4_194_000),
-        ["127.0.0.1:49524 → 132:03", "127.0.0.1:49524 → 132:09"]
+        [
+            "127.0.0.1:49524 → 132:MS/TP 3",
+            "127.0.0.1:49524 → 132:MS/TP 9"
+        ]
     );
 }
 
-/// Two devices with one ID, at the same station of the same network number behind two routers.
+/// The same station of one network number behind two routers is one network with two ways in, no
+/// two devices: no `duplicate_id`, but a note that the network is reached through two routers.
 #[tokio::test]
-async fn two_devices_with_one_id_behind_two_routers_are_told() {
+async fn one_station_behind_two_routers_is_a_shared_network_not_two_devices() {
     let _first = common::answering_router(49526, vec![behind(42, 18, 4201)], vec![49527]).await;
     let _second = common::answering_router(49527, vec![behind(42, 18, 4201)], Vec::new()).await;
     let connection = connect_through(49528, 49526).await;
@@ -584,8 +588,134 @@ async fn two_devices_with_one_id_behind_two_routers_are_told() {
     let report = who_is_search(&connection).await;
 
     connection.close().await.unwrap();
-    assert_eq!(
-        shown(&report, 4201),
-        ["127.0.0.1:49526 → 42:12", "127.0.0.1:49527 → 42:12"]
+    assert_eq!(report.devices.len(), 2);
+    assert!(report.duplicates.is_empty());
+    let context = bacnetio::diagnosis::Context {
+        sweep: bacnetio::diagnosis::Sweep::Done,
+        link_local: false,
+        port_unavailable: None,
+        virtual_adapter: false,
+        instances: None,
+    };
+    let notes = bacnetio::diagnosis::notes(&report, &context);
+    assert!(notes.iter().any(|note| matches!(
+        note,
+        bacnetio::diagnosis::Note::NetworkShared {
+            network: 42,
+            count: 2,
+            ..
+        }
+    )));
+}
+
+/// A device of the simulated plant at its own loopback address, so that two of them can share a
+/// port, as devices of one subnet do; its valve rests at `rests_at` percent.
+async fn valve_at(
+    ip: std::net::Ipv4Addr,
+    port: u16,
+    instance: u32,
+    rests_at: f32,
+) -> bacnet_server::server::BACnetServer<bacnet_transport::bip::BipTransport> {
+    use bacnet_objects::analog::AnalogOutputObject;
+    use bacnet_objects::device_identity::{DeviceIdentity, build_database_with_extra};
+    use bacnet_types::enums::EngineeringUnits;
+    let mut valve = AnalogOutputObject::new(1, "Heating valve", EngineeringUnits::PERCENT).unwrap();
+    valve.set_relinquish_default(rests_at).unwrap();
+    let identity = DeviceIdentity::new(instance, 42)
+        .unwrap()
+        .with_name(format!("Valve at {ip}"));
+    let database = build_database_with_extra(&identity, vec![Box::new(valve)]).unwrap();
+    bacnet_server::server::BACnetServer::bip_builder()
+        .interface(ip)
+        .port(port)
+        // bound to its own address, the devices and the client share one port
+        .share_port_by_address(true)
+        .broadcast_address(std::net::Ipv4Addr::new(127, 255, 255, 255))
+        .device(identity)
+        .database(database)
+        .build()
+        .await
+        .unwrap()
+}
+
+/// What the device at `ip` holds in its valve, read by a client of its own.
+async fn valve_of(ip: std::net::Ipv4Addr, port: u16, client_port: u16) -> String {
+    let connection = connect(client_port).await;
+    let address = std::net::SocketAddrV4::new(ip, port);
+    let instance = scan::locate(&connection.client, None, Some(address.into()), WHO_IS_WAIT)
+        .await
+        .unwrap();
+    let value = connection::read_value(
+        &connection.client,
+        instance,
+        ObjectIdentifier::new(ObjectType::ANALOG_OUTPUT, 1).unwrap(),
+        PropertyIdentifier::PRESENT_VALUE,
+        None,
+    )
+    .await
+    .unwrap();
+    connection.close().await.unwrap();
+    format!("{value:?}")
+}
+
+async fn present_value(state: &std::sync::Arc<bacnetio::server::AppState>) -> String {
+    let (status, valve) = common::call(
+        state,
+        axum::http::Method::GET,
+        "/api/devices/7/objects/1/1",
+        "",
+    )
+    .await;
+    assert_eq!(status, axum::http::StatusCode::OK, "{valve}");
+    valve["value"].as_str().unwrap_or_default().to_string()
+}
+
+/// Of two devices with one ID the page reads, writes and reads again one and the same, after the
+/// search, after a write and after a second search; the other is never written.
+#[tokio::test]
+async fn reading_and_writing_reach_the_same_device_of_two_with_one_id() {
+    use axum::http::{Method, StatusCode};
+    const PORT: u16 = 49540;
+    let (first_ip, second_ip) = (
+        std::net::Ipv4Addr::new(127, 0, 7, 1),
+        std::net::Ipv4Addr::new(127, 0, 7, 2),
     );
+    let mut first = valve_at(first_ip, PORT, 7, 10.0).await;
+    let mut second = valve_at(second_ip, PORT, 7, 20.0).await;
+    let state = common::on_loopback();
+    let request = serde_json::json!({
+        "interface": "127.0.0.1", "port": PORT, "sweep": true, "subnet": "127.0.7.0/24"
+    })
+    .to_string();
+
+    let found = common::search(&state, &request).await;
+    let rows = found["devices"].as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{found}");
+    // the first row is the device that is read and written
+    assert_eq!(rows[0]["address"], format!("127.0.7.1:{PORT}"));
+    assert_eq!(rows[0]["name"], "Valve at 127.0.7.1", "{found}");
+    assert_eq!(present_value(&state).await, "10 %");
+
+    for (round, value) in ["55", "65"].into_iter().enumerate() {
+        let body = serde_json::json!({ "value": value, "priority": 8 }).to_string();
+        let (status, written) = common::call(
+            &state,
+            Method::POST,
+            "/api/devices/7/objects/1/1/write",
+            &body,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{written}");
+        assert_eq!(present_value(&state).await, format!("{value} %"));
+        if round == 0 {
+            common::search(&state, &request).await;
+        }
+    }
+
+    let held_first = valve_of(first_ip, PORT, 49541).await;
+    let held_second = valve_of(second_ip, PORT, 49542).await;
+    first.stop().await.unwrap();
+    second.stop().await.unwrap();
+    assert!(held_first.contains("65"), "{held_first}");
+    assert!(held_second.contains("20"), "{held_second}");
 }
