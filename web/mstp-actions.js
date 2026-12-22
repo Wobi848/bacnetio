@@ -4,7 +4,7 @@
 import { api } from "./api.js";
 import { narrowing, refreshConnected, runSearch, searchTimingToSend } from "./device-actions.js";
 import { saveMemory } from "./memory.js";
-import { tokenTimingHtml } from "./mstp.js";
+import { portToChoose, tokenTimingHtml } from "./mstp.js";
 import { putOff } from "./redraw.js";
 import { loadSc } from "./sc-actions.js";
 import { render, state, toast } from "./store.js";
@@ -29,8 +29,35 @@ export async function loadSerialPorts() {
     mstp.ports = [];
     mstp.error = error.message;
   }
-  if (!mstp.ports.some((port) => port.name === mstp.port)) mstp.port = mstp.ports[0]?.name ?? "";
+  mstp.port = portToChoose([], mstp.ports, mstp.port);
   render();
+}
+
+const PORT_POLL_MS = 2000;
+
+/** Whether the port can be chosen now: in the search settings, not while bacnetio uses it. */
+const choosingPort = () => state.menu === "network" && state.link === "mstp" && state.mstp.ports !== null && !state.mstp.listening && !state.mstp.trunk;
+
+/** Reads the ports again without a word; draws anew only on a change. */
+export async function refreshSerialPorts() {
+  if (document.visibilityState !== "visible" || !choosingPort()) return;
+  const mstp = state.mstp;
+  try {
+    const ports = await api.serialPorts();
+    // listening or joining may have begun meanwhile
+    if (!choosingPort() || JSON.stringify(ports) === JSON.stringify(mstp.ports)) return;
+    mstp.port = portToChoose(mstp.ports, ports, mstp.port);
+    mstp.ports = ports;
+    mstp.error = null;
+    render();
+  } catch {
+    // bacnetio was closed; the next round tries again
+  }
+}
+
+/** A USB adapter plugged in or pulled out shows in the open search settings by itself. */
+export function watchSerialPorts() {
+  setInterval(refreshSerialPorts, PORT_POLL_MS);
 }
 
 /** Listens to the trunk on the chosen port, at the chosen speed or each in turn. */

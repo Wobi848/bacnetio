@@ -14,7 +14,9 @@ Copy `app-debug.apk` to the phone, open it and allow installing from this source
 - The service holds a Wi-Fi multicast lock: without it Android drops broadcast packets, and
   devices answering Who-Is by broadcast would not be found. Asking each address directly works
   either way.
-- CSV exports are saved to Downloads.
+- Exports are saved to Downloads. A file made in the page has a `blob:` address the app cannot load, so
+  it asks the page for the content (`web/download.js`, `bacnetioTakeFile`).
+- The page's file fields open Android's file picker, *Print* its print dialog (`MainActivity.kt`).
 - A crash of bacnetio does not take the app down, the service
   starts it again. The log is `bacnetio.log` in the app data.
 

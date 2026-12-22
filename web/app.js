@@ -16,7 +16,7 @@ import { selectPoint, showDetails } from "./object-actions.js";
 import { clickDevice, clickPoint } from "./selection-actions.js";
 import { installPluginBridge, loadPlugins, pluginsMayAsk } from "./plugin-actions.js";
 import { pollRecording } from "./recording-actions.js";
-import { loadTrunk } from "./mstp-actions.js";
+import { loadTrunk, watchSerialPorts } from "./mstp-actions.js";
 import { loadSc } from "./sc-actions.js";
 import { loadAiAccess } from "./ai-access-actions.js";
 import { resumeActivity, startActivity } from "./activity-actions.js";
@@ -223,6 +223,7 @@ async function start() {
   loadCapture();
   loadAiAccess();
   watchAdapters();
+  if (state.mstpAvailable) watchSerialPorts();
   checkForUpdate();
 }
 

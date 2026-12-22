@@ -27,6 +27,12 @@ export function recordPoint(device, { type, instance }, add) {
   );
 }
 
+export function startRecording(seconds) {
+  // Android asks whether bacnetio may go on with the screen off (android/…/MainActivity.kt)
+  globalThis.bacnetioAndroid?.recordingStarts();
+  recordingRequest(() => api.recordStart(seconds));
+}
+
 /** Poll at the interval, or record every report of the device (COV). */
 export function setRecordMode(key, mode) {
   const point = state.recording.points.find((candidate) => recordingKey(candidate) === key);

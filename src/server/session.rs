@@ -28,7 +28,7 @@ use crate::waiting::{Timing, Timings};
 use crate::watch::Watch;
 use crate::write::Journal;
 use bacnet_client::client::{ReceivedCOVNotification, ReceivedEventNotification};
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::broadcast;
 
 #[derive(Default)]
@@ -99,6 +99,39 @@ pub type Shared = Arc<AppState>;
 struct Open {
     key: Key,
     connection: Connection,
+    opened: Opened,
+}
+
+impl Open {
+    /// The computer slept so long that the BBMD has dropped bacnetio: its renewal stood still too,
+    /// and until it comes a search would reach no one.
+    fn registration_lapsed(&self) -> bool {
+        matches!(self.key, Key::Ip(_, _, Some(_)))
+            && self.opened.slept() >= connection::FOREIGN_DEVICE_TTL / 2
+    }
+}
+
+/// When a connection was opened, by the clock and by the time the computer was awake.
+struct Opened {
+    clock: SystemTime,
+    awake: Instant,
+}
+
+impl Opened {
+    fn now() -> Opened {
+        Opened {
+            clock: SystemTime::now(),
+            awake: Instant::now(),
+        }
+    }
+
+    /// How long the computer slept since; nothing where the system counts sleep as time (Windows),
+    /// whose renewals then come at once. A clock set forward looks the same and only costs a
+    /// connection opened again.
+    fn slept(&self) -> Duration {
+        let by_clock = self.clock.elapsed().unwrap_or_default();
+        by_clock.saturating_sub(self.awake.elapsed())
+    }
 }
 
 /// What a connection was opened with: interface, port and BBMD, or an MS/TP trunk.
@@ -413,6 +446,7 @@ impl AppState {
             Some(Open {
                 key: Key::Sc(hubs),
                 connection,
+                ..
             }) => Some((
                 hubs.clone(),
                 crate::sc_connection::hub_status(&connection.client),
@@ -448,6 +482,16 @@ impl AppState {
             #[cfg(feature = "sc")]
             Key::Sc(hubs) => OpenLink::Sc(hubs.clone(), Arc::clone(&open.connection.client)),
         })
+    }
+
+    /// The adapter's address of the open BACnet/IP connection.
+    #[cfg(target_os = "android")]
+    pub(super) async fn open_interface(&self) -> Option<Ipv4Addr> {
+        match self.connection.lock().await.as_ref()?.key {
+            Key::Ip(interface, ..) => Some(interface),
+            #[cfg(feature = "sc")]
+            Key::Sc(_) => None,
+        }
     }
 
     /// The kind of link bacnetio is on; BACnet/IP also when no connection is open, as one on the
@@ -488,6 +532,7 @@ impl AppState {
             Some(Open {
                 key: Key::Mstp(trunk),
                 connection,
+                ..
             }) => Some(read(trunk, connection)),
             _ => None,
         }
@@ -506,7 +551,10 @@ impl AppState {
     {
         *crate::locked(&self.search_timing) = timings.search;
         let mut current = self.connection.lock().await;
-        if let Some(open) = current.as_ref().filter(|open| open.key == key) {
+        if let Some(open) = current
+            .as_ref()
+            .filter(|open| open.key == key && !open.registration_lapsed())
+        {
             let client = &open.connection.client;
             if client.timeout_ms() == timings.client_timeout_ms(client.default_timeout_ms()) {
                 client.set_timings(timings);
@@ -557,7 +605,11 @@ impl AppState {
             Arc::clone(&connection.client),
             connection.port_unavailable.clone(),
         );
-        *current = Some(Open { key, connection });
+        *current = Some(Open {
+            key,
+            connection,
+            opened: Opened::now(),
+        });
         Ok(found)
     }
 
@@ -904,6 +956,16 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(again.timeout_ms(), 5000);
+    }
+
+    #[test]
+    fn a_bbmd_forgets_bacnetio_after_a_long_sleep() {
+        let opened = |seconds| Opened {
+            clock: SystemTime::now() - Duration::from_secs(seconds),
+            awake: Instant::now(),
+        };
+        assert!(opened(0).slept() < Duration::from_secs(1));
+        assert!(opened(3600).slept() > connection::FOREIGN_DEVICE_TTL);
     }
 
     /// Devices found over one connection are not reachable over another of the same kind: another

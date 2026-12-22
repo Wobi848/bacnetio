@@ -5,6 +5,8 @@ pub mod activity;
 mod adapter_descriptions;
 pub mod address;
 pub mod alarms;
+#[cfg(target_os = "android")]
+mod android_network;
 pub mod bbmd;
 pub mod capture;
 pub mod commands;

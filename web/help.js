@@ -14,6 +14,7 @@ export const HELP_FILES = { en, de, fr, it, es };
 /** The guides in the order of the list, each with its group and the place its first step is. */
 export const GUIDES = [
   { id: "find", group: "start", target: "network" },
+  { id: "filters", group: "start" },
   { id: "points", group: "start" },
   { id: "vpn", group: "site", target: "network" },
   { id: "bbmd", group: "site", target: "network" },
@@ -39,10 +40,10 @@ export const TARGETS = {
 
 const words = () => HELP_FILES[currentLanguage()];
 
-/** A guide's text with the interface's own names of buttons and fields, and other guides' titles. */
+/** A guide's text with the interface's own names of buttons and fields, a number in them as "…", and other guides' titles. */
 export function helpText(text) {
   return h(text)
-    .replace(/\{btn:([\w.]+)\}/g, (_, key) => `<b>${h(t(key))}</b>`)
+    .replace(/\{btn:([\w.]+)\}/g, (_, key) => `<b>${h(t(key, { n: "…" }))}</b>`)
     .replace(/\{guide:(\w+)\}/g, (_, id) => `«${h(words()[id].title)}»`);
 }
 

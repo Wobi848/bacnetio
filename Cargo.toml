@@ -77,6 +77,10 @@ bacnet-transport = { version = "=0.15.0", features = ["serial"] }
 # the adapter's own name for the port list; the version bacnet-transport uses
 tokio-serial = "5"
 
+# the network a socket belongs to (src/android_network.rs)
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 tray-icon = "0.28.0"
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Media", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_Security_Cryptography", "Win32_System_Console", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }

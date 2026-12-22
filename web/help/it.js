@@ -19,6 +19,24 @@ export default {
       "Manca un solo dispositivo: {btn:locate.short} lo apre tramite il suo indirizzo.",
     ],
   },
+  filters: {
+    title: "Trovare un dispositivo in un lungo elenco",
+    intro: "L'elenco dei dispositivi si può ridurre a ciò che cercate. I filtri nascondono soltanto righe; non inviano nulla all'impianto.",
+    steps: [
+      "Scrivete una parola in {btn:filter.devices}: trova nome, costruttore, modello, ID dispositivo e indirizzo.",
+      "Premete {btn:dfilter.button} e spuntate ciò che volete: rete o router, costruttore o modello, indirizzo IP o intervallo, intervallo di ID dispositivo, stato (risponde o no, oggetti letti o no, con allarme o guasto) e ultima ricerca. Ogni filtro compare come chip sopra l'elenco; il chip lo toglie. Una riga indica quanti dispositivi sono mostrati.",
+      "Dopo una ricerca limitata a reti, un indirizzo o un intervallo di ID, l'elenco mostra {btn:dfilter.onlyLast}; {btn:dfilter.all} mostra l'intero impianto. I dispositivi nuovi di quella ricerca sono contrassegnati.",
+      "Le esportazioni e {btn:lists.read} prendono solo i dispositivi mostrati: nel menu di {btn:export} la spunta {btn:dfilter.exportShown} è attiva; disattivata, esporta tutto. {btn:lists.read} offre per primo {btn:lists.shown}.",
+      "{btn:dfilter.reset} cancella i filtri e il testo di ricerca.",
+    ],
+    causes: [
+      "Manca un dispositivo: un filtro, il testo di ricerca o l'interruttore sull'ultima ricerca lo nasconde. {btn:dfilter.reset} mostra di nuovo tutto.",
+      "Le spunte di uno stesso filtro valgono «o»; filtri diversi e il campo di ricerca valgono «e».",
+      "{btn:dfilter.alarm} non può valere per i dispositivi i cui punti non sono ancora letti; il pannello dice quanti sono.",
+      "Il filtro dell'indirizzo IP non vale per i dispositivi su MS/TP o BACnet/SC.",
+      "Una pagina ricaricata o un altro impianto parte senza filtri.",
+    ],
+  },
   vpn: {
     title: "Raggiungere un impianto dietro una VPN",
     intro: "Una VPN non inoltra i broadcast, quindi un Who-Is non raggiunge l'impianto. BACnetIO interroga allora direttamente ogni indirizzo della sottorete dell'impianto, oppure si registra presso il BBMD dell'impianto.",
@@ -160,7 +178,7 @@ export default {
     title: "Excel, CSV, stampa, EDE",
     intro: "Ogni elenco esce da BACnetIO come file: CSV ed Excel, una pagina da stampare o salvare come PDF, e file EDE per i sistemi di supervisione.",
     steps: [
-      "L'elenco dei dispositivi e l'intero impianto: {btn:export} nella barra del titolo dell'elenco dei dispositivi, con {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} e {btn:ede.site}. I dispositivi non ancora letti vengono letti prima.",
+      "L'elenco dei dispositivi e l'intero impianto: {btn:export} nella barra del titolo dell'elenco dei dispositivi, con {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} e {btn:ede.site}. I dispositivi non ancora letti vengono letti prima; con i filtri impostati solo quelli mostrati, vedere {guide:filters}.",
       "I punti di un dispositivo: {btn:export} nella barra del titolo del suo elenco di punti, con Excel e CSV (anche con le priorità), EDE e i suoi testi di stato.",
       "Per stampare: {btn:print.open} in {btn:export}, con il filtro dell'elenco. La finestra di stampa offre anche Salva come PDF.",
       "I valori mantenuti e la registrazione hanno il proprio {btn:export} nella barra del titolo, con CSV ed Excel.",
