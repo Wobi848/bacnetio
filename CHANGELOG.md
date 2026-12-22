@@ -11,9 +11,9 @@ All notable changes for users of bacnetio.
 - Before the first search the folded head of a phone stands open as before, and a tap on it now folds it.
 - The status bar of a phone breaks into lines, so that every chip can be reached.
 - The fields for a new value, an address and the networks of a narrowed search ask for the ordinary keyboard on a touch screen, which always has the minus, the colon, the comma and the dash.
-- On a touch screen the search settings no longer put the cursor in the subnet field at once, so the keyboard does not open over the dialog; on a desktop they do as before. The keyboard changing the window's height no longer draws the page again, only a change of width does.
-- Charts under a finger: a tap shows the value at that place (until the next tap), a sideways drag zooms where dragging zooms with a mouse, a vertical drag scrolls the page, and a drag the browser cancels ends without zooming.
-- On a touch screen buttons, removable chips (in the status bar, the filters and the recording mode) and tick boxes are at least 40 px high to hit; on a desktop they stay as they were.
+- On a touch screen the search settings no longer put the cursor in the subnet field at once, so the keyboard does not open over the dialog; on a desktop they do as before. The keyboard changing the window's height no longer draws the page again, only a change of width does; a desktop window made lower is drawn again, so a menu fits it.
+- Charts under a finger: a tap shows the value at that place and keeps it, even through a redraw, until the next tap elsewhere; a scroll leaves no value, a sideways drag zooms where dragging zooms with a mouse, a vertical drag scrolls the page, and a drag the browser cancels ends without zooming.
+- On a touch screen buttons, removable chips (in the status bar, the filters and the recording mode), tick boxes, the entries of the context menu, file buttons and the head of the sidebar are at least 40 px high to hit; on a desktop they stay as they were.
 
 ## v0.8.1 (19.12.2026)
 

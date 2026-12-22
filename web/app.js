@@ -229,14 +229,18 @@ async function start() {
 start();
 
 // a chart is drawn for its width: a wider or narrower window draws the page again
-// only a change of width: the on-screen keyboard changes the height alone and must not redraw
+// with a finger only a change of width: the on-screen keyboard changes the height alone and must not
+// redraw; on a desktop a lower window draws again, for a menu is as high as the window
 let resizing = 0;
 let drawnWidth = window.innerWidth;
+let drawnHeight = window.innerHeight;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(resizing);
   resizing = requestAnimationFrame(() => {
-    if (window.innerWidth === drawnWidth) return;
+    const heightMatters = !matchMedia("(pointer: coarse)").matches;
+    if (window.innerWidth === drawnWidth && (!heightMatters || window.innerHeight === drawnHeight)) return;
     drawnWidth = window.innerWidth;
+    drawnHeight = window.innerHeight;
     render();
   });
 });

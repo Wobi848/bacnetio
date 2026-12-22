@@ -4,6 +4,9 @@ import { assert, open, searchInUi } from "./helpers.mjs";
 // keyboard changes the height, 40 px to hit, and charts under a finger. The finger is a context
 // with a touch screen.
 
+const redraw = (page) => page.evaluate(async () => (await import("./store.js")).render());
+const onChart = (page) => page.evaluate(async () => (await import("./store.js")).state.onChart);
+
 const box = (page, selector) => page.locator(selector).first().evaluate((element) => {
   const { left, top, width, height } = element.getBoundingClientRect();
   return { left, top, width, height };
@@ -58,6 +61,22 @@ export default {
       assert.deepEqual(small, []);
       assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "no sideways scrolling");
 
+      // entries of the context menu and the head of the sidebar, long press included
+      await phone.click(".row[data-point]:has-text('Supply air temp') >> nth=0", { button: "right" });
+      await phone.waitForSelector(".context-menu button.plain", { state: "visible" });
+      await phone.waitForFunction(() => [...document.querySelectorAll(".context-menu button.plain")].every((button) => button.getBoundingClientRect().height > 0));
+      const entries = await phone.$$eval(".context-menu button.plain", (buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+      assert.ok(entries.every((height) => height >= 39.5), `context menu entries ${entries}`);
+      await phone.keyboard.press("Escape");
+      const head = await box(phone, ".side .head-toggle");
+      assert.ok(head.height >= 39.5, `head toggle ${head.height} px`);
+      await phone.evaluate(() => { location.hash = "#/sites"; });
+      await phone.waitForSelector("label.button");
+      const label = await box(phone, "label.button");
+      assert.ok(label.height >= 39.5, `file button ${label.height} px`);
+      await phone.evaluate(() => { location.hash = "#/workspace"; });
+      await phone.waitForSelector("button.chip.removable");
+
       await phone.click("button.chip.removable");
       await phone.waitForSelector("button.chip.removable", { state: "detached" });
 
@@ -70,8 +89,19 @@ export default {
       await touch(phone, ".detail .chart svg", "pointerout", 0.5);
       assert.match(await phone.textContent(".detail .chart .tip"), /\d/);
       assert.equal(await phone.isVisible(".detail .chart .tip"), true, "stays when the finger lifts");
+      assert.equal(await onChart(phone), true, "the page waits while the value is shown");
       await phone.evaluate(() => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", pointerId: 7 })));
       assert.equal(await phone.isVisible(".detail .chart .tip"), false, "a tap elsewhere hides it");
+      assert.equal(await onChart(phone), false, "a tap elsewhere lets the page redraw");
+      // a scroll: the browser cancels the touch after a first move; no readout, no frozen page
+      await touch(phone, ".detail .chart svg", "pointerdown", 0.3);
+      await touch(phone, ".detail .chart svg", "pointermove", 0.3);
+      await touch(phone, ".detail .chart svg", "pointercancel", 0.3);
+      assert.equal(await onChart(phone), false, "a cancelled touch frees the page");
+      assert.equal(await phone.isVisible(".detail .chart .tip"), false, "a scroll leaves no value");
+      await touch(phone, ".detail .chart svg", "pointermove", 0.6);
+      assert.equal(await onChart(phone), false, "moving without a finger down shows nothing");
+      await redraw(phone);
 
       // the compare chart of a recording: a sideways drag zooms, a cancelled one ends the drag
       await phone.evaluate(() => window.bacnetioBack());
@@ -100,5 +130,12 @@ export default {
     } finally {
       await finger.close();
     }
+
+    // a desktop has no keyboard: a lower window draws the page again, so a menu fits the window
+    await open(page, base, { area: "workspace" });
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.evaluate(() => { document.getElementById("work").firstElementChild.dataset.kept = "yes"; });
+    await page.setViewportSize({ width: 1200, height: 500 });
+    await page.waitForFunction(() => !document.getElementById("work").firstElementChild?.dataset.kept);
   },
 };

@@ -194,6 +194,8 @@
 @media (pointer: coarse) {
   button:not(.chip, .node, .plain), a.button, a.quiet, button.chip { min-height: 40px; }
   .node .chip { min-height: 0; }
+  .context-menu button.plain, label.button, .side .head-toggle { min-height: 40px; }
+  .context-menu button.plain, label.button { height: 40px; }
   .status button, .status .chips .chip, .rec-mode .seg button, .rec-meta > button, button.chip.removable, .toolbar .filters button.quiet { height: 40px; }
   :root body input[type=checkbox] { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; width: 40px; height: 40px; margin: 0; background: transparent; cursor: pointer; }
   :root body input[type=checkbox]::before { content: ""; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--accent-ink); font: 700 15px/18px system-ui, sans-serif; text-align: center; }

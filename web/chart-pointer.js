@@ -7,6 +7,8 @@ import { render, state } from "./store.js";
 /** Zooming by drawing a span in a compare chart: where it began, in time and on screen. */
 let dragFrom = null;
 let dragX = 0;
+/** A finger is down on a chart: only then does its movement show values. */
+let touching = false;
 
 function drawZoom(event) {
   const svg = event.target.closest(".chart.compare").querySelector("svg");
@@ -28,8 +30,11 @@ function endDrag() {
 document.addEventListener("pointerdown", (event) => {
   const chart = event.target.closest(".chart");
   // a finger has no hovering: a tap shows the value at that place, a tap elsewhere hides it
+  // the shown value holds the page still (state.onChart) until the next tap elsewhere or a scroll
   if (event.pointerType !== "mouse") {
     hideAllCrosshairs();
+    touching = Boolean(chart);
+    state.onChart = touching;
     if (chart) showAt(event);
   }
   if (!chart?.matches(".compare")) return;
@@ -38,6 +43,7 @@ document.addEventListener("pointerdown", (event) => {
 });
 
 document.addEventListener("pointerup", (event) => {
+  touching = false;
   if (dragFrom === null) return;
   const chart = event.target.closest(".chart.compare");
   const from = dragFrom;
@@ -50,7 +56,14 @@ document.addEventListener("pointerup", (event) => {
   render();
 });
 
-document.addEventListener("pointercancel", endDrag);
+document.addEventListener("pointercancel", (event) => {
+  endDrag();
+  touching = false;
+  // the browser took the touch to scroll: no value stays and the page may redraw again
+  if (event.pointerType === "mouse") return;
+  hideAllCrosshairs();
+  state.onChart = false;
+});
 
 /** The readout at the pointer, in a compare chart for all of them at once. */
 function showAt(event) {
@@ -59,6 +72,11 @@ function showAt(event) {
 }
 
 document.addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse") {
+    if (touching && event.target.closest(".chart")) showAt(event);
+    if (touching && dragFrom !== null && event.target.closest(".chart.compare")) drawZoom(event);
+    return;
+  }
   state.onChart = Boolean(event.target.closest(".chart"));
   if (!state.onChart) return;
   showAt(event);
