@@ -30,6 +30,7 @@ All notable changes for users of bacnetio.
 - Android: BACnetIO sends through the adapter chosen in the search settings. Before, Android sent everything over the network it prefers: with mobile data on, a plant's Wi-Fi without internet was never asked and the search found nothing. When Wi-Fi was lost and comes back, the open connection goes on in it.
 - Android: the app's own dialogs, messages and the notification use the language chosen in the page; a failed export says why, in that language; when BACnetIO does not start, the page shows the end of its log.
 - Android: an export that fails leaves no empty file in Downloads; the notification has the BACnetIO icon instead of a black disc.
+- Clicking a row and at once another field (such as the filter) no longer lets the list take the focus back, so that what you type goes to the field.
 
 ## v0.8.1 (19.12.2026)
 
