@@ -6,6 +6,7 @@
 mod common;
 
 use std::sync::Mutex;
+use std::sync::atomic::Ordering;
 
 use bacnet_objects::analog::AnalogInputObject;
 use bacnet_objects::traits::BACnetObject;
@@ -17,7 +18,7 @@ use bacnetio::object_list::{Pace, Partial};
 use bacnetio::observe::{Event, Request};
 use bacnetio::points::{self, DeviceReading, ReadNote};
 use bacnetio::precedence::Precedence;
-use common::{Losing, impatient, picky_link, simulated_device_taking};
+use common::{Losing, breaking_link, impatient, picky_link, simulated_device_taking};
 
 /// Thirteen sensors and the device object: fourteen entries, as device 20 of the field test.
 const SENSORS: u32 = 13;
@@ -372,4 +373,70 @@ async fn an_entry_that_never_answers_does_not_end_the_device() {
         reading.notes
     );
     assert!(reading.points.iter().all(|point| point.name.is_some()));
+}
+
+fn sensor_ids() -> Vec<ObjectIdentifier> {
+    (0..SENSORS)
+        .map(|instance| ObjectIdentifier::new(ObjectType::ANALOG_INPUT, instance).unwrap())
+        .collect()
+}
+
+/// Live values of a device that went off: two unanswered requests tell it, not one for each size of
+/// request and each object; and the next round reads again once the device is back.
+#[tokio::test]
+async fn a_silent_device_is_told_after_two_requests_of_a_live_round() {
+    const DEVICE: u32 = 2807;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 7",
+        45_160,
+        Segmentation::NONE,
+        ETHERNET_APDU,
+        sensors(),
+    )
+    .await;
+    let (requests, cut) = breaking_link(45_161, 45_160).await;
+    let connection = impatient(45_162, DEVICE, 45_161).await;
+
+    cut.store(true, Ordering::SeqCst);
+    let silent = points::read_again(&connection.client, DEVICE, sensor_ids()).await;
+    let asked = requests.load(Ordering::SeqCst);
+    cut.store(false, Ordering::SeqCst);
+    let back = points::read_again(&connection.client, DEVICE, sensor_ids()).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(asked, 2);
+    assert_eq!(silent.len(), SENSORS as usize);
+    assert!(silent.iter().all(|point| point.error.is_some()));
+    assert!(back.iter().all(|point| point.name.is_some()));
+}
+
+/// A device that leaves every ReadPropertyMultiple unanswered is slow to read, not silent: its live
+/// values are still read, one by one.
+#[tokio::test]
+async fn a_device_that_ignores_read_property_multiple_still_gives_live_values() {
+    const DEVICE: u32 = 2808;
+    const READ_PROPERTY_MULTIPLE: u8 = 14;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 8",
+        45_170,
+        Segmentation::NONE,
+        ETHERNET_APDU,
+        sensors(),
+    )
+    .await;
+    picky_link(
+        45_171,
+        45_170,
+        Box::new(|_, packet| packet.get(9) == Some(&READ_PROPERTY_MULTIPLE)),
+        passes(),
+    )
+    .await;
+    let connection = impatient(45_172, DEVICE, 45_171).await;
+
+    let live = points::read_again(&connection.client, DEVICE, sensor_ids()).await;
+
+    connection.close().await.unwrap();
+    assert!(live.iter().all(|point| point.value.is_some()));
 }

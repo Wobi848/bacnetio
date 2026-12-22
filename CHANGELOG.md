@@ -2,6 +2,16 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- A notice above the page when BACnetIO hangs: it still runs but gives no answer for about 20 seconds, so what is shown is old. Until now only an ended BACnetIO was told.
+
+### Changed
+
+- Live values tell a device that went off after about 10 seconds instead of about 40 (on MS/TP about half a minute instead of several). `POST /api/devices/{instance}/values` asks a device that answers neither the question for its limits nor one small request no further.
+
 ## v0.9.0-beta.1 (22.12.2026)
 
 ### Added
