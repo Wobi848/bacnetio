@@ -8,6 +8,7 @@ All notable changes for users of bacnetio.
 
 - Android: when a recording is started, the app asks once whether BACnetIO may go on with the screen off; without that, Android cuts the network after a while and the recording has gaps.
 - `GET /api/busy` says what runs now ([docs/api.md](docs/api.md)).
+- The simulated site (`examples/simulated_site.rs`) gives the devices behind its routers real points (room temperature, a setpoint with a priority array, a fan command, an operating mode with state texts, served by devices of the BACnet library with 480 octets and no segmentation), a slow trunk with a station that loses requests in a fixed pattern behind Router-B, and device IDs answered twice (4194303 and an ordinary one); `tests/simulated_site.rs` reads, writes and releases through it.
 
 ### Changed
 

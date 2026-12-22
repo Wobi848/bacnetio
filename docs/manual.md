@@ -728,7 +728,7 @@ Simulated devices to try BACnetIO without a plant:
 | `cargo run --example simulated_controller -- <IP>` | a controller named by paths, about a hundred points |
 | `cargo run --example simulated_commands -- <IP>` | a controller whose outputs are held at several priorities |
 | `cargo run --example simulated_mstp -- [station] [--fault KIND]` | Linux: an MS/TP device on a pseudo-terminal, or a station that fails (below) |
-| `cargo run --example simulated_site -- <first IP> [port]` | a whole site on consecutive addresses: AHUs, VAV controllers and four routers with devices behind them |
+| `cargo run --example simulated_site -- <first IP> [port]` | a whole site on consecutive addresses: AHUs, VAV controllers and four routers with room controllers behind them |
 | `cargo run --example simulated_sc -- <folder> [port]` | a BACnet/SC hub on `wss://localhost:47443/` with a device |
 
 - The IP simulators have to run on another machine or network namespace than BACnetIO: two
@@ -744,6 +744,15 @@ Simulated devices to try BACnetIO without a plant:
   BBMD: it passes the search on to the other routers. Two of them, Router-C and Router-D, both name
   network 42, which BACnetIO reports as a shared network. The VAV controllers have state texts,
   points out of service, with a fault and in alarm, angles in degrees and long descriptions.
+  The devices behind the routers are room controllers with 480 octets and no segmentation, as on
+  MS/TP: a room temperature with its unit, a setpoint to write and release at a priority, a fan
+  command with texts and an operating mode with state texts; an answer that does not fit in 480
+  octets is an Abort. Behind Router-B (network 12) the trunk is slow, like 9600 baud: every answer
+  takes a quarter of a second and only one crosses at a time, and the station with device ID 1203
+  loses every eighth request it is sent, so that retries show in the request log. Behind Router-A
+  two stations answer with the unconfigured ID 4194303 and one with ID 1190, which a station
+  behind Router-C answers with as well. Today BACnetIO lists such an ID once, without a warning,
+  and cannot read a device with ID 4194303 (the BACnet library takes it for the wildcard).
 - `simulated_mstp` prints the terminal's name (`/dev/pts/7`), which BACnetIO opens like a USB
   RS-485 adapter. With `--fault KIND` the station fails the way real ones do, and nothing of a
   device is behind it: `wrong-baud` sends garbage at the trunk's speed (listening counts damaged

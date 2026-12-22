@@ -10,6 +10,7 @@
 // (that takes these helpers too) does not have
 #[cfg(test)]
 pub mod pty_trunk;
+pub mod routed_station;
 
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::Arc;
@@ -237,9 +238,50 @@ async fn relay(
     lose_request: Losing,
     lose_answer: Losing,
 ) -> Arc<std::sync::atomic::AtomicUsize> {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    let socket = Arc::new(tokio::net::UdpSocket::bind(at(port)).await.unwrap());
+    let socket = tokio::net::UdpSocket::bind(at(port)).await.unwrap();
     let device = std::net::SocketAddr::V4(at(device_port));
+    relay_on(socket, device, delay, None, lose_request, lose_answer)
+}
+
+/// A trunk several devices hang on: one answer leaves it at a time, each `delay` after the one
+/// before, as on MS/TP at 9600 baud where the token passes to one station after the other.
+#[derive(Clone)]
+pub struct Trunk {
+    free_at: Arc<std::sync::Mutex<tokio::time::Instant>>,
+}
+
+impl Default for Trunk {
+    fn default() -> Self {
+        Self {
+            free_at: Arc::new(std::sync::Mutex::new(tokio::time::Instant::now())),
+        }
+    }
+}
+
+impl Trunk {
+    /// How long an answer that arrives now waits until it has crossed the trunk.
+    fn crossing(&self, delay: Duration) -> Duration {
+        let now = tokio::time::Instant::now();
+        let mut free_at = self.free_at.lock().unwrap();
+        let leaves = (*free_at).max(now) + delay;
+        *free_at = leaves;
+        leaves - now
+    }
+}
+
+/// The relay on a socket already bound, in front of the device at `device`: requests the client
+/// sends it reach the device unless `lose_request` says no, answers come back after `delay`, one
+/// at a time when a `trunk` is given.
+fn relay_on(
+    socket: tokio::net::UdpSocket,
+    device: std::net::SocketAddr,
+    delay: std::time::Duration,
+    trunk: Option<Trunk>,
+    lose_request: Losing,
+    lose_answer: Losing,
+) -> Arc<std::sync::atomic::AtomicUsize> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let socket = Arc::new(socket);
     let requests = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&requests);
     tokio::spawn(async move {
@@ -261,9 +303,10 @@ async fn relay(
             if lose_answer(0, &packet) {
                 continue;
             }
+            let wait = trunk.as_ref().map_or(delay, |trunk| trunk.crossing(delay));
             let socket = Arc::clone(&socket);
             tokio::spawn(async move {
-                tokio::time::sleep(delay).await;
+                tokio::time::sleep(wait).await;
                 let _ = socket.send_to(&packet, client).await;
             });
         }
@@ -333,7 +376,7 @@ const BVLC_UNICAST: u8 = 0x0A;
 const GLOBAL_NETWORK: u16 = 0xFFFF;
 
 pub async fn simulated_router(port: u16, behind: Vec<Behind>) -> SimulatedRouter {
-    start_router(LOOPBACK, port, behind, Answering::Refuses, Vec::new()).await
+    start_router(LOOPBACK, port, behind, Answering::Refuses, Vec::new(), None).await
 }
 
 /// A router whose devices answer reads and writes, see [`Answering::Answers`]. A broadcast it gets
@@ -344,7 +387,7 @@ pub async fn answering_router(
     neighbours: Vec<u16>,
 ) -> SimulatedRouter {
     let neighbours = neighbours.into_iter().map(at).collect();
-    start_router(LOOPBACK, port, behind, Answering::Answers, neighbours).await
+    start_router(LOOPBACK, port, behind, Answering::Answers, neighbours, None).await
 }
 
 /// A router whose devices answer reads and writes, bound to its own `interface` address like the
@@ -356,7 +399,38 @@ pub async fn answering_router_on(
     behind: Vec<Behind>,
     neighbours: Vec<SocketAddrV4>,
 ) -> SimulatedRouter {
-    start_router(interface, port, behind, Answering::Answers, neighbours).await
+    start_router(
+        interface,
+        port,
+        behind,
+        Answering::Answers,
+        neighbours,
+        None,
+    )
+    .await
+}
+
+/// A router like [`answering_router_on`] whose devices behind it are the `stations`: they answer
+/// every confirmed request the way a device of the BACnet library does, and each is as slow and
+/// as lossy as its station says. The devices behind it that are not stations are as before. Who-Is
+/// for the stations is answered from `behind`, so it lists them too.
+pub async fn routing_router_on(
+    interface: Ipv4Addr,
+    port: u16,
+    behind: Vec<Behind>,
+    neighbours: Vec<SocketAddrV4>,
+    stations: routed_station::Stations,
+) -> SimulatedRouter {
+    let stations = Some(Arc::new(stations));
+    start_router(
+        interface,
+        port,
+        behind,
+        Answering::Answers,
+        neighbours,
+        stations,
+    )
+    .await
 }
 
 /// The name a device behind an [`answering_router`] on `port` gives.
@@ -370,6 +444,7 @@ async fn start_router(
     behind: Vec<Behind>,
     answering: Answering,
     neighbours: Vec<SocketAddrV4>,
+    stations: Option<Arc<routed_station::Stations>>,
 ) -> SimulatedRouter {
     let socket = tokio::net::UdpSocket::bind(SocketAddrV4::new(interface, port))
         .await
@@ -392,6 +467,15 @@ async fn start_router(
                 logged.lock().unwrap().push(station);
             }
             let received = &packet[..length];
+            if let Some(sends) = stations
+                .as_ref()
+                .and_then(|stations| stations.pass_on(received, from))
+            {
+                for (packet, to) in sends {
+                    let _ = socket.send_to(&packet, to).await;
+                }
+                continue;
+            }
             if received.get(1) == Some(&BVLC_DISTRIBUTE_BROADCAST) {
                 for neighbour in &neighbours {
                     let _ = socket

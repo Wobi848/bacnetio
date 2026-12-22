@@ -7,15 +7,21 @@
 //! The devices take the addresses from the one given on, one after the other. The AHUs are the
 //! plant of `simulated_plant`, the VAV controllers have multi-state values with state texts, points
 //! out of service, with a fault and in alarm, angles in degrees and long descriptions. The
-//! devices behind the routers are those of the test routers in `tests/common`: they name
-//! themselves, take reads and writes and know only their device object.
+//! devices behind the routers are room controllers (`tests/common/routed_station.rs`): devices of
+//! the BACnet library behind their router, with 480 octets and no segmentation as on MS/TP, a room
+//! temperature, a setpoint to write and release, a fan command and an operating mode. Behind
+//! Router-B the trunk is slow (a quarter of a second per answer, one at a time) and the station
+//! with ID 1203 loses every eighth request. Behind Router-A two stations answer with ID 4194303
+//! (never configured) and one with ID 1190, which a station behind Router-C has too.
 
 // the plant and the controller each load the shared motion functions
 #![allow(clippy::duplicate_mod)]
 
 use std::net::{Ipv4Addr, SocketAddrV4};
+use std::time::Duration;
 
 use bacnet_objects::analog::{AnalogInputObject, AnalogOutputObject, AnalogValueObject};
+use bacnet_objects::binary::BinaryOutputObject;
 use bacnet_objects::device_identity::{DeviceIdentity, build_database_with_extra};
 use bacnet_objects::event_enrollment::EventEnrollmentObject;
 use bacnet_objects::multistate::MultiStateValueObject;
@@ -26,7 +32,8 @@ use bacnet_types::enums::{
     EngineeringUnits, EventState, EventType, PropertyIdentifier, Reliability, Segmentation,
 };
 use bacnet_types::primitives::PropertyValue;
-use common::{Behind, SimulatedRouter, answering_router_on};
+use common::routed_station::{Station, Stations, Wire};
+use common::{Behind, SimulatedRouter, Trunk, routing_router_on};
 
 #[path = "../tests/common/mod.rs"]
 pub mod common;
@@ -53,6 +60,24 @@ pub const SHARED_NETWORK: u16 = 42;
 /// The station of the first device behind each router of the shared network: the same on both.
 const SHARED_STATION: u8 = 18;
 
+/// The unconfigured device ID of BACnet (Clause 20.1.2.4): field finding, several drives of one
+/// make all answered with it.
+pub const UNCONFIGURED_ID: u32 = 4_194_303;
+/// An ordinary ID a station of Router-A and one of Router-C both answer with.
+pub const TWICE_GIVEN_ID: u32 = 1190;
+/// The network whose trunk is slow, behind Router-B: 9600 baud, a few hundred ms per answer, and
+/// one answer at a time over the whole trunk.
+pub const SLOW_NETWORK: u16 = 12;
+pub const TRUNK_DELAY: Duration = Duration::from_millis(250);
+/// The station on the slow trunk that loses requests: every how-many-th one it is sent, retries
+/// included, never a random one, so that a test sees the same retries each time.
+pub const LOSING_INSTANCE: u32 = 1203;
+pub const LOSES_EVERY: usize = 8;
+/// What a room controller reads and holds at the start.
+pub const ROOM_SETPOINT: f32 = 21.0;
+pub const FAN_TEXTS: [&str; 2] = ["Stopped", "Running"];
+pub const MODE_TEXTS: [&str; 3] = ["Off", "Comfort", "Economy"];
+
 /// A router of the site: its name, the networks behind it with their devices.
 pub struct RouterSpec {
     pub name: &'static str,
@@ -69,12 +94,31 @@ fn behind(network: u16, first_instance: u32, count: u32) -> Vec<Behind> {
         .collect()
 }
 
+/// A station that answers with a device ID of its own choosing.
+fn with_instance(network: u16, station: u8, instance: u32) -> Behind {
+    Behind {
+        network,
+        station,
+        instance,
+    }
+}
+
 /// The routers, in the order of their addresses after the devices.
 pub fn routers() -> Vec<RouterSpec> {
     vec![
         RouterSpec {
             name: "Router-A",
-            behind: behind(11, 1101, 6),
+            behind: [
+                behind(11, 1101, 6),
+                // two stations on one network that were never given an ID, and one of the two
+                // that were given the same ordinary one
+                vec![
+                    with_instance(11, 24, UNCONFIGURED_ID),
+                    with_instance(11, 25, UNCONFIGURED_ID),
+                    with_instance(11, 26, TWICE_GIVEN_ID),
+                ],
+            ]
+            .concat(),
         },
         RouterSpec {
             name: "Router-B",
@@ -82,7 +126,12 @@ pub fn routers() -> Vec<RouterSpec> {
         },
         RouterSpec {
             name: "Router-C",
-            behind: behind(SHARED_NETWORK, 4201, 2),
+            // the other one with that ordinary ID is here, behind another router
+            behind: [
+                behind(SHARED_NETWORK, 4201, 2),
+                vec![with_instance(SHARED_NETWORK, 20, TWICE_GIVEN_ID)],
+            ]
+            .concat(),
         },
         RouterSpec {
             name: "Router-D",
@@ -153,6 +202,61 @@ fn vav_objects(number: u32) -> Vec<Box<dyn BACnetObject>> {
         objects.push(Box::new(alarm));
     }
     objects
+}
+
+/// What a room controller behind a router reads: its temperature depends on its ID.
+pub fn room_temperature(instance: u32) -> f32 {
+    20.0 + (instance % 10) as f32 / 10.0
+}
+
+/// The points of a room controller: temperature, a setpoint to write and release, a fan command
+/// and an operating mode with state texts.
+fn room_objects(instance: u32) -> Vec<Box<dyn BACnetObject>> {
+    let celsius = EngineeringUnits::DEGREES_CELSIUS;
+    let mut temperature = AnalogInputObject::new(1, "Room temperature", celsius).unwrap();
+    temperature.set_present_value(room_temperature(instance));
+    let mut setpoint = AnalogValueObject::new(1, "Room setpoint", celsius).unwrap();
+    setpoint.set_relinquish_default(ROOM_SETPOINT).unwrap();
+    let mut fan = BinaryOutputObject::new(1, "Fan command").unwrap();
+    for (property, text) in [
+        (PropertyIdentifier::INACTIVE_TEXT, FAN_TEXTS[0]),
+        (PropertyIdentifier::ACTIVE_TEXT, FAN_TEXTS[1]),
+    ] {
+        fan.write_property(
+            property,
+            None,
+            PropertyValue::CharacterString(text.into()),
+            None,
+        )
+        .unwrap();
+    }
+    let mut mode =
+        MultiStateValueObject::new(1, "Operating mode", MODE_TEXTS.len() as u32).unwrap();
+    controller::state_texts(&mut mode, &MODE_TEXTS);
+    vec![
+        Box::new(temperature),
+        Box::new(setpoint),
+        Box::new(fan),
+        Box::new(mode),
+    ]
+}
+
+/// The devices behind a router as stations; those on the slow network share `trunk`.
+fn stations(router: &RouterSpec, trunk: &Trunk) -> Vec<Station> {
+    router
+        .behind
+        .iter()
+        .map(|device| Station {
+            behind: *device,
+            name: format!("Room-{}-{}", device.network, device.station),
+            objects: room_objects(device.instance),
+            wire: (device.network == SLOW_NETWORK).then(|| Wire {
+                trunk: trunk.clone(),
+                delay: TRUNK_DELAY,
+            }),
+            loses_every: (device.instance == LOSING_INSTANCE).then_some(LOSES_EVERY),
+        })
+        .collect()
 }
 
 async fn start_device(
@@ -228,18 +332,21 @@ pub async fn start(first: Ipv4Addr, port: u16) -> Site {
         .map(|index| SocketAddrV4::new(Site::router_address(first, index), port))
         .collect();
     let mut started = Vec::new();
+    let trunk = Trunk::default();
     for (index, router) in routers().into_iter().enumerate() {
         let neighbours = if index == 0 {
             neighbours.clone()
         } else {
             Vec::new()
         };
+        let stations = Stations::start(stations(&router, &trunk)).await;
         started.push(
-            answering_router_on(
+            routing_router_on(
                 Site::router_address(first, index),
                 port,
                 router.behind,
                 neighbours,
+                stations,
             )
             .await,
         );
