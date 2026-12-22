@@ -90,6 +90,13 @@ export function updateCheckOn() {
   }
 }
 
+/** Where the new version is had: the release's page, in the Android app its file itself. */
+export function newVersionLink(update) {
+  const inApp = Boolean(globalThis.bacnetioAndroid);
+  const address = inApp ? `${update.url.replace("/releases/tag/", "/releases/download/")}/bacnetio-android.apk` : update.url;
+  return `<a class="quiet" href="${h(address)}" target="_blank" rel="noopener">${t(inApp ? "update.app" : "update.page")}</a>`;
+}
+
 /** What the last check found, in one sentence; a failure as a strip, its technical text on demand. */
 function statusHtml(state) {
   const update = state.update;
@@ -100,7 +107,7 @@ function statusHtml(state) {
     return `<div class="strip update-status">${t("update.failed")}
       <span class="acts"><button type="button" class="quiet" data-act="update-details" aria-expanded="${Boolean(state.updateDetails)}">${t(state.updateDetails ? "update.hideDetails" : "update.showDetails")}</button></span>${details}</div>`;
   }
-  if (update.newer) return `<p class="update-status">${t("update.newer", { version: h(update.version) })}</p><span class="acts"><a class="quiet" href="${h(update.url)}" target="_blank" rel="noopener">${t("update.page")}</a></span>`;
+  if (update.newer) return `<p class="update-status">${t("update.newer", { version: h(update.version) })}</p><span class="acts">${newVersionLink(update)}</span>`;
   return `<p class="update-status">${update.version ? t("update.current") : t("update.none")}</p>`;
 }
 

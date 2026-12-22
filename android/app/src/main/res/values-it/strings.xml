@@ -5,9 +5,14 @@
     <string name="channel">BACnetIO in esecuzione</string>
     <string name="stop">Terminare</string>
     <string name="starting">BACnetIO si avvia …</string>
-    <string name="failed">BACnetIO non si avvia. Vedere bacnetio.log nei dati dell’app.</string>
+    <string name="failed">BACnetIO non si avvia. La fine del suo registro:</string>
     <string name="saved">Salvato in Download: %1$s</string>
     <string name="save_failed">Salvataggio non riuscito: %1$s</string>
+    <string name="no_file_app">Nessuna app di questo dispositivo permette di scegliere un file.</string>
+    <string name="battery_title">Registrare con lo schermo spento?</string>
+    <string name="battery_text">Android interrompe la rete qualche tempo dopo lo spegnimento dello schermo e la registrazione ha allora delle lacune. Consentire a BACnetIO di continuare in background? Durante la registrazione consuma più batteria.</string>
+    <string name="battery_allow">Consentire</string>
+    <string name="battery_not_now">Non ora</string>
     <string name="leave_title">Uscire da BACnetIO?</string>
     <string name="leave_text">BACnetIO continua in background, anche le registrazioni. Terminare lo chiude.</string>
     <string name="leave">Esci</string>

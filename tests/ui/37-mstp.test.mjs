@@ -41,6 +41,18 @@ export default {
       assert.equal(await page.locator("[data-act=mstp-search]").count(), 0);
       await page.selectOption("#mstp-port", chosen);
     }
+    // a USB adapter plugged in shows by itself and is chosen once the one in use is pulled out
+    const plug = (list) => page.route("**/api/serial-ports", (route) => route.fulfill({ json: list }));
+    const added = { name: "/dev/ttyUSB9", description: "RS-485", usb: true };
+    const choice = (name) => page.waitForFunction((wanted) => document.querySelector("#mstp-port")?.value === wanted, name);
+    const inUse = await page.inputValue("#mstp-port");
+    await plug([...ports, added]);
+    await page.waitForSelector("#mstp-port option[value='/dev/ttyUSB9']", { state: "attached" });
+    assert.equal(await page.inputValue("#mstp-port"), inUse, "the USB adapter chosen stays");
+    await plug([added]);
+    await choice(added.name);
+    await plug(ports);
+    await choice(ports[0].name);
     // back to BACnet/IP: its fields and its next step again
     await page.click("#link-ip");
     await page.waitForSelector("#adapter");

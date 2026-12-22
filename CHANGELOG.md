@@ -4,9 +4,30 @@ All notable changes for users of bacnetio.
 
 ## Unreleased
 
+### Added
+
+- Android: when a recording is started, the app asks once whether BACnetIO may go on with the screen off; without that, Android cuts the network after a while and the recording has gaps.
+- `GET /api/busy` says what runs now ([docs/api.md](docs/api.md)).
+
 ### Changed
 
 - MS/TP: when the USB adapter is pulled out while BACnetIO is on the trunk, BACnetIO says so. The navigation pane shows *The adapter on … is gone* instead of the timing, with one button *Listen to the trunk again* (it opens the search settings on MS/TP; BACnetIO still joins a trunk only after listening). Requests fail at once with the reason instead of "no answer", the log gets an entry, and the dead port is closed so the adapter has its name again when plugged in. Held values stay held and say that releasing them needs the trunk; a running recording shows gaps and goes on once you joined the trunk again. `GET /api/mstp/trunk` has a new field `adapter_lost` (`timing` is `null` then); the other fields are unchanged. Only a failed read of the serial port counts: where a system fails only on writing, nothing is noticed ([concept](docs/concept-mstp.md)).
+- Android: the device is kept awake only while the app is on the screen or something runs (a search, a reading, a recording, a capture); before, always, until *Stop*.
+- Android: the notice of a new version leads to the app's file itself.
+
+### Fixed
+
+- A search through a BBMD after the computer slept registers there anew; before, it could find nothing for some minutes.
+- MS/TP: a USB adapter plugged in or pulled out shows in the open search settings by itself within seconds, and one just plugged in is chosen; before, the list stayed as it was when MS/TP was first opened.
+- Android: choosing a file works (*Install extension …*, loading a site file, the files of BACnet/SC); before, the button did nothing.
+- Android: files made in the page (*Save as file* of the messages, a device's File object, a file an extension hands over) are saved in Downloads; before, *Could not save: unknown protocol: blob*.
+- Android: *Print* in the print view opens Android's print dialog, also to save as PDF; before, it did nothing.
+- Android: *Stop* in the notification also closes the app; before, the page stayed without BACnetIO behind it, and opening the app again did not start it.
+- Android: the app comes back when Android ends the page for lack of memory, and a running recording goes on.
+- Android: the port of the page, and with it the settings kept in the page, stays the same when BACnetIO is started again right after *Stop*.
+- Android: BACnetIO sends through the adapter chosen in the search settings. Before, Android sent everything over the network it prefers: with mobile data on, a plant's Wi-Fi without internet was never asked and the search found nothing. When Wi-Fi was lost and comes back, the open connection goes on in it.
+- Android: the app's own dialogs, messages and the notification use the language chosen in the page; a failed export says why, in that language; when BACnetIO does not start, the page shows the end of its log.
+- Android: an export that fails leaves no empty file in Downloads; the notification has the BACnetIO icon instead of a black disc.
 
 ## v0.8.1 (19.12.2026)
 

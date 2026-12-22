@@ -1,6 +1,8 @@
 // Windows: a program of its own with an icon in the notification area, not a console program; the
 // commands attach to the console they were typed in (docs/concept-app-window.md section 9.3)
 #![cfg_attr(windows, windows_subsystem = "windows")]
+// Rust 1.99 cannot lay out the nested async commands of an Android release build within the default of 128
+#![recursion_limit = "256"]
 
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::{Path, PathBuf};

@@ -59,6 +59,9 @@ function tableHtml(state, groups) {
   return `<table class="print-table">${head}${bodies}</table>`;
 }
 
+/** Opens the system's print dialog; the Android app has its own, a WebView knows no window.print(). */
+export const printPage = () => (globalThis.bacnetioAndroid?.print ? globalThis.bacnetioAndroid.print() : window.print());
+
 export function viewPrint(state) {
   const points = state.points.filter((point) => point.type !== DEVICE_TYPE);
   const groups = shownGroups(state, points, visiblePoints(state));

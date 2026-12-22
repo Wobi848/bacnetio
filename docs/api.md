@@ -32,6 +32,10 @@ BACnet/SC (every release is).
 `{ "current": "0.1.0", "latest": { "version": "0.2.0", "url": "https://github.com/…/releases/tag/v0.2.0" }, "newer": true }`.
 `latest` is `null` while nothing is published. Without an answer from GitHub: 502 with `error`.
 
+`GET /api/busy` says what runs now and would end with BACnetIO: `{ "search": false, "reading":
+false, "object_lists": false, "recording": true, "capture": false, "held": 0 }`. `held` counts the
+values written and not released. The Android app keeps the device awake while something runs.
+
 ## Failures
 
 A request that failed is named the same way in every answer (`error`, `failed`, `result`, the

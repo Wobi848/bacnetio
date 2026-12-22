@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use super::ApiError;
 use super::session::Shared;
 use crate::connection;
-use crate::interfaces::{self, Subnet};
+use crate::interfaces::{self, Adapter, AdapterKind, Subnet};
 
 #[derive(Deserialize)]
 pub struct RouteQuery {
@@ -38,12 +38,20 @@ pub async fn route(
         return Ok(Json(None));
     };
     let adapters = interfaces::list(state.loopback).map_err(internal)?;
-    Ok(Json(interfaces::with_address(&adapters, source).map(
-        |adapter| RouteView {
-            ip: adapter.ip.to_string(),
-            name: adapter.name.clone(),
-        },
-    )))
+    let adapter =
+        interfaces::with_address(&adapters, source).filter(|adapter| decides_the_way(adapter));
+    Ok(Json(adapter.map(|adapter| RouteView {
+        ip: adapter.ip.to_string(),
+        name: adapter.name.clone(),
+    })))
+}
+
+/// On Android the sockets are in the chosen adapter's network (android_network.rs), so the way the
+/// system prefers, often mobile data, says nothing; a VPN does lead where the others do not.
+fn decides_the_way(adapter: &Adapter) -> bool {
+    // mobile data over IPv6 looks like a VPN (v4-rmnet_data0)
+    let vpn = adapter.kind() == AdapterKind::Virtual && !adapter.is_cellular();
+    !cfg!(target_os = "android") || vpn
 }
 
 fn destination(to: &str) -> Result<Ipv4Addr, String> {
