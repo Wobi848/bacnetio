@@ -49,6 +49,9 @@ All notable changes for users of bacnetio.
 - Android: an export that fails leaves no empty file in Downloads; the notification has the BACnetIO icon instead of a black disc.
 - Clicking a row and at once another field (such as the filter) no longer lets the list take the focus back, so that what you type goes to the field.
 - Going back to the site from a point list with the boxes on no longer leaves the boxes in the device list, where a tap would tick instead of open. Italian *Choose several* is worded for devices as well as points.
+- A page in another tab or a minimised window no longer keeps asking the devices: the value and properties of an open point, the watch list and *Live values* wait until the page is in view again. A round over a long watch list stops at the next point instead of asking the rest, and the open point is read again at once when the page comes back, so a write does not decide on priorities that are hours old.
+- Loading a site file that is not one (a list, a cut-off file, another program's JSON) says so in the page's language; before, some of these told to restart BACnetIO. `POST /api/site.json` answers `400` with `{ "error": … }` for them ([docs/api.md](docs/api.md)).
+- A site file over 64 MB is refused with `413` and `{ "error": "the site file is too large: more than 64 MB" }` instead of the framework's plain text. The page shows this sentence in English only.
 
 ## v0.8.1 (19.12.2026)
 

@@ -68,7 +68,7 @@ pub use window::{Open, open_page};
 pub const DEFAULT_PORT: u16 = 8081;
 
 /// A site file brought back in: large sites have tens of thousands of points.
-const MOST_SITE_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const MOST_SITE_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(RustEmbed)]
 #[folder = "web/"]
@@ -491,6 +491,11 @@ impl ApiError {
     /// The network or a device did not do what was asked.
     pub fn device(message: impl ToString) -> Self {
         Self::new(StatusCode::BAD_GATEWAY, message)
+    }
+
+    /// The body is bigger than the route takes.
+    pub fn too_large(message: impl ToString) -> Self {
+        Self::new(StatusCode::PAYLOAD_TOO_LARGE, message)
     }
 
     pub fn internal(message: impl ToString) -> Self {

@@ -41,7 +41,10 @@ export async function pollWatch() {
   if (polling) return;
   polling = true;
   while (state.area === "watch" && !state.siteSearch) {
+    // out of view nothing is asked, not even the rest of a round on its way (on a slow trunk
+    // that takes minutes); the loop keeps its beat and goes on when the page is back
     for (const entry of [...state.watch]) {
+      if (document.hidden) break;
       try {
         const live = await api.value(entry.device, entry.type, entry.instance);
         entry.value = entry.units && /^-?\d/.test(live.value) ? `${live.value} ${entry.units}` : live.value;
@@ -51,7 +54,7 @@ export async function pollWatch() {
         entry.error = error.message;
       }
     }
-    if (state.area === "watch" && !state.siteSearch) render();
+    if (state.area === "watch" && !state.siteSearch && !document.hidden) render();
     await new Promise((done) => setTimeout(done, WATCH_POLL_MS));
   }
   polling = false;
