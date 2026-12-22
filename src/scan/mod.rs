@@ -32,6 +32,7 @@ pub const DEFAULT_WHO_IS_WAIT: Duration = Duration::from_secs(3);
 const LIVE_POLL: Duration = Duration::from_millis(200);
 
 mod details;
+mod heard;
 mod live;
 mod locate;
 mod objects;
@@ -40,6 +41,7 @@ mod sweep;
 pub use reach::{Reach, Search, networks_text, parse_networks};
 pub use sweep::WILDCARD_INSTANCE;
 
+use heard::Heard;
 use live::Live;
 pub use locate::{aim_at, ask_again, find_one, find_routed, locate, parse_station, table_row};
 pub use objects::{Bus, mstp_bus, pace_of, read_object_list};
@@ -49,6 +51,30 @@ pub use objects::{Bus, mstp_bus, pace_of, read_object_list};
 pub struct RemoteStation {
     pub network: u16,
     pub mac: Vec<u8>,
+}
+
+/// Where one device answers from: its address, and its network and station when a router is in
+/// front of it (then the address is the router's).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Whereabouts {
+    pub address: Address,
+    pub remote: Option<RemoteStation>,
+}
+
+impl Whereabouts {
+    /// For people, the same in every language: `10.0.0.5`, or `10.0.0.5 → 132:03` for station 03
+    /// on network 132 behind the router at 10.0.0.5.
+    pub fn shown(&self) -> String {
+        match &self.remote {
+            None => self.address.shown(),
+            Some(remote) => format!(
+                "{} → {}:{}",
+                self.address.shown(),
+                remote.network,
+                crate::present::hex(&remote.mac)
+            ),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -106,8 +132,8 @@ pub struct ScanReport {
     pub devices: Vec<Device>,
     /// Routers that answered Who-Is-Router-To-Network.
     pub routers: Vec<Router>,
-    /// Device instances that answered from more than one address.
-    pub duplicates: BTreeMap<u32, Vec<Address>>,
+    /// Device instances that answered from more than one place, each with all its places.
+    pub duplicates: BTreeMap<u32, Vec<Whereabouts>>,
     /// Addresses that answered the direct question with an error: BACnet is there, but the
     /// device does not accept the wildcard instance.
     pub refused: Vec<(SocketAddrV4, String)>,
@@ -253,6 +279,8 @@ async fn listen(
     wanted: &impl Fn(&Device) -> bool,
     progress: &(dyn Fn(Progress) + Sync),
 ) -> anyhow::Result<Vec<DiscoveredRouter>> {
+    // before the Who-Is goes out, so that no answer can come first
+    let mut heard = Heard::listen(client);
     let (answers_sender, mut answers) = mpsc::unbounded_channel();
     tokio::spawn(activity::carried(sweep::ask_all(
         Arc::clone(client),
@@ -307,6 +335,7 @@ async fn listen(
                 live.object_list(instance, list);
             }
             Some((instance, read, total)) = listed.recv() => live.listing(instance, read, total),
+            Some(device) = heard.next() => live.merge(vec![device]),
             _ = tick.tick() => live.merge(client.discovered_devices().await),
         }
         // the sweep of an ID range hears devices outside it too: they are not listed, so not made
@@ -323,7 +352,13 @@ async fn listen(
                 total: live.total,
             },
             (Some(routers), false) if details.is_empty() && lists.is_empty() => {
-                return Ok(routers.clone());
+                let before = live.devices.len();
+                live.merge(heard.finish().await);
+                // answers that came in last still get their details read
+                if live.devices.len() == before {
+                    return Ok(routers.clone());
+                }
+                Phase::Details
             }
             (Some(_), false) if details.is_empty() => Phase::ObjectLists,
             (Some(_), false) => Phase::Details,
@@ -340,7 +375,13 @@ fn report(
 ) -> ScanReport {
     let mut devices = live.devices;
     devices.retain(|device| wanted(device));
-    devices.sort_by_key(|device| (device.instance, device.address));
+    devices.sort_by_key(|device| {
+        let station = device
+            .remote
+            .as_ref()
+            .map(|remote| (remote.network, remote.mac.clone()));
+        (device.instance, device.address, station)
+    });
     ScanReport {
         swept: live.total,
         duplicates: duplicates(&devices),
@@ -387,13 +428,16 @@ async fn spawn_details(
     Ok(add)
 }
 
-fn duplicates(devices: &[Device]) -> BTreeMap<u32, Vec<Address>> {
-    let mut addresses: BTreeMap<u32, Vec<Address>> = BTreeMap::new();
+fn duplicates(devices: &[Device]) -> BTreeMap<u32, Vec<Whereabouts>> {
+    let mut addresses: BTreeMap<u32, Vec<Whereabouts>> = BTreeMap::new();
     for device in devices {
         addresses
             .entry(device.instance)
             .or_default()
-            .push(device.address);
+            .push(Whereabouts {
+                address: device.address,
+                remote: device.remote.clone(),
+            });
     }
     addresses.retain(|_, found_at| found_at.len() > 1);
     addresses

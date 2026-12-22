@@ -322,7 +322,7 @@ export default {
     broadcast_blocked: "Aucun appareil n’a répondu au broadcast Who-Is, mais {direct} aux questions directes. Le pare-feu bloque très probablement les réponses aux broadcasts, souvent sans droits d’administrateur. BACnetIO contourne cela.",
     broadcast_not_passed: "Aucun appareil n’a répondu au broadcast Who-Is, mais {direct} aux questions directes. Un VPN transmet rarement les broadcasts, c’est pourquoi BACnetIO interroge chaque adresse.",
     some_only_direct: "{direct} appareils sur {total} n’ont répondu qu’aux questions directes : leurs réponses aux broadcasts n’arrivent pas (pare-feu).",
-    duplicate_id: "L’ID d’appareil {instance} répond depuis {addresses} : deux appareils partagent un ID. Tant que ce n’est pas corrigé, des valeurs peuvent venir du mauvais appareil.",
+    duplicate_id: "L’ID d’appareil {instance} répond depuis {addresses} : deux appareils partagent un ID. Tant que ce n’est pas corrigé, des valeurs peuvent venir du mauvais appareil. Un appareil derrière un routeur est écrit routeur → réseau:MAC.",
     refused: "Ces adresses ont répondu mais refusé la question directe ({addresses}) : il y a du BACnet, mais les appareils ne répondent qu’aux questions avec leur ID d’appareil.",
     silent_networks: "Des routeurs atteignent le ou les réseaux {networks}, où aucun appareil n’a répondu. Les appareils derrière un routeur (souvent MS/TP) sont peut-être éteints, mal câblés ou ont une mauvaise adresse MAC ou vitesse de transmission.",
     network_shared: "Le réseau {network} est derrière {count} routeurs ({routers}) : le numéro de réseau est sans doute utilisé deux fois. Chaque appareil est interrogé par le routeur qui a transmis sa réponse ; donnez à chaque réseau son propre numéro.",

@@ -10,7 +10,7 @@ use crate::address::Address;
 use crate::connection::BACNET_PORT;
 
 use crate::interfaces::{Adapter, AdapterKind, MIN_SWEEP_PREFIX_LEN, Subnet};
-use crate::scan::{Reach, ScanReport, networks_text};
+use crate::scan::{Reach, ScanReport, Whereabouts, networks_text};
 
 /// How the subnet was asked address by address.
 #[derive(Debug, Clone, PartialEq)]
@@ -255,8 +255,9 @@ impl fmt::Display for Note {
             } => write!(
                 f,
                 "Device ID {instance} answers from {}: two devices share one ID. Values may be \
-                 read from the wrong device until this is fixed.",
-                addresses.join(" and ")
+                 read from the wrong device until this is fixed. A device behind a router is \
+                 written as router → network:MAC.",
+                addresses.join(", ")
             ),
             Note::Refused { addresses } => write!(
                 f,
@@ -326,7 +327,7 @@ pub fn notes(report: &ScanReport, context: &Context) -> Vec<Note> {
     for (instance, addresses) in &report.duplicates {
         notes.push(Note::DuplicateId {
             instance: *instance,
-            addresses: addresses.iter().map(|a| a.shown()).collect(),
+            addresses: addresses.iter().map(Whereabouts::shown).collect(),
         });
     }
     if !report.refused.is_empty() {
@@ -602,7 +603,14 @@ mod tests {
         };
         report.duplicates.insert(
             1,
-            report.devices.iter().map(|device| device.address).collect(),
+            report
+                .devices
+                .iter()
+                .map(|device| Whereabouts {
+                    address: device.address,
+                    remote: device.remote.clone(),
+                })
+                .collect(),
         );
         let notes = notes(&report, &context);
         assert!(
@@ -615,5 +623,39 @@ mod tests {
                 .iter()
                 .any(|note| note.to_string().contains("Device ID 1 answers from"))
         );
+    }
+
+    #[test]
+    fn a_shared_id_names_every_address_with_network_and_mac_behind_a_router() {
+        let router = Address::Ip(SocketAddrV4::new(Ipv4Addr::new(10, 0, 0, 5), BACNET_PORT));
+        let behind = |mac: u8| Whereabouts {
+            address: router,
+            remote: Some(RemoteStation {
+                network: 132,
+                mac: vec![mac],
+            }),
+        };
+        let mut report = ScanReport::default();
+        report
+            .duplicates
+            .insert(4_194_303, vec![behind(3), behind(10)]);
+
+        let notes = notes(&report, &context());
+
+        let Some(Note::DuplicateId {
+            instance,
+            addresses,
+        }) = notes
+            .iter()
+            .find(|note| matches!(note, Note::DuplicateId { .. }))
+        else {
+            panic!("no duplicate note among the notes");
+        };
+        assert_eq!(*instance, 4_194_303);
+        assert_eq!(addresses, &["10.0.0.5 → 132:03", "10.0.0.5 → 132:0A"]);
+        assert!(notes.iter().any(|note| {
+            note.to_string()
+                .contains("answers from 10.0.0.5 → 132:03, 10.0.0.5 → 132:0A")
+        }));
     }
 }

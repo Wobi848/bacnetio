@@ -331,7 +331,8 @@ now.
   address found nothing; that search sends no broadcast, so it gives no `broadcast_blocked`,
   `broadcast_not_passed` or `some_only_direct`), `none_identified`, `broadcast_blocked`
   (`direct`), `broadcast_not_passed` (`direct`; the same on a VPN or other virtual adapter),
-  `some_only_direct` (`direct`, `total`), `duplicate_id` (`instance`, `addresses`),
+  `some_only_direct` (`direct`, `total`), `duplicate_id` (`instance`, `addresses`: every place the ID answers from, a device behind a
+  router as `router → network:MAC`, such as `10.0.0.5 → 132:03`),
   `refused` (`addresses`), `network_shared` (`network`, `count`, `routers`: several routers name the same network, its number
   is probably used twice), `silent_networks` (`networks`: a router reaches them, but no device
   there answered)

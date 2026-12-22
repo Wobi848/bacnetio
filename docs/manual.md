@@ -195,6 +195,13 @@ What the search does:
 Notes above the list (port taken, firewall, self-assigned address, duplicate device ID …) are one
 line each: what happened and what to do.
 
+When two or more devices answer with one device ID, the note names the ID and every place it
+answers from (*Details*): the address, and for a device behind a router the router, the network and
+the MAC (*10.0.0.5 → 132:03*). The search tells of it whether the devices answered the broadcast,
+were found by asking each address, or sit behind one router or several. BACnetIO works with one of
+them (the one you opened or aimed at) until the fault is fixed on the plant: give each device
+its own ID. A device that only took another address since the last search is no duplicate.
+
 All BACnet routers that answered share one line, each network with the number of routers that
 reach it (*6 routers: network 42 (5), network 132 (1)*); *Details* lists every router with its
 networks. When several routers name the same network, a warning of its own says so (*Network 42 is

@@ -334,7 +334,7 @@ export default {
     broadcast_blocked: "Kein Gerät hat auf den Who-Is-Broadcast geantwortet, aber {direct} auf direkte Fragen. Broadcast-Antworten blockiert sehr wahrscheinlich die Firewall, häufig ohne Administratorrechte. BACnetIO umgeht das.",
     broadcast_not_passed: "Kein Gerät hat auf den Who-Is-Broadcast geantwortet, aber {direct} auf direkte Fragen. Ein VPN gibt Broadcasts selten weiter, darum fragt BACnetIO jede Adresse einzeln.",
     some_only_direct: "{direct} von {total} Geräten haben nur auf direkte Fragen geantwortet: Ihre Broadcast-Antworten kommen nicht an (Firewall).",
-    duplicate_id: "Die Geräte-ID {instance} antwortet von {addresses}: Zwei Geräte teilen sich eine ID. Bis das behoben ist, können Werte vom falschen Gerät kommen.",
+    duplicate_id: "Die Geräte-ID {instance} antwortet von {addresses}: Zwei Geräte teilen sich eine ID. Bis das behoben ist, können Werte vom falschen Gerät kommen. Ein Gerät hinter einem Router steht als Router → Netz:MAC.",
     refused: "Diese Adressen haben geantwortet, aber die direkte Frage abgelehnt ({addresses}): Da ist BACnet, aber die Geräte antworten nur auf Fragen mit ihrer Geräte-ID.",
     silent_networks: "Router erreichen Netz(e) {networks}, in denen kein Gerät geantwortet hat. Geräte hinter einem Router (oft MS/TP) sind vielleicht aus, falsch verdrahtet oder haben eine falsche MAC-Adresse oder Baudrate.",
     network_shared: "Netz {network} liegt hinter {count} Routern ({routers}): Die Netznummer ist vermutlich doppelt vergeben. Jedes Gerät wird über den Router gefragt, über den es geantwortet hat; jedem Netz eine eigene Nummer geben.",

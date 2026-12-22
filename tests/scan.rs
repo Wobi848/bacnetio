@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use bacnet_types::enums::{ObjectType, PropertyIdentifier, Segmentation};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
+use bacnetio::waiting::{Timing, Timings};
 use bacnetio::{connection, scan};
 use common::{at, connect, i_am_router, simulated_device};
 
@@ -339,4 +340,252 @@ async fn a_device_that_stays_silent_gets_a_reason_instead_of_a_list() {
     connection.close().await.unwrap();
     assert!(list.error.is_some());
     assert_eq!(list.objects, None);
+}
+
+/// A BBMD on loopback with devices that only answer a Who-Is it distributes, each from a port of
+/// its own with an I-Am: devices of one subnet that the client hears but cannot ask directly.
+struct Talkers {
+    task: tokio::task::JoinHandle<()>,
+    sockets: SharedTalkers,
+}
+
+/// Device ID and socket of each device that answers.
+type SharedTalkers =
+    std::sync::Arc<std::sync::Mutex<Vec<(u32, std::sync::Arc<tokio::net::UdpSocket>)>>>;
+
+impl Talkers {
+    async fn start(hub_port: u16) -> Talkers {
+        use std::sync::Arc;
+        const REGISTER_FOREIGN_DEVICE: u8 = 0x05;
+        const DISTRIBUTE_BROADCAST: u8 = 0x09;
+        let hub = tokio::net::UdpSocket::bind(at(hub_port)).await.unwrap();
+        let sockets = SharedTalkers::default();
+        let shared = Arc::clone(&sockets);
+        let task = tokio::spawn(async move {
+            let mut packet = [0u8; 1500];
+            loop {
+                let Ok((length, client)) = hub.recv_from(&mut packet).await else {
+                    return;
+                };
+                match packet.get(1) {
+                    Some(&REGISTER_FOREIGN_DEVICE) => {
+                        let _ = hub.send_to(&[0x81, 0x00, 0, 6, 0, 0], client).await;
+                    }
+                    // the NPDU of a Who-Is: version, control, destination, hop count, APDU
+                    Some(&DISTRIBUTE_BROADCAST) if packet[..length].ends_with(&[0x10, 0x08]) => {
+                        let talkers = shared.lock().unwrap().clone();
+                        for (instance, socket) in talkers {
+                            let _ = socket.send_to(&i_am_packet(instance), client).await;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        });
+        Talkers { task, sockets }
+    }
+
+    /// These devices answer from now on, and no others: (device ID, port).
+    async fn answer_as(&self, devices: &[(u32, u16)]) {
+        let mut sockets = Vec::new();
+        for &(instance, port) in devices {
+            let socket = tokio::net::UdpSocket::bind(at(port)).await.unwrap();
+            sockets.push((instance, std::sync::Arc::new(socket)));
+        }
+        *self.sockets.lock().unwrap() = sockets;
+    }
+}
+
+impl Drop for Talkers {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+/// An I-Am as a BACnet/IP unicast, NPDU without routing.
+fn i_am_packet(instance: u32) -> Vec<u8> {
+    let object = (8u32 << 22) | instance;
+    let mut packet = vec![0x81, 0x0A, 0x00, 0x14, 0x01, 0x00, 0x10, 0x00, 0xC4];
+    packet.extend(object.to_be_bytes());
+    packet.extend([0x22, 0x01, 0xE0, 0x91, 0x03, 0x21, 0x2A]);
+    let length = u16::try_from(packet.len()).unwrap();
+    packet[2..4].copy_from_slice(&length.to_be_bytes());
+    packet
+}
+
+/// A search that only broadcasts a Who-Is through the BBMD on `hub_port`.
+async fn who_is_search(connection: &connection::Connection) -> scan::ScanReport {
+    scan::run(&connection.client, WHO_IS_WAIT, Vec::new(), &|_| {})
+        .await
+        .unwrap()
+}
+
+async fn connect_through(port: u16, bbmd: u16) -> connection::Connection {
+    common::connect_via(port, Some(at(bbmd))).await.unwrap()
+}
+
+fn shown(report: &scan::ScanReport, instance: u32) -> Vec<String> {
+    let mut shown: Vec<String> = report.duplicates[&instance]
+        .iter()
+        .map(scan::Whereabouts::shown)
+        .collect();
+    shown.sort();
+    shown
+}
+
+/// Two devices of one subnet answer the Who-Is with one ID: the client keeps the first and drops
+/// the other as a collision, and the search used to say nothing.
+#[tokio::test]
+async fn two_devices_answering_who_is_with_one_id_are_told() {
+    let talkers = Talkers::start(49500).await;
+    talkers.answer_as(&[(7, 49501), (7, 49502)]).await;
+    let connection = connect_through(49503, 49500).await;
+
+    let report = who_is_search(&connection).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(report.devices.len(), 2);
+    assert_eq!(shown(&report, 7), ["127.0.0.1:49501", "127.0.0.1:49502"]);
+}
+
+/// A third device with the ID is named too, and a device with a unique ID is no duplicate.
+#[tokio::test]
+async fn every_address_of_a_shared_id_is_named() {
+    let talkers = Talkers::start(49504).await;
+    talkers
+        .answer_as(&[(7, 49505), (7, 49506), (7, 49507), (8, 49508)])
+        .await;
+    let connection = connect_through(49509, 49504).await;
+
+    let report = who_is_search(&connection).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(report.devices.len(), 4);
+    assert_eq!(report.duplicates.len(), 1);
+    assert_eq!(shown(&report, 7).len(), 3);
+}
+
+/// Many answers with one ID in a burst: the client's channel of collisions holds 64. The devices
+/// do not answer reads, so the search waits briefly for their names.
+#[tokio::test]
+async fn a_burst_of_answers_with_one_id_loses_none() {
+    const FIRST_PORT: u16 = 49600;
+    const COUNT: u16 = 150;
+    let talkers = Talkers::start(49510).await;
+    let devices: Vec<(u32, u16)> = (0..COUNT).map(|n| (7, FIRST_PORT + n)).collect();
+    talkers.answer_as(&devices).await;
+    let impatient = Timings {
+        search: Timing {
+            timeout_ms: Some(200),
+            retries: Some(0),
+        },
+        ..Timings::default()
+    };
+    let endpoint = connection::Endpoint {
+        interface: common::LOOPBACK,
+        broadcast: std::net::Ipv4Addr::new(127, 255, 255, 255),
+        port: 49511,
+        bbmd: Some(at(49510)),
+    };
+    let connection = connection::open(&endpoint, impatient).await.unwrap();
+
+    let report = who_is_search(&connection).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(report.devices.len(), usize::from(COUNT));
+    assert_eq!(report.duplicates[&7].len(), usize::from(COUNT));
+}
+
+/// A device that took another address between two searches is one device, not two.
+#[tokio::test]
+async fn a_device_that_moved_between_two_searches_is_no_duplicate() {
+    let talkers = Talkers::start(49512).await;
+    talkers.answer_as(&[(7, 49513)]).await;
+    let connection = connect_through(49514, 49512).await;
+    who_is_search(&connection).await;
+    talkers.answer_as(&[(7, 49515)]).await;
+
+    let report = who_is_search(&connection).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(report.devices.len(), 1);
+    assert_eq!(report.devices[0].address, at(49515).into());
+    assert!(report.duplicates.is_empty());
+}
+
+/// The second search tells of the pair again, not only the first.
+#[tokio::test]
+async fn a_second_search_tells_of_the_pair_again() {
+    let talkers = Talkers::start(49516).await;
+    talkers.answer_as(&[(7, 49517), (7, 49518)]).await;
+    let connection = connect_through(49519, 49516).await;
+    who_is_search(&connection).await;
+
+    let report = who_is_search(&connection).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(shown(&report, 7), ["127.0.0.1:49517", "127.0.0.1:49518"]);
+}
+
+/// One device answers the Who-Is, the other only when asked directly: it is on the list from the
+/// sweep, the pair is told.
+#[tokio::test]
+async fn one_answering_who_is_and_one_only_when_asked_is_told() {
+    let talkers = Talkers::start(49520).await;
+    talkers.answer_as(&[(7, 49521)]).await;
+    let mut asked = simulated_device(7, "Asked", 49522, Segmentation::NONE, Vec::new()).await;
+    let connection = connect_through(49523, 49520).await;
+
+    let report = scan::run(&connection.client, WHO_IS_WAIT, vec![at(49522)], &|_| {})
+        .await
+        .unwrap();
+
+    connection.close().await.unwrap();
+    asked.stop().await.unwrap();
+    assert_eq!(shown(&report, 7), ["127.0.0.1:49521", "127.0.0.1:49522"]);
+}
+
+fn behind(network: u16, station: u8, instance: u32) -> common::Behind {
+    common::Behind {
+        network,
+        station,
+        instance,
+    }
+}
+
+/// Two devices with one ID behind one router, at two stations: the note names both with network
+/// and MAC.
+#[tokio::test]
+async fn two_devices_with_one_id_behind_one_router_are_told() {
+    let _router = common::simulated_router(
+        49524,
+        vec![behind(132, 3, 4_194_000), behind(132, 9, 4_194_000)],
+    )
+    .await;
+    let connection = connect_through(49525, 49524).await;
+
+    let report = who_is_search(&connection).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(report.devices.len(), 2);
+    assert_eq!(
+        shown(&report, 4_194_000),
+        ["127.0.0.1:49524 → 132:03", "127.0.0.1:49524 → 132:09"]
+    );
+}
+
+/// Two devices with one ID, at the same station of the same network number behind two routers.
+#[tokio::test]
+async fn two_devices_with_one_id_behind_two_routers_are_told() {
+    let _first = common::answering_router(49526, vec![behind(42, 18, 4201)], vec![49527]).await;
+    let _second = common::answering_router(49527, vec![behind(42, 18, 4201)], Vec::new()).await;
+    let connection = connect_through(49528, 49526).await;
+
+    let report = who_is_search(&connection).await;
+
+    connection.close().await.unwrap();
+    assert_eq!(
+        shown(&report, 4201),
+        ["127.0.0.1:49526 → 42:12", "127.0.0.1:49527 → 42:12"]
+    );
 }

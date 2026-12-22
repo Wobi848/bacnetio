@@ -64,3 +64,8 @@ Not built (agreed with the maintainer on 5 November 2026). A shared ID is a faul
 management systems cannot cope with it either. bacnetio reports it as an error (the scan
 diagnosis names the ID and every address) and helps to fix it: find the devices and give each a
 new ID. This concept stays as the plan in case working with duplicates is ever needed.
+
+Built on this decision (22 December 2026): the search tells of every device with a shared ID, also
+those the client drops as a collision and those behind two routers with one network number and
+station (`scan/heard.rs`); the note names each place, a device behind a router as
+`router → network:MAC`. Tests: `tests/scan.rs`.
