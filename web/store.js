@@ -57,6 +57,10 @@ export const state = {
   mstpAvailable: false,
   /** MS/TP: the serial ports (null until asked), the chosen one and speed ("" = find out), and what listening heard. */
   mstp: { ports: null, port: "", baud: "", listening: false, heard: null, heardOn: "", error: null, station: "", maxMaster: "", trunk: null, leaving: false },
+  /** Whether AI access exists in this bacnetio (not on Android), from /api/info; on until told otherwise, as desktops have it. */
+  aiAvailable: true,
+  /** Whether this is the Android app, from /api/info: it has no keyboard shortcuts to show. */
+  android: false,
   /** Whether this bacnetio has BACnet/SC at all, from /api/info. */
   scAvailable: false,
   /** BACnet/SC: the hub typed, the certificate lines as the server checked them, passwords typed for a waiting file. */
@@ -394,13 +398,13 @@ export function go(area) {
 }
 
 let toastTimer;
-export function toast(text, error = false) {
+export function toast(text, error = false, milliseconds = 3500) {
   const element = document.getElementById("toast");
   element.textContent = text;
   element.classList.toggle("error", error);
   element.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { element.hidden = true; }, 3500);
+  toastTimer = setTimeout(() => { element.hidden = true; }, milliseconds);
 }
 
 export async function refreshHeld() {

@@ -24,9 +24,12 @@ from `web/`, this JSON API under `/api/` and, for AI programs, the MCP endpoint 
 
 ## Version
 
-`GET /api/info`: `{ "version": "0.1.0", "mstp": true, "sc": true }`. `mstp` says whether this
-BACnetIO can use MS/TP over a serial port (not the Android app), `sc` whether it was built with
-BACnet/SC (every release is).
+`GET /api/info`: `{ "version": "0.1.0", "mstp": true, "ai": true, "android": false, "sc": true }`.
+`mstp` says whether this BACnetIO can use MS/TP over a serial port (not the Android app), `ai`
+whether it has AI access (`docs/concept-ai.md`; not the Android app, whose page then leaves out its
+settings and guide), `android` whether this is the Android app (the page then shows no keyboard
+shortcuts), `sc` whether it was built with BACnet/SC (every release is). A page that finds `ai` or
+`android` missing (an older BACnetIO) takes it as a computer.
 
 `GET /api/update` asks GitHub for the newest release (docs/concept-update-check.md):
 `{ "current": "0.1.0", "latest": { "version": "0.2.0", "url": "https://github.com/…/releases/tag/v0.2.0" }, "newer": true }`.
