@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { MISSES_FOR_END, answered, dropDue, missed, newOutside, restartLoaded, restartSeen } = await import("../../web/outside.js");
+const { MISSES_FOR_END, MISSES_WHILE_TAKEN, answered, dropDue, missed, newOutside, restartLoaded, restartSeen } = await import("../../web/outside.js");
 
 const changes = (overrides = {}) => ({ events: 0, log: 0, held: 0, recording: 1, sites: 2, ...overrides });
 
@@ -14,6 +14,24 @@ test("one missed answer is not an end, several in a row are", () => {
   assert.equal(missed(outside), true, "the miss that makes the end says so once");
   assert.equal(outside.ended, true);
   assert.equal(missed(outside), false, "later misses are not news");
+});
+
+test("late answers say that bacnetio hangs; when it then refuses, that it ended", () => {
+  const outside = newOutside();
+  for (let miss = 1; miss < MISSES_FOR_END; miss++) assert.equal(missed(outside, { late: true }), false);
+  assert.equal(missed(outside, { late: true }), true);
+  assert.deepEqual([outside.ended, outside.stuck], [true, true]);
+  assert.equal(missed(outside, { late: true }), false, "later misses are not news");
+  assert.equal(missed(outside), true, "ended is other news than hanging");
+  assert.deepEqual([outside.ended, outside.stuck], [true, false]);
+  answered(outside, changes());
+  assert.deepEqual([outside.ended, outside.stuck], [false, false]);
+});
+
+test("late answers while slow requests hold every place of the browser count only when they go on", () => {
+  const outside = newOutside();
+  for (let miss = 1; miss < MISSES_WHILE_TAKEN; miss++) assert.equal(missed(outside, { late: true, taken: true }), false);
+  assert.equal(missed(outside, { late: true, taken: true }), true);
 });
 
 test("an answer between two misses starts the count again", () => {

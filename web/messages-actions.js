@@ -3,7 +3,7 @@
 // file, and `#messages`, the address the tray's *Show messages* opens.
 
 import { openActivity, pollActivity } from "./activity-actions.js";
-import { api } from "./api.js";
+import { api, placesTaken } from "./api.js";
 import { copyText } from "./clipboard.js";
 import { download } from "./download.js";
 import { t } from "./i18n.js";
@@ -14,6 +14,8 @@ import { renderActivity, renderOutage, renderStatus, state, toast } from "./stor
 import { checkForUpdate, updateCheckDue } from "./update.js";
 
 const POLL_MS = 3000;
+/** The answer comes from memory, in milliseconds; one that takes this long is given up as missed. */
+const ANSWER_LIMIT_MS = 8000;
 export const MESSAGES_HASH = "#messages";
 const FILE_NAME = "bacnetio-messages.txt";
 
@@ -28,19 +30,19 @@ const inView = () => state.activity.open && state.activity.view === "messages";
 async function fetchMessages() {
   const messages = state.messages;
   const before = messages.next;
-  let answer = await api.messages(before);
+  let answer = await api.messages(before, ANSWER_LIMIT_MS);
   const restarted = !takeMessages(messages, answer);
   if (restarted) {
     restartSeen(state.outside);
-    answer = await api.messages(0);
+    answer = await api.messages(0, ANSWER_LIMIT_MS);
     takeMessages(messages, answer);
   }
   return { answer, restarted, changed: restarted || messages.next !== before };
 }
 
-/** No answer: one is a hiccup, several in a row say that bacnetio ended and what is shown is old. */
-function noAnswer() {
-  if (missed(state.outside)) renderOutage();
+/** No answer: one is a hiccup, several in a row say that bacnetio ended or hangs and what is shown is old. */
+function noAnswer(error) {
+  if (missed(state.outside, { late: Boolean(error.late), taken: placesTaken() })) renderOutage();
 }
 
 /** An answer: the messages, whether bacnetio is back, what changed outside the page, the daily check. */
@@ -64,8 +66,8 @@ export async function pollMessages() {
     let result = null;
     try {
       result = await fetchMessages();
-    } catch {
-      noAnswer();
+    } catch (error) {
+      noAnswer(error);
     }
     if (result) await takeAnswer(result).catch((error) => toast(error.message, true));
     await new Promise((done) => setTimeout(done, POLL_MS));

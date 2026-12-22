@@ -58,7 +58,9 @@ The window uses the browser's normal profile, so the settings stay as in a tab.
 - A changed adapter address, a VPN coming up or a cable plugged in shows without a restart.
 - **A page left open follows what happens outside it.** When BACnetIO ends (closed, crashed,
   killed), a red notice above the page says that it is not running and that what is shown is old;
-  it stays until BACnetIO answers again, and one missed answer is not yet an end. When BACnetIO is
+  it stays until BACnetIO answers again, and one missed answer is not yet an end. When BACnetIO hangs
+  (it still runs but gives no answer), the notice says that instead, after about 20 seconds; should it
+  stay, end BACnetIO and start it again. When BACnetIO is
   started again, the page loads everything anew and stays where it is: the same area, the open device
   if the new start still knows it, the filters, open menus and what you were typing. What rested on
   the old start closes: the unlock for changes, every question about writing, releasing or leaving,
@@ -448,7 +450,8 @@ points remembered by an earlier version show none. The buttons from left to righ
   details of a point, the watch list and the live values alike, and it goes on when you come back; an
   open point is read again at once then, so that its priorities are not as old as the time away). A
   device that goes off while live values are on is told once (*The device does not answer*) when a
-  round brings no value at all; its rows say *Read error*, the toggle stays on, and the values come
+  round brings no value at all, with the default waiting time about 10 seconds after it went off
+  (on MS/TP, where an answer may take longer, about half a minute); its rows say *Read error*, the toggle stays on, and the values come
   back by themselves when the device answers again;
 - *Compare ▾*: *Choose device …* compares with another device by point name; *Save reference* (then
   *New reference*) remembers all values to see later what changed;

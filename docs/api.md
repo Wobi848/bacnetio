@@ -508,7 +508,9 @@ the reason when the device refuses, as many do. Afterwards the device answers un
 so search again.
 
 `POST /api/devices/{instance}/values` `{ "objects": [{ "type": 0, "instance": 1 }] }` reads up to 200
-objects again and answers them as in the point list. The UI uses it for what is on screen.
+objects again and answers them as in the point list. The UI uses it for what is on screen. A device
+that answers neither the question for its limits nor a single small request is asked no further:
+every object then has `error` "not read: the device stopped answering".
 
 `GET .../objects/{type}/{instance}/value?mode=read` asks the device instead of following its COV
 reports. Without it, COV is used where the device offers it.

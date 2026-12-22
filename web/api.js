@@ -2,6 +2,14 @@
 
 import { errorText, t } from "./i18n.js";
 
+/** Requests a browser sends to one server at the same time; further ones wait their turn in the browser. */
+const MOST_AT_ONCE = 6;
+/** Requests about a device on their way: those wait for the plant, all others are answered at once. */
+let askingDevices = 0;
+
+/** Whether slow requests (a silent device) hold every place, so that another one waits for them and not for bacnetio. */
+export const placesTaken = () => askingDevices >= MOST_AT_ONCE;
+
 /** The changes on their way: an identical one sent again meanwhile (a double click) is the same request. */
 const sending = new Map();
 
@@ -12,19 +20,33 @@ function call(method, path, body, contentType = "application/json") {
   return sending.get(key);
 }
 
-async function send(method, path, body, contentType) {
+async function send(method, path, ...rest) {
+  if (!path.startsWith("/api/devices/")) return exchange(method, path, ...rest);
+  askingDevices += 1;
+  try {
+    return await exchange(method, path, ...rest);
+  } finally {
+    askingDevices -= 1;
+  }
+}
+
+/** With `limitMs`, an answer that takes longer is given up: an Error with `late`. */
+async function exchange(method, path, body, contentType, limitMs) {
   const options = { method, headers: {} };
+  if (limitMs) options.signal = AbortSignal.timeout(limitMs);
   if (body !== undefined) {
     options.headers["content-type"] = contentType;
     options.body = contentType === "application/json" ? JSON.stringify(body) : body;
   }
   let response;
+  let text;
   try {
     response = await fetch(path, options);
+    text = await response.text();
   } catch {
-    throw new Error(t("notRunning"));
+    const late = Boolean(options.signal?.aborted);
+    throw Object.assign(new Error(t(late ? "outage.stuckTitle" : "notRunning")), { late });
   }
-  const text = await response.text();
   let data = null;
   try {
     data = text ? JSON.parse(text) : null;
@@ -158,7 +180,7 @@ export const api = {
   log: () => call("GET", "/api/log"),
   recording: (since) => call("GET", since === undefined ? "/api/recording" : `/api/recording?since=${since}`),
   capture: () => call("GET", "/api/capture"),
-  messages: (after) => call("GET", `/api/messages?after=${after}`),
+  messages: (after, limitMs) => send("GET", `/api/messages?after=${after}`, undefined, undefined, limitMs),
   traffic: (after) => call("GET", `/api/traffic?after=${after}`),
   aiAccess: () => call("GET", "/api/ai-access"),
   setAiAccess: (on) => call("POST", "/api/ai-access", { on }),

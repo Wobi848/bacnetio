@@ -12,6 +12,11 @@ what it had, and a person could write on the strength of it.
   recording, sites. Only a part whose counter moved is loaded, from BACnetIO, never from the plant.
 - No answer: one miss is not an end. After that a notice above the page says that BACnetIO is not
   running and that the values are old.
+- An answer that does not come within 8 s counts as missed too: BACnetIO hangs, and the notice says
+  that in other words. A browser sends only six requests to a server at a time; while slow ones (a
+  silent device) hold all of them, more misses are needed, since the question may still wait in the
+  browser. Only requests about devices count for that; the others are answered from memory, and one
+  left open is itself a sign that BACnetIO hangs.
 - Another `run`: the page loads the new process. The area, the open device where it is still known,
   filters and typed text stay. The unlock and every open question about writing, releasing, leaving
   or discarding close, since they rested on the old process; so does a change of many points, which
@@ -26,5 +31,5 @@ what it had, and a person could write on the strength of it.
 - What is written, released or deleted is named by site, device, object and value, never by its
   place in a list, as another window may have changed the list.
 
-Tests: `tests/web/outside.test.js`, `tests/ui/78-outside` to `83-outside-restart-writes`,
-`ui/05-recording-restart` (the recording set aside shows by itself).
+Tests: `tests/web/outside.test.js`, `tests/web/places-taken.test.js`, `tests/ui/78-outside` to `83-outside-restart-writes`,
+`ui/89-hanging`, `ui/05-recording-restart` (the recording set aside shows by itself).

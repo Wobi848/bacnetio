@@ -143,7 +143,12 @@ async function startServer(port) {
       await new Promise((done) => running.once("exit", done));
       running = await launch(port, dir);
     },
+    /** Hangs the program and lets it go on: it keeps its port but answers nothing (not on Windows). */
+    hang: () => running.kill("SIGSTOP"),
+    goOn: () => running.kill("SIGCONT"),
     stop() {
+      // a hanging program would not take the end
+      if (process.platform !== "win32") running.kill("SIGCONT");
       running.kill();
       fs.rmSync(dir, { recursive: true, force: true });
     },
@@ -187,7 +192,7 @@ for (const test of chosen) {
       return other;
     };
     try {
-      await test.run({ page, api: server.api, base: server.base, context, restart: server.restart, another, unplug: () => ownTrunk?.kill() });
+      await test.run({ page, api: server.api, base: server.base, context, restart: server.restart, hang: server.hang, goOn: server.goOn, another, unplug: () => ownTrunk?.kill() });
     } finally {
       for (const other of others) other.stop();
     }

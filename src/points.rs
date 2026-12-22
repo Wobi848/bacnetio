@@ -222,16 +222,23 @@ pub async fn read_device_observed(
 }
 
 /// These objects read again, name, value and state, sized to the device's limits. For values live
-/// in the list, and only for what is on screen.
+/// in the list, and only for what is on screen. A device that answers neither the question for its
+/// limits nor the smallest request is not asked for the objects: finding out by halving requests
+/// takes ten times as long, while the page shows old values as live.
 pub async fn read_again(
     client: &Client,
     instance: u32,
     objects: Vec<ObjectIdentifier>,
 ) -> Vec<Point> {
-    let limits = limits::read_limits(client, instance)
-        .await
-        .unwrap_or(Limits::ASSUMED);
     let mut points: Vec<Point> = objects.into_iter().map(Point::new).collect();
+    let limits = match limits::read_limits(client, instance).await {
+        Some(limits) => limits,
+        None if answers(client, instance).await => Limits::ASSUMED,
+        None => {
+            not_read(&mut points);
+            return points;
+        }
+    };
     let mut notes = Vec::new();
     read_properties(
         client,
@@ -244,6 +251,28 @@ pub async fn read_again(
     )
     .await;
     points
+}
+
+/// Whether the device answers the smallest request there is, with a value or a refusal. A device
+/// without ReadPropertyMultiple may leave that unanswered and still be there.
+async fn answers(client: &Client, instance: u32) -> bool {
+    let Ok(device) = ObjectIdentifier::new(ObjectType::DEVICE, instance) else {
+        return true;
+    };
+    let status = PropertyIdentifier::SYSTEM_STATUS;
+    let answer = client
+        .read_property_from_device(instance, device, status, None)
+        .await;
+    !matches!(answer, Err(error) if is_timeout(&error))
+}
+
+/// Marks what a silent device was not asked for any more.
+fn not_read(points: &mut [Point]) {
+    for point in points {
+        point
+            .error
+            .get_or_insert("not read: the device stopped answering".into());
+    }
 }
 
 /// The properties of `points`, as many objects per ReadPropertyMultiple as fit in one answer of the
@@ -273,11 +302,7 @@ async fn read_properties(
         precedence.turn().await;
         if silent_objects >= SILENT_IN_A_ROW {
             let left = points.len() - next;
-            for point in &mut points[next..] {
-                point
-                    .error
-                    .get_or_insert("not read: the device stopped answering".into());
-            }
+            not_read(&mut points[next..]);
             notes.push(ReadNote::StoppedAnswering { unread: left });
             return;
         }

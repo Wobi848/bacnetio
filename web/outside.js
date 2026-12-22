@@ -4,12 +4,16 @@
 
 /** One missed answer is a hiccup (a busy server, a network change); this many in a row are an end. */
 export const MISSES_FOR_END = 2;
+/** As many late answers in a row while the browser's places were taken: the question may not even have left the page. */
+export const MISSES_WHILE_TAKEN = 6;
 
 export const newOutside = () => ({
   /** Answers missed in a row. */
   misses: 0,
   /** bacnetio does not answer: what the page shows is old. */
   ended: false,
+  /** With `ended`: bacnetio is there and takes the question, but its answer does not come (it hangs). */
+  stuck: false,
   /** The `changes` of the last answer, or null before the first. */
   changes: null,
   /** bacnetio was seen to start anew and the page has not loaded the new process yet. */
@@ -19,11 +23,17 @@ export const newOutside = () => ({
   dropped: 0,
 });
 
-/** The poll got no answer. True when this miss is the one that makes it an end. */
-export function missed(outside) {
+/**
+ * The poll got no answer: refused, or `late` (given up waiting), the latter perhaps only because
+ * the browser's places were `taken`. True when what the page says of it changes: this miss makes
+ * it an end, or a bacnetio that hung is now gone, or the other way round.
+ */
+export function missed(outside, { late = false, taken = false } = {}) {
   outside.misses += 1;
-  if (outside.ended || outside.misses < MISSES_FOR_END) return false;
-  outside.ended = true;
+  const enough = late && taken ? MISSES_WHILE_TAKEN : MISSES_FOR_END;
+  if (!outside.ended && outside.misses < enough) return false;
+  if (outside.ended && outside.stuck === late) return false;
+  Object.assign(outside, { ended: true, stuck: late });
   return true;
 }
 
@@ -37,7 +47,7 @@ export function answered(outside, changes, restarted = false) {
   const back = outside.ended;
   const comparable = changes && outside.changes && !restarted;
   const due = comparable ? Object.keys(changes).filter((part) => changes[part] !== outside.changes[part]) : [];
-  Object.assign(outside, { misses: 0, ended: false, changes: changes ?? outside.changes });
+  Object.assign(outside, { misses: 0, ended: false, stuck: false, changes: changes ?? outside.changes });
   return { back, due, restarting: outside.restarting };
 }
 
