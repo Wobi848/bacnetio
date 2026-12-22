@@ -36,6 +36,7 @@ pub mod precedence;
 pub mod present;
 pub mod property_text;
 pub mod record;
+pub mod recording_backup;
 pub mod reference;
 mod request_size;
 #[cfg(feature = "sc")]

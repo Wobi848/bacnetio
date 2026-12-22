@@ -27,6 +27,7 @@ mod plugin_folder;
 mod plugins;
 mod reading;
 mod recording;
+mod recording_earlier;
 mod references;
 mod remembered;
 mod running;
@@ -264,6 +265,15 @@ pub fn router(state: Shared) -> Router {
         .route("/api/recording/stop", post(recording::stop))
         .route("/api/recording/clear", post(recording::clear))
         .route("/api/recording.csv", get(recording::csv))
+        .route("/api/recording/earlier", get(recording_earlier::list))
+        .route(
+            "/api/recording/earlier/{id}/csv",
+            get(recording_earlier::csv),
+        )
+        .route(
+            "/api/recording/earlier/{id}/discard",
+            post(recording_earlier::discard),
+        )
         .route("/api/capture", get(capturing::state))
         .route("/api/capture/start", post(capturing::start))
         .route("/api/capture/stop", post(capturing::stop))

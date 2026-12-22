@@ -2,6 +2,16 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- **A recording's values can be had again after a restart or a crash.** The recording page shows the values of the earlier recording (from when to when, how many values of how many points) with *Export CSV*, the same file the page exports, and *Discard these values …*, which asks first. The recording is not resumed: BACnetIO reads the plant again only when you press *Start recording*. A new recording no longer overwrites the earlier one: it stays as `recording-earlier-<time>.csv` in the data folder until it is discarded, the 5 newest are kept. New routes `GET /api/recording/earlier`, `GET /api/recording/earlier/{id}/csv` and `POST /api/recording/earlier/{id}/discard` ([docs/api.md](docs/api.md)).
+
+### Changed
+
+- The recording backup (`recording-utc.csv`) is also written at the first round and when you stop, not only every minute, and *Clear values* removes it; before, a stop within the minute and a cleared recording left old values that nothing could read. It is written aside and renamed, so a crash cannot leave a half-written file. A line cut off all the same is left out when read.
+
 ## v0.8.1 (19.12.2026)
 
 ### Added

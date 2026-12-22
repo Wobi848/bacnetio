@@ -48,6 +48,8 @@
 .strip.note .note-acts { display: flex; gap: 8px; }
 .strip.note .note-acts button { padding: 3px 10px; font-size: 12.5px; }
 .strip.note .note-technical { flex: 1 0 100%; margin: 0; padding-top: 6px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.strip.earlier { display: grid; gap: 6px; }
+.strip.earlier .acts, .strips > .ask .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .strip.err { border-left-color: var(--err); background: var(--err-soft); }
 .strip.info { border-left-color: var(--accent); background: var(--accent-soft); }
 .rows { flex: 1; min-height: 0; overflow: auto; outline: none; }

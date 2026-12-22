@@ -454,7 +454,16 @@ all*. *View ▾ → Choose several* turns on tick boxes.
 - **Site problems**: everything faulty, in alarm, overridden or out of service across the devices
   read, and devices whose object list is incomplete or not read.
 - **Watch list**: points across devices with their values live.
-- **Recording**: chosen values every 5 s to 1 min as charts and CSV, backed up every minute.
+- **Recording**: chosen values every 5 s to 1 min as charts and CSV, backed up every minute (and
+  when you stop it or at its first round). After a restart or a crash BACnetIO does not go on
+  recording: it reads the plant again only when you press *Start recording*. The values of the
+  earlier recording show at the top of the page with the time they cover and how many values of
+  how many points they hold, with *Export CSV* (the same file the page exports) and *Discard these
+  values …*, which asks once more. A new recording does not overwrite them: they stay under their
+  own name in the data folder until you discard them, at most the 5 newest (older ones are
+  deleted when another is kept). *Clear values* also removes the backup of the cleared values. A
+  line cut off by a crash is left out; the rest is kept. On Android, where the folder cannot be
+  reached, this page is the way to the values.
 
 ## Writing and held values
 

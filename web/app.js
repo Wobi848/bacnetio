@@ -211,6 +211,7 @@ async function start() {
     refreshHeld(),
     api.log().then((log) => { state.log = log; }),
     api.recording().then((recording) => { state.recording = recording; }),
+    api.recordEarlier().then((earlier) => { state.earlier = earlier; }),
     api.info().then((info) => {
       state.version = info.version;
       state.mstpAvailable = Boolean(info.mstp);

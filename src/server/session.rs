@@ -185,6 +185,11 @@ impl AppState {
                 "Note: an installed plugin could not be moved into its folder: {problem}"
             );
         }
+        if let Err(reason) = crate::recording_backup::set_aside(&data_dir) {
+            crate::messages::notice!(
+                "Note: the recording of the earlier session could not be set aside: {reason}"
+            );
+        }
         let state = AppState {
             ai: super::ai_access::AiAccess::load(&data_dir),
             site: Mutex::new(site),

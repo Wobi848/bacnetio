@@ -18,7 +18,7 @@ import { saveGroupBy, savePriorityGrid, savePropertyNames } from "./memory.js";
 import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOther, releaseProposed, setClock, showTechnical, writeDay, writeProperty, writeProposed, writeValue } from "./object-actions.js";
 import { saveFile } from "./file-actions.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
-import { recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
+import { discardEarlier, recordHere, recordingRequest, removeRecorded, setRecordMode } from "./recording-actions.js";
 import { chooseLink, leaveTrunk, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
@@ -396,6 +396,9 @@ export const actions = {
   "rec-clear": () => recordingRequest(() => api.recordClear()),
   "rec-start": () => recordingRequest(() => api.recordStart(state.recordInterval)),
   "rec-stop": () => recordingRequest(() => api.recordStop()),
+  "rec-earlier-ask": (element) => { state.earlierAsking = Number(element.dataset.id); render(); },
+  "rec-earlier-keep": () => { state.earlierAsking = null; render(); },
+  "rec-earlier-discard": (element) => discardEarlier(Number(element.dataset.id)),
   language: (element) => { setLanguage(element.dataset.code); render(); },
   theme: (element) => { setTheme(element.dataset.theme); render(); },
   "update-check": (element) => setUpdateCheck(element.dataset.on === "true"),

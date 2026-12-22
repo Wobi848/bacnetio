@@ -956,10 +956,33 @@ number. All write requests below answer with this same object.
 - `POST /api/recording/stop`: stop sampling; the samples stay.
 - `POST /api/recording/clear`: drop all samples, keep the points.
 - While sampling, the recording is also saved every minute to `recording-utc.csv` in the data
-  folder (times in UTC), so a crash or an empty battery loses at most a minute.
+  folder (times in UTC), so a crash or an empty battery loses at most a minute. The first round,
+  `stop` and `clear` save as well; a recording without values leaves no file. A file never holds
+  a half-written line: it is written aside and renamed.
 - `GET /api/recording.csv?offset_min=60`: CSV for Excel, one row per sampling round, one column
   per point. `offset_min` is the viewer's offset from UTC (`-new Date().getTimezoneOffset()`), so
   times are local.
+
+### Earlier recordings
+
+When BACnetIO starts, the `recording-utc.csv` of the session before is set aside as
+`recording-earlier-<id>.csv` in the data folder (`id`: the time of its last row in seconds since
+1970), so a new recording never overwrites it. Nothing is resumed: the recording stays empty and
+stopped until the person starts it. At most 5 earlier recordings are kept, the oldest are deleted
+when a newer one is set aside. A file with no readable row is deleted; a line cut off by a crash is
+left out and the rest is read.
+
+- `GET /api/recording/earlier`: the earlier recordings, newest first; `[]` without a data folder.
+
+  ```json
+  [{ "id": 1798000020, "from_ms": 1798000000000, "to_ms": 1798000020000, "rows": 3, "points": 1 }]
+  ```
+
+  `rows` are the sampling rounds, `points` the recorded points.
+- `GET /api/recording/earlier/{id}/csv?offset_min=60`: the same CSV as `/api/recording.csv`, with
+  the times at the viewer's offset. `404` for an `id` that is not listed.
+- `POST /api/recording/earlier/{id}/discard`: deletes it for good, answers the list that is left.
+  `404` for an `id` that is not listed. The page asks first.
 
 ## Activity
 

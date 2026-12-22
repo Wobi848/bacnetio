@@ -18,6 +18,18 @@ export async function recordingRequest(request, done) {
   render();
 }
 
+/** Throws away the values of an earlier recording, once the person said yes to the question. */
+export async function discardEarlier(id) {
+  try {
+    state.earlier = await api.recordEarlierDiscard(id);
+    toast(t("rec.earlierDiscarded"));
+  } catch (error) {
+    toast(error.message, true);
+  }
+  state.earlierAsking = null;
+  render();
+}
+
 export const recordHere = (add) => recordPoint(state.device.instance, state.object, add);
 
 export function recordPoint(device, { type, instance }, add) {

@@ -130,7 +130,7 @@ export default {
   },
   record: {
     title: "Enregistrer des valeurs",
-    intro: "Un enregistrement mesure les valeurs choisies à intervalle régulier ou à chaque changement, en graphiques et en CSV ou Excel. Il est sauvegardé chaque minute et survit à un redémarrage.",
+    intro: "Un enregistrement mesure les valeurs choisies à intervalle régulier ou à chaque changement, en graphiques et en CSV ou Excel. Il est sauvegardé chaque minute. Après un redémarrage, ses valeurs sont de nouveau proposées sur la page de l’enregistrement, à enregistrer en CSV ou à écarter ; l’enregistrement ne redémarre pas de lui-même.",
     steps: [
       "Choisissez un point et appuyez sur {btn:act.record} dans ses détails, ou choisissez-en plusieurs avec Ctrl + clic et appuyez sur {btn:many.recordAll}.",
       "Ouvrez {btn:tab.recording}, choisissez l'intervalle sous {btn:rec.interval} et appuyez sur {btn:rec.start}.",

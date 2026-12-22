@@ -129,7 +129,7 @@ export default {
   },
   record: {
     title: "Werte aufzeichnen",
-    intro: "Eine Aufzeichnung misst gewählte Werte in einem Intervall oder bei jeder Änderung, als Kurven und als CSV oder Excel. Sie wird jede Minute gesichert und übersteht einen Neustart.",
+    intro: "Eine Aufzeichnung misst gewählte Werte in einem Intervall oder bei jeder Änderung, als Kurven und als CSV oder Excel. Sie wird jede Minute gesichert. Nach einem Neustart werden ihre Werte auf der Seite der Aufzeichnung wieder angeboten, zum Speichern als CSV oder zum Verwerfen; die Aufzeichnung startet nicht von selbst wieder.",
     steps: [
       "Einen Punkt wählen und in seinen Details {btn:act.record} drücken, oder mehrere mit Strg + Klick wählen und {btn:many.recordAll} drücken.",
       "{btn:tab.recording} öffnen, unter {btn:rec.interval} das Intervall wählen und {btn:rec.start} drücken.",

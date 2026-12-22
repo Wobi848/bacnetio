@@ -23,7 +23,7 @@ const baseState = () => ({
   activity: { open: false },
   readAt: {},
   recView: "cards", recWindow: null, recZoom: null, recColors: {}, allRows: false, pointTypes: [], pointSort: null, deviceSort: null, winners: {}, node: null, watch: [], sites: [], sitePoints: {}, treeOpen: {}, structure: {},
-  area: "devices", held: [], recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
+  area: "devices", held: [], earlier: [], earlierAsking: null, recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
   settings: { bbmd: "", port: "47808", locate: "", idFrom: "", idTo: "", subnet: "" }, adapter: { name: "Ethernet", ip: "10.0.0.2", prefix_len: 24 },
   bbmd: {}, bbmdReading: null, plugins: [], marks: {},
   deviceFilter: "", filters: noFilters(), lastView: "all", shown: null, exportShown: true, selectedDevice: null, chosenDevices: [], selected: [], deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,

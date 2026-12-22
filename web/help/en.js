@@ -130,7 +130,7 @@ export default {
   },
   record: {
     title: "Record values",
-    intro: "A recording measures chosen values at an interval or on every change, as charts and as CSV or Excel. It is backed up every minute and survives a restart.",
+    intro: "A recording measures chosen values at an interval or on every change, as charts and as CSV or Excel. It is backed up every minute. After a restart its values are offered again on the recording page, to save as CSV or discard; the recording does not start again by itself.",
     steps: [
       "Choose a point and press {btn:act.record} in its details, or choose several with Ctrl + click and press {btn:many.recordAll}.",
       "Open {btn:tab.recording}, choose the interval under {btn:rec.interval} and press {btn:rec.start}.",

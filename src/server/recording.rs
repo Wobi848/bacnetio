@@ -18,11 +18,11 @@ use super::session::{AppState, Shared};
 use crate::points::{self, Point};
 use crate::present;
 use crate::record::{self, MIN_INTERVAL, Mode, RecordedPoint};
+use crate::recording_backup;
 use crate::watch;
 use crate::{activity, export};
 
 const BACKUP_EVERY: Duration = Duration::from_secs(60);
-const BACKUP_FILE: &str = "recording-utc.csv";
 
 /// The background task that samples, and its interval.
 pub struct Sampler {
@@ -170,16 +170,19 @@ pub async fn start(
     Ok(recording(State(state)).await)
 }
 
+/// Stopping saves what was measured since the last backup.
 pub async fn stop(State(state): State<Shared>) -> Json<RecordingView> {
     if let Some(sampler) = crate::locked(&state.sampler).take() {
         sampler.task.abort();
     }
+    save_backup(&state);
     recording(State(state)).await
 }
 
-/// Drops the samples, keeps the points.
+/// Drops the samples, keeps the points; the backup of the dropped samples goes too.
 pub async fn clear(State(state): State<Shared>) -> Json<RecordingView> {
     crate::locked(&state.recording).clear_samples();
+    save_backup(&state);
     recording(State(state)).await
 }
 
@@ -209,7 +212,7 @@ pub async fn csv(State(state): State<Shared>, Query(query): Query<CsvQuery>) -> 
 async fn sample_forever(state: Shared, interval: Duration) {
     let mut ticks = tokio::time::interval(interval);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
-    let mut saved = Instant::now();
+    let mut saved: Option<Instant> = None;
     let mut first = true;
     loop {
         ticks.tick().await;
@@ -239,26 +242,37 @@ async fn sample_forever(state: Shared, interval: Duration) {
         }
         first = false;
         crate::locked(&state.recording).record(time, &round);
-        if saved.elapsed() >= BACKUP_EVERY {
+        // the first round is saved at once: a crash in the first minute loses nothing
+        if saved.is_none_or(|saved| saved.elapsed() >= BACKUP_EVERY) {
             save_backup(&state);
-            saved = Instant::now();
+            saved = Some(Instant::now());
         }
     }
 }
 
 /// Writes the recording to the data folder, so a crash or an empty battery loses at most a
-/// minute. Times are UTC: the server does not know the viewer's time zone.
-fn save_backup(state: &AppState) {
+/// minute; a recording without values leaves no backup. Times are UTC: the server does not know
+/// the viewer's time zone.
+pub(super) fn save_backup(state: &AppState) {
     let Some(dir) = &state.data_dir else {
         return;
     };
-    let csv = export::recording_csv(&crate::locked(&state.recording), 0);
-    let path = dir.join(BACKUP_FILE);
-    let written = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, csv));
+    let table = {
+        let recording = crate::locked(&state.recording);
+        let has_values = recording
+            .series()
+            .iter()
+            .any(|series| !series.samples.is_empty());
+        has_values.then(|| export::recording_csv(&recording, 0))
+    };
+    let written = match table {
+        Some(csv) => recording_backup::save(dir, &csv),
+        None => recording_backup::remove(dir),
+    };
     if let Err(reason) = written {
         crate::messages::notice!(
             "Warning: cannot save the recording to {}: {reason}",
-            path.display()
+            dir.join(recording_backup::BACKUP_FILE).display()
         );
     }
 }
