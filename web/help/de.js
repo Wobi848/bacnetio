@@ -18,6 +18,24 @@ export default {
       "Ein einzelnes Gerät fehlt: {btn:locate.short} öffnet es über seine Adresse.",
     ],
   },
+  filters: {
+    title: "Ein Gerät in einer langen Liste finden",
+    intro: "Die Geräteliste lässt sich auf das einengen, was Sie suchen. Filter blenden nur Zeilen aus; sie senden nichts an die Anlage.",
+    steps: [
+      "Ein Wort in {btn:filter.devices} eingeben: Es findet Name, Hersteller, Modell, Geräte-ID und Adresse.",
+      "{btn:dfilter.button} drücken und ankreuzen, was gewünscht ist: Netz oder Router, Hersteller oder Modell, IP-Adresse oder -Bereich, Bereich der Geräte-ID, Zustand (antwortet oder nicht, Objekte gelesen oder nicht, mit Alarm oder Störung) und letzte Suche. Jeder Filter steht als Chip über der Liste; der Chip entfernt ihn. Eine Zeile nennt, wie viele Geräte angezeigt werden.",
+      "Nach einer Suche, die auf Netze, eine Adresse oder einen ID-Bereich eingeschränkt war, zeigt die Liste {btn:dfilter.onlyLast}; {btn:dfilter.all} zeigt die ganze Anlage. Die neuen Geräte dieser Suche sind markiert.",
+      "Exporte und {btn:lists.read} übernehmen nur die angezeigten Geräte: Im Menü von {btn:export} ist das Häkchen {btn:dfilter.exportShown} gesetzt; ohne Häkchen wird alles exportiert. {btn:lists.read} bietet zuerst {btn:lists.shown} an.",
+      "{btn:dfilter.reset} löscht die Filter und den Suchtext.",
+    ],
+    causes: [
+      "Ein Gerät fehlt: Ein Filter, der Suchtext oder der Schalter auf die letzte Suche blendet es aus. {btn:dfilter.reset} zeigt wieder alles.",
+      "Häkchen innerhalb eines Filters gelten als «oder»; verschiedene Filter und das Suchfeld als «und».",
+      "{btn:dfilter.alarm} kann auf Geräte, deren Punkte noch nicht gelesen sind, nicht zutreffen; das Fenster nennt, wie viele es sind.",
+      "Der Filter für die IP-Adresse gilt nicht für Geräte an MS/TP oder BACnet/SC.",
+      "Eine neu geladene Seite oder eine andere Anlage beginnt ohne Filter.",
+    ],
+  },
   vpn: {
     title: "Anlage hinter einem VPN erreichen",
     intro: "Ein VPN leitet keine Broadcasts weiter, ein Who-Is erreicht die Anlage also nicht. BACnetIO fragt dann jede Adresse im Subnetz der Anlage direkt ab oder meldet sich beim BBMD der Anlage an.",
@@ -159,7 +177,7 @@ export default {
     title: "Excel, CSV, Drucken, EDE",
     intro: "Jede Liste verlässt BACnetIO als Datei: CSV und Excel, eine Seite zum Drucken oder als PDF, und EDE-Dateien für Leitsysteme.",
     steps: [
-      "Die Geräteliste und die ganze Anlage: {btn:export} in der Titelleiste der Geräteliste, mit {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} und {btn:ede.site}. Noch nicht gelesene Geräte werden zuerst gelesen.",
+      "Die Geräteliste und die ganze Anlage: {btn:export} in der Titelleiste der Geräteliste, mit {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} und {btn:ede.site}. Noch nicht gelesene Geräte werden zuerst gelesen; bei gesetzten Filtern nur die angezeigten, siehe {guide:filters}.",
       "Die Punkte eines Geräts: {btn:export} in der Titelleiste seiner Punkteliste, mit Excel und CSV (auch mit Prioritäten), EDE und seinen Zustandstexten.",
       "Zum Drucken: {btn:print.open} unter {btn:export}, mit dem Filter der Liste. Der Druckdialog bietet auch «Als PDF speichern».",
       "Die gehaltenen Werte und die Aufzeichnung haben ein eigenes {btn:export} in der Titelleiste, mit CSV und Excel.",

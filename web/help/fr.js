@@ -19,6 +19,24 @@ export default {
       "Un seul appareil manque : {btn:locate.short} l'ouvre par son adresse.",
     ],
   },
+  filters: {
+    title: "Trouver un appareil dans une longue liste",
+    intro: "La liste des appareils peut être réduite à ce que vous cherchez. Les filtres ne font que masquer des lignes ; ils n'envoient rien à l'installation.",
+    steps: [
+      "Saisissez un mot dans {btn:filter.devices} : il trouve le nom, le fabricant, le modèle, l'ID d'appareil et l'adresse.",
+      "Appuyez sur {btn:dfilter.button} et cochez ce que vous voulez : réseau ou routeur, fabricant ou modèle, adresse IP ou plage, plage d'ID d'appareil, état (répond ou non, objets lus ou non, avec alarme ou défaut) et dernière recherche. Chaque filtre figure comme puce au-dessus de la liste ; la puce le retire. Une ligne indique combien d'appareils sont affichés.",
+      "Après une recherche limitée à des réseaux, une adresse ou une plage d'ID, la liste montre {btn:dfilter.onlyLast} ; {btn:dfilter.all} montre tout le site. Les nouveaux appareils de cette recherche sont marqués.",
+      "Les exports et {btn:lists.read} ne prennent que les appareils affichés : dans le menu de {btn:export}, la case {btn:dfilter.exportShown} est cochée ; décochée, elle exporte tout. {btn:lists.read} propose d'abord {btn:lists.shown}.",
+      "{btn:dfilter.reset} efface les filtres et le texte de recherche.",
+    ],
+    causes: [
+      "Un appareil manque : un filtre, le texte de recherche ou le commutateur sur la dernière recherche le masque. {btn:dfilter.reset} montre de nouveau tout.",
+      "Les coches d'un même filtre valent « ou » ; des filtres différents et le champ de recherche valent « et ».",
+      "{btn:dfilter.alarm} ne peut pas correspondre aux appareils dont les points ne sont pas encore lus ; le panneau indique combien il y en a.",
+      "Le filtre d'adresse IP ne s'applique pas aux appareils sur MS/TP ou BACnet/SC.",
+      "Une page rechargée ou un autre site commence sans filtre.",
+    ],
+  },
   vpn: {
     title: "Atteindre une installation derrière un VPN",
     intro: "Un VPN ne transmet pas les broadcasts, donc un Who-Is n'atteint pas l'installation. BACnetIO interroge alors directement chaque adresse du sous-réseau de l'installation, ou s'inscrit auprès du BBMD de l'installation.",
@@ -160,7 +178,7 @@ export default {
     title: "Excel, CSV, impression, EDE",
     intro: "Chaque liste quitte BACnetIO sous forme de fichier : CSV et Excel, une page à imprimer ou à enregistrer en PDF, et des fichiers EDE pour les systèmes de gestion.",
     steps: [
-      "La liste des appareils et tout le site : {btn:export} dans la barre de titre de la liste des appareils, avec {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} et {btn:ede.site}. Les appareils pas encore lus sont lus d'abord.",
+      "La liste des appareils et tout le site : {btn:export} dans la barre de titre de la liste des appareils, avec {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} et {btn:ede.site}. Les appareils pas encore lus sont lus d'abord ; avec des filtres, seulement les appareils affichés, voir {guide:filters}.",
       "Les points d'un appareil : {btn:export} dans la barre de titre de sa liste de points, avec Excel et CSV (aussi avec les priorités), EDE et ses textes d'état.",
       "Pour imprimer : {btn:print.open} sous {btn:export}, avec le filtre de la liste. La boîte de dialogue d'impression propose aussi Enregistrer en PDF.",
       "Les valeurs maintenues et l'enregistrement ont leur propre {btn:export} dans la barre de titre, avec CSV et Excel.",

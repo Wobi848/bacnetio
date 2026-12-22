@@ -2,6 +2,12 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Added
+
+- The help has a guide «Find a device in a long list»: search, filters, the result of the last search, and that exports and *Read object lists …* take only the shown devices. The guide on exports points to it.
+
 ## v0.8.1 (19.12.2026)
 
 ### Added

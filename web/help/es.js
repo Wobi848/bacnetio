@@ -19,6 +19,24 @@ export default {
       "Falta un solo dispositivo: {btn:locate.short} lo abre por su dirección.",
     ],
   },
+  filters: {
+    title: "Encontrar un dispositivo en una lista larga",
+    intro: "La lista de dispositivos se puede reducir a lo que busca. Los filtros solo ocultan filas; no envían nada a la instalación.",
+    steps: [
+      "Escriba una palabra en {btn:filter.devices}: encuentra nombre, fabricante, modelo, ID de dispositivo y dirección.",
+      "Pulse {btn:dfilter.button} y marque lo que quiera: red o router, fabricante o modelo, dirección IP o rango, rango de ID de dispositivo, estado (responde o no, objetos leídos o no, con alarma o fallo) y última búsqueda. Cada filtro aparece como chip sobre la lista; el chip lo quita. Una línea indica cuántos dispositivos se muestran.",
+      "Tras una búsqueda limitada a redes, una dirección o un rango de ID, la lista muestra {btn:dfilter.onlyLast}; {btn:dfilter.all} muestra toda la instalación. Los dispositivos nuevos de esa búsqueda están marcados.",
+      "Las exportaciones y {btn:lists.read} toman solo los dispositivos mostrados: en el menú de {btn:export} la casilla {btn:dfilter.exportShown} está marcada; sin marcar, exporta todo. {btn:lists.read} ofrece primero {btn:lists.shown}.",
+      "{btn:dfilter.reset} borra los filtros y el texto de búsqueda.",
+    ],
+    causes: [
+      "Falta un dispositivo: un filtro, el texto de búsqueda o el selector de la última búsqueda lo oculta. {btn:dfilter.reset} vuelve a mostrar todo.",
+      "Las marcas dentro de un mismo filtro valen «o»; filtros distintos y el campo de búsqueda valen «y».",
+      "{btn:dfilter.alarm} no puede coincidir con dispositivos cuyos puntos aún no están leídos; el panel dice cuántos son.",
+      "El filtro de dirección IP no vale para dispositivos en MS/TP o BACnet/SC.",
+      "Una página recargada u otra instalación empieza sin filtros.",
+    ],
+  },
   vpn: {
     title: "Llegar a una instalación detrás de una VPN",
     intro: "Una VPN no transmite los broadcasts, así que un Who-Is no llega a la instalación. BACnetIO pregunta entonces directamente a cada dirección de la subred de la instalación, o se registra en el BBMD de la instalación.",
@@ -160,7 +178,7 @@ export default {
     title: "Excel, CSV, imprimir, EDE",
     intro: "Cada lista sale de BACnetIO como archivo: CSV y Excel, una página para imprimir o guardar como PDF, y archivos EDE para sistemas de gestión.",
     steps: [
-      "La lista de dispositivos y toda la instalación: {btn:export} en la barra de título de la lista de dispositivos, con {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} y {btn:ede.site}. Los dispositivos aún no leídos se leen primero.",
+      "La lista de dispositivos y toda la instalación: {btn:export} en la barra de título de la lista de dispositivos, con {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} y {btn:ede.site}. Los dispositivos aún no leídos se leen primero; con filtros, solo los mostrados, véase {guide:filters}.",
       "Los puntos de un dispositivo: {btn:export} en la barra de título de su lista de puntos, con Excel y CSV (también con las prioridades), EDE y sus textos de estado.",
       "Para imprimir: {btn:print.open} en {btn:export}, con el filtro de la lista. El diálogo de impresión ofrece también Guardar como PDF.",
       "Los valores mantenidos y el registro tienen su propio {btn:export} en la barra de título, con CSV y Excel.",

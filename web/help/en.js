@@ -19,6 +19,24 @@ export default {
       "A single device is missing: {btn:locate.short} opens it by its address.",
     ],
   },
+  filters: {
+    title: "Find a device in a long list",
+    intro: "The device list can be narrowed to what you look for. Filters only hide rows; they never send anything to the plant.",
+    steps: [
+      "Type a word into {btn:filter.devices}: it finds name, vendor, model, device ID and address.",
+      "Press {btn:dfilter.button} and tick what you want: network or router, vendor or model, IP address or range, device ID range, state (answers or not, objects read or not, with alarm or fault) and last search. Each filter stands as a chip above the list; the chip removes it. A line says how many devices are shown.",
+      "After a search narrowed to networks, an address or an ID range, the list shows {btn:dfilter.onlyLast}; {btn:dfilter.all} shows the whole site. The new devices of that search are marked.",
+      "Exports and {btn:lists.read} take only the shown devices: in the menu of {btn:export}, the tick {btn:dfilter.exportShown} is on; off, it exports everything. {btn:lists.read} offers {btn:lists.shown} first.",
+      "{btn:dfilter.reset} clears the filters and the search text.",
+    ],
+    causes: [
+      "A device is missing: a filter, the search text or the switch to the last search hides it. {btn:dfilter.reset} shows everything again.",
+      "Ticks within one filter are “or”; different filters and the search field are “and”.",
+      "{btn:dfilter.alarm} cannot match devices whose points are not read yet; the panel says how many there are.",
+      "The IP address filter does not apply to MS/TP or BACnet/SC devices.",
+      "A page loaded again or another site starts without filters.",
+    ],
+  },
   vpn: {
     title: "Reach a plant behind a VPN",
     intro: "A VPN does not pass on broadcasts, so a Who-Is does not reach the plant. BACnetIO then asks every address of the plant's subnet directly, or registers at the plant's BBMD.",
@@ -160,7 +178,7 @@ export default {
     title: "Excel, CSV, print, EDE",
     intro: "Every list leaves BACnetIO as a file: CSV and Excel, a page to print or save as PDF, and EDE files for management systems.",
     steps: [
-      "The device list and the whole site: {btn:export} in the title bar of the device list, with {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} and {btn:ede.site}. Devices not read yet are read first.",
+      "The device list and the whole site: {btn:export} in the title bar of the device list, with {btn:export.devices}, {btn:xlsx.devicesExport}, {btn:xlsx.site} and {btn:ede.site}. Devices not read yet are read first; with filters set, only the shown ones, see {guide:filters}.",
       "A device's points: {btn:export} in the title bar of its point list, with Excel and CSV (also with priorities), EDE and its state texts.",
       "To print: {btn:print.open} under {btn:export}, with the list's filter. The print dialog also offers Save as PDF.",
       "The values held and the recording have their own {btn:export} in the title bar, with CSV and Excel.",
