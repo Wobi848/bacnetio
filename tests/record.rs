@@ -306,46 +306,6 @@ async fn clearing_keeps_the_earlier_recordings() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
-/// A stop and a clear at the same moment: the cleared values must not come back. The two run on
-/// threads of their own (a `join!` polls both in one task, so one would always finish first).
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_stop_and_a_clear_at_once_leave_no_backup_of_cleared_values() {
-    let dir = data_folder("race");
-    let state = session(&dir, 20_000);
-    for _ in 0..600 {
-        let start = Arc::new(tokio::sync::Barrier::new(2));
-        let both: Vec<_> = ["stop", "clear"]
-            .into_iter()
-            .map(|action| {
-                let (state, start) = (Arc::clone(&state), Arc::clone(&start));
-                tokio::spawn(async move {
-                    start.wait().await;
-                    call(
-                        &state,
-                        Method::POST,
-                        &format!("/api/recording/{action}"),
-                        "",
-                    )
-                    .await;
-                })
-            })
-            .collect();
-        for one in both {
-            one.await.unwrap();
-        }
-        assert!(!dir.join("recording-utc.csv").exists());
-        assert!(!dir.join("recording-utc.csv.tmp").exists());
-        // the cleared values are gone for good: put some back for the next round
-        let point = recorded(ObjectType::ANALOG_INPUT, 1);
-        let mut recording = bacnetio::locked(&state.recording);
-        for row in 0..20_000 {
-            let time = SystemTime::UNIX_EPOCH + Duration::from_secs(1_798_000_000 + row);
-            recording.record(time, &[(point.clone(), Some(1.0))]);
-        }
-    }
-    std::fs::remove_dir_all(&dir).unwrap();
-}
-
 async fn remove_point(state: &Arc<AppState>, instance: u32) {
     let body = json!({ "device": 4001, "type": 0, "instance": instance }).to_string();
     let (status, _) = call(state, Method::POST, "/api/recording/points/remove", &body).await;
@@ -371,6 +331,30 @@ async fn clearing_after_a_point_was_removed_keeps_its_values() {
     let list = earlier(&state).await;
     assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
     assert_eq!(list[0]["points"], 2, "both points' values are kept");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Stop, then the points removed one by one for another recording: one file holds them all. A file
+/// for each would push the earlier recordings, and the whole one, out of the few that are kept.
+#[tokio::test]
+async fn removing_the_points_one_by_one_keeps_one_whole_recording() {
+    let dir = data_folder("remove-all");
+    std::fs::create_dir_all(&dir).unwrap();
+    let state = session(&dir, 3);
+    for instance in 2..=8 {
+        let point = recorded(ObjectType::ANALOG_INPUT, instance);
+        let mut recording = bacnetio::locked(&state.recording);
+        recording.add(point.clone()).unwrap();
+        recording.record(SystemTime::UNIX_EPOCH, &[(point, Some(1.0))]);
+    }
+    call(&state, Method::POST, "/api/recording/stop", "").await;
+    for instance in 1..=8 {
+        remove_point(&state, instance).await;
+    }
+    let list = earlier(&state).await;
+    assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+    assert_eq!(list[0]["points"], 8, "{list}");
+    assert!(!dir.join("recording-utc.csv").exists());
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

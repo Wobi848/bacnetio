@@ -282,18 +282,20 @@ fn remove_with_backup(
     object: bacnet_types::primitives::ObjectIdentifier,
 ) -> Result<(), ApiError> {
     let mut backup = crate::locked(&state.recording_backup);
-    let has_values = crate::locked(&state.recording)
-        .series()
-        .iter()
-        .any(|series| {
+    let (has_values, measured) = {
+        let recording = crate::locked(&state.recording);
+        let has_values = recording.series().iter().any(|series| {
             series.point.device == device
                 && series.point.object == object
                 && !series.samples.is_empty()
         });
-    if has_values {
-        let saved = backup.keep(recording_csv(state).as_deref());
-        warn_if_failed(state, saved);
-        backup.keep_apart().map_err(|reason| {
+        (has_values, recording.measured())
+    };
+    if has_values && !backup.holds_all(measured) {
+        let kept = backup
+            .keep(recording_csv(state).as_deref())
+            .and_then(|()| backup.keep_apart(measured));
+        kept.map_err(|reason| {
             ApiError::internal(format!(
                 "the values of the point could not be kept, so it stays in the recording: {reason}"
             ))
@@ -321,4 +323,39 @@ fn warn_if_failed(state: &AppState, written: std::io::Result<()>) {
         "Warning: cannot save the recording to {}: {reason}",
         dir.join(recording_backup::BACKUP_FILE).display()
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::mpsc;
+
+    use super::*;
+
+    /// A stop and a clear at the same moment: a stop that built its file before the clear and
+    /// writes it after would bring the cleared values back. So whoever saves holds the backup
+    /// before it looks at the values. The test holds the values, so that the save stands there.
+    #[test]
+    fn a_save_holds_the_backup_while_it_builds_the_file() {
+        let state = Arc::new(AppState::default());
+        let values = crate::locked(&state.recording);
+        let (began, begun) = mpsc::channel();
+        let saving = std::thread::spawn({
+            let state = Arc::clone(&state);
+            move || {
+                began.send(()).unwrap();
+                save_backup(&state);
+            }
+        });
+        begun.recv().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while state.recording_backup.try_lock().is_ok() {
+            assert!(
+                Instant::now() < deadline,
+                "the values are read without holding the backup"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        drop(values);
+        saving.join().unwrap();
+    }
 }

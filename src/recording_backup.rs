@@ -48,6 +48,8 @@ pub struct Backup {
     /// The columns of the file this session wrote last; none while the file, if there is one,
     /// is from before.
     written: Option<Vec<String>>,
+    /// What was measured when the file was last kept apart ([`crate::record::Recording::measured`]).
+    apart_at: Option<u64>,
 }
 
 impl Backup {
@@ -55,6 +57,7 @@ impl Backup {
         Backup {
             dir: Some(dir),
             written: None,
+            apart_at: None,
         }
     }
 
@@ -81,13 +84,21 @@ impl Backup {
     /// Keeps the file as it is under a name of its own: the next recording starts a new one. For
     /// the moment values are about to be taken out of the recording (a point removed), so the
     /// file never loses what it holds to a point that is added again under the same name.
-    pub fn keep_apart(&mut self) -> io::Result<()> {
+    pub fn keep_apart(&mut self, measured: u64) -> io::Result<()> {
         let Some(dir) = &self.dir else {
             return Ok(());
         };
         set_aside(dir)?;
         self.written = None;
+        self.apart_at = Some(measured);
         Ok(())
+    }
+
+    /// Whether the file kept apart last holds every value there is: nothing was measured since.
+    /// Points removed one after the other then need no file each, which would push the whole
+    /// recording out of the few that are kept.
+    pub fn holds_all(&self, measured: u64) -> bool {
+        self.apart_at == Some(measured)
     }
 
     /// The person cleared the values: their backup goes. A file this session did not write is
