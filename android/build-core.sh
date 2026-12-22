@@ -5,6 +5,8 @@
 # bacnet-transport 0.15.0 does not compile for Android: libc declares in6_pktinfo.ipi6_ifindex as
 # i32 there, u32 elsewhere. Until that is fixed upstream, this script builds from a copy of the
 # sources with a patched copy of the crate, so the repository and its Cargo.lock stay untouched.
+# The copy also gets bacnet-transport-dial/: a hook that lets bacnetio say in which network an SC
+# dial looks up the hub's name and opens its sockets (src/android_network.rs, src/sc_connection.rs).
 set -eu
 
 destination=$1
@@ -25,6 +27,9 @@ cp -r "$transport" "$work/vendor/bacnet-transport"
 sed -i 's/Some(info\.ipi6_ifindex)))/Some(info.ipi6_ifindex as u32)))/' \
     "$work/vendor/bacnet-transport/src/udp_metadata_nix.rs"
 grep -q 'ipi6_ifindex as u32' "$work/vendor/bacnet-transport/src/udp_metadata_nix.rs"
+# `patch` fails, and with it the build, when the crate is not the one the patch was made for
+patch -p1 -d "$work/vendor/bacnet-transport" < "$repo/android/bacnet-transport-dial/dial.patch" >&2
+cp "$repo/android/bacnet-transport-dial/network_dial.rs" "$work/vendor/bacnet-transport/src/network_dial.rs"
 printf '\n[patch.crates-io]\nbacnet-transport = { path = "vendor/bacnet-transport" }\n' >> "$work/Cargo.toml"
 
 if [ "$destination" = "--check" ]; then

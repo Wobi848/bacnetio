@@ -1,0 +1,31 @@
+--- a/src/tcp_connect.rs
++++ b/src/tcp_connect.rs
+@@ -25,7 +25,7 @@
+ /// steps are apart so a caller can tell a failed lookup from a failed dial;
+ /// a name that resolves to no address is a lookup failure.
+ pub(crate) async fn resolve(host_port: &str) -> io::Result<Vec<SocketAddr>> {
+-    let addrs = interleave(tokio::net::lookup_host(host_port).await?);
++    let addrs = interleave(crate::network_dial::lookup(host_port).await?);
+     if addrs.is_empty() {
+         return Err(io::Error::new(
+             io::ErrorKind::NotFound,
+@@ -39,7 +39,7 @@
+ /// attempt's error is returned as is when there is one address.
+ pub(crate) async fn connect_resolved(addrs: &[SocketAddr]) -> io::Result<TcpStream> {
+     race(addrs, CONNECTION_ATTEMPT_DELAY, |addr| {
+-        TcpStream::connect(addr)
++        crate::network_dial::connect(addr)
+     })
+     .await
+ }
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -93,6 +93,8 @@
+ mod sys;
+ pub mod tap;
+ #[cfg(feature = "sc-tls")]
++pub mod network_dial;
++#[cfg(feature = "sc-tls")]
+ mod tcp_connect;
+ #[cfg(feature = "sc-tls")]
+ mod tls_reject;

@@ -25,7 +25,7 @@ impl InNetwork {
     /// `None` when the app names no network for the address, or Android refuses it, as under a VPN
     /// that lets nothing pass it: the sockets then open in the network Android prefers.
     pub fn of(interface: Ipv4Addr) -> Option<InNetwork> {
-        let network = handle(&networks(), interface)?;
+        let network = crate::hub_networks::handle_of(&networks(), interface)?;
         // SAFETY: takes a plain number and checks it
         if unsafe { android_setprocnetwork(network) } != 0 {
             let error = std::io::Error::last_os_error();
@@ -61,7 +61,7 @@ pub async fn follow(interface: impl AsyncFn() -> Option<Ipv4Addr>) {
             continue;
         }
         if let Some(interface) = interface().await
-            && let Some(network) = handle(&now, interface)
+            && let Some(network) = crate::hub_networks::handle_of(&now, interface)
         {
             move_sockets(network);
         }
@@ -70,17 +70,10 @@ pub async fn follow(interface: impl AsyncFn() -> Option<Ipv4Addr>) {
 }
 
 /// The app's list; empty when bacnetio was not started by it.
-fn networks() -> String {
+pub fn networks() -> String {
     std::env::var_os(FILE_VARIABLE)
         .and_then(|path| std::fs::read_to_string(path).ok())
         .unwrap_or_default()
-}
-
-fn handle(networks: &str, interface: Ipv4Addr) -> Option<u64> {
-    networks.lines().find_map(|line| {
-        let (address, network) = line.split_once(' ')?;
-        (address.parse() == Ok(interface)).then(|| network.parse().ok())?
-    })
 }
 
 /// Only BACnet uses UDP here: the web server and the update check are TCP, and names are looked up
@@ -94,12 +87,20 @@ fn move_sockets(network: u64) {
         .filter_map(|entry| entry.file_name().to_str()?.parse::<RawFd>().ok())
         .filter(|&file| is_udp(file));
     for socket in sockets {
-        // SAFETY: takes plain numbers and checks them; a file closed meanwhile is an error
-        if unsafe { android_setsocknetwork(network, socket) } != 0 {
-            let error = std::io::Error::last_os_error();
+        if let Err(error) = put_socket_into(network, socket) {
             crate::messages::notice!("cannot follow the adapter into its new network: {error}");
         }
     }
+}
+
+/// A file closed meanwhile is an error. On a translated ARM core this acts where
+/// `android_setprocnetwork` does not.
+pub fn put_socket_into(network: u64, socket: RawFd) -> std::io::Result<()> {
+    // SAFETY: takes plain numbers and checks them
+    if unsafe { android_setsocknetwork(network, socket) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 fn is_udp(file: RawFd) -> bool {
