@@ -172,9 +172,8 @@ fn samples(recording: &Value) -> Vec<Value> {
 async fn a_recording_shows_the_outage_as_a_gap_and_goes_on_after_joining_again() {
     let _one = ONE_AT_A_TIME.lock().await;
     let folder = std::env::temp_dir().join(format!("bacnetio-unplugged-{}", std::process::id()));
-    let mut state = AppState::default();
+    let mut state = AppState::with_data_dir(folder.clone()).unwrap();
     state.loopback = true;
-    state.data_dir = Some(folder.clone());
     let state = Arc::new(state);
     let first = SimulatedTrunk::start(&["5"]);
     join(&state, &first).await;
@@ -203,11 +202,18 @@ async fn a_recording_shows_the_outage_as_a_gap_and_goes_on_after_joining_again()
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
+    // the first round is saved by itself: only from the second on does the loss have to save
+    let values = |body: &Value| {
+        samples(body)
+            .iter()
+            .filter(|sample| !sample[1].is_null())
+            .count()
+    };
     let recorded = until(&state, "/api/recording", Duration::from_secs(10), |body| {
-        samples(body).iter().any(|sample| !sample[1].is_null())
+        values(body) >= 2
     })
     .await;
-    assert!(samples(&recorded).iter().any(|sample| !sample[1].is_null()));
+    assert!(values(&recorded) >= 2, "{recorded}");
     // a subscription of this connection must not outlive it
     state.watch.lock().unwrap().subscribed(
         2005,
@@ -230,12 +236,15 @@ async fn a_recording_shows_the_outage_as_a_gap_and_goes_on_after_joining_again()
     );
     // the last values before the adapter went are on disk at once, not a minute later
     let saved = std::fs::read_to_string(folder.join("recording-utc.csv")).unwrap();
+    // the first column after the time is the point that `values` counts
+    let saved_values = saved
+        .lines()
+        .skip(1)
+        .filter(|line| line.split(';').nth(1).is_some_and(|cell| !cell.is_empty()))
+        .count();
     assert!(
-        saved
-            .lines()
-            .skip(1)
-            .any(|line| line.split(';').skip(1).any(|cell| !cell.is_empty())),
-        "a value from before the loss: {saved}"
+        saved_values >= values(&recorded),
+        "every value from before the loss: {saved}"
     );
 
     // the way back (listening) does not end the gaps: the adapter is still gone
