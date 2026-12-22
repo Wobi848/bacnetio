@@ -89,6 +89,7 @@ export async function selectPoint(key, fresh = false) {
     return;
   }
   if (type === SCHEDULE_TYPE || type === CALENDAR_TYPE) loadTimes(type, instance);
+  readAgainOnReturn();
   setTimeout(() => refreshObject(type, instance), OBJECT_POLL_MS);
   pollValue(type, instance);
 }
@@ -170,6 +171,18 @@ async function pollValue(type, instance) {
     // the next round tries again; a device that stays silent shows its last value
   }
   setTimeout(() => pollValue(type, instance), VALUE_POLL_MS);
+}
+
+// What was read before the page went out of view can be hours old, and a write asks about a higher
+// priority from it: read the point at once when the page is back, not with the next round.
+let watchingReturn = false;
+function readAgainOnReturn() {
+  if (watchingReturn) return;
+  watchingReturn = true;
+  document.addEventListener("visibilitychange", () => {
+    const { object } = state;
+    if (!document.hidden && object && showing(object.type, object.instance)) readObjectAgain(object.type, object.instance);
+  });
 }
 
 /** Reads the whole object now and then, for changes in the priority array by others. */

@@ -379,7 +379,8 @@ points remembered by an earlier version show none. The buttons from left to righ
 
 - *Read again* (`F5`) and *Live values* (a toggle: the rows on screen are read every 5 s, but only while
   the page is in view: in another tab or a minimised window nothing is asked of the devices, in the
-  details of a point, the watch list and the live values alike, and it goes on when you come back);
+  details of a point, the watch list and the live values alike, and it goes on when you come back; an
+  open point is read again at once then, so that its priorities are not as old as the time away);
 - *Compare ▾*: *Choose device …* compares with another device by point name; *Save reference* (then
   *New reference*) remembers all values to see later what changed;
 - *Export ▾*: under *Table* the tick *With priorities* (off; it reads the priority array of every

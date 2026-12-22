@@ -603,7 +603,7 @@ count; empty or `null` groups by itself again); a new search of the same network
 `POST /api/sites/delete` `{ "name": "…" }` forgets one; the site shown goes with its devices. `GET /api/site.json` downloads the remembered
 site as a file, `GET /api/site.json?name=…` a kept one, `POST /api/site.json` takes such a file
 back, keeps it and shows it; anything else (a list, a cut-off file, another program's JSON) gets `400`
-with `{ "error": "this is not a bacnetio site file" }`, never the framework's plain text. Where another site of the same network is
+with `{ "error": "this is not a bacnetio site file" }`, never the framework's plain text; a file over 64 MB gets `413` with `{ "error": "the site file is too large: more than 64 MB" }` (this sentence the page shows in English only). Where another site of the same network is
 kept already, the file is kept beside it as `10.0.0.0/24 (2)` and never replaces it; the same file
 brought in again (same `saved_ms`) replaces itself.
 

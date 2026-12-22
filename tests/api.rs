@@ -154,6 +154,16 @@ async fn a_foreign_site_file_is_refused_in_words() {
     }
 }
 
+/// A file over the limit is refused in the API's form too, with the limit named, not with the
+/// framework's plain text.
+#[tokio::test]
+async fn a_site_file_over_the_limit_is_refused_in_words() {
+    let file = " ".repeat(64 * 1024 * 1024 + 1);
+    let (status, body) = call(Method::POST, "/api/site.json", &file).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(body["error"], "the site file is too large: more than 64 MB");
+}
+
 #[tokio::test]
 async fn bad_input_is_refused_in_words() {
     let path = "/api/devices/1/objects/1/1/write";

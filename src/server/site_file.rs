@@ -5,15 +5,16 @@ use std::collections::BTreeMap;
 
 use axum::Json;
 use axum::body::Bytes;
+use axum::extract::rejection::BytesRejection;
 use axum::extract::{Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::IntoResponse;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::ApiError;
 use super::session::Shared;
 use super::site::{FINISHED, MOST_DEVICES, Site, file_stem, kept_site, name_beside, save, show};
+use super::{ApiError, MOST_SITE_BYTES};
 
 #[derive(Deserialize)]
 pub struct ExportQuery {
@@ -131,7 +132,18 @@ fn not_a_site_file() -> ApiError {
 }
 
 /// A site file brought back in. It comes from outside, so its form is checked before it is kept.
-pub async fn import(State(state): State<Shared>, file: Bytes) -> Result<StatusCode, ApiError> {
+pub async fn import(
+    State(state): State<Shared>,
+    file: Result<Bytes, BytesRejection>,
+) -> Result<StatusCode, ApiError> {
+    // the limit's refusal is plain text too: say it in the API's form
+    let file = file.map_err(|rejection| match rejection.status() {
+        StatusCode::PAYLOAD_TOO_LARGE => ApiError::too_large(format!(
+            "the site file is too large: more than {} MB",
+            MOST_SITE_BYTES / (1024 * 1024)
+        )),
+        _ => not_a_site_file(),
+    })?;
     // read here, not by the Json extractor: its refusal is plain text the page cannot translate
     let mut site: Site = serde_json::from_slice(&file).map_err(|_| not_a_site_file())?;
     if !well_formed(&site) {
