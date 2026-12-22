@@ -16,6 +16,49 @@ export async function recordingRequest(request, done) {
     toast(error.message, true);
   }
   render();
+  // a stop or a change of points can set the values kept so far aside as an earlier recording
+  loadEarlier();
+}
+
+/** Clears the values; when only their saved copy could not be deleted, the page says that and not "deleted". */
+export async function clearValues() {
+  try {
+    state.recording = await api.recordClear();
+    toast(t("rec.cleared"));
+  } catch (error) {
+    try {
+      state.recording = await api.recording();
+    } catch {
+      // the answer below is the one that matters
+    }
+    const gone = state.recording.points.every((point) => point.samples.length === 0);
+    toast(gone ? `${t("rec.clearCopyFailed")} ${error.message}` : error.message, true);
+  }
+  render();
+  loadEarlier();
+}
+
+/** Asks the server for the earlier recordings; the page is drawn without waiting for them. */
+export async function loadEarlier() {
+  try {
+    state.earlier = await api.recordEarlier();
+  } catch (error) {
+    toast(error.message, true);
+    return;
+  }
+  render();
+}
+
+/** Throws away the values of an earlier recording, once the person said yes to the question. */
+export async function discardEarlier(id) {
+  try {
+    state.earlier = await api.recordEarlierDiscard(id);
+    toast(t("rec.earlierDiscarded"));
+  } catch (error) {
+    toast(error.message, true);
+  }
+  state.earlierAsking = null;
+  render();
 }
 
 export const recordHere = (add) => recordPoint(state.device.instance, state.object, add);

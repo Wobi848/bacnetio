@@ -23,7 +23,7 @@ const baseState = () => ({
   activity: { open: false },
   readAt: {},
   recView: "cards", recWindow: null, recZoom: null, recColors: {}, allRows: false, pointTypes: [], pointSort: null, deviceSort: null, winners: {}, node: null, watch: [], sites: [], sitePoints: {}, treeOpen: {}, structure: {},
-  area: "devices", held: [], recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
+  area: "devices", held: [], earlier: [], earlierAsking: null, recording: null, scan: { state: "idle" }, objectNames: {}, menu: null,
   settings: { bbmd: "", port: "47808", locate: "", idFrom: "", idTo: "", subnet: "" }, adapter: { name: "Ethernet", ip: "10.0.0.2", prefix_len: 24 },
   bbmd: {}, bbmdReading: null, plugins: [], marks: {},
   deviceFilter: "", filters: noFilters(), lastView: "all", shown: null, exportShown: true, selectedDevice: null, chosenDevices: [], selected: [], deviceFacts: null, filter: "", pointView: "all", groupsOpen: {}, reference: null,
@@ -116,6 +116,7 @@ test("known server errors are translated, unknown ones stay as they are", () => 
   assert.equal(errorText("cannot read it: no answer"), "cannot read it: keine Antwort");
   assert.equal(errorText("refused by the device (abort: buffer overflow)"), "vom Gerät abgewiesen (Abort: buffer overflow)");
   assert.equal(errorText("\"warm\" is not a number"), "„warm“ ist keine Zahl.");
+  assert.equal(errorText("the site file is too large: more than 64 MB"), "Die Datei ist grösser als 64 MB.");
   assert.equal(errorText("something new"), "something new");
   // write-log entries stored by older versions
   assert.equal(errorText("the device refused: BACnet error: property / unknown-object"), "Fehler vom Gerät: Es hat dieses Objekt nicht (unknown-object).");

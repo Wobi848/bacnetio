@@ -113,6 +113,7 @@ const ERROR_PATTERNS = [
   [/^give a name to ask for$/, "noName"],
   [/^cannot tell which kind of value this schedule takes$/, "scheduleKind"],
   [/^this is not a bacnetio site file$/, "notSiteFile"],
+  [/^the site file is too large: more than (\d+) MB$/, "fileTooLarge"],
   [/^read the devices' points first$/, "readAllFirst"],
   [/^bacnetio has no data folder to save to$/, "noDataFolder"],
   [/^no site named (.*)$/, "noSite"],

@@ -148,7 +148,7 @@ export default {
   },
   record: {
     title: "Registrar valores",
-    intro: "Un registro mide los valores elegidos a intervalos o en cada cambio, como gráficos y como CSV o Excel. Se guarda cada minuto y sobrevive a un reinicio.",
+    intro: "Un registro mide los valores elegidos a intervalos o en cada cambio, como gráficos y como CSV o Excel. Se guarda cada minuto. Tras un reinicio sus valores se ofrecen de nuevo en la página del registro, para guardarlos como CSV o descartarlos; el registro no vuelve a empezar solo.",
     steps: [
       "Elija un punto y pulse {btn:act.record} en sus detalles, o elija varios {pick} y pulse {btn:many.recordAll}.",
       "Abra {btn:tab.recording}, elija el intervalo en {btn:rec.interval} y pulse {btn:rec.start}.",

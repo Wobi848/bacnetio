@@ -148,7 +148,7 @@ export default {
   },
   record: {
     title: "Registrare valori",
-    intro: "Una registrazione misura i valori scelti a intervalli o a ogni variazione, come grafici e come CSV o Excel. Viene salvata ogni minuto e sopravvive a un riavvio.",
+    intro: "Una registrazione misura i valori scelti a intervalli o a ogni variazione, come grafici e come CSV o Excel. Viene salvata ogni minuto. Dopo un riavvio i suoi valori vengono offerti di nuovo nella pagina della registrazione, da salvare come CSV o da scartare; la registrazione non riparte da sola.",
     steps: [
       "Scegliete un punto e premete {btn:act.record} nei suoi dettagli, oppure sceglietene più {pick} e premete {btn:many.recordAll}.",
       "Aprite {btn:tab.recording}, scegliete l'intervallo in {btn:rec.interval} e premete {btn:rec.start}.",

@@ -51,6 +51,8 @@ pub struct Series {
 #[derive(Debug, Default)]
 pub struct Recording {
     series: Vec<Series>,
+    /// Counts the rounds and reports stored: whether anything was measured since a moment.
+    measured: u64,
 }
 
 impl Recording {
@@ -79,6 +81,10 @@ impl Recording {
             }
             None => false,
         }
+    }
+
+    pub fn measured(&self) -> u64 {
+        self.measured
     }
 
     pub fn series(&self) -> &[Series] {
@@ -144,6 +150,7 @@ impl Recording {
 
     /// Stores the values of one round. Points removed meanwhile are skipped.
     pub fn record(&mut self, time: SystemTime, values: &[(RecordedPoint, Option<f64>)]) {
+        self.measured += 1;
         for (point, value) in values {
             let Some(index) = self.position(point.device, point.object) else {
                 continue;

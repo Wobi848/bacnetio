@@ -18,6 +18,7 @@ use axum::http::StatusCode;
 use super::ApiError;
 use super::json::PointView;
 use super::session::{AppState, ScanStatus, Shared};
+use crate::replace_file::replace_file;
 use crate::waiting::Timing;
 
 const FILE: &str = "site.json";
@@ -125,7 +126,7 @@ pub(super) fn save(dir: &Path, site: &Site) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     keep(dir, site)?;
     let json = serde_json::to_string(site).map_err(io::Error::other)?;
-    replace(&dir.join(FILE), &json)
+    replace_file(&dir.join(FILE), &json)
 }
 
 /// Writes the site into the list of kept sites, without making it the one shown.
@@ -135,7 +136,7 @@ fn keep(dir: &Path, site: &Site) -> io::Result<()> {
     }
     fs::create_dir_all(dir.join(SITES))?;
     let json = serde_json::to_string(site).map_err(io::Error::other)?;
-    replace(&kept_path(dir, &site.name), &json)
+    replace_file(&kept_path(dir, &site.name), &json)
 }
 
 fn kept_path(dir: &Path, name: &str) -> PathBuf {
@@ -165,13 +166,6 @@ pub(super) fn name_beside(dir: &Path, site: &Site) -> String {
         .map(|number| format!("{} ({number})", site.name))
         .find(|name| same_or_free(name))
         .expect("a free name")
-}
-
-/// Written beside and renamed, so a crash never leaves half a file.
-fn replace(path: &Path, json: &str) -> io::Result<()> {
-    let temporary = path.with_extension("tmp");
-    fs::write(&temporary, json)?;
-    fs::rename(temporary, path)
 }
 
 /// A file name from a site's name, which may hold slashes and anything else from a file brought in.

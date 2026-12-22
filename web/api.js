@@ -159,4 +159,6 @@ export const api = {
   recordMode: (device, type, instance, mode) => call("POST", "/api/recording/mode", { device, type, instance, mode }),
   recordStart: (seconds) => call("POST", "/api/recording/start", { interval_s: seconds }),
   recordStop: () => call("POST", "/api/recording/stop"),
+  recordEarlier: () => call("GET", "/api/recording/earlier"),
+  recordEarlierDiscard: (id) => call("POST", `/api/recording/earlier/${id}/discard`),
 };

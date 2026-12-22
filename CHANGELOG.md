@@ -13,6 +13,7 @@ All notable changes for users of bacnetio.
 - The device list has the same *Choose several* boxes as the point list: *Choose several* in the title bar puts a box on each device, with the count, *All in view*, *None* and *Of the selected devices* above the list. Several devices can now be chosen by touch, without `Ctrl` or `Shift`.
 - Words that were only a tooltip (why a request failed, what an extension found, what differs in a comparison, why a COV was refused) also show when tapped, as a message at the bottom. The mouse keeps its tooltip.
 - `GET /api/info` has `ai` (whether AI access exists) and `android` (whether this is the Android app); an older page or server without them is taken as a computer.
+- **A recording's values can be had again after a restart or a crash.** The recording page shows the values of the earlier recording (from when to when, how many values of how many points) with *Export CSV*, the same file the page exports, and *Discard these values …*, which asks first. The recording is not resumed: BACnetIO reads the plant again only when you press *Start recording*. A new recording no longer overwrites the earlier one: it stays as `recording-earlier-<number>.csv` in the data folder until it is discarded, the 5 newest are kept (by their order, not by the times they hold). This holds within a session too: when you stop, remove a point and start again, the old values are kept first. A file that cannot be read as a recording is kept as `recording-unreadable-<number>.csv`, never deleted. *Clear values* now says it deletes the values and their saved copy. New routes `GET /api/recording/earlier`, `GET /api/recording/earlier/{id}/csv` and `POST /api/recording/earlier/{id}/discard` ([docs/api.md](docs/api.md)).
 
 ### Changed
 
@@ -32,6 +33,7 @@ All notable changes for users of bacnetio.
 - On a touch screen the search settings no longer put the cursor in the subnet field at once, so the keyboard does not open over the dialog; on a desktop they do as before. The keyboard changing the window's height no longer draws the page again, only a change of width does; a desktop window made lower is drawn again, so a menu fits it.
 - Charts under a finger: a tap shows the value at that place and keeps it, even through a redraw, until the next tap elsewhere; a scroll leaves no value, a sideways drag zooms where dragging zooms with a mouse, a vertical drag scrolls the page, and a drag the browser cancels ends without zooming.
 - On a touch screen buttons, removable chips (in the status bar, the filters and the recording mode), tick boxes, the entries of the context menu, file buttons and the head of the sidebar are at least 40 px high to hit; on a desktop they stay as they were.
+- The recording backup (`recording-utc.csv`) is also written at the first round and when you stop, not only every minute, and *Clear values* removes it; before, a stop within the minute and a cleared recording left old values that nothing could read. It is written aside, flushed and renamed, so a crash cannot leave a half-written file, and saves from the sampler, *Stop* and *Clear values* never cross. The earlier recordings are read line by line off the server's request threads and the page is drawn without waiting for them. The site, the plugin settings and the AI access settings are written the same way. A line cut off all the same is left out when read.
 
 ### Fixed
 
@@ -51,7 +53,7 @@ All notable changes for users of bacnetio.
 - Going back to the site from a point list with the boxes on no longer leaves the boxes in the device list, where a tap would tick instead of open. Italian *Choose several* is worded for devices as well as points.
 - A page in another tab or a minimised window no longer keeps asking the devices: the value and properties of an open point, the watch list and *Live values* wait until the page is in view again. A round over a long watch list stops at the next point instead of asking the rest, and the open point is read again at once when the page comes back, so a write does not decide on priorities that are hours old.
 - Loading a site file that is not one (a list, a cut-off file, another program's JSON) says so in the page's language; before, some of these told to restart BACnetIO. `POST /api/site.json` answers `400` with `{ "error": … }` for them ([docs/api.md](docs/api.md)).
-- A site file over 64 MB is refused with `413` and `{ "error": "the site file is too large: more than 64 MB" }` instead of the framework's plain text. The page shows this sentence in English only.
+- A site file over 64 MB is refused with `413` and `{ "error": "the site file is too large: more than 64 MB" }` instead of the framework's plain text.
 
 ## v0.8.1 (19.12.2026)
 

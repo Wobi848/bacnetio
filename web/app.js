@@ -15,7 +15,7 @@ import { closeContextMenu, openContextMenuFor, runContextItem } from "./context-
 import { selectPoint, showDetails } from "./object-actions.js";
 import { clickDevice, clickPoint } from "./selection-actions.js";
 import { installPluginBridge, loadPlugins, pluginsMayAsk } from "./plugin-actions.js";
-import { pollRecording } from "./recording-actions.js";
+import { loadEarlier, pollRecording } from "./recording-actions.js";
 import { loadTrunk, watchSerialPorts } from "./mstp-actions.js";
 import { loadSc } from "./sc-actions.js";
 import { loadAiAccess } from "./ai-access-actions.js";
@@ -236,6 +236,7 @@ async function start() {
     }),
   ]).catch((error) => { state.error = error.message; });
   render();
+  loadEarlier();
   pollRecording();
   loadCapture();
   if (state.aiAvailable) loadAiAccess();

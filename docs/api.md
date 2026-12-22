@@ -617,7 +617,7 @@ count; empty or `null` groups by itself again); a new search of the same network
 `POST /api/sites/delete` `{ "name": "…" }` forgets one; the site shown goes with its devices. `GET /api/site.json` downloads the remembered
 site as a file, `GET /api/site.json?name=…` a kept one, `POST /api/site.json` takes such a file
 back, keeps it and shows it; anything else (a list, a cut-off file, another program's JSON) gets `400`
-with `{ "error": "this is not a bacnetio site file" }`, never the framework's plain text; a file over 64 MB gets `413` with `{ "error": "the site file is too large: more than 64 MB" }` (this sentence the page shows in English only). Where another site of the same network is
+with `{ "error": "this is not a bacnetio site file" }`, never the framework's plain text; a file over 64 MB gets `413` with `{ "error": "the site file is too large: more than 64 MB" }`. Where another site of the same network is
 kept already, the file is kept beside it as `10.0.0.0/24 (2)` and never replaces it; the same file
 brought in again (same `saved_ms`) replaces itself.
 
@@ -971,10 +971,39 @@ number. All write requests below answer with this same object.
 - `POST /api/recording/stop`: stop sampling; the samples stay.
 - `POST /api/recording/clear`: drop all samples, keep the points.
 - While sampling, the recording is also saved every minute to `recording-utc.csv` in the data
-  folder (times in UTC), so a crash or an empty battery loses at most a minute.
+  folder (times in UTC), so a crash or an empty battery loses at most a minute. The first round,
+  `stop` and `clear` save as well; a recording without values leaves no file. A file never holds
+  a half-written line: it is written aside and renamed.
 - `GET /api/recording.csv?offset_min=60`: CSV for Excel, one row per sampling round, one column
   per point. `offset_min` is the viewer's offset from UTC (`-new Date().getTimezoneOffset()`), so
   times are local.
+
+### Earlier recordings
+
+Values that were not saved or discarded are never deleted. When BACnetIO starts, the
+`recording-utc.csv` of the session before is set aside as `recording-earlier-<id>.csv` in the data
+folder (`id`: a number counting up with every recording set aside, not a time), so a new recording
+never overwrites it. The same happens in a session when the recording to save no longer holds the
+points of the file (a point removed, then *Start recording*). Nothing is resumed: the recording
+stays empty and stopped until the person starts it. At most 5 earlier recordings are kept; beyond
+that the oldest (the lowest `id`) go. A file that cannot be read as a recording (saved by another
+program, say) is set aside as `recording-unreadable-<number>.csv`, 5 at most as well, and is not
+listed. If a file cannot be set aside the backup is not written (a warning in the console) and the
+file is left as it is. A line cut off by a crash is left out and the rest is read; lines may end
+with a line feed alone. *Clear values* (`POST /api/recording/clear`) deletes the backup of the
+cleared values, but no earlier recording.
+
+- `GET /api/recording/earlier`: the earlier recordings, newest first; `[]` without a data folder.
+
+  ```json
+  [{ "id": 1, "from_ms": 1798000000000, "to_ms": 1798000020000, "rows": 3, "points": 1 }]
+  ```
+
+  `rows` are the sampling rounds, `points` the recorded points.
+- `GET /api/recording/earlier/{id}/csv?offset_min=60`: the same CSV as `/api/recording.csv`, with
+  the times at the viewer's offset. `404` for an `id` that is not listed.
+- `POST /api/recording/earlier/{id}/discard`: deletes it for good, answers the list that is left.
+  `404` for an `id` that is not listed. The page asks first.
 
 ## Activity
 

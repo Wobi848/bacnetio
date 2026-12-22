@@ -21,7 +21,7 @@ import { shutDetails, editDay, editProperty, releaseHeld, releaseHere, releaseOt
 import { saveFile } from "./file-actions.js";
 import { printPage } from "./print.js";
 import { installPlugin, removePlugin, switchPlugin } from "./plugin-actions.js";
-import { recordHere, recordingRequest, removeRecorded, setRecordMode, startRecording } from "./recording-actions.js";
+import { clearValues, discardEarlier, recordHere, recordingRequest, removeRecorded, setRecordMode, startRecording } from "./recording-actions.js";
 import { chooseLink, leaveTrunk, listenAgainAfterLoss, listenToTrunk, loadSerialPorts, searchOnTrunk, searchTrunkAgain } from "./mstp-actions.js";
 import { forgetScKey, leaveSc, openScFile, searchOnSc } from "./sc-actions.js";
 import { setAccent, setBackground, setTheme } from "./settings.js";
@@ -400,9 +400,12 @@ export const actions = {
     render();
   },
   "rec-zoom-out": () => { state.recZoom = null; render(); },
-  "rec-clear": () => recordingRequest(() => api.recordClear()),
+  "rec-clear": () => clearValues(),
   "rec-start": () => startRecording(state.recordInterval),
   "rec-stop": () => recordingRequest(() => api.recordStop()),
+  "rec-earlier-ask": (element) => { state.earlierAsking = Number(element.dataset.id); render(); },
+  "rec-earlier-keep": () => { state.earlierAsking = null; render(); },
+  "rec-earlier-discard": (element) => discardEarlier(Number(element.dataset.id)),
   language: (element) => { setLanguage(element.dataset.code); render(); },
   theme: (element) => { setTheme(element.dataset.theme); render(); },
   "update-check": (element) => setUpdateCheck(element.dataset.on === "true"),
