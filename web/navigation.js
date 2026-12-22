@@ -1,5 +1,6 @@
 // Moving between the areas, the site and its devices, and closing what lies on top.
 
+import { focusBack } from "./focus.js";
 import { closeActivity } from "./activity-actions.js";
 import { openDevice, openPointAt } from "./device-actions.js";
 import { loadSitePoints, loadSites } from "./site-actions.js";
@@ -117,5 +118,5 @@ export function closeMenu() {
   const opener = OPENERS[state.menu];
   state.menu = null;
   render();
-  if (opener) document.querySelector(`[data-act="${opener}"]`)?.focus();
+  if (opener) focusBack(document.querySelector(`[data-act="${opener}"]`));
 }

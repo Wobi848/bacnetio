@@ -19,6 +19,15 @@ export function focusWithKeyboard(id) {
 }
 
 /**
+ * Gives the focus back to what a menu was opened from. After a key it is the keyboard's focus, also
+ * where the menu was opened with the mouse: Firefox would not count it as such by itself, and the
+ * next redraw would drop it.
+ */
+export function focusBack(element) {
+  element?.focus(window.event?.type === "keydown" ? { focusVisible: true } : undefined);
+}
+
+/**
  * Where the focused element is, to find it again after the redraw; null when there is none to keep.
  * `subject` is what the page about to be replaced was drawn about.
  */
