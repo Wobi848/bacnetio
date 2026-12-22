@@ -7,10 +7,15 @@ import { assert, open, searchInUi } from "./helpers.mjs";
 const redraw = (page) => page.evaluate(async () => (await import("./store.js")).render());
 const onChart = (page) => page.evaluate(async () => (await import("./store.js")).state.onChart);
 
-const box = (page, selector) => page.locator(selector).first().evaluate((element) => {
-  const { left, top, width, height } = element.getBoundingClientRect();
-  return { left, top, width, height };
-});
+/** Finds and measures in one step: a redraw between the two would leave removed elements of 0 px. */
+const boxes = async (page, selector) => (await page.waitForFunction((wanted) => {
+  const found = [...document.querySelectorAll(wanted)].map((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return { left, top, width, height };
+  });
+  return found.length > 0 && found.every(({ height }) => height > 0) && found;
+}, selector)).jsonValue();
+const box = async (page, selector) => (await boxes(page, selector))[0];
 
 /** A synthetic touch on the chart: Playwright cannot drag a finger, and a browser would scroll or cancel by itself. */
 const touch = (page, selector, type, fraction) => page.locator(selector).first().evaluate((element, [kind, at]) => {
@@ -63,17 +68,12 @@ export default {
 
       // entries of the context menu and the head of the sidebar, long press included
       await phone.click(".row[data-point]:has-text('Supply air temp') >> nth=0", { button: "right" });
-      await phone.waitForSelector(".context-menu button.plain", { state: "visible" });
-      await phone.waitForFunction(() => [...document.querySelectorAll(".context-menu button.plain")].every((button) => button.getBoundingClientRect().height > 0));
-      const entries = await phone.$$eval(".context-menu button.plain", (buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+      const entries = (await boxes(phone, ".context-menu button.plain")).map(({ height }) => height);
       assert.ok(entries.every((height) => height >= 39.5), `context menu entries ${entries}`);
       await phone.keyboard.press("Escape");
-      // a redraw may replace it between finding and measuring
-      await phone.waitForFunction(() => document.querySelector(".side .head-toggle")?.getBoundingClientRect().height > 0);
-      const head = await phone.evaluate(() => ({ height: document.querySelector(".side .head-toggle").getBoundingClientRect().height }));
+      const head = await box(phone, ".side .head-toggle");
       assert.ok(head.height >= 39.5, `head toggle ${head.height} px`);
       await phone.evaluate(() => { location.hash = "#/sites"; });
-      await phone.waitForSelector("label.button");
       const label = await box(phone, "label.button");
       assert.ok(label.height >= 39.5, `file button ${label.height} px`);
       await phone.evaluate(() => { location.hash = "#/workspace"; });
