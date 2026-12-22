@@ -4,11 +4,11 @@ import { errorText, t } from "./i18n.js";
 
 /** Requests a browser sends to one server at the same time; further ones wait their turn in the browser. */
 const MOST_AT_ONCE = 6;
-/** Requests on their way. */
-let underway = 0;
+/** Requests about a device on their way: those wait for the plant, all others are answered at once. */
+let askingDevices = 0;
 
 /** Whether slow requests (a silent device) hold every place, so that another one waits for them and not for bacnetio. */
-export const placesTaken = () => underway >= MOST_AT_ONCE;
+export const placesTaken = () => askingDevices >= MOST_AT_ONCE;
 
 /** The changes on their way: an identical one sent again meanwhile (a double click) is the same request. */
 const sending = new Map();
@@ -20,12 +20,13 @@ function call(method, path, body, contentType = "application/json") {
   return sending.get(key);
 }
 
-async function send(...request) {
-  underway += 1;
+async function send(method, path, ...rest) {
+  if (!path.startsWith("/api/devices/")) return exchange(method, path, ...rest);
+  askingDevices += 1;
   try {
-    return await exchange(...request);
+    return await exchange(method, path, ...rest);
   } finally {
-    underway -= 1;
+    askingDevices -= 1;
   }
 }
 
