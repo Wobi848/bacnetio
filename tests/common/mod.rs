@@ -2,6 +2,9 @@
 //!
 //! A Who-Is goes to the client's own port, so devices on other ports never hear it: like a
 //! firewall that drops broadcast answers, only asking directly finds them.
+//!
+//! Ports of tests stay below 49152: from there on Windows hands them out itself and refuses some
+//! (error 10013), so a test would fail now and then.
 
 // each test file uses only some of these helpers
 #![allow(dead_code)]

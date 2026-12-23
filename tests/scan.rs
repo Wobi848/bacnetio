@@ -437,25 +437,25 @@ fn shown(report: &scan::ScanReport, instance: u32) -> Vec<String> {
 /// the other as a collision, and the search used to say nothing.
 #[tokio::test]
 async fn two_devices_answering_who_is_with_one_id_are_told() {
-    let talkers = Talkers::start(49500).await;
-    talkers.answer_as(&[(7, 49501), (7, 49502)]).await;
-    let connection = connect_through(49503, 49500).await;
+    let talkers = Talkers::start(48500).await;
+    talkers.answer_as(&[(7, 48501), (7, 48502)]).await;
+    let connection = connect_through(48503, 48500).await;
 
     let report = who_is_search(&connection).await;
 
     connection.close().await.unwrap();
     assert_eq!(report.devices.len(), 2);
-    assert_eq!(shown(&report, 7), ["127.0.0.1:49501", "127.0.0.1:49502"]);
+    assert_eq!(shown(&report, 7), ["127.0.0.1:48501", "127.0.0.1:48502"]);
 }
 
 /// A third device with the ID is named too, and a device with a unique ID is no duplicate.
 #[tokio::test]
 async fn every_address_of_a_shared_id_is_named() {
-    let talkers = Talkers::start(49504).await;
+    let talkers = Talkers::start(48504).await;
     talkers
-        .answer_as(&[(7, 49505), (7, 49506), (7, 49507), (8, 49508)])
+        .answer_as(&[(7, 48505), (7, 48506), (7, 48507), (8, 48508)])
         .await;
-    let connection = connect_through(49509, 49504).await;
+    let connection = connect_through(48509, 48504).await;
 
     let report = who_is_search(&connection).await;
 
@@ -469,9 +469,9 @@ async fn every_address_of_a_shared_id_is_named() {
 /// do not answer reads, so the search waits briefly for their names.
 #[tokio::test]
 async fn a_burst_of_answers_with_one_id_loses_none() {
-    const FIRST_PORT: u16 = 49600;
+    const FIRST_PORT: u16 = 48600;
     const COUNT: u16 = 150;
-    let talkers = Talkers::start(49510).await;
+    let talkers = Talkers::start(48510).await;
     let devices: Vec<(u32, u16)> = (0..COUNT).map(|n| (7, FIRST_PORT + n)).collect();
     talkers.answer_as(&devices).await;
     let impatient = Timings {
@@ -484,8 +484,8 @@ async fn a_burst_of_answers_with_one_id_loses_none() {
     let endpoint = connection::Endpoint {
         interface: common::LOOPBACK,
         broadcast: std::net::Ipv4Addr::new(127, 255, 255, 255),
-        port: 49511,
-        bbmd: Some(at(49510)),
+        port: 48511,
+        bbmd: Some(at(48510)),
     };
     let connection = connection::open(&endpoint, impatient).await.unwrap();
 
@@ -499,50 +499,50 @@ async fn a_burst_of_answers_with_one_id_loses_none() {
 /// A device that took another address between two searches is one device, not two.
 #[tokio::test]
 async fn a_device_that_moved_between_two_searches_is_no_duplicate() {
-    let talkers = Talkers::start(49512).await;
-    talkers.answer_as(&[(7, 49513)]).await;
-    let connection = connect_through(49514, 49512).await;
+    let talkers = Talkers::start(48512).await;
+    talkers.answer_as(&[(7, 48513)]).await;
+    let connection = connect_through(48514, 48512).await;
     who_is_search(&connection).await;
-    talkers.answer_as(&[(7, 49515)]).await;
+    talkers.answer_as(&[(7, 48515)]).await;
 
     let report = who_is_search(&connection).await;
 
     connection.close().await.unwrap();
     assert_eq!(report.devices.len(), 1);
-    assert_eq!(report.devices[0].address, at(49515).into());
+    assert_eq!(report.devices[0].address, at(48515).into());
     assert!(report.duplicates.is_empty());
 }
 
 /// The second search tells of the pair again, not only the first.
 #[tokio::test]
 async fn a_second_search_tells_of_the_pair_again() {
-    let talkers = Talkers::start(49516).await;
-    talkers.answer_as(&[(7, 49517), (7, 49518)]).await;
-    let connection = connect_through(49519, 49516).await;
+    let talkers = Talkers::start(48516).await;
+    talkers.answer_as(&[(7, 48517), (7, 48518)]).await;
+    let connection = connect_through(48519, 48516).await;
     who_is_search(&connection).await;
 
     let report = who_is_search(&connection).await;
 
     connection.close().await.unwrap();
-    assert_eq!(shown(&report, 7), ["127.0.0.1:49517", "127.0.0.1:49518"]);
+    assert_eq!(shown(&report, 7), ["127.0.0.1:48517", "127.0.0.1:48518"]);
 }
 
 /// One device answers the Who-Is, the other only when asked directly: it is on the list from the
 /// sweep, the pair is told.
 #[tokio::test]
 async fn one_answering_who_is_and_one_only_when_asked_is_told() {
-    let talkers = Talkers::start(49520).await;
-    talkers.answer_as(&[(7, 49521)]).await;
-    let mut asked = simulated_device(7, "Asked", 49522, Segmentation::NONE, Vec::new()).await;
-    let connection = connect_through(49523, 49520).await;
+    let talkers = Talkers::start(48520).await;
+    talkers.answer_as(&[(7, 48521)]).await;
+    let mut asked = simulated_device(7, "Asked", 48522, Segmentation::NONE, Vec::new()).await;
+    let connection = connect_through(48523, 48520).await;
 
-    let report = scan::run(&connection.client, WHO_IS_WAIT, vec![at(49522)], &|_| {})
+    let report = scan::run(&connection.client, WHO_IS_WAIT, vec![at(48522)], &|_| {})
         .await
         .unwrap();
 
     connection.close().await.unwrap();
     asked.stop().await.unwrap();
-    assert_eq!(shown(&report, 7), ["127.0.0.1:49521", "127.0.0.1:49522"]);
+    assert_eq!(shown(&report, 7), ["127.0.0.1:48521", "127.0.0.1:48522"]);
 }
 
 fn behind(network: u16, station: u8, instance: u32) -> common::Behind {
@@ -558,11 +558,11 @@ fn behind(network: u16, station: u8, instance: u32) -> common::Behind {
 #[tokio::test]
 async fn two_devices_with_one_id_behind_one_router_are_told() {
     let _router = common::simulated_router(
-        49524,
+        48524,
         vec![behind(132, 3, 4_194_000), behind(132, 9, 4_194_000)],
     )
     .await;
-    let connection = connect_through(49525, 49524).await;
+    let connection = connect_through(48525, 48524).await;
 
     let report = who_is_search(&connection).await;
 
@@ -571,8 +571,8 @@ async fn two_devices_with_one_id_behind_one_router_are_told() {
     assert_eq!(
         shown(&report, 4_194_000),
         [
-            "127.0.0.1:49524 → 132:MS/TP 3",
-            "127.0.0.1:49524 → 132:MS/TP 9"
+            "127.0.0.1:48524 → 132:MS/TP 3",
+            "127.0.0.1:48524 → 132:MS/TP 9"
         ]
     );
 }
@@ -581,9 +581,9 @@ async fn two_devices_with_one_id_behind_one_router_are_told() {
 /// two devices: no `duplicate_id`, but a note that the network is reached through two routers.
 #[tokio::test]
 async fn one_station_behind_two_routers_is_a_shared_network_not_two_devices() {
-    let _first = common::answering_router(49526, vec![behind(42, 18, 4201)], vec![49527]).await;
-    let _second = common::answering_router(49527, vec![behind(42, 18, 4201)], Vec::new()).await;
-    let connection = connect_through(49528, 49526).await;
+    let _first = common::answering_router(48526, vec![behind(42, 18, 4201)], vec![48527]).await;
+    let _second = common::answering_router(48527, vec![behind(42, 18, 4201)], Vec::new()).await;
+    let connection = connect_through(48528, 48526).await;
 
     let report = who_is_search(&connection).await;
 
@@ -675,7 +675,7 @@ async fn present_value(state: &std::sync::Arc<bacnetio::server::AppState>) -> St
 #[tokio::test]
 async fn reading_and_writing_reach_the_same_device_of_two_with_one_id() {
     use axum::http::{Method, StatusCode};
-    const PORT: u16 = 49540;
+    const PORT: u16 = 48540;
     let (first_ip, second_ip) = (
         std::net::Ipv4Addr::new(127, 0, 7, 1),
         std::net::Ipv4Addr::new(127, 0, 7, 2),
@@ -712,8 +712,8 @@ async fn reading_and_writing_reach_the_same_device_of_two_with_one_id() {
         }
     }
 
-    let held_first = valve_of(first_ip, PORT, 49541).await;
-    let held_second = valve_of(second_ip, PORT, 49542).await;
+    let held_first = valve_of(first_ip, PORT, 48541).await;
+    let held_second = valve_of(second_ip, PORT, 48542).await;
     first.stop().await.unwrap();
     second.stop().await.unwrap();
     assert!(held_first.contains("65"), "{held_first}");
@@ -725,7 +725,7 @@ async fn reading_and_writing_reach_the_same_device_of_two_with_one_id() {
 #[tokio::test]
 async fn a_write_goes_to_the_listed_device_when_another_took_its_id() {
     use axum::http::{Method, StatusCode};
-    const PORT: u16 = 49545;
+    const PORT: u16 = 48545;
     let (listed_ip, other_ip) = (
         std::net::Ipv4Addr::new(127, 0, 8, 1),
         std::net::Ipv4Addr::new(127, 0, 8, 2),
@@ -754,8 +754,8 @@ async fn a_write_goes_to_the_listed_device_when_another_took_its_id() {
     .await;
     assert_eq!(status, StatusCode::OK, "{written}");
 
-    let held_listed = valve_of(listed_ip, PORT, 49546).await;
-    let held_other = valve_of(other_ip, PORT, 49547).await;
+    let held_listed = valve_of(listed_ip, PORT, 48546).await;
+    let held_other = valve_of(other_ip, PORT, 48547).await;
     listed.stop().await.unwrap();
     other.stop().await.unwrap();
     assert!(held_listed.contains("55"), "{held_listed}");

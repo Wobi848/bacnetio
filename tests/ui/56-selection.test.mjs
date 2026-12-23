@@ -253,7 +253,11 @@ export default {
     await page.waitForSelector(".detail .ask [data-act=unlock]");
 
     // the pointer and the text: the arrow on rows, tree and tabs; buttons are no text, names are
-    const style = (selector, property) => page.$eval(selector, (element, name) => getComputedStyle(element)[name] || getComputedStyle(element).webkitUserSelect, property);
+    // found and measured in one step: a row replaced by a redraw in between has no style any more
+    const style = (selector, property) => page.evaluate(([found, name]) => {
+      const styles = getComputedStyle(document.querySelector(found));
+      return styles[name] || styles.webkitUserSelect;
+    }, [selector, property]);
     assert.equal(await style(ROW, "cursor"), "default");
     assert.equal(await style(".node[data-act=tree-device]", "cursor"), "default");
     assert.equal(await style(".tabs a", "cursor"), "default");

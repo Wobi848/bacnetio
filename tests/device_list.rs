@@ -53,11 +53,11 @@ async fn get(state: &Arc<AppState>, path: &str) -> (StatusCode, Value) {
 
 #[tokio::test]
 async fn the_last_search_names_what_it_found_and_what_is_new() {
-    let _router = simulated_router(49_200, plant()).await;
+    let _router = simulated_router(48_200, plant()).await;
     let state = on_loopback();
 
     // the first search of a site marks nothing as new
-    let first = search(&state, &through(49_200, 49_201, r#","network":42"#)).await;
+    let first = search(&state, &through(48_200, 48_201, r#","network":42"#)).await;
     assert_eq!(first["last_search"]["narrowed"], true, "{first}");
     assert_eq!(first["last_search"]["networks"], json!([42]));
     assert_eq!(first["last_search"]["found"], json!([4201, 4202]));
@@ -65,7 +65,7 @@ async fn the_last_search_names_what_it_found_and_what_is_new() {
 
     // a narrowed search adds to the site; only what it found is its result, and what the site
     // did not have before it is new
-    let second = search(&state, &through(49_200, 49_201, r#","network":170"#)).await;
+    let second = search(&state, &through(48_200, 48_201, r#","network":170"#)).await;
     assert_eq!(ids(&second["devices"]), [4201, 4202, 17001], "{second}");
     assert_eq!(second["last_search"]["found"], json!([17001]));
     assert_eq!(second["last_search"]["new"], json!([17001]));
@@ -78,7 +78,7 @@ async fn the_last_search_names_what_it_found_and_what_is_new() {
     assert_eq!(ids(&new["devices"]), [17001]);
 
     // a search of everything again: all answer, a returning device is new again, none else
-    let third = search(&state, &through(49_200, 49_201, "")).await;
+    let third = search(&state, &through(48_200, 48_201, "")).await;
     assert_eq!(third["last_search"]["narrowed"], false, "{third}");
     assert_eq!(third["last_search"]["found"], json!([4201, 4202, 17001]));
     assert_eq!(third["last_search"]["new"], json!([]));
@@ -86,26 +86,26 @@ async fn the_last_search_names_what_it_found_and_what_is_new() {
 
 #[tokio::test]
 async fn a_device_that_returns_after_a_full_search_without_it_is_new_again() {
-    let router = simulated_router(49_202, plant()).await;
+    let router = simulated_router(48_202, plant()).await;
     let state = on_loopback();
-    search(&state, &through(49_202, 49_203, "")).await;
+    search(&state, &through(48_202, 48_203, "")).await;
     router.set_behind(plant().into_iter().take(2).collect());
-    let without = search(&state, &through(49_202, 49_203, "")).await;
+    let without = search(&state, &through(48_202, 48_203, "")).await;
     assert_eq!(
         without["last_search"]["found"],
         json!([4201, 4202]),
         "{without}"
     );
     router.set_behind(plant());
-    let back = search(&state, &through(49_202, 49_203, "")).await;
+    let back = search(&state, &through(48_202, 48_203, "")).await;
     assert_eq!(back["last_search"]["new"], json!([17001]), "{back}");
 }
 
 #[tokio::test]
 async fn the_filter_divides_the_list_and_refuses_what_it_cannot_read() {
-    let _router = simulated_router(49_204, plant()).await;
+    let _router = simulated_router(48_204, plant()).await;
     let state = on_loopback();
-    search(&state, &through(49_204, 49_205, "")).await;
+    search(&state, &through(48_204, 48_205, "")).await;
 
     let (status, all) = get(&state, "/api/devices").await;
     assert_eq!(status, StatusCode::OK);
@@ -139,9 +139,9 @@ async fn the_filter_divides_the_list_and_refuses_what_it_cannot_read() {
 
 #[tokio::test]
 async fn the_downloads_hold_the_devices_asked_for() {
-    let _router = simulated_router(49_206, plant()).await;
+    let _router = simulated_router(48_206, plant()).await;
     let state = on_loopback();
-    search(&state, &through(49_206, 49_207, "")).await;
+    search(&state, &through(48_206, 48_207, "")).await;
 
     let (_, everything) = text(&state, "/api/devices.csv").await;
     assert!(everything.contains("4201") && everything.contains("17001"));
@@ -167,16 +167,16 @@ async fn the_downloads_hold_the_devices_asked_for() {
 
 #[tokio::test]
 async fn a_device_found_by_its_address_counts_as_found_by_the_last_search() {
-    let mut device = simulated_device(1930, "Boiler", 49_210, Segmentation::NONE, Vec::new()).await;
-    let _router = simulated_router(49_208, plant()).await;
+    let mut device = simulated_device(1930, "Boiler", 48_210, Segmentation::NONE, Vec::new()).await;
+    let _router = simulated_router(48_208, plant()).await;
     let state = on_loopback();
-    search(&state, &through(49_208, 49_209, r#","network":42"#)).await;
+    search(&state, &through(48_208, 48_209, r#","network":42"#)).await;
 
     let (status, located) = call(
         &state,
         Method::POST,
         "/api/devices/locate",
-        r#"{"interface":"127.0.0.1","port":49209,"address":"127.0.0.1:49210"}"#,
+        r#"{"interface":"127.0.0.1","port":48209,"address":"127.0.0.1:48210"}"#,
     )
     .await;
     device.stop().await.unwrap();
@@ -207,11 +207,11 @@ async fn devices_tool(state: &Arc<AppState>, arguments: Value) -> (Value, bool) 
 
 #[tokio::test]
 async fn the_ai_filters_devices_with_the_same_words() {
-    let _router = simulated_router(49_211, plant()).await;
+    let _router = simulated_router(48_211, plant()).await;
     let state = on_loopback();
     switch_on(&state).await;
-    search(&state, &through(49_211, 49_212, r#","network":42"#)).await;
-    search(&state, &through(49_211, 49_212, r#","network":170"#)).await;
+    search(&state, &through(48_211, 48_212, r#","network":42"#)).await;
+    search(&state, &through(48_211, 48_212, r#","network":170"#)).await;
 
     let (all, error) = devices_tool(&state, json!({})).await;
     assert!(!error, "{all}");

@@ -258,9 +258,9 @@ async fn samples_of(state: &Arc<AppState>, device: u32) -> Vec<serde_json::Value
 #[tokio::test]
 async fn a_device_that_goes_off_does_not_slow_the_recording_of_the_others() {
     let folder = std::env::temp_dir().join(format!("bacnetio-everyday-off-{}", std::process::id()));
-    let _alive = analog_device(4501, "Alive room", 49_311).await;
-    let mut going = analog_device(4502, "Going room", 49_312).await;
-    let state = recording_session(&folder, 49_310, &[(4501, 49_311), (4502, 49_312)]).await;
+    let _alive = analog_device(4501, "Alive room", 48_311).await;
+    let mut going = analog_device(4502, "Going room", 48_312).await;
+    let state = recording_session(&folder, 48_310, &[(4501, 48_311), (4502, 48_312)]).await;
     start(&state, 1).await;
     tokio::time::sleep(Duration::from_secs(3)).await;
     going.stop().await.unwrap();
@@ -287,9 +287,9 @@ async fn a_device_that_goes_off_does_not_slow_the_recording_of_the_others() {
 async fn the_first_round_is_on_disk_as_soon_as_every_device_was_read() {
     let folder =
         std::env::temp_dir().join(format!("bacnetio-everyday-first-{}", std::process::id()));
-    let _one = analog_device(4503, "Room one", 49_314).await;
-    let _two = analog_device(4504, "Room two", 49_315).await;
-    let state = recording_session(&folder, 49_313, &[(4503, 49_314), (4504, 49_315)]).await;
+    let _one = analog_device(4503, "Room one", 48_314).await;
+    let _two = analog_device(4504, "Room two", 48_315).await;
+    let state = recording_session(&folder, 48_313, &[(4503, 48_314), (4504, 48_315)]).await;
     start(&state, 3600).await;
     let mut saved = String::new();
     for _ in 0..50 {
