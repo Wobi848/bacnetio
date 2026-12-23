@@ -1,6 +1,6 @@
 [package]
 name = "bacnetio"
-version = "0.9.0-beta.1"
+version = "0.9.0-beta.2"
 description = "BACnet browser"
 repository = "https://github.com/Wobi848/bacnetio"
 license = "MIT"
