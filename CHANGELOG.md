@@ -2,6 +2,12 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Changed
+
+- The properties of an object (its technical details, `GET .../properties`, and what an extension asks) of a device that does not answer are told after two unanswered requests, about 8 seconds, instead of 17, over a minute. A device that only ignores ReadPropertyMultiple is read as before.
+
 ## v0.9.0-beta.2 (23.12.2026)
 
 ### Added
