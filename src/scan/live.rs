@@ -40,6 +40,14 @@ impl Live {
         }
     }
 
+    /// The devices in the client's table that answered. A row with vendor 0 was put there by a
+    /// request of ours (a read of a device the search had cleared, the devices of the last site
+    /// kept known on a new connection), not by an answer; a device that does say vendor 0 is told
+    /// by its own answer (`Heard`).
+    pub fn merge_table(&mut self, rows: Vec<DiscoveredDevice>) {
+        self.merge(rows.into_iter().filter(|row| row.vendor_id != 0).collect());
+    }
+
     /// Devices that answered Who-Is; a device asked directly before is marked as answering too.
     pub fn merge(&mut self, found: Vec<DiscoveredDevice>) {
         for found in found {
