@@ -116,6 +116,8 @@ export async function openPage(phone) {
   };
   const type = async (selector, text) => {
     await tap(selector);
+    // on a busy computer the focus comes late, and a key pressed before it goes nowhere
+    await untilPage(`the focus in ${selector}`, (sel) => !!document.activeElement?.matches(sel), selector);
     await evaluate((sel) => document.querySelector(sel).select?.(), selector);
     phone.sh(`input text '${text}'`);
   };
