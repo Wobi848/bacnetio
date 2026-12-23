@@ -2,30 +2,11 @@
 
 All notable changes for users of bacnetio.
 
-## Unreleased
-
-### Changed
-
-- The properties of an object (its technical details, `GET .../properties`, and what an extension asks) of a device that does not answer are told after two unanswered requests, about 8 seconds, instead of 17, over a minute. A device that only ignores ReadPropertyMultiple is read as before.
-
-### Fixed
-
-- A new search lists only devices that answered it. A device that was gone stayed in the list when something still asked it during the search (live values, an extension), and after a search of another network over another BBMD or port the devices of the last site could stand among the new ones.
-
-## v0.9.0-beta.2 (23.12.2026)
+## v0.9.0 (23.12.2026)
 
 ### Added
 
 - A notice above the page when BACnetIO hangs: it still runs but gives no answer for about 20 seconds, so what is shown is old. Until now only an ended BACnetIO was told.
-
-### Changed
-
-- Live values tell a device that went off after about 10 seconds instead of about 40 (on MS/TP about half a minute instead of several). `POST /api/devices/{instance}/values` asks a device that answers neither the question for its limits nor one small request no further.
-
-## v0.9.0-beta.1 (22.12.2026)
-
-### Added
-
 - Android: when a recording is started, the app asks once whether BACnetIO may go on with the screen off; without that, Android cuts the network after a while and the recording has gaps.
 - `GET /api/busy` says what runs now ([docs/api.md](docs/api.md)).
 - The simulated site (`examples/simulated_site.rs`) gives the devices behind its routers real points (room temperature, a setpoint with a priority array, a fan command, an operating mode with state texts, served by devices of the BACnet library with 480 octets and no segmentation), a slow trunk with a station that loses requests in a fixed pattern behind Router-B, and device IDs answered twice (4194303 and an ordinary one); `tests/simulated_site.rs` reads, writes and releases through it.
@@ -38,6 +19,8 @@ All notable changes for users of bacnetio.
 
 ### Changed
 
+- The properties of an object (its technical details, `GET .../properties`, and what an extension asks) of a device that does not answer are told after two unanswered requests, about 8 seconds, instead of 17, over a minute. A device that only ignores ReadPropertyMultiple is read as before.
+- Live values tell a device that went off after about 10 seconds instead of about 40 (on MS/TP about half a minute instead of several). `POST /api/devices/{instance}/values` asks a device that answers neither the question for its limits nor one small request no further.
 - Android: a BACnet/SC hub that the network Android prefers does not reach (no answer, or no socket) is now also dialled in each other network of the phone, for a hub in the plant's own Wi-Fi while mobile data is on. The name of the hub is looked up in the same network; the way that worked is tried first on every reconnect, found again by the phone's address after Wi-Fi was lost and came back. A refusal by the hub (TLS, certificate) ends the dial as before, the checks are not weaker, and the failure shown is the preferred network's. A reconnect now waits at most 10 s for an answer. Tried in the emulator, not yet on a real phone ([concept](docs/concept-sc.md)).
 - MS/TP: when the USB adapter is pulled out while BACnetIO is on the trunk, BACnetIO says so. The navigation pane shows *The adapter on … is gone* instead of the timing, with one button *Listen to the trunk again* (it opens the search settings on MS/TP; BACnetIO still joins a trunk only after listening). Requests fail at once with the reason instead of "no answer", the log gets an entry, and the dead port is closed so the adapter has its name again when plugged in. Held values stay held and say that releasing them needs the trunk; a running recording shows gaps (also while you listen, until you joined a trunk again; the last values before the loss are saved at once) and goes on once you joined the trunk again, with points recorded on change of value subscribed anew. The status bar says the adapter is gone, *Search* leads to listening, and a search over BACnet/IP is not held back by values held on the lost trunk. `GET /api/mstp/trunk` has a new field `adapter_lost` (`timing` is `null` then); the other fields are unchanged. Only a failed read of the serial port counts: where a system fails only on writing, nothing is noticed ([concept](docs/concept-mstp.md)).
 - Android: the device is kept awake only while the app is on the screen or something runs (a search, a reading, a recording, a capture); before, always, until *Stop*.
@@ -59,6 +42,7 @@ All notable changes for users of bacnetio.
 
 ### Fixed
 
+- A new search lists only devices that answered it. A device that was gone stayed in the list when something still asked it during the search (live values, an extension), and after a search of another network over another BBMD or port the devices of the last site could stand among the new ones.
 - A device that goes off while *Live values* are on is told (*The device does not answer*) once a round brings no value, instead of leaving the old values standing silently; the values come back by themselves when it answers again. In all five languages.
 - Opening a second device while the first is still being read no longer makes the page say "Ready" and hide *Stop* while the second is read; a failure of the first reading no longer shows on the second device.
 - *Device by IP …* and the search by address say "no BACnet device answers" when nothing can be sent to the address (no route, wrong subnet), instead of "answers but refuses to tell its device ID".
