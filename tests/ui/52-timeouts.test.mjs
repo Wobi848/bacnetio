@@ -1,4 +1,4 @@
-import { assert, load, open, openFold, showSite } from "./helpers.mjs";
+import { assert, load, open, openFold, reload, showSite } from "./helpers.mjs";
 
 // The timeout and retries go with every search from the search settings, and a device keeps its
 // own with the site, also after a restart (docs/concept-mstp.md, "Waiting for answers").
@@ -38,7 +38,7 @@ export default {
     await page.waitForSelector(".device-timing[data-timeout-ms='8000'][data-retries='0']");
 
     await restart();
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".side-card", { state: "attached" });
     await showSite(page);
     await page.click(".row[data-device]:has-text('AHU-01')");

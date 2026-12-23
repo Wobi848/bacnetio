@@ -1,4 +1,4 @@
-import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 // The site as a whole: problems across devices, the search, the watch list, and leaving.
 export default {
@@ -89,7 +89,7 @@ export default {
     assert.match(await page.textContent(".pagehead p"), /Choose one to open it in its device\./);
     const cut = await page.$$eval(".row.problem:not(.head) .name", (cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).length);
     assert.equal(cut, 0);
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row.problem:has-text('Heating valve')");
     // just after the reload a redraw may replace the field while it is filled: fill it until it took
     const filtered = page.waitForFunction(() => document.querySelectorAll(".row.problem:not(.head)").length === 1).then(() => true);

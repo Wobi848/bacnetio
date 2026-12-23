@@ -1,4 +1,4 @@
-import { assert, open } from "./helpers.mjs";
+import { assert, open, reload } from "./helpers.mjs";
 
 // The activity drawer out of sight and across a reload: hidden page asks nothing and asks again
 // when shown; a drag of the top edge that ends in pointercancel is over; open state and height are
@@ -47,7 +47,7 @@ export default {
     await page.click("[data-act=activity-problems]");
     assert.equal(await page.getAttribute("[data-act=activity-problems]", "aria-pressed"), "true");
     const kept = await height(page);
-    await page.reload();
+    await reload(page);
     await page.waitForSelector("#activity .act-resize");
     assert.ok(Math.abs((await height(page)) - kept) <= 1, "the height is kept");
     assert.equal(await page.getAttribute("[data-act=activity-problems]", "aria-pressed"), "false", "the filter is not kept");

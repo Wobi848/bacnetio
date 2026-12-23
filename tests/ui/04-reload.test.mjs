@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 // A reload keeps the area, the search result, the open device and the search settings.
 export default {
@@ -7,7 +7,7 @@ export default {
     await open(page, base);
     await searchInUi(page);
     await openDevice(page, "AHU-01");
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row[data-point]");
     assert.equal(await page.evaluate(() => location.hash), "#/workspace");
     assert.equal(await page.textContent(".pagehead h1"), "AHU-01");

@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 // A site's own grouping pattern (docs/concept-toolbox.md part 4): typed with a preview, kept with
 // the site over a reload, shown in the list and the tree, and given up for the automatic grouping.
@@ -21,7 +21,7 @@ export default {
     await page.waitForSelector(".grouping-panel", { state: "detached" });
     await page.waitForSelector(".row.group[data-group='part:Room temp']");
     // kept with the site
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row.group[data-group='part:Room temp']");
     await page.click("[data-act=view-menu]");
     await page.click("[data-act=grouping-edit]");
@@ -39,7 +39,7 @@ export default {
     assert.equal(await page.locator(".row.group[data-group^='kind:']").count(), 0);
     const first = await page.textContent(".row.group[data-group^='bytype:'] .name");
     assert.match(first, /Analog input/);
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row.group[data-group^='bytype:']");
     await page.click("[data-act=view-menu]");
     await page.click("[data-act=group-by][data-by=plant]");

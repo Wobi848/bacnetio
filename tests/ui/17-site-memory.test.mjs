@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, open, openDevice, reload, searchInUi, showSite } from "./helpers.mjs";
 
 // After bacnetio is closed and started again, the devices and the points read show at once,
 // marked as remembered, with "Search again" as the next step.
@@ -9,7 +9,7 @@ export default {
     await searchInUi(page);
     await openDevice(page, "AHU-01");
     await restart();
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row[data-point]", { timeout: 15000 });
     assert.equal(await page.textContent(".pagehead h1"), "AHU-01");
     assert.equal(await page.$$eval(".row[data-point]", (rows) => rows.length), 25);

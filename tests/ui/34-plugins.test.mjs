@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32 } from "node:zlib";
-import { assert, open, openDevice, searchInUi, showSite } from "./helpers.mjs";
+import { assert, open, openDevice, reload, searchInUi, showSite } from "./helpers.mjs";
 
 // A plugin is installed from its file, runs in a sandbox, asks only what plugin API 1 answers,
 // marks a device and a point, and goes again when switched off and removed. A plugin as a package
@@ -82,7 +82,7 @@ export default {
     assert.ok(await page.isHidden("#work"));
 
     // a reload on the plugin's page starts it at once; it still gets the devices, not an empty list
-    await page.reload();
+    await reload(page);
     await page.frameLocator("iframe.plugin-frame").locator("#done").waitFor({ timeout: 30000 });
     assert.ok(Number(await page.frameLocator("iframe.plugin-frame").locator("#devices").textContent()) > 1);
 
@@ -92,7 +92,7 @@ export default {
 
     // started with bacnetio: on another page after a reload the marks are there without opening it
     await page.click(".tabs a[data-area=workspace]");
-    await page.reload();
+    await reload(page);
     // the marks show in bacnetio's own lists, with the plugin's label and state, or its name
     const device = page.locator(".node[data-act=tree-device]:has-text('AHU-01') .chip.mark.ok");
     await device.waitFor();
@@ -182,7 +182,7 @@ export default {
     assert.notEqual(resting.color, active.color);
     assert.equal(resting.color, (await colours(".tabs a[data-area=log] .nav-i")).color);
     await page.evaluate(() => localStorage.setItem("bacnetio.theme", "dark"));
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(icon);
     const dark = await colours(icon);
     assert.equal(dark.mark, dark.color);

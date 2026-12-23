@@ -1,4 +1,4 @@
-import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 // The point's details beside the list can be closed with a button: the list takes the width back, the
 // arrow keys do not bring the column back, a click does.
@@ -29,7 +29,7 @@ export default {
     await page.keyboard.press("ArrowLeft");
     assert.equal(await width(page, ".detail"), 296, "the keys widen the column");
     await page.evaluate(() => localStorage.removeItem("bacnetio.panels"));
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".tree");
     await page.click(POINT);
     await page.waitForSelector(".detail .big");

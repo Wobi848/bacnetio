@@ -1,4 +1,4 @@
-import { assert, open, openFold, SIM_PORT } from "./helpers.mjs";
+import { assert, open, openFold, reload, SIM_PORT } from "./helpers.mjs";
 
 async function searchAddress(page, address) {
   await page.click("#search-settings");
@@ -168,7 +168,7 @@ export default {
     await waitForRows(page, 1);
 
     // the filters are not kept: a page loaded again starts on all devices
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".side-card", { state: "attached" });
     await waitForRows(page, 2);
     assert.equal(await page.getAttribute(".last-view button[data-view=all]", "aria-pressed"), "true");
