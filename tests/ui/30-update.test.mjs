@@ -1,4 +1,4 @@
-import { assert, open } from "./helpers.mjs";
+import { assert, open, reload } from "./helpers.mjs";
 
 // A newer release: a note in the sidebar and in the settings. Asked once a day, again on request;
 // switched off, the page never asks.
@@ -20,7 +20,7 @@ export default {
     assert.match(await page.textContent(".update-status"), /Version 9\.0\.0 is out/);
 
     // within a day the kept answer stands, without asking
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".update-note");
     assert.equal(asked, 1);
 
@@ -28,7 +28,7 @@ export default {
     // version now running
     await page.route("**/api/info", (route) => route.fulfill({ json: { version: "9.0.0" } }));
     answer = { json: { current: "9.0.0", latest: { version: "9.0.0", url: RELEASE }, newer: false } };
-    await page.reload();
+    await reload(page);
     await page.waitForFunction(() => /newest version/.test(document.querySelector(".update-status")?.textContent ?? ""));
     assert.equal(asked, 2);
     assert.equal(await page.locator(".update-note").count(), 0);
@@ -48,7 +48,7 @@ export default {
     await page.click("button[data-act=update-check][data-on=false]");
     assert.match(await page.textContent(".update-status"), /does not go online/);
     const before = asked;
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".side-card", { state: "attached" });
     await page.waitForTimeout(300);
     assert.equal(asked, before);

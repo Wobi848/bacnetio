@@ -11,20 +11,25 @@ export const SC_PORT = 47443;
 export const SEARCH = { subnet: "127.0.0.0/29", bbmd: "", port: String(SIM_PORT), locate: "", idFrom: "", idTo: "" };
 
 /**
- * Loads `address` in `page`. WebKit now and then fails a navigation with "encountered an internal
- * error" when a page is loaded many times in a row; that is a fault of the browser, not of bacnetio,
- * so exactly this message is tried again, at most twice. Every other error fails at once.
+ * Runs a navigation. WebKit now and then fails one with "encountered an internal error" when a page is
+ * loaded many times in a row; that is a fault of the browser, not of bacnetio, so exactly this message
+ * is tried again, at most twice. Every other error fails at once.
  */
-export async function load(page, address) {
+async function navigate(page, go) {
   for (let retry = 0; ; retry++) {
     try {
-      return await page.goto(address);
+      return await go();
     } catch (error) {
       if (retry >= 2 || !String(error.message).includes("WebKit encountered an internal error")) throw error;
       await page.waitForTimeout(300);
     }
   }
 }
+
+/** Loads `address` in `page`. */
+export const load = (page, address) => navigate(page, () => page.goto(address));
+/** Loads the page anew, as the browser's reload does. */
+export const reload = (page) => navigate(page, () => page.reload());
 
 /**
  * Focuses the element `target` (a CSS selector, Playwright selectors such as `has-text` or `>>`

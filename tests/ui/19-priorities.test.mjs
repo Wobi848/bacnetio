@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchByApi, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, reload, searchByApi, searchInUi } from "./helpers.mjs";
 
 // All 16 priorities show at once. A write that would not act, because a higher priority holds the
 // value, asks first; so does releasing a slot that does not win. A typed value survives redraws.
@@ -22,7 +22,7 @@ export default {
     assert.equal(await page.inputValue("#new-value"), "77");
     // priority 5 holds a value
     await api("devices/1001/objects/1/1/write", "POST", { value: "45", priority: 5 });
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row[data-point]", { timeout: 30000 });
     await page.click(".row[data-point]:has-text('Heating valve')");
     await page.waitForSelector(".slot-row.win");
@@ -57,7 +57,7 @@ export default {
     await searchByApi(other.api);
     await other.api("devices/1001/objects/1/1/write", "POST", { value: "60", priority: 3 });
     await api("devices/1001/objects/1/1/write", "POST", { value: "20", priority: 8 });
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row[data-point]", { timeout: 30000 });
     await page.click(".row[data-point]:has-text('Heating valve')");
     await page.waitForSelector(".slot-row:not(.mine)");

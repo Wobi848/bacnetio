@@ -29,8 +29,8 @@ light and dark, before the first search and with a controller of 170+ points and
 fails on controls outside the window, cut off buttons, states or chips, and sideways scrolling.
 
 WebKit sometimes fails a page load with "encountered an internal error" when it loads many pages in
-a row. `load()` in `helpers.mjs` tries exactly that again (twice at most); use it instead of
-`page.goto`. WebKit also sometimes never finishes a load after many in one page (the server answers at once and
+a row. `load()` and `reload()` in `helpers.mjs` try exactly that again (twice at most); use them
+instead of `page.goto` and `page.reload`. WebKit also sometimes never finishes a load after many in one page (the server answers at once and
 the cause is not proven; it is probably WebKit with the CPU busy): a test that visits many pages
 loads once per language or state and moves by the address's `#` part (`location.hash`) in between.
 

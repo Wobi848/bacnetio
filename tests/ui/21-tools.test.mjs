@@ -1,4 +1,4 @@
-import { assert, load, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, load, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 // Properties with their types, changing one; the priority that wins per point; sites kept and
 // brought back; a device behind a router asks for what it needs.
@@ -63,7 +63,7 @@ export default {
     // the search is kept as a site, shown again after a restart
     await restart();
     await load(page, `${base}/#/sites`);
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".sites .site.open");
     assert.match(await page.textContent(".sites .site.open"), /127\.0\.0\.0\/29/);
     // the site gets a name of the technician's, which the sidebar shows: while it is known only by
@@ -96,7 +96,7 @@ export default {
     assert.equal((await other.json()).title, "Sample School");
     // a new search of the network named before brings its name back
     await load(page, `${base}/#/workspace`);
-    await page.reload();
+    await reload(page);
     await page.waitForFunction(() => document.querySelector(".site-group .site-now")?.textContent === "Plant B");
     await searchInUi(page);
     await page.waitForFunction(() => document.querySelector(".site-group .site-now")?.textContent === "Sample School");
@@ -131,7 +131,7 @@ export default {
     assert.doesNotMatch(await page.textContent("#toast"), /token|position/i);
     // a device behind a router needs its ID and a valid station address
     await load(page, `${base}/#/workspace`);
-    await page.reload();
+    await reload(page);
     const locate = (data) => page.request.post(`${base}/api/devices/locate`, { data: { interface: "127.0.0.1", port: 47809, address: "127.0.0.2:47809", network: 2, ...data } });
     assert.equal((await locate({ mac: "12" })).status(), 400);
     assert.equal((await locate({ mac: "nonsense", instance: 5 })).status(), 400);

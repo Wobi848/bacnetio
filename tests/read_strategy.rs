@@ -14,6 +14,7 @@ use bacnet_types::constructed::{PropertyReference, ReadAccessSpecification};
 use bacnet_types::enums::{EngineeringUnits, ObjectType, PropertyIdentifier, Segmentation};
 use bacnet_types::primitives::ObjectIdentifier;
 use bacnetio::connection::Client;
+use bacnetio::object;
 use bacnetio::object_list::{Pace, Partial};
 use bacnetio::observe::{Event, Request};
 use bacnetio::points::{self, DeviceReading, ReadNote};
@@ -439,4 +440,72 @@ async fn a_device_that_ignores_read_property_multiple_still_gives_live_values() 
 
     connection.close().await.unwrap();
     assert!(live.iter().all(|point| point.value.is_some()));
+}
+
+/// The details of an object of a device that went off: two unanswered requests tell it, not one more
+/// for each of the common properties.
+#[tokio::test]
+async fn the_details_of_a_silent_device_take_two_requests() {
+    const DEVICE: u32 = 2809;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 9",
+        45_180,
+        Segmentation::NONE,
+        ETHERNET_APDU,
+        sensors(),
+    )
+    .await;
+    let (requests, cut) = breaking_link(45_181, 45_180).await;
+    let connection = impatient(45_182, DEVICE, 45_181).await;
+
+    cut.store(true, Ordering::SeqCst);
+    let silent = object::read_properties(&connection.client, DEVICE, sensor_ids()[0]).await;
+    let asked = requests.load(Ordering::SeqCst);
+
+    connection.close().await.unwrap();
+    assert_eq!(asked, 2);
+    assert!(silent.len() > 1, "the properties are listed as unread");
+    assert!(silent.iter().all(|reading| {
+        matches!(&reading.values, Err(reason) if reason.starts_with("no answer"))
+    }));
+}
+
+/// Without an answer to ReadPropertyMultiple alone, every common property is still read one by one.
+#[tokio::test]
+async fn the_details_are_read_one_by_one_where_read_property_multiple_gets_no_answer() {
+    const DEVICE: u32 = 2810;
+    const READ_PROPERTY_MULTIPLE: u8 = 14;
+    let _device = simulated_device_taking(
+        DEVICE,
+        "Controller 10",
+        45_190,
+        Segmentation::NONE,
+        ETHERNET_APDU,
+        sensors(),
+    )
+    .await;
+    picky_link(
+        45_191,
+        45_190,
+        Box::new(|_, packet| packet.get(9) == Some(&READ_PROPERTY_MULTIPLE)),
+        passes(),
+    )
+    .await;
+    let connection = impatient(45_192, DEVICE, 45_191).await;
+
+    let details = object::read_properties(&connection.client, DEVICE, sensor_ids()[0]).await;
+
+    connection.close().await.unwrap();
+    for property in [
+        PropertyIdentifier::OBJECT_NAME,
+        PropertyIdentifier::PRESENT_VALUE,
+        PropertyIdentifier::UNITS,
+    ] {
+        assert!(
+            details
+                .iter()
+                .any(|reading| reading.property == property && reading.values.is_ok())
+        );
+    }
 }

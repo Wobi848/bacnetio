@@ -1,4 +1,4 @@
-import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 // Panels to resize: the navigation pane and the details stand beside the list from 1200 px; a dragged border is
 // remembered after a reload, a double-click hands the width back, the arrow keys move it too.
@@ -49,7 +49,7 @@ export default {
     assert.ok(await width(page, ".listwrap") >= 359, "list keeps its room");
     const dragged = await width(page, ".detail");
 
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".tree");
     assert.ok(Math.abs(await width(page, ".side") - (navigation + 60)) <= 2, "width remembered");
 
@@ -113,7 +113,7 @@ export default {
     assert.ok(Math.abs(moved.x - (border.x + 50)) <= 3, `the border followed the pointer: from ${border.x} to ${moved.x}`);
     const [headAgain, rowAgain] = await shared();
     assert.equal(headAgain, rowAgain);
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row.points:not(.head)");
     // the list settles after the reload, as its points come in, and is drawn anew meanwhile: a
     // reading between two drawings finds no column (NaN), so it counts once the width is seen

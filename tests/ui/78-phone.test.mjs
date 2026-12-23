@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 // What a phone and the Android app need (docs/manual.md, "On a phone"): devices chosen with a box
 // each, so that their object lists can be read without Ctrl and Shift; words given by a tap; and
@@ -69,13 +69,13 @@ export default {
     // the app: /api/info says there is no AI access and no serial port; it is not a computer
     await page.route("**/api/info", (route) => route.fulfill({ json: { version: "0.8.1", mstp: false, ai: false, android: true, sc: true } }));
     await page.goto(`${base}/#/settings`);
-    await page.reload();
+    await reload(page);
     await page.waitForFunction(() => document.querySelector("#settings-tools") && !document.querySelector("#settings-ai"));
     assert.equal(await page.locator("#settings-ai").count(), 0, "no AI access in the settings");
     assert.equal(await page.locator(".settings-nav [data-group=ai]").count(), 0);
     assert.equal(await page.locator("[data-act=help-guide][data-guide=keys]").count(), 0, "no shortcuts");
     await page.goto(`${base}/#/help`);
-    await page.reload();
+    await reload(page);
     await page.waitForFunction(() => document.querySelector(".help-list") && !document.querySelector("[data-guide=keys]"));
     const guides = await page.$$eval("button[data-act=help-guide]", (buttons) => buttons.map((button) => button.dataset.guide));
     for (const id of ["mstp", "ai", "keys"]) assert.ok(!guides.includes(id), `no guide ${id}`);
@@ -84,7 +84,7 @@ export default {
     // a computer keeps all of it
     await page.unroute("**/api/info");
     await page.goto(`${base}/#/settings`);
-    await page.reload();
+    await reload(page);
     await page.waitForSelector("#settings-ai");
     assert.equal(await page.locator("[data-act=help-guide][data-guide=keys]").count(), 1);
   },

@@ -1,4 +1,4 @@
-import { assert, open, openFold, SIM_PORT } from "./helpers.mjs";
+import { assert, open, openFold, reload, SIM_PORT } from "./helpers.mjs";
 
 /** Opens the search settings, enters one address and searches with the settings. */
 async function searchAddress(page, address) {
@@ -43,7 +43,7 @@ export default {
       session.settings = { ...session.settings, objectLists: true };
       localStorage.setItem("bacnetio.session", JSON.stringify(session));
     });
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".side-card", { state: "attached" });
     await page.click("#search-settings");
     await openFold(page, "narrow");
@@ -81,7 +81,7 @@ export default {
     assert.equal(controller.objects.done, true, "the list was read in the search");
 
     // turned on, the switch is kept with the search settings, also after a reload
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".side-card", { state: "attached" });
     await page.click("#search-settings");
     assert.equal(await page.isChecked("#object-lists"), true, "a group with something set is open");

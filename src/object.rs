@@ -6,7 +6,7 @@ use bacnet_types::error::{Error, RemoteError};
 use bacnet_types::primitives::{ObjectIdentifier, PropertyValue};
 
 use crate::connection::{Client, ReadError, decode_value, decode_values};
-use crate::failure;
+use crate::failure::{self, is_timeout, no_answer};
 use crate::points::{self, Point};
 
 pub const PRIORITIES: u8 = 16;
@@ -108,7 +108,9 @@ pub async fn read_priorities(
         .and_then(|bytes| bytes.map(|bytes| priority_slots(&bytes)).transpose())
 }
 
-/// Every property of the object: all at once if the device can, else the common ones one by one.
+/// Every property of the object: all at once if the device can, else the common ones one by one. When
+/// neither the request for all nor that for the first one gets an answer, the others are not asked:
+/// each would wait as long, over a minute in all, to say the same.
 pub async fn read_properties(
     client: &Client,
     device: u32,
@@ -121,10 +123,11 @@ pub async fn read_properties(
             property_array_index: None,
         }],
     };
-    if let Ok(ack) = client
+    let answer = client
         .read_property_multiple_from_device(device, vec![all])
-        .await
-    {
+        .await;
+    let mut silent = matches!(&answer, Err(error) if is_timeout(error));
+    if let Ok(ack) = answer {
         return ack
             .list_of_read_access_results
             .into_iter()
@@ -150,19 +153,32 @@ pub async fn read_properties(
             .collect();
     }
     let mut readings = Vec::new();
-    for property in COMMON_PROPERTIES {
+    let unread = |property, reason| PropertyReading {
+        property,
+        values: Err(reason),
+        encoded: Vec::new(),
+    };
+    for (index, property) in COMMON_PROPERTIES.into_iter().enumerate() {
         match read_optional(client, device, object, property).await {
-            Ok(None) => {}
-            Ok(Some(bytes)) => readings.push(PropertyReading {
-                property,
-                values: decode_values(&bytes),
-                encoded: bytes,
-            }),
-            Err(reason) => readings.push(PropertyReading {
-                property,
-                values: Err(reason),
-                encoded: Vec::new(),
-            }),
+            Ok(None) => silent = false,
+            Ok(Some(bytes)) => {
+                silent = false;
+                readings.push(PropertyReading {
+                    property,
+                    values: decode_values(&bytes),
+                    encoded: bytes,
+                });
+            }
+            Err(reason) if silent && reason == failure::words(&no_answer()) => {
+                return COMMON_PROPERTIES[index..]
+                    .iter()
+                    .map(|&property| unread(property, reason.clone()))
+                    .collect();
+            }
+            Err(reason) => {
+                silent = false;
+                readings.push(unread(property, reason));
+            }
         }
     }
     readings

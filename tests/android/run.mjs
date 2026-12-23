@@ -100,7 +100,10 @@ try {
   const apkInfo = phone.adb("install", "-r", "-t", apk).toString();
   if (!/Success/.test(apkInfo)) throw new Error(`the APK did not install: ${apkInfo}`);
   phone.sh(`pm grant ${PACKAGE} android.permission.POST_NOTIFICATIONS`);
-  phone.adb("push", FIXTURE, "/sdcard/Download/");
+  // a copy, so of today: adb keeps a file's date, and the picker lists only the last 45 days
+  const fresh = path.join(work, path.basename(FIXTURE));
+  fs.copyFileSync(FIXTURE, fresh);
+  phone.adb("push", fresh, "/sdcard/Download/");
   phone.sh("logcat -c");
 
   // the app's own address on this computer, to read its API

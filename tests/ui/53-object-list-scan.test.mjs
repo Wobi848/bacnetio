@@ -1,4 +1,4 @@
-import { assert, focusOn, open, readListsInSearch, searchInUi, showSite } from "./helpers.mjs";
+import { assert, focusOn, open, readListsInSearch, reload, searchInUi, showSite } from "./helpers.mjs";
 
 // The object list of one device, scanned from its details: a pause for slow buses, stopped part
 // way, then read again. A complete list read again stays until the new one is complete, and a list
@@ -39,7 +39,7 @@ export default {
     // the site opened again from what bacnetio remembers knows no entries: a stop leaves the list not read
     const [site] = await api("sites");
     await api("sites/open", "POST", { name: site.name });
-    await page.reload();
+    await reload(page);
     // the page opens the device again, its data in the column on request; the site kept the
     // number of entries, not the list, and says so instead of calling the list complete
     await page.waitForSelector(".row[data-point], .row.group", { timeout: 30000 });

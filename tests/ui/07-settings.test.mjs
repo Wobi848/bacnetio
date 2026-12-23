@@ -1,4 +1,4 @@
-import { assert, load, open } from "./helpers.mjs";
+import { assert, load, open, reload } from "./helpers.mjs";
 
 // Language, theme, accent colour and background apply at once and stay after a reload.
 export default {
@@ -39,7 +39,7 @@ export default {
     await page.click("#settings-program .fold-button");
     assert.equal(await page.locator("#settings-program .setting-more").count(), 0);
     assert.match(await page.evaluate(() => localStorage.getItem("bacnetio.settingsFolds")), /"program":false/);
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".side-card", { state: "attached" });
     assert.equal(await page.locator("#settings-program .setting-more").count(), 0);
     assert.match(await page.textContent("#settings-look"), /Automatic takes the language/, "the hint stays");
@@ -86,7 +86,7 @@ export default {
     await page.click("button[data-act=background][data-background=graphite]");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.background), "graphite");
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(19, 20, 22)");
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".side-card", { state: "attached" });
     assert.equal(await page.textContent(".pagehead h1"), "Einstellungen");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");

@@ -65,8 +65,8 @@ done
 
 - Do not change the tests to make them pass; fix the cause, or say why the test is wrong.
 - A test that fails once and passes on the same commit elsewhere: read the log before calling it
-  flaky. Known: WebKit "internal error" on `page.reload` (avoid reloads; load a new address
-  instead), a list redrawn between finding and clicking a row (wait for the box, ask again).
+  flaky. Known: WebKit "internal error" on a page load (use `load()` and `reload()` of
+  `helpers.mjs`, which try again), a list redrawn between finding and clicking a row (wait for the box, ask again).
 - A change in `android/`: also `node tests/android/run.mjs <apk>` (README there); it is not part of
   CI and needs the emulator.
 - Say what could not be checked: real devices, real networks, Windows, Android.

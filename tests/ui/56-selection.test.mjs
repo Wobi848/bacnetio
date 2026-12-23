@@ -1,4 +1,4 @@
-import { assert, focusOn, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, focusOn, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 // Choosing rows as in a file manager (docs/concept-design-2.md section 2.2): click, Ctrl+click,
 // Shift+click and Shift+arrow, Ctrl+A, Esc; the context menu and the keys F5, F2 and Ctrl+C; the
@@ -66,7 +66,7 @@ export default {
       localStorage.setItem("bacnetio.panels", JSON.stringify({ detail: 560 }));
     });
     await page.setViewportSize({ width: 1366, height: 900 });
-    await page.reload();
+    await reload(page);
     // a row's place once the page is laid out: below the bars and unmoved for two polls
     const settledRowTop = async () => {
       await page.evaluate(() => { window.settledRowTop = undefined; });
@@ -99,7 +99,7 @@ export default {
       localStorage.setItem("bacnetio.language", "en");
       localStorage.removeItem("bacnetio.panels");
     });
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row[data-point], .row.group", { timeout: 30000 });
 
     await page.fill("#filter", "Room temp 2.0");

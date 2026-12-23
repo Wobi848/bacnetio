@@ -1,5 +1,5 @@
 import path from "node:path";
-import { assert, load, open, openDevice, tool, waitForSearch } from "./helpers.mjs";
+import { assert, load, open, openDevice, reload, tool, waitForSearch } from "./helpers.mjs";
 
 // BACnet/SC, step 2 (docs/concept-sc.md): the site's files chosen and checked in words, a key with
 // its password, the connection to the hub with a search, a value held on an SC device, leaving the
@@ -88,7 +88,7 @@ export default {
     assert.match(log, /Connected to the hub wss:\/\/localhost:\d+\//);
 
     // after a reload the hub and the files are offered again
-    await page.reload();
+    await reload(page);
     await page.click("#search-settings");
     await page.click("#link-sc");
     await page.waitForFunction(() => /Matches the certificate/.test(document.body.textContent));

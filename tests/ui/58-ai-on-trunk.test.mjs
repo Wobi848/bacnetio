@@ -1,4 +1,4 @@
-import { assert, open, tool, waitForSearch } from "./helpers.mjs";
+import { assert, open, reload, tool, waitForSearch } from "./helpers.mjs";
 
 // AI access on an MS/TP trunk (docs/concept-ai.md): the AI's search goes on the trunk bacnetio
 // is on; the connection and the site stay. Linux only, like 37-mstp.
@@ -38,7 +38,7 @@ export default {
 
     const trunk = await api("mstp/trunk");
     assert.ok(trunk, "still on the trunk");
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".side-trunk");
     await api("ai-access", "POST", { on: false });
   },

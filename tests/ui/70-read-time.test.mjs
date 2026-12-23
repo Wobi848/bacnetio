@@ -1,4 +1,4 @@
-import { assert, open, openDevice, searchInUi } from "./helpers.mjs";
+import { assert, open, openDevice, reload, searchInUi } from "./helpers.mjs";
 
 const TIME = /^Read \d\d:\d\d( ·|$)/;
 const titleFacts = (page) => page.textContent(".pagehead p");
@@ -17,12 +17,12 @@ export default {
     const { read_ms: readMs } = await api(`devices/${instance}/points/last`);
     assert.ok(Math.abs(Date.now() - readMs) < 60000, `read just now: ${readMs}`);
 
-    await page.reload();
+    await reload(page);
     await waitForFacts(page);
     assert.match(await titleFacts(page), TIME);
 
     await restart();
-    await page.reload();
+    await reload(page);
     await waitForFacts(page);
     assert.match(await titleFacts(page), TIME);
     assert.equal((await api(`devices/${instance}/points/last`)).read_ms, readMs, "the time survives a restart");
@@ -32,7 +32,7 @@ export default {
       const response = await route.fetch();
       await route.fulfill({ response, json: { ...(await response.json()), read_ms: Date.now() - 20 * 60000 } });
     });
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".pagehead p .old");
     assert.match(await page.textContent(".pagehead p .old"), /20 min ago/);
 
@@ -43,7 +43,7 @@ export default {
       const { read_ms: _, ...old } = await response.json();
       await route.fulfill({ response, json: old });
     });
-    await page.reload();
+    await reload(page);
     await page.waitForSelector(".row[data-point]");
     await page.waitForFunction(() => !document.querySelector(".status .dot.busy"));
     assert.doesNotMatch(await titleFacts(page), /Read/);
@@ -62,7 +62,7 @@ export default {
     await api("site.json", "POST", { ...(await api("site.json")), name: "Other plant" });
     for (const leave of forget) {
       await page.unrouteAll();
-      await page.reload();
+      await reload(page);
       await openDevice(page, "AHU-01");
       await waitForFacts(page);
       await page.click(".tabs a[data-act=tree-site]");
