@@ -344,7 +344,7 @@ async fn listen(
         tokio::select! {
             found = &mut routers, if found_routers.is_none() => {
                 found_routers = Some(found?);
-                live.merge(client.discovered_devices().await);
+                live.merge_table(client.discovered_devices().await);
             }
             answer = answers.recv(), if sweeping => match answer {
                 Some((address, answer)) => live.answer(address, answer),
@@ -380,7 +380,7 @@ async fn listen(
             }
             Some((instance, read, total)) = listed.recv() => live.listing(instance, read, total),
             Some(batch) = heard.next_batch() => live.merge(batch),
-            _ = tick.tick() => live.merge(client.discovered_devices().await),
+            _ = tick.tick() => live.merge_table(client.discovered_devices().await),
         }
         // the sweep of an ID range hears devices outside it too: they are not listed, so not made
         // known with stand-in limits or asked anything more

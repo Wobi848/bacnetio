@@ -306,3 +306,71 @@ async fn one_id_listed_twice_stays_where_the_client_was_aimed() {
     connection.close().await.unwrap();
     assert_eq!(mac, second.mac_address.to_vec());
 }
+
+/// A device switched off while a page still asks it: the request puts the device back into the
+/// library's table, but a search that did not hear it leaves it out.
+#[tokio::test]
+async fn a_device_that_is_gone_is_not_found_because_it_is_still_asked() {
+    let router = simulated_router(48972, vec![behind(20, 4020), behind(21, 4021)]).await;
+    let state = on_loopback();
+    let everything = r#"{"interface":"127.0.0.1","port":48973,"bbmd":"127.0.0.1:48972"}"#;
+    let first = search(&state, everything).await;
+    assert_eq!(found(&first), [4020, 4021], "{first}");
+    router.set_behind(vec![behind(20, 4020)]);
+
+    let again = asked_during(&state, 4021, search(&state, everything)).await;
+
+    assert_eq!(found(&again), [4020], "{again}");
+}
+
+/// Another plant searched over another connection: the devices of the plant shown until then are
+/// not taken along into the new list, asked by a page during the search or not.
+#[tokio::test]
+async fn a_search_of_another_network_leaves_the_devices_of_the_last_one_out() {
+    let _first = simulated_router(48974, vec![behind(20, 4120)]).await;
+    let _second = simulated_router(48975, vec![behind(21, 4121)]).await;
+    let state = on_loopback();
+    let plant = |port: u16, bbmd: u16| {
+        format!(r#"{{"interface":"127.0.0.1","port":{port},"bbmd":"127.0.0.1:{bbmd}"}}"#)
+    };
+    let first = search(&state, &plant(48976, 48974)).await;
+    assert_eq!(found(&first), [4120], "{first}");
+
+    let second = search(&state, &plant(48977, 48975)).await;
+    let first_again = asked_during(&state, 4121, search(&state, &plant(48976, 48974))).await;
+
+    assert_eq!(found(&second), [4121], "{second}");
+    assert_eq!(found(&first_again), [4120], "{first_again}");
+}
+
+fn behind(station: u8, instance: u32) -> Behind {
+    Behind {
+        network: 40,
+        station,
+        instance,
+    }
+}
+
+fn found(scan: &serde_json::Value) -> Vec<u64> {
+    let devices = scan["devices"].as_array().expect("a finished search");
+    devices
+        .iter()
+        .map(|device| device["instance"].as_u64().unwrap())
+        .collect()
+}
+
+/// The result of `searching`, with `device` asked for its name meanwhile.
+async fn asked_during(
+    state: &Arc<bacnetio::server::AppState>,
+    device: u32,
+    searching: impl Future<Output = serde_json::Value>,
+) -> serde_json::Value {
+    let path = format!("/api/devices/{device}/read-property");
+    let body = format!(r#"{{"type":8,"instance":{device},"property":"object-name"}}"#);
+    let asking = async {
+        // once the search has emptied the client's table
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        call(state, Method::POST, &path, &body).await
+    };
+    tokio::join!(searching, asking).0
+}
