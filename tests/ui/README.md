@@ -22,7 +22,8 @@ BACNETIO_TEST_PART=1/2 node tests/ui/run.mjs   # every second test; 2/2 runs the
 Playwright already installed elsewhere: `PLAYWRIGHT=/path/to/node_modules/playwright`.
 Firefox or the Safari engine: `BACNETIO_TEST_BROWSER=firefox` or `webkit`.
 Several runs at the same time: `BACNETIO_TEST_PORT=<first web port>` (default 18400).
-After a failure there is a screenshot in the temp folder (`bacnetio-ui-<file>.png`).
+After a failure there is a screenshot in the temp folder (`bacnetio-ui-<file>.png`), and the
+output lists the page's last failed requests and those still without an answer.
 
 `27-layout.test.mjs` checks every page in every language, at phone, two medium and a wide width, in
 light and dark, before the first search and with a controller of 170+ points and long names. It

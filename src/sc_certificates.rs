@@ -324,7 +324,7 @@ fn certificate_view(certificate: Option<&ScInspectedCertificate>, now: i64) -> W
         (ScValidity::WithinInterval, _) => "valid",
         _ => "nothing",
     };
-    let days = (state == "expires_soon").then(|| (until - now) / DAY_S);
+    let days = (state == "expires_soon").then_some((until - now) / DAY_S);
     (state, Some(from), Some(until), days)
 }
 

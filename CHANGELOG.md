@@ -2,6 +2,12 @@
 
 All notable changes for users of bacnetio.
 
+## Unreleased
+
+### Fixed
+
+- A single request the browser loses while the page loads no longer leaves the page without devices or points and saying that BACnetIO is not running: a reading request is asked once more. Requests that change something are never repeated.
+
 ## v0.9.0 (23.12.2026)
 
 ### Added

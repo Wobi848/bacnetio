@@ -30,6 +30,29 @@ async function send(method, path, ...rest) {
   }
 }
 
+/** How long a lost request waits before it is asked again. */
+const ASK_AGAIN_MS = 300;
+
+async function answerTo(path, options) {
+  const response = await fetch(path, options);
+  return { response, text: await response.text() };
+}
+
+/**
+ * The answer to a request. A browser now and then loses one though bacnetio runs: a reading one is
+ * asked once more. Never one that changes something, as it may have arrived, nor one with a time
+ * limit, whose misses tell that bacnetio ended (outside.js).
+ */
+async function ask(path, options) {
+  try {
+    return await answerTo(path, options);
+  } catch (error) {
+    if (options.method !== "GET" || options.signal) throw error;
+  }
+  await new Promise((done) => setTimeout(done, ASK_AGAIN_MS));
+  return answerTo(path, options);
+}
+
 /** With `limitMs`, an answer that takes longer is given up: an Error with `late`. */
 async function exchange(method, path, body, contentType, limitMs) {
   const options = { method, headers: {} };
@@ -41,8 +64,7 @@ async function exchange(method, path, body, contentType, limitMs) {
   let response;
   let text;
   try {
-    response = await fetch(path, options);
-    text = await response.text();
+    ({ response, text } = await ask(path, options));
   } catch {
     const late = Boolean(options.signal?.aborted);
     throw Object.assign(new Error(t(late ? "outage.stuckTitle" : "notRunning")), { late });

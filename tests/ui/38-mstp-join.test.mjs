@@ -36,8 +36,8 @@ export default {
     await page.fill("#mstp-station", "6");
     await page.fill("#mstp-max-master", "31");
     await page.click("[data-act=mstp-search]");
-    await page.waitForSelector(".row[data-device='2005']", { timeout: 30000 });
-    assert.match(await page.textContent(".row[data-device='2005']"), /MSTP-05/);
+    // the row comes first, the name once it is read
+    await page.waitForSelector(".row[data-device='2005']:has-text('MSTP-05')", { timeout: 30000 });
     assert.match(await page.textContent(".side-trunk"), /station 6, 38400 baud/);
     assert.equal((await api("mstp/trunk")).max_master, 31);
     // whether bacnetio answers the token in time, counted since it joined, on a thread of its own
@@ -48,9 +48,8 @@ export default {
     // the counts follow every 5 s without drawing the page again: the focus and every element stay
     // first the search ends in the page, which draws it again once more and loads the sites
     await page.waitForFunction(() => !document.querySelector("button[data-act=stop-running]"), null, { timeout: 30000 });
-    await page.waitForLoadState("networkidle");
     // right after the search the trunk is the site, as a search over IP makes it, and connected
-    assert.match(await page.textContent(".side .site-group .site-now"), /· 38400$/);
+    await page.waitForFunction(() => /· 38400$/.test(document.querySelector(".side .site-group .site-now")?.textContent ?? ""), null, { timeout: 30000 });
     assert.match(await page.textContent(".side .site-group .side-detail"), /1 device found/);
     const sites = await api("sites");
     assert.ok(sites.some((site) => site.open && /· 38400$/.test(site.name) && site.devices === 1), JSON.stringify(sites));
