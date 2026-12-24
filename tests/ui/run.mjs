@@ -52,6 +52,24 @@ for (const file of fs.readdirSync(here).filter((name) => name.endsWith(".test.mj
   tests.push({ file, ...module.default });
 }
 
+/** The last requests that failed, and those still without an answer, for the report of a failed test. */
+const SHOWN_REQUESTS = 15;
+function watchRequests(page) {
+  const started = Date.now();
+  const waiting = new Set();
+  const lost = [];
+  page.on("request", (request) => waiting.add(request));
+  page.on("requestfinished", (request) => waiting.delete(request));
+  page.on("requestfailed", (request) => {
+    waiting.delete(request);
+    lost.push(`${((Date.now() - started) / 1000).toFixed(1)} s ${request.method()} ${request.url()}: ${request.failure()?.errorText}`);
+  });
+  return () => [
+    ...lost.slice(-SHOWN_REQUESTS).map((line) => `lost at ${line}`),
+    ...[...waiting].slice(-SHOWN_REQUESTS).map((request) => `no answer yet: ${request.method()} ${request.url()}`),
+  ];
+}
+
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const simulators = SIMULATORS.map(([example, address]) =>
@@ -170,6 +188,7 @@ for (const test of chosen) {
   // the look for a new version would go to GitHub: tests stay offline, with nothing newer
   await context.route("**/api/update", (route) => route.fulfill({ json: { current: "0.1.0", latest: null, newer: false } }));
   const page = await context.newPage();
+  const requestsReport = watchRequests(page);
   const errors = [];
   page.on("pageerror", (error) => {
     // WebKit reports requests aborted by a reload as errors, even when they are caught
@@ -201,6 +220,7 @@ for (const test of chosen) {
   } catch (error) {
     failed++;
     console.log(`✗ ${test.name}\n    ${String(error.stack || error).split("\n").slice(0, 30).join("\n    ")}`);
+    for (const line of requestsReport()) console.log(`    ${line}`);
     await page.screenshot({ path: path.join(os.tmpdir(), `bacnetio-ui-${test.file}.png`) }).catch(() => {});
   } finally {
     // a test that ends while a route handler still waits for route.fetch() would make
