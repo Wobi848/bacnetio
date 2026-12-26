@@ -4,6 +4,11 @@ All notable changes for users of bacnetio.
 
 ## Unreleased
 
+### Added
+
+- On Windows BACnetIO can be installed and updated with [Scoop](https://scoop.sh) ([README](README.md#download)).
+- Each release has a file `SHA256SUMS` to check a download against.
+
 ### Fixed
 
 - A single request the browser loses while the page loads no longer leaves the page without devices or points and saying that BACnetIO is not running: a reading request is asked once more. Requests that change something are never repeated.

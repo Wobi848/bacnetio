@@ -18,6 +18,23 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "BACnetIO",
+    "description": "Free BACnet explorer and browser for building automation: finds devices, reads and writes points, records trends.",
+    "url": "https://wobi848.github.io/bacnetio/",
+    "downloadUrl": "https://github.com/Wobi848/bacnetio/releases/latest",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Windows, Linux, Android",
+    "image": "https://wobi848.github.io/bacnetio/social-preview.png",
+    "screenshot": "https://wobi848.github.io/bacnetio/screenshots/points-light.png",
+    "license": "https://opensource.org/license/mit",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
 </head>
 <body>
   <header>
@@ -38,6 +55,7 @@
         <a class="button plain" href="https://github.com/Wobi848/bacnetio/releases/latest/download/bacnetio-android.apk">Download for Android</a>
       </p>
       <p class="note">Nothing to install on Windows and Linux. On Android, allow installing the APK from this source once.</p>
+      <p class="note">Or on Windows with <a href="https://scoop.sh">Scoop</a>: <code>scoop bucket add wobi848 https://github.com/Wobi848/scoop-bucket</code>, then <code>scoop install wobi848/bacnetio</code>.</p>
       <a class="shot" href="screenshots/points-light.png">
         <picture>
           <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="screenshots/points-dark.png">
@@ -116,7 +134,7 @@
   </main>
 
   <footer>
-    <p><a href="https://github.com/Wobi848/bacnetio">Source and issues</a> · <a href="https://github.com/Wobi848/bacnetio/blob/main/docs/manual.md">Manual</a> · <a href="https://github.com/Wobi848/bacnetio/releases/latest">Latest release</a></p>
+    <p><a href="https://github.com/Wobi848/bacnetio">Source and issues</a> · <a href="https://github.com/Wobi848/bacnetio/blob/main/docs/manual.md">Manual</a> · <a href="https://github.com/Wobi848/bacnetio/releases/latest">Latest release</a> · <a href="yabe-alternative.html">BACnetIO and Yabe compared</a></p>
   </footer>
 </body>
 </html>

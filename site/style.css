@@ -70,6 +70,9 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
 dt { font-weight: 700; line-height: 1.35; margin-bottom: .25rem; }
 dd { margin: 0; color: var(--muted); }
 li { margin-bottom: .35rem; }
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .6rem .75rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .warning { padding: .75rem 1rem; border-left: 4px solid var(--warn); background: var(--warn-soft); }
 footer { margin-top: 4rem; padding-bottom: 2rem; font-size: .9rem; }
 
