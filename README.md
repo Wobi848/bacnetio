@@ -43,6 +43,13 @@ Get the latest [release](https://github.com/Wobi848/bacnetio/releases/latest):
 | Linux   | `bacnetio-linux-x86_64`       |
 | Android | `bacnetio-android.apk`        |
 
+On Windows also with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add wobi848 https://github.com/Wobi848/scoop-bucket
+scoop install wobi848/bacnetio
+```
+
 Start the program and its window opens. On Android, install the APK and allow installing from this
 source once.
 
