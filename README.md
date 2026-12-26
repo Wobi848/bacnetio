@@ -2,8 +2,8 @@
 
 # BACnetIO
 
-A free BACnet browser for the work on a plant: it finds the devices, shows their points in plain
-words and writes only when you allow it.
+A free BACnet explorer and browser, an open source tool for the work on a plant: it finds the
+devices, shows their points in plain words and writes only when you allow it.
 
 [**Download**](https://github.com/Wobi848/bacnetio/releases/latest) for Windows, Linux or Android
 · [Website](https://wobi848.github.io/bacnetio/) · [Manual](docs/manual.md)
