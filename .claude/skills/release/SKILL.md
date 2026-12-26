@@ -58,7 +58,7 @@ release. The steps below, with these differences:
    gh release edit vX.Y.Z --notes-file <scratchpad>/notes.md
    ```
 5. Check the files: `gh release view vX.Y.Z --json assets -q '.assets[].name'`: the Windows exe,
-   the Linux program and the Android APK.
+   the Linux program, the Android APK and `SHA256SUMS`.
 
 ## After
 
