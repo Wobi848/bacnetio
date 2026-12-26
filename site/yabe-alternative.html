@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yabe alternative: BACnetIO and Yabe compared</title>
+  <meta name="description" content="Looking for a Yabe alternative? What BACnetIO and Yabe, two free BACnet explorers, each do better: networks, writing, trends, exports, Android.">
+  <link rel="canonical" href="https://wobi848.github.io/bacnetio/yabe-alternative.html">
+  <meta property="og:title" content="BACnetIO and Yabe compared">
+  <meta property="og:description" content="Two free BACnet explorers, and which one suits which work">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://wobi848.github.io/bacnetio/yabe-alternative.html">
+  <meta property="og:image" content="https://wobi848.github.io/bacnetio/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32">BACnetIO</a>
+    <nav>
+      <a href="https://github.com/Wobi848/bacnetio/blob/main/docs/manual.md">Manual</a>
+      <a href="https://github.com/Wobi848/bacnetio">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>A Yabe alternative for work on the plant</h1>
+      <p class="lead">Yabe (Yet Another BACnet Explorer) is the best known free BACnet explorer, and a good one. BACnetIO is younger and has another aim: daily work on a plant, in plain words, with writes that stay deliberate. Both are free and open source, and both can sit on the same laptop.</p>
+    </section>
+
+    <section>
+      <h2>Which one for what</h2>
+      <p><strong>Choose BACnetIO</strong> to find the devices of a site, see faults and who holds a value, record trends, hand over a point list in Excel or EDE, or look at a plant from an Android phone.</p>
+      <p><strong>Choose Yabe</strong> for BACnet/IPv6 or BACnet Ethernet, to create and delete objects, to edit BBMD tables, or to write your own software with its C# library. It has been in use since 2014 and has far more users.</p>
+    </section>
+
+    <section>
+      <h2>Side by side</h2>
+      <div class="table">
+        <table>
+          <thead><tr><td></td><th scope="col">BACnetIO</th><th scope="col">Yabe</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Runs on</th><td>Windows, Linux, Android app</td><td>Windows, Linux</td></tr>
+            <tr><th scope="row">BACnet/IP (IPv4), MS/TP</th><td>Yes (MS/TP not on Android)</td><td>Yes</td></tr>
+            <tr><th scope="row">BACnet/SC</th><td>Experimental, only tried against a simulator</td><td>Yes, hub and direct connections</td></tr>
+            <tr><th scope="row">BACnet/IPv6, BACnet Ethernet</th><td>No</td><td>Yes</td></tr>
+            <tr><th scope="row">Writing</th><td>Only after you allow it; each write confirmed and logged, held values listed for release</td><td>Yes</td></tr>
+            <tr><th scope="row">Create and delete objects</th><td>No</td><td>Yes</td></tr>
+            <tr><th scope="row">BBMD tables</th><td>Shown</td><td>Shown and edited</td></tr>
+            <tr><th scope="row">Trend logs</th><td>Yes, and its own recordings as charts</td><td>Yes</td></tr>
+            <tr><th scope="row">Languages</th><td>English, German, French, Italian, Spanish</td><td>English</td></tr>
+            <tr><th scope="row">Library for your own software</th><td>No</td><td>Yes, in C#</td></tr>
+            <tr><th scope="row">Since</th><td>2026</td><td>2014</td></tr>
+            <tr><th scope="row">Licence</th><td>MIT</td><td>MIT</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">As of December 2026. What Yabe does is taken from its <a href="https://sourceforge.net/projects/yetanotherbacnetexplorer/">project page</a>. Something wrong or out of date? <a href="https://github.com/Wobi848/bacnetio/issues">Say so</a> and it is corrected. BACnetIO is not connected with the Yabe project.</p>
+    </section>
+
+    <section>
+      <h2>When no devices are found</h2>
+      <p>A search that stays empty is often a matter of the network, not of the program: the wrong adapter, a firewall, or a subnet that broadcasts do not reach. BACnetIO also asks every address of the subnet directly, needs no administrator rights, and says in plain words what is in the way.</p>
+      <p>For a plant behind a VPN, enter its subnet under <em>Search settings</em>. The <a href="https://github.com/Wobi848/bacnetio/blob/main/docs/manual.md#searching">manual</a> has the details.</p>
+    </section>
+
+    <section>
+      <h2>Try it beside Yabe</h2>
+      <p>There is nothing to install on Windows and Linux. Close the other program first, so that both do not want the same BACnet port.</p>
+      <p class="downloads">
+        <a class="button" href="https://github.com/Wobi848/bacnetio/releases/latest/download/bacnetio-windows-x86_64.exe">Download for Windows</a>
+        <a class="button plain" href="https://github.com/Wobi848/bacnetio/releases/latest/download/bacnetio-linux-x86_64">Download for Linux</a>
+        <a class="button plain" href="https://github.com/Wobi848/bacnetio/releases/latest/download/bacnetio-android.apk">Download for Android</a>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p><a href="./">BACnetIO</a> · <a href="https://github.com/Wobi848/bacnetio">Source and issues</a> · <a href="https://github.com/Wobi848/bacnetio/releases/latest">Latest release</a></p>
+  </footer>
+</body>
+</html>
